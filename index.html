@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#111419" />
+    <title>Centre-Point Annihila · World Atlas</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <button id="brand" aria-label="Centre-Point Annihila home">
+        <svg viewBox="-50 -50 100 100" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle r="32" />
+          <circle r="38" stroke-dasharray="1 5" />
+          <circle r="24" />
+          <g id="star">
+            <path d="M0 -49 6 -10 0 0 -6 -10Z" fill="#18191c" />
+            <path d="M0 -49 0 0 -6 -10Z" fill="currentColor" />
+          </g>
+          <use href="#star" transform="rotate(90)" />
+          <use href="#star" transform="rotate(180)" />
+          <use href="#star" transform="rotate(270)" />
+          <g id="ray"><path d="M-4 -8 0 -34 4 -8" fill="currentColor" /></g>
+          <use href="#ray" transform="rotate(45)" />
+          <use href="#ray" transform="rotate(135)" />
+          <use href="#ray" transform="rotate(225)" />
+          <use href="#ray" transform="rotate(315)" />
+          <circle r="11" fill="#18191c" />
+          <path d="M0 -8 5 0 0 8 -5 0Z" fill="currentColor" />
+        </svg>
+        <span>Centre-Point<small>Annihila</small></span>
+      </button>
+      <nav aria-label="Main"></nav>
+      <button id="saved" aria-label="Bookmarks"><i data-i="bookmark"></i><span>Bookmarks</span></button>
+    </header>
+    <main>
+      <section id="atlas" aria-label="Interactive world atlas">
+        <div id="surface">
+          <img
+            id="chart"
+            draggable="false"
+            alt="Illustrated chart of Annihila's continents around the Axis"
+          />
+          <canvas id="sphere" hidden></canvas>
+          <div id="pins"></div>
+        </div>
+        <button id="find" class="box"><i data-i="search"></i>Search the atlas...<kbd>/</kbd></button>
+        <div id="modes" class="box">
+          <button aria-pressed="true"><i data-i="map"></i>2D Map</button>
+          <button aria-pressed="false"><i data-i="globe"></i>3D Globe</button>
+        </div>
+        <div id="lower">
+          <button id="index" class="box">
+            <i data-i="list"></i>Land Index<i data-i="chevron-up"></i>
+          </button>
+          <button
+            id="layers"
+            class="box"
+            title="Map layers"
+            aria-label="Map layers"
+            aria-expanded="false"
+          >
+            <i data-i="layers"></i>
+          </button>
+          <div id="settings" class="box" hidden></div>
+        </div>
+        <div id="zoom" class="box">
+          <button title="Zoom in" aria-label="Zoom in"><i data-i="plus"></i></button>
+          <button title="Zoom out" aria-label="Zoom out"><i data-i="minus"></i></button>
+          <button title="Reset view" aria-label="Reset view"><i data-i="scan"></i></button>
+        </div>
+        <button
+          id="rose"
+          title="Return north and reset view"
+          aria-label="Return north and reset view"
+        ></button>
+      </section>
+      <section id="library" hidden></section>
+    </main>
+    <dialog aria-label="Atlas entries"></dialog>
+    <script src="assets/chart.js"></script>
+    <script src="assets/icons.js"></script>
+    <script src="lore.js"></script>
+    <script src="atlas.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
