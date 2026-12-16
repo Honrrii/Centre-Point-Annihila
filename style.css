@@ -826,3 +826,123 @@ textarea {
 .sheet-4 {
   background-image: url(assets/creatures4.webp);
 }
+.rules,
+.regional {
+  margin-top: 18px;
+  border-block: var(--line);
+  padding: 16px 0;
+}
+.rules strong,
+.numbers,
+.regional th,
+.regional a {
+  color: var(--gold);
+}
+.rules p,
+.regional p {
+  font-size: 15px;
+  line-height: 1.52;
+}
+.numbers,
+.abilities {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+}
+.numbers {
+  font: 700 clamp(13px, 3.5vw, 17px) Cinzel;
+}
+.abilities {
+  margin: 14px 0;
+  padding: 10px 5px;
+  background: #101318;
+  border-radius: 6px;
+}
+.abilities span {
+  text-align: center;
+  flex: 1;
+  font-size: 12px;
+}
+.abilities strong {
+  display: block;
+  font: 700 18px Cinzel;
+}
+.rules details,
+.regional details {
+  margin-top: 15px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.regional h3 {
+  margin: 0;
+}
+.regional table {
+  width: 100%;
+  font-size: 14px;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.regional :is(th, td) {
+  text-align: right;
+  padding: 7px 5px;
+  border-bottom: var(--line);
+}
+.regional :is(th, td):first-child {
+  text-align: left;
+}
+.utilities {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#audioButton {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: var(--line);
+}
+#audioButton.playing {
+  background: #795120;
+  border-color: var(--gold);
+}
+#mixer {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 12px;
+  width: min(270px, 95vw);
+  padding: 18px;
+  z-index: 6;
+}
+#mixer h3 {
+  font-size: 17px;
+  color: var(--gold);
+  margin-bottom: 12px;
+}
+#mixer label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+  cursor: pointer;
+}
+#mixer input {
+  cursor: pointer;
+}
+#mixer input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 1130px) {
+  #saved span {
+    display: none;
+  }
+}
+@media (max-width: 880px) {
+  nav {
+    gap: 5px;
+  }
+  .utilities {
+    gap: 6px;
+  }
+}

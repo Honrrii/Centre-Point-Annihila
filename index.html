@@ -32,7 +32,30 @@
         <span>Centre-Point<small>Annihila</small></span>
       </button>
       <nav aria-label="Main"></nav>
-      <button id="saved" aria-label="Bookmarks"><i data-i="bookmark"></i><span>Bookmarks</span></button>
+      <div class="utilities">
+        <button
+          id="audioButton"
+          title="Tavern music & chimes"
+          aria-label="Sound settings"
+          aria-expanded="false"
+          aria-controls="mixer"
+        >
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M9 18V5l12-3v13M9 9l12-3" />
+            <ellipse cx="6" cy="18" rx="3" ry="2.5" />
+            <ellipse cx="18" cy="15" rx="3" ry="2.5" />
+          </svg>
+        </button>
+        <section class="box" id="mixer" hidden>
+          <h3>The Brass Minnow</h3>
+          <label>Tavern music<input type="checkbox" id="music" /></label>
+          <label>Click chimes<input type="checkbox" id="chimes" checked /></label>
+          <label>Volume<input type="range" id="volume" min="0" max="100" value="45" /></label>
+        </section>
+        <button id="saved" aria-label="Bookmarks">
+          <i data-i="bookmark"></i><span>Bookmarks</span>
+        </button>
+      </div>
     </header>
     <main>
       <section id="atlas" aria-label="Interactive world atlas">
@@ -82,7 +105,10 @@
     <script src="assets/chart.js"></script>
     <script src="assets/icons.js"></script>
     <script src="lore.js"></script>
+    <script src="regions.js"></script>
+    <script src="encounters.js"></script>
     <script src="atlas.js"></script>
     <script src="app.js"></script>
+    <script src="sound.js"></script>
   </body>
 </html>

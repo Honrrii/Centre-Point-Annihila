@@ -40,7 +40,7 @@ const subtitle = (e) => {
     case 'Hidden':
       return e.guide
     case 'Bestiary':
-      return e.kind + ' · ' + homeOf(e).name
+      return e.rating + ' · ' + e.kind + ' · ' + homeOf(e).name
     case 'Arcana':
       return e.status + ' · ' + e.patron
     default:
@@ -212,10 +212,11 @@ function showDetail(e, back = false) {
     '</div><h2>' +
     e.name +
     '</h2>'
+  if (e.category === 'Bestiary') body += statBlock(e)
   if (e.description) body += '<p>' + e.description + '</p>'
   if (e.people) body += block('Inhabitants', e.people) + block('Seat of power', e.power)
   if (e.guide) body += block('How to find it', e.guide)
-  if (e.scale) body += block('Size', e.scale)
+
   if (e.patron)
     body +=
       block('Divine patron', e.patron) + block('First lesson', e.novice) + block('At mastery', e.master)
@@ -240,6 +241,7 @@ function showDetail(e, back = false) {
   if (e.outcome) body += block(e.kind === 'Calamity' ? 'Intervention' : 'Consequences', e.outcome)
   if (home) body += '<h3>Location</h3>' + row(home)
   if (isPlace) {
+    body += regionalTable(e)
     const linked = [...beasts, ...campaign].filter((a) => homeOf(a) === e)
     if (linked.length) body += '<h3>Beings & stories</h3>' + linked.map(row).join('')
     body += '<button class="gold" id="locate">' + icon('map-pin') + 'Show on map</button>'
