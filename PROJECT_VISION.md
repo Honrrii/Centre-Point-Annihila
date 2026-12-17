@@ -213,6 +213,10 @@ The full slice is ready for review when a player can reach the door, make a choi
 - **Regional exploration.** Explore continuously within a region. Use transitions for distant lands, dimensions and realms. Keep the first prototype within one small area.
 - **Real-time combat.** Offer optional tactical slow motion for planning and issuing commands. Keep combat playable at normal speed. Test both approaches when the first encounter is built.
 
+## Engine approved 17 December 2026
+
+**Henry’s decision.** Godot 4.8 Stable is the initial engine, with the Forward+ renderer. The Mobile renderer stays an option if hardware performance calls for it. Rationale: open source with no fees or royalties, fast iteration for a small team, a direct Blender glTF pipeline, and an existing Godot prototype to build on. The proposed modular architecture and early feasibility tests are approved. The prototype lives in `game/` on its own branch and leaves the campaign atlas untouched. Affects the first milestone (the fish market) and the feasibility tests for body types, undead customization and regional transitions. The development laptop is an ASUS ROG Strix G15 with a Radeon RX 6800M, aiming for 1080p at 60 FPS.
+
 ## Decisions still open
 
-Henry chooses the first adventure, engine and target platforms. Record approved decisions here with the date, rationale and affected milestone. Keep experiments labeled as proposals until then.
+Henry chooses the first adventure and target platforms. Record approved decisions here with the date, rationale and affected milestone. Keep experiments labeled as proposals until then.

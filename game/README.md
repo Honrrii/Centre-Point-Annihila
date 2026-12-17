@@ -1,32 +1,112 @@
-# Annihila v0.1 · First Steps
+# Centre Point Annihila · Godot 4.8 prototype
 
-Open Godot 4.6.1 Standard, import this folder's **project.godot**, wait for the audio import and press **F5**. The grove is built at runtime, so the editor viewport starts empty. No plugins or .NET required. The campaign atlas in the repository root still runs independently.
+A graybox of the Bellhaven fish market you can walk around in. Find the ringing catch, hum to it, and follow the brass thread to the harbor. It also carries the feasibility tests approved on 17 December 2026: performance monitoring, two body types with an undead decay slider, and region streaming plus a realm jump.
 
-Gather the three golden lights with **E**. From the start, two are on opposite sides of the clearing before the bridge. The third is on the far bank. Follow the trail to the blue shrine and use **E** again. The water drains health. Lights survive a respawn, but closing the game resets this short trial.
+The campaign atlas in the repository root is separate and still opens on its own. Placeholder shapes and placeholder dialogue throughout: nothing here is final art or writing.
+
+## Launch on Windows
+
+1. Download **Godot 4.8 Standard** for Windows from godotengine.org (not the .NET build). Unzip it anywhere; there is no installer.
+2. Get this branch. With Git: `git clone https://github.com/Honrrii/Centre-Point-Annihila.git`, then `git switch claude/project-thread-xqx5x7` inside the folder. Or use GitHub Desktop and pick the branch.
+3. Run `Godot_v4.8-stable_win64.exe`. In the Project Manager choose **Import**, select `game\project.godot`, then **Import & Edit**. The first import takes a minute.
+4. Press **F5** to play. The market opens in a 1600×900 window. **F11** switches to fullscreen.
+
+### Use the RX 6800M, not the integrated GPU
+
+Press **F1** in the game. The adapter line should say **AMD Radeon RX 6800M**. If it says AMD Radeon(TM) Graphics, the overlay adds a warning, and the numbers are from the integrated GPU. To fix it:
+
+- Windows Settings → System → Display → Graphics → add `Godot_v4.8-stable_win64.exe` → **High performance**.
+- In Armoury Crate, make sure the GPU mode isn't Eco (which turns the discrete GPU off).
+- Keep the laptop plugged in while measuring.
+
+## Controls
 
 | Input | Action |
-|---|---|
-| WASD and mouse | Walk and look |
-| Shift, Space, Q | Sprint, jump, dodge |
-| E | Gather or activate |
-| R | Return to the starting point |
-| Escape, left click | Release or recapture the mouse |
+| --- | --- |
+| WASD or arrows, mouse | Move, look |
+| Shift | Sprint |
+| Space | Jump |
+| E | Interact, or advance dialogue |
+| Mouse wheel | Camera distance |
+| C | Character panel: body type and decay |
+| R | Reset the market (the catch can be found again) |
+| Esc | Pause menu (resume, reset, quit) |
+| F1 | Performance overlay |
+| F8 | Open the performance log folder |
+| F9 | 30-second benchmark |
+| F10 | Realm-jump test, and back |
+| F11 | Fullscreen |
 
-## Experimental LAN exploration
+A gamepad works too: left stick moves, right stick looks, A jumps, X interacts, Y opens the character panel, Start pauses.
 
-Use matching builds on a trusted local network only. One player presses **F2**. Up to three friends press **F3**, type the host's local IPv4 address and press Enter. On Windows the host can find the active Wi-Fi or Ethernet IPv4 address with `ipconfig`. The host uses UDP 24681. Use **F4** to disconnect. On some keyboards use Fn with the function keys.
+## What to try
 
-Other travelers have blue capes and start in the same spot, so walk apart to see each other. Movement and dodge poses are shared. Objectives, damage and respawning are independent. No matchmaking, persistence or combat in this prototype. Do not expose this unauthenticated test to the public internet.
+1. Walk up the lane from the supper table to the saffron fish stall. The view follows ENV-003: character left of centre, stall and bell ahead, water on the right.
+2. Face the bright catch on the counter and press **E** to hum. It answers with a bell note and a brass thread runs from the stall to the end of the pier.
+3. Talk to Mina by the crates and Jo in the plaza (**E**). Their lines change after the thread appears.
+4. Walk the pier to where the thread enters the water. Press **R** to reset and do it again.
+5. Press **C** and switch to the quadruped, then drag the decay slider from living to skeletal. Speed, jump and reach stay the same.
+6. Press **F10** to jump to the plain test space and back. The market keeps its state.
+7. At 12:00 on the in-game clock (top left) the bell rings thirteen times.
+
+## Measuring performance
+
+- **F1 overlay:** FPS, frame time (average, 1% worst, max), GPU time, render CPU time, VRAM, engine RAM, free system RAM, draw calls, the GPU in use, renderer and resolution, and the last load time.
+- **Session log:** a CSV row every second while the game runs, plus every load time, in `%APPDATA%\Godot\app_userdata\Centre Point Annihila - Prototype\perf\`. **F8** opens that folder.
+- **Benchmark (F9):** walks the same route through the market for 30 seconds, fullscreen, V-Sync off, with the 3D view rendered at exactly 1920×1080 whatever your screen. It writes `benchmark_<date>.txt` with frame times, GPU time, RAM and VRAM peaks, load times, and PASS or MISS against 60 FPS (1% worst frame under 16.67 ms). Hands off the keyboard while it runs.
+- **Benchmark from the command line,** which avoids the editor using the GPU at the same time:
+
+  ```
+  Godot_v4.8-stable_win64.exe --path "C:\path\to\Centre-Point-Annihila\game" -- --benchmark
+  ```
+
+  It starts the market, waits 3 seconds, runs the benchmark, writes the report and quits.
+- **Load times** recorded automatically: engine start to first frame, launch to market ready, each harbor stream-in, and each realm jump and return.
+
+Numbers from the cloud container used to build this (software rendering, no GPU) say nothing about the RX 6800M. Only a run on the laptop counts.
+
+## Feasibility tests
+
+- **Body types and undead decay (C):** two placeholder bodies, an upright biped and a quadruped, share one travel pack on a back socket and one decay shader (living → gaunt → partly bone → skeletal). The collision capsule and camera height adapt; speed, jump and reach don't. Real rigged characters from Petra replace the primitives later; [asset-specs.md](../docs/asset-specs.md) says what they need.
+- **Region streaming:** the harbor shallows east of the pier (boats, buoys, sandbars) are a separate scene that loads on a background thread when you come within 75 m and unloads past 95 m. Each load is logged with how long adding it blocked the main thread.
+- **Realm jump (F10):** loads a deliberately heavy test space (about 1,100 pillars with collision and 240 imported crates) on a background thread behind a fade, then swaps it in. The market stays in memory, so the return has no loading. This test space isn't story content.
+
+## Project layout
+
+| Folder | What lives there |
+| --- | --- |
+| `core/` | Game state and clock (`Game`), realm jumps (`Realms`), the `Level` base, synthesized sounds |
+| `player/` | Character controller, third-person camera with collision, interaction sensor |
+| `interaction/` | `Interactable` areas (prompt, cooldown, enabled) |
+| `character/` | Placeholder bodies and the decay shader |
+| `npc/` | NPC body, facing, patrol and dialogue data (`dialogues/*.tres`) |
+| `world/` | The market, its streamed harbor cell, the realm test space, region streamer, brass thread and water shaders |
+| `ui/` | HUD, dialogue, pause menu, character panel |
+| `debug/` | Performance overlay, logs and benchmark (`Perf`) |
+| `assets/` | Imported art. `pipeline_test/` holds the Blender import test crate |
+| `tools/` | Scripts that generate the graybox scenes and the input map |
+| `tests/` | Headless tests and the screenshot script |
+| `legacy/first_steps/` | The earlier Godot 4.6 grove prototype, kept as it was |
 
 ## Development
 
-Run these commands from this directory with Godot available on PATH.
+Run from this folder with Godot 4.8 on your PATH (on Windows, the console build `Godot_v4.8-stable_win64_console.exe` shows the output).
 
 ```
 godot --headless --editor --import
-godot --headless --script check.gd
+godot --headless --script tests/run.gd -- market       # movement, camera, clue cycle, NPCs, bounds
+godot --headless --script tests/run.gd -- characters   # body types, decay slider
+godot --headless --script tests/run.gd -- regions      # streaming, realm jump and return
+godot --headless --script tests/import_check.gd        # Blender crate import
+godot --headless --script legacy/first_steps/check.gd  # old grove prototype
 ```
 
-For a two-process check, launch the second command with `-- host` in one terminal and `-- guest` in another within four seconds. Each prints a PASS when it sees the other player's position.
+Each prints `PASS` and exits 0, or lists what failed and exits 1.
 
-The deterministic grove is generated in forest.gd, the character in traveler.gd, and the camera, movement and quest in grove.gd. Edit party.gd for LAN behavior. The original ambient loop combines synthesized plucked notes, wind and birdsong.
+The graybox scenes are generated by `tools/build_market_graybox.gd` (`godot --headless --script tools/build_market_graybox.gd`). It overwrites `market.tscn`, the harbor cell and the realm test space, so once anyone edits those by hand in the editor, stop rerunning it. `tools/setup_input_map.gd` rewrites the Input Map in `project.godot`.
+
+`tests/test_capture.gd` saves reference screenshots (it needs a window, not `--headless`): `godot --script tests/run.gd -- capture <folder>`.
+
+## The old grove prototype
+
+The Godot 4.6.1 “First Steps” grove now lives in `legacy/first_steps/`. Open `grove.tscn` in the editor and press **F6** to play it. Its LAN test and controls are as before.
