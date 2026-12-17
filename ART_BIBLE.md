@@ -102,6 +102,14 @@ A lynx ranger watches a mountain trail. Tufted ears, a short tail and broad paws
 
 **Working roster.** Henry’s nine-page reference, *Beast races: names and descriptions*, lists 126 described entries and 20 names awaiting descriptions, counting variants separately. Treat it as a pool of candidates. Keep unfinished entries open, distinguish overlapping variants and develop original Annihila identities for outside references before approving designs. No species name has been assigned to the lynx ranger.
 
+### Concept 005 — Dwarven master blacksmith (approved)
+
+Henry approved the portrait and full figure as shown. A broad stance, rolled sleeves and heavy forearms give the smith his silhouette. Preserve the sideways grin, silver threads in copper braids and forge light reflected in his goggles. Repeat the mountain mark on the hammer, buckle and braid cuffs so players can recognize his work at several distances.
+
+### Concept 006 — Undead sorcerer (proposed)
+
+A keeper of names in Gravenholt wears bone tallies on red cords, inspired by [the island’s census](lore.js). A luminous moth rises from her ledger. Its light echoes in the fine cracks across her face. Preserve her raised brow and gentle hand gesture alongside the exposed jaw and frayed robes. The keeper and her magic are proposed additions to the setting.
+
 ## Drawing and modeling
 
 - **Creatures.** Start with a solid black shape. For the pika, preserve the gaps around both ear tips and between the legs. Build the cheek fur as overlapping wedges. Keep the brow low enough to preserve its determined expression.
