@@ -44,6 +44,12 @@ Let identity influence how particular NPCs greet the player and how selected adv
 
 **First playtest.** Replay one encounter with identical builds and histories but different appearances. Look for a meaningful difference in the conversation and verify that the same actions and combat outcomes remain possible. Revisit after earning trust to check that the relationship has progressed.
 
+### Undeath in character creation
+
+Henry approved undeath as the first condition players can apply across species. Choose a species, select living or undead where supported, then adjust decomposition for an undead character. Keep the original species, anatomy and customization choices available. Aim to support nearly all playable species, reviewing unusual body plans individually.
+
+Prioritize undead versions of existing species before exploring other hybrid combinations. Whether a living character can acquire undeath during play remains open.
+
 ## Leveling, magic and regional monasteries
 
 **Henry’s direction, 17 December 2026.** Players earn points as they level and distribute them among skills. A player can revisit their build by reallocating invested points at designated monasteries across different regions.
