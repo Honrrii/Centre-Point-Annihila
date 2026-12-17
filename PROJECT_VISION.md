@@ -90,7 +90,21 @@ Use a deliberate story time skip for this test. A full calendar simulation can c
 
 **Proposed Bellhaven test.** Advance the same number of years for a shorter-lived keeper and a longer-lived traveler. Choose a span that crosses a life stage for the keeper while the traveler stays in the same stage. On a return visit the traveler recognizes the signal now used by the keeper’s successor. After reloading, verify both ages, the succession and the spell’s attribution. Check that an unrelated character can still learn the spell.
 
-**Still open.** Define each species’ life stages and lifespan from its lore before assigning numbers. Decide the active clock rate and activity durations, how retirement and death work, how players switch characters, what can be inherited and what memories or skills survive reincarnation.
+**Still open.** Define each species’ life stages and lifespan from its lore before assigning numbers. Decide the active clock rate and activity durations, how retirement and natural death interact with resurrection, how players switch characters, what can be inherited and what memories or skills survive reincarnation.
+
+## Death, the afterlife and resurrection
+
+**Henry’s direction, 17 December 2026.** Death in the living world can lead to a playable afterlife. Explore spiritual realms, undertake trials, strike bargains or seek divine intervention. Other paths include resurrection magic, sanctuaries and reincarnation.
+
+**Standard mode.** When a character falls or fails a challenge in the afterlife, offer resurrection at a checkpoint inside the same afterlife realm. This preserves the character and lets the player try again. Repeated failures never force reincarnation, character creation or permanent loss. Returning to the living world is a separate step.
+
+**Proposed checkpoint safeguard.** Establish an arrival checkpoint before the first hazard in each realm. If the player falls before reaching another checkpoint, use that arrival point. Save the realm and checkpoint together so a reload cannot send the player to a different realm or back to the living world.
+
+**Future optional Hardcore mode.** A death in the living world followed by death in the afterlife permanently ends that character. The first death alone still allows an attempt to return. Failing a nonlethal trial does not count as death. This mode is outside the initial standard-mode milestone.
+
+**Proposed playtest.** Fall before reaching the first shrine, choose resurrection and confirm the same character returns at the realm entrance. Reach a second checkpoint, save, reload and fall twice. Each retry should return to that second checkpoint in the same realm. In a future Hardcore test, distinguish a failed nonlethal trial from a fatal encounter.
+
+**Still open.** Decide whether a successful return to life resets the Hardcore death sequence, and which costs, if any, apply to sanctuary resurrection.
 
 ## World time and real-life breaks
 
