@@ -150,6 +150,21 @@ When the player pauses, suspends or leaves the session, world time stops. Resume
 
 **Acceptance test.** Arrange a ferry lesson for tomorrow at 08:00. Save and exit at 20:00 the night before. Reopen after three real days. It must still be 20:00 with twelve in-game hours left, the lesson available and the keeper unchanged. Repeat after suspending the session. Then advance to 08:00 through in-game rest and verify the lesson starts once.
 
+## Integrated AI Dungeon Master
+
+**Henry’s long-term direction, 17 December 2026.** Help players pick up the threads of a long campaign and understand how their choices matter in the present scene. Let them ask questions in their own words, propose unusual actions and hear responses shaped by the people and circumstances involved. The game engine owns world state and resolves actions. The DM interprets requests and narrates confirmed outcomes.
+
+### Proposed first experiment — returning to Bellhaven
+
+Use the ferry lesson above. On request, give a brief recap of the last meaningful choice, the next commitment and any relevant loose end. Let the player ask “Why did I arrange that?” and open the journal entry behind the answer. Keep the recap optional and pause the clock while it is open.
+
+- If the record shows only the appointment, report the time and place if known. Say the reason was never recorded. If the player promised to help a particular traveler, recall that promise and who heard it.
+- If the player asks to send a substitute, check whether the proposed person knows about the lesson, is available and agrees. Keep the original appointment until the engine confirms a change. If the action is unsupported, explain what the player can try.
+- Build recaps from the current character’s discoveries, witnessed events and reports. Attribute rumors to their source. Keep hidden outcomes, GM secrets and private memories from earlier characters out of the recap. Give NPCs only information they could have learned.
+- If AI is unavailable, keep the journal and upcoming commitments accessible directly.
+
+**Review test.** Compare saves with and without the promise. Both should report twelve hours until the lesson after a real-world break. Only one should mention the traveler. Ask about an undiscovered secret and confirm the recap gives nothing away. Verify that requesting a recap changes neither time nor quest state.
+
 ## What players should experience
 
 - **Curiosity pays off.** Reward a detour with a clue, a new route or a different way to resolve an encounter.
