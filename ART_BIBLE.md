@@ -8,6 +8,26 @@ Imagine the player sees a creature disappear behind a wall. Two hooked ears rise
 
 Use the silhouette and prop readability of League of Legends and the landscape composition of World of Warcraft as points of reference. Design original creatures, architecture and ornament around Annihila’s own stories.
 
+## Tonal range across Annihila
+
+**Henry approved the full spectrum on 17 December 2026.** Tender encounters, breathtaking civilizations, grotesque creatures and cosmic horror all belong in Annihila. Give each scene a reason for its mood. Bellgrove sets one example of warmth. Its palette and proportions are local to that study.
+
+The following examples are proposed art direction. They introduce no new canon or gameplay requirements.
+
+| Intended feeling | What to show |
+| --- | --- |
+| Affection | Give the pika time to listen, hesitate and decide whether to approach. Let the player see its attention shift. |
+| Awe | Frame a distant city through a working doorway. Keep people carrying goods across a bridge in view so the player can grasp its scale. |
+| Unease | Let the Ostevara’s careful stitching at the blue door draw attention to what could happen to Tavi’s mother. Keep her face and gestures visible so the player can understand her plea. |
+| Cosmic dread | Establish a familiar horizon, then show its reflection moving independently in still water. Keep the path and interaction cues legible. |
+
+### Respect the inhabitants and the player
+
+- **Creatures have lives.** Sketch one behavior away from the player. How does this creature feed, rest, signal or protect itself? Communicate immediate danger through action and posture. A frightening silhouette alone tells us little about intent.
+- **Cultures have internal variety.** Show how people work, celebrate and repair what they own. Give two residents of the same place different ways to wear or use a shared local craft.
+- **Character growth carries a history.** When a choice has a visible consequence, show its connection to the event. A player who helped mend nets might choose to keep a distinctive knot on a pack strap. Preserve recognizable features and chosen clothing. Avoid assigning a universal color or body type to virtue or corruption.
+- **Keep choices readable.** Review two outcomes from the same camera angle. Can a player recognize their character, identify what changed and explain why? If the choice is meant to be ambiguous, check that lighting or effects do not accidentally label one path as correct.
+
 ## Bellgrove • first visual study
 
 These three concept paintings are the starting references. Bellgrove is a visual study pending placement in the lore. Bellhaven in [the campaign atlas](lore.js) remains a separate setting.
