@@ -72,6 +72,12 @@ Henry approved the stylization on 17 December 2026. The reference painting pairs
 
 For future humans, carry forward the brushwork, expressive anatomy and clarity at both viewing distances. Vary facial features, build, palette and ornament by individual and culture. The next modeling check is to reproduce the guide’s expression and silhouette in a 3D turnaround.
 
+### Concept 002 — Dragonborn warrior
+
+**Henry’s direction.** Keep a humanoid face, expressive brows, human nose and jaw, and upright proportions. Draconic scales grow from the skin into overlapping natural armor. Preserve the transition from small scales to larger plates even when equipment changes. Horns, wings and tail are independently optional. A character with all three disabled should still read as dragonborn through the scales.
+
+**Captain study for review.** Indigo scales, ivory braids, gold-veined horns and amber wing membranes belong to this individual. Compare her silhouette with all options off, horns and tail only, and all three present. Check wing clearance around the shoulders, horn clearance around hair and tail movement beneath the belt. Cosmetic options preserve the movement and combat rules in [Project Vision](PROJECT_VISION.md).
+
 ## Drawing and modeling
 
 - **Creatures.** Start with a solid black shape. For the pika, preserve the gaps around both ear tips and between the legs. Build the cheek fur as overlapping wedges. Keep the brow low enough to preserve its determined expression.
