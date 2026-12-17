@@ -83,9 +83,13 @@ For future humans, carry forward the brushwork, expressive anatomy and clarity a
 
 **Approved captain references — humanoid and fully draconic.** Preserve the captain’s recognizable sidelong glance, ivory braids and gold earrings across both head shapes. Indigo scales, ivory braids, gold-veined horns and amber wing membranes belong to this individual. Compare her silhouette with all options off, horns and tail only, and all three present. Check wing clearance around the shoulders, horn clearance around hair and tail movement beneath the belt. Cosmetic options preserve the movement and combat rules in [Project Vision](PROJECT_VISION.md).
 
-### Concept 003 — Elven scholar (proposed)
+### Concept 003 — Elven scholar (approved)
 
-A scholar of tidal astronomy carries a field journal and a floating brass armillary sphere. Moon phases and waves embroidered along the hem connect the instrument to his coastal observatory. The ivory pleated collar frames a long face with swept ears and a silver forelock. These are individual design choices pending review.
+A scholar of tidal astronomy carries a field journal and a floating brass armillary sphere. Moon phases and waves embroidered along the hem connect the instrument to his coastal observatory. The ivory pleated collar frames a long face with swept ears and a silver forelock. Henry approved this study as shown.
+
+### Concept 004 — Beastfolk ranger (proposed)
+
+A lynx ranger watches a mountain trail. Tufted ears, a short tail and broad paws give the figure its silhouette. The cheek ruff frames a sidelong glance. Fern embroidery echoes the bow’s ornament, with a compass and maps at the hip. This study explores one individual within the wider range of beastfolk.
 
 ## Drawing and modeling
 
