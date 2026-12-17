@@ -12,7 +12,7 @@ The [campaign atlas](README.md) is the existing GM-facing experience. Consult [l
 
 Henry’s direction, 17 December 2026. Players can create characters from nearly any intelligent species in Annihila, including those with unconventional bodies. Their choices may lead to physical evolution, mutation, transformation or divine ascension. These are long-term goals. The starting roster and transformation rules remain open.
 
-Species and physical form alone grant no mechanical advantage or penalty. Preserve the same core actions, movement capabilities, combat rules, reach, hit detection and progression opportunities for equivalent builds. Wings alone do not unlock flight. Adapt equipment and animations to fit each body.
+Species and physical form shape a character’s natural lifespan and social experience. They grant no inherent combat advantage or penalty. Preserve the same core actions, movement capabilities, combat rules, reach, hit detection and progression opportunities for equivalent builds. Wings alone do not unlock flight. Adapt equipment and animations to fit each body.
 
 Let identity influence how particular NPCs greet the player and how selected adventures unfold. Write the response around what this individual recognizes, their experiences and how the player has treated them. Shared ancestry can create familiarity. It guarantees neither trust nor hostility.
 
@@ -78,7 +78,19 @@ Continue the Bellhaven playtest after one keeper learns the spell. Advance the s
 - **As the new character**, the player can ask for a lesson. They begin without the spell or the founder’s reputation.
 - **After saving and reopening**, the successor still knows the spell and the ledger preserves its origin. In a separate fresh world or a history where the spell stayed private, the crew still uses lanterns and the ledger has no such entry.
 
-Start with this one chain of events. The passage of time, retirement, permanent death and how players switch characters remain open design decisions. This test can use a deliberate story time skip.
+Use a deliberate story time skip for this test. A full calendar simulation can come later.
+
+## Aging, family and succession
+
+**Henry’s long-term direction, 17 December 2026.** Player characters and NPCs age according to their species’ natural lifespans. The same years pass for everyone in the world. What those years mean for an individual depends on their species’ life stages and personal history.
+
+- **Generations.** Families can grow across generations. Descendants, inheritance and succession connect earlier lives to later ones. Design inheritance of possessions and succession to a role as distinct events. A child might inherit a ferry while an apprentice takes over as its keeper.
+- **Life extension.** Magic, alchemy, blessings, transformations and other discoveries can extend life. Players may pursue immortality or reincarnation. Keep the distinction clear between continuing one life and beginning another in a world that remembers the last.
+- **Equal opportunity.** Preserve comparable access to progression for short-lived and long-lived species. Age alone should not impose combat penalties, lower spell baselines or give a longer-lived character a higher skill ceiling.
+
+**Proposed Bellhaven test.** Advance the same number of years for a shorter-lived keeper and a longer-lived traveler. Choose a span that crosses a life stage for the keeper while the traveler stays in the same stage. On a return visit the traveler recognizes the signal now used by the keeper’s successor. After reloading, verify both ages, the succession and the spell’s attribution. Check that an unrelated character can still learn the spell.
+
+**Still open.** Define each species’ life stages and lifespan from its lore before assigning numbers. Decide how fast time passes, how retirement and death work, how players switch characters, what can be inherited and what memories or skills survive reincarnation.
 
 ## What players should experience
 
