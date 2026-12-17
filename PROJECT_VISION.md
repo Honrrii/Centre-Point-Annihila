@@ -16,9 +16,25 @@ Species and physical form alone grant no mechanical advantage or penalty. Preser
 
 Let identity influence how particular NPCs greet the player and how selected adventures unfold. Write the response around what this individual recognizes, their experiences and how the player has treated them. Shared ancestry can create familiarity. It guarantees neither trust nor hostility.
 
-**Proposed design boundary for review.** Vary conversations, introductions and routes through a story while preserving equivalent opportunities and rewards. Whether any side stories are exclusive to particular identities remains open.
+**Distinct adventures.** Species, relationships, transformations and personal decisions can each open entire adventures unavailable on another path. Give different paths equivalent opportunities to progress. Compare rewards across paths so no particular identity is required for a competitive build.
 
 **First playtest.** Replay one encounter with identical builds and histories but different appearances. Look for a meaningful difference in the conversation and verify that the same actions and combat outcomes remain possible. Revisit after earning trust to check that the relationship has progressed.
+
+## Leveling, magic and regional monasteries
+
+**Henry’s direction, 17 December 2026.** Players earn points as they level and distribute them among skills. A player can revisit their build by reallocating invested points at designated monasteries across different regions.
+
+| System | Effect of skill allocation |
+| --- | --- |
+| Learned magic | Each style has a baseline. Affiliated skills can improve its effectiveness. Unrelated investments never weaken it, add costs or prevent casting. |
+| Selected weapons, armor and magical items | Skill allocation can affect item performance or use. Decide per item whether to scale effectiveness, require a minimum investment or combine the two. These details remain open. |
+| Reallocation | Moving points can remove the bonus those points provided. The spell remains available at baseline or better. Recalculate affected equipment separately. |
+
+**Design safeguard.** Keep a usable baseline casting route even if a magical item becomes ineffective. Check the whole casting sequence. A skill requirement on the only usable focus would indirectly lock a spell.
+
+**Proposed monastery interaction.** Show current and proposed points, spell bonuses gained or lost, and equipment changes before confirmation. Let the player cancel without changing their build. Preserve the total earned points and check that reallocating twice cannot duplicate points. Costs, monastery locations and regional specialties remain undecided.
+
+**Example for testing, with illustrative values.** A ward absorbs 100 damage at baseline. Affiliated points raise that to 120. Adding points to an unrelated skill leaves it at 120. Moving all affiliated points into that skill returns it to 100. Repeat with a skill-sensitive focus equipped and confirm the ward still works without the focus.
 
 ## What players should experience
 
