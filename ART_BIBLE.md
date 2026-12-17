@@ -54,6 +54,16 @@ The collar, canopy and giant blossoms repeat one local idea at three scales. A c
 
 These are suggested starting colors for Krita, visually estimated from the paintings. Deep leaf and jade anchor the cool forms. Petal red and coral draw attention. Cream separates the face from the ears. Plum keeps the underside colorful. Reserve peak amber brightness for the smallest focal area. Test the painted colors under neutral light before tuning emission.
 
+## Character design • proportions, faces and equipment
+
+**Henry’s direction, 17 December 2026.** Vary the degree of heroic exaggeration across species, occupations and individual physiques. Combine the agile, expressive silhouettes of League of Legends with the bolder masses of World of Warcraft where appropriate. Let a person’s stance, build and tools tell their story before adding ornament.
+
+**Faces.** Use Arcane as the primary reference for painterly facial structure and acting. Design original faces. Build the cheekbones, nose and jaw in large planes, keep small asymmetries and let the eyebrows, lids and mouth carry expression. Match the local light and brushwork. In Bellgrove, echo the pika’s tapered fur shapes in grouped locks of hair and use warm highlights against cool plum shadows. Keep the strongest edges around the eyes. Check the expression at conversation distance and the head silhouette at exploration distance.
+
+**Equipment.** Progress from practical everyday gear to extraordinary legendary designs. Carry a recognizable piece of local craftsmanship through the progression. A guide’s rope knot might become the interwoven clasp of a ceremonial mantle. Keep different cultural traditions recognizable at every tier and leave room for understated high-level gear.
+
+**Proposed first study.** Pair a human river guide in starter gear with the Bellgrove pika. Compare the full figure and portrait. Does the face feel like it belongs under the same light as the creature? Can the viewer identify the guide’s occupation at a glance? If the portrait feels too realistic, simplify small surface details before changing the anatomy.
+
 ## Drawing and modeling
 
 - **Creatures.** Start with a solid black shape. For the pika, preserve the gaps around both ear tips and between the legs. Build the cheek fur as overlapping wedges. Keep the brow low enough to preserve its determined expression.
