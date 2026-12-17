@@ -96,6 +96,22 @@ Use a deliberate story time skip for this test. A full calendar simulation can c
 
 **Henry’s direction, 17 December 2026.** Death in the living world can lead to a playable afterlife. Explore spiritual realms, undertake trials, strike bargains or seek divine intervention. Other paths include resurrection magic, sanctuaries and reincarnation.
 
+### Interconnected afterlife realms
+
+**Henry’s direction, 17 December 2026.** A soul’s beliefs, actions, relationships with deities, spiritual traits and personal choices can shape where it arrives and what paths it discovers. Characters can travel between afterlife realms. Give players reasons to compare journeys and enough clues to trace a surprising encounter back to something they did.
+
+**Proposed encounter — the return ferry.** In [the atlas](lore.js), Jo recognizes the thirteenth note as the old ferry to Gravenholt. The Ivory Fare carries the final breaths of its passengers. Build on those clues without assuming Gravenholt itself is an afterlife realm.
+
+- A traveler who once returned a lost breath hears its owner singing from a hidden landing in one realm. Answering the song summons a crossing.
+- A traveler who pledged service to a deity arrives in another realm. Their patron asks them to escort a silent passenger to that same landing.
+- A traveler with both histories can recognize the passenger by the tune. Let them choose whether to finish the escort first or follow the singer. Leave room to discover the other route later.
+
+**Proposed playtest.** Compare the two histories and a third with neither connection. Keep a path onward available in all three. Cross into a second realm, save, reload and fall there. Standard resurrection must use the destination realm’s checkpoint. Crossing alone never counts as a death.
+
+**Open proposal.** A living character might discover a forbidden crossing. Decide how living visitors return and how death during a visit works before enabling this route.
+
+### Resurrection rules
+
 **Standard mode.** When a character falls or fails a challenge in the afterlife, offer resurrection at a checkpoint inside the same afterlife realm. This preserves the character and lets the player try again. Repeated failures never force reincarnation, character creation or permanent loss. Returning to the living world is a separate step.
 
 **Proposed checkpoint safeguard.** Establish an arrival checkpoint before the first hazard in each realm. If the player falls before reaching another checkpoint, use that arrival point. Save the realm and checkpoint together so a reload cannot send the player to a different realm or back to the living world.
