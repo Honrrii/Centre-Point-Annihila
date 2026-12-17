@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DialogueLines" format=3]
+
+[ext_resource type="Script" path="res://npc/dialogue_lines.gd" id="1_orybm"]
+
+[resource]
+script = ExtResource("1_orybm")
+speaker = "Mina"
+lines = PackedStringArray("Twelve clear notes, then a thirteenth. It came from my net!", "It\'s the bright one on the stall. It goes quiet when people shout at it.")
+after_flag = &"thread_revealed"
+lines_after = PackedStringArray("You hummed and it answered! Where does that thread go?")

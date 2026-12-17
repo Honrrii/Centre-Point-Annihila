@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DialogueLines" format=3]
+
+[ext_resource type="Script" path="res://npc/dialogue_lines.gd" id="1_mc40g"]
+
+[resource]
+script = ExtResource("1_mc40g")
+speaker = "Jo, net mender"
+lines = PackedStringArray("That one isn\'t supper. It\'s a Tintinnel.", "They answer a hum better than a shout. Go gently.")
+after_flag = &"thread_revealed"
+lines_after = PackedStringArray("That thread runs toward the harbor. Mind the wet stones.")

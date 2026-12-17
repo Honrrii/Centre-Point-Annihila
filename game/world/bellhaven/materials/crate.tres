@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "crate"
+albedo_color = Color(0.6039216, 0.45490196, 0.28235295, 1)
+roughness = 0.9

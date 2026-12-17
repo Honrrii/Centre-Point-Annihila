@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://npc/npc.gd" id="1_nhy3c"]
+[ext_resource type="Script" path="res://interaction/interactable.gd" id="2_3i1kj"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_o6cys"]
+radius = 0.3
+height = 1.6
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_ldo70"]
+radius = 2.0
+
+[node name="Npc" type="CharacterBody3D" unique_id=1804939741]
+script = ExtResource("1_nhy3c")
+route = PackedVector3Array()
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=514334068]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CapsuleShape3D_o6cys")
+
+[node name="Talk" type="Area3D" parent="." unique_id=520511020]
+script = ExtResource("2_3i1kj")
+
+[node name="Reach" type="CollisionShape3D" parent="Talk" unique_id=1905854259]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("SphereShape3D_ldo70")
