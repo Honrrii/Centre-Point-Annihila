@@ -154,6 +154,12 @@ When the player pauses, suspends or leaves the session, world time stops. Resume
 
 **Henry’s long-term direction, 17 December 2026.** Help players pick up the threads of a long campaign and understand how their choices matter in the present scene. Let them ask questions in their own words, propose unusual actions and hear responses shaped by the people and circumstances involved. The game engine owns world state and resolves actions. The DM interprets requests and narrates confirmed outcomes.
 
+### Narrator identity — current direction
+
+**Henry’s decision, 17 December 2026.** The Dungeon Master speaks as an ancient, mysterious entity from Annihila’s mythology. Convey its age and presence through occasional turns of phrase in existing narration. Keep reminders clear and respect the player’s knowledge. The entity’s perspective never reveals an undiscovered secret.
+
+For example, a Bellhaven recap might open with “I have watched countless tides turn. You have twelve hours until your ferry lesson.” No dedicated character model, encounter, quest or customization system is needed for this direction.
+
 ### Proposed first experiment — returning to Bellhaven
 
 Use the ferry lesson above. On request, give a brief recap of the last meaningful choice, the next commitment and any relevant loose end. Let the player ask “Why did I arrange that?” and open the journal entry behind the answer. Keep the recap optional and pause the clock while it is open.
@@ -184,6 +190,10 @@ Henry has yet to approve this adaptation. Start small in Bellhaven, Eldervale. A
 The first milestone ends at the market. A new player can launch a build, move to the catch, discover the interaction, reveal the thread and repeat it after a reset. Placeholder geometry is fine. Watch where players hesitate before adding more scenery.
 
 The full slice is ready for review when a player can reach the door, make a choice and recognize its consequence without a developer explaining the controls. Expand to other lands after this loop works.
+
+## Future DLC idea — meeting the narrator
+
+**Deferred, unscheduled.** A later expansion could let players discover the narrator’s history, motives and cosmic role, perhaps by recognizing the entity in a ruined sanctuary and eventually meeting it. Customizable narration could accompany that story. Keep this idea out of current milestones. The core story must stand on its own without a future reveal.
 
 ## Decisions still open
 
