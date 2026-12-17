@@ -90,7 +90,17 @@ Use a deliberate story time skip for this test. A full calendar simulation can c
 
 **Proposed Bellhaven test.** Advance the same number of years for a shorter-lived keeper and a longer-lived traveler. Choose a span that crosses a life stage for the keeper while the traveler stays in the same stage. On a return visit the traveler recognizes the signal now used by the keeper’s successor. After reloading, verify both ages, the succession and the spell’s attribution. Check that an unrelated character can still learn the spell.
 
-**Still open.** Define each species’ life stages and lifespan from its lore before assigning numbers. Decide how fast time passes, how retirement and death work, how players switch characters, what can be inherited and what memories or skills survive reincarnation.
+**Still open.** Define each species’ life stages and lifespan from its lore before assigning numbers. Decide the active clock rate and activity durations, how retirement and death work, how players switch characters, what can be inherited and what memories or skills survive reincarnation.
+
+## World time and real-life breaks
+
+**Henry’s direction, 17 December 2026.** Single-player worlds use a hybrid clock. Time advances during active play, through activities such as travel, training and rest, and through voluntary time skips.
+
+When the player pauses, suspends or leaves the session, world time stops. Resume at the saved in-game date and time. Never apply elapsed real-world time on return. This applies to appointments, quest deadlines, aging, NPC schedules and world events.
+
+**Proposed safeguard.** Before an activity or voluntary skip that would pass a known commitment, show the expected arrival time and offer to cancel or stop before the commitment. Keep undiscovered events private.
+
+**Acceptance test.** Arrange a ferry lesson for tomorrow at 08:00. Save and exit at 20:00 the night before. Reopen after three real days. It must still be 20:00 with twelve in-game hours left, the lesson available and the keeper unchanged. Repeat after suspending the session. Then advance to 08:00 through in-game rest and verify the lesson starts once.
 
 ## What players should experience
 
