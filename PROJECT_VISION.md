@@ -64,6 +64,22 @@ The same baseline protections apply to every learned spell, including independen
 
 The key observation is whether the player recognizes their own design in someone else’s hands. Start with one spell and one learner. School founding is a longer-term goal. How apprentices adapt spells, how credit passes between teachers and students, and how research earns experience remain open.
 
+## Persistent world history
+
+**Henry’s long-term direction, 17 December 2026.** A world carries its history across characters. A new adventurer can encounter the lasting consequences of an earlier character’s choices. People age, apprentices become teachers, leadership changes and communities adapt discoveries while the original adventurer is elsewhere.
+
+Give players ways to recognize what endured and what changed. A familiar signal on the water can tell that story before anyone explains it. Let NPCs respond to the current character’s own relationships and deeds.
+
+### Proposed first test across characters
+
+Continue the Bellhaven playtest after one keeper learns the spell. Advance the story until the keeper has trained a successor. Start a second character in that same world.
+
+- **At the landing**, the successor uses the first character’s chosen signal. The ferry ledger records the spell’s custom name, its creator and the keeper who passed it on.
+- **As the new character**, the player can ask for a lesson. They begin without the spell or the founder’s reputation.
+- **After saving and reopening**, the successor still knows the spell and the ledger preserves its origin. In a separate fresh world or a history where the spell stayed private, the crew still uses lanterns and the ledger has no such entry.
+
+Start with this one chain of events. The passage of time, retirement, permanent death and how players switch characters remain open design decisions. This test can use a deliberate story time skip.
+
 ## What players should experience
 
 - **Curiosity pays off.** Reward a detour with a clue, a new route or a different way to resolve an encounter.
