@@ -36,6 +36,23 @@ Let identity influence how particular NPCs greet the player and how selected adv
 
 **Example for testing, with illustrative values.** A ward absorbs 100 damage at baseline. Affiliated points raise that to 120. Adding points to an unrelated skill leaves it at 120. Moving all affiliated points into that skill returns it to 100. Repeat with a skill-sensitive focus equipped and confirm the ward still works without the focus.
 
+## Learning and discovering magic
+
+**Henry’s direction, 17 December 2026.** Players can mix four ways of learning magic throughout a character’s life.
+
+| Path | How the player learns |
+| --- | --- |
+| Trade and books | Buy spells or study spellbooks found on a journey. |
+| Mentorship | Train with a master, attend an academy or complete an apprenticeship. |
+| Exploration | Learn from creatures, artifacts, encounters and the remains of ancient civilizations. |
+| Independent research | Experiment with magical principles, combine them and discover new spells. |
+
+The same baseline protections apply to every learned spell, including independent discoveries. Reallocating points at a monastery preserves what the player has learned. Affinity bonuses and equipment effects can change separately.
+
+**Proposed Bellhaven experiment.** A player hears the Tintinnel answer a hum and learns how to produce a responding tone. A ferry keeper teaches them how to anchor a sound to a place. Combining those principles, the player creates an echo that calls back from a marked landing when they hum in fog. A book could teach the anchoring principle to someone who never meets the keeper.
+
+For a first prototype, let the player try both principles separately, combine them, then reproduce the result after a monastery visit. Check whether the player can explain what each principle contributed. The combination rules, discovery records and experience rewards remain open.
+
 ## What players should experience
 
 - **Curiosity pays off.** Reward a detour with a clue, a new route or a different way to resolve an encounter.
