@@ -1,4 +1,4 @@
-extends "res://shapes.gd"
+extends "res://legacy/first_steps/shapes.gd"
 
 var terrain := StaticBody3D.new()
 var rng := RandomNumberGenerator.new()

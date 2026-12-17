@@ -3,7 +3,7 @@ extends CanvasLayer
 # Trusted LAN presence only. The sender controls its own silhouette, never another
 # player's progress, health or world. ENet's server relay forwards client updates.
 const PORT := 24681
-const TRAVELER := preload("res://traveler.gd")
+const TRAVELER := preload("res://legacy/first_steps/traveler.gd")
 var peer: ENetMultiplayerPeer
 var ghosts := {}
 var info := Label.new()

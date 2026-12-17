@@ -2,7 +2,7 @@
 extends SceneTree
 
 func _initialize():
-	var world = load("res://grove.tscn").instantiate()
+	var world = load("res://legacy/first_steps/grove.tscn").instantiate()
 	root.add_child(world)
 	for i in 30:
 		await physics_frame

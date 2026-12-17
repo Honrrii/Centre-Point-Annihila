@@ -1,10 +1,10 @@
-extends "res://shapes.gd"
+extends "res://legacy/first_steps/shapes.gd"
 
 const START := Vector3(0,0.18,19)
 const LIGHTS := [Vector3(-11,0,10), Vector3(11,0,10), Vector3(0,0,-10)]
 const SHRINE := Vector3(0,0,-19)
-var forest := preload("res://forest.gd").new()
-var avatar := preload("res://traveler.gd").new()
+var forest := preload("res://legacy/first_steps/forest.gd").new()
+var avatar := preload("res://legacy/first_steps/traveler.gd").new()
 var player := CharacterBody3D.new()
 var pivot := Node3D.new()
 var arm := SpringArm3D.new()
@@ -57,7 +57,7 @@ func _ready():
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if DisplayServer.get_name() != "headless":
 		play_music()
-	var party := preload("res://party.gd").new()
+	var party := preload("res://legacy/first_steps/party.gd").new()
 	party.name = "Party"
 	add_child(party)
 
@@ -237,7 +237,7 @@ func play_music():
 	get_tree().auto_accept_quit = false
 	music = AudioStreamPlayer.new()
 	add_child(music)
-	music.stream = preload("res://canopy.ogg")
+	music.stream = preload("res://legacy/first_steps/canopy.ogg")
 	music.volume_db = -9
 	music.play()
 

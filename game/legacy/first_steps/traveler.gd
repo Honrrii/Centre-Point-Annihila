@@ -1,4 +1,4 @@
-extends "res://shapes.gd"
+extends "res://legacy/first_steps/shapes.gd"
 
 var joints: Array[Node3D] = []
 var cape: MeshInstance3D
