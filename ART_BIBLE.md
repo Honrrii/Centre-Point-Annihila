@@ -81,7 +81,11 @@ For future humans, carry forward the brushwork, expressive anatomy and clarity a
 - **Scale coverage.** Give players full control from subtle patches to full-body coverage. Let small scales grow into overlapping natural plates. Proposed controls include an overall coverage slider and independent adjustments for face, neck, torso, arms and legs. Changing equipment should preserve the chosen pattern.
 - **Review test.** Compare sparse and full coverage on each head with horns, wings and tail disabled. Check profile, blinking, speech and helmet fit. Switching head shape should retain the player’s other choices.
 
-**Approved humanoid captain reference.** Indigo scales, ivory braids, gold-veined horns and amber wing membranes belong to this individual. Compare her silhouette with all options off, horns and tail only, and all three present. Check wing clearance around the shoulders, horn clearance around hair and tail movement beneath the belt. Cosmetic options preserve the movement and combat rules in [Project Vision](PROJECT_VISION.md).
+**Approved captain references — humanoid and fully draconic.** Preserve the captain’s recognizable sidelong glance, ivory braids and gold earrings across both head shapes. Indigo scales, ivory braids, gold-veined horns and amber wing membranes belong to this individual. Compare her silhouette with all options off, horns and tail only, and all three present. Check wing clearance around the shoulders, horn clearance around hair and tail movement beneath the belt. Cosmetic options preserve the movement and combat rules in [Project Vision](PROJECT_VISION.md).
+
+### Concept 003 — Elven scholar (proposed)
+
+A scholar of tidal astronomy carries a field journal and a floating brass armillary sphere. Moon phases and waves embroidered along the hem connect the instrument to his coastal observatory. The ivory pleated collar frames a long face with swept ears and a silver forelock. These are individual design choices pending review.
 
 ## Drawing and modeling
 
