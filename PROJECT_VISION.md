@@ -51,7 +51,18 @@ The same baseline protections apply to every learned spell, including independen
 
 **Proposed Bellhaven experiment.** A player hears the Tintinnel answer a hum and learns how to produce a responding tone. A ferry keeper teaches them how to anchor a sound to a place. Combining those principles, the player creates an echo that calls back from a marked landing when they hum in fog. A book could teach the anchoring principle to someone who never meets the keeper.
 
-For a first prototype, let the player try both principles separately, combine them, then reproduce the result after a monastery visit. Check whether the player can explain what each principle contributed. The combination rules, discovery records and experience rewards remain open.
+## Creating and passing on magic
+
+**Henry’s direction, 17 December 2026.** Players can discover predefined combinations, modify existing spells and build original spells from elements, behaviors, delivery methods, conditions and effects. They can name their creations, record them in personal grimoires and teach them to NPCs. Over time, players can establish a school of magic whose practitioners carry their discoveries forward.
+
+### Proposed Bellhaven playtest
+
+1. Try the responding tone and the anchor separately. Combine them and choose whether a hum or a whistle triggers the reply. Test that only the chosen signal works.
+2. Give the spell a name and save it in the grimoire. Reopen it after a monastery visit and verify that the name, trigger and effect survive reallocation.
+3. Teach the spell to one ferry keeper. On a foggy return trip, let the keeper use the chosen signal to guide a boat home without the player casting. Pair the sound with a visible ripple at the landing.
+4. Reload the save and confirm the keeper remembers the lesson. Compare with a save where the player kept the spell private. The ferry still runs, but the keeper uses an ordinary lantern.
+
+The key observation is whether the player recognizes their own design in someone else’s hands. Start with one spell and one learner. School founding is a longer-term goal. How apprentices adapt spells, how credit passes between teachers and students, and how research earns experience remain open.
 
 ## What players should experience
 
