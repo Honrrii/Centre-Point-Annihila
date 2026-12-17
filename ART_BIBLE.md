@@ -93,8 +93,9 @@ A lynx ranger watches a mountain trail. Tufted ears, a short tail and broad paws
 
 ### Beastfolk anatomy and roster review
 
-**Henry’s direction.** Beastfolk are fully animalistic. Keep the face, skull, limbs and movement rooted in the creature’s anatomy. Exclude human-faced and partial-human character options. The dragonborn choice of facial anatomy applies only to dragonborn. The approved lynx demonstrates expression and craftsmanship. Its upright stance is one possibility among many.
+**Henry’s direction.** [Beastfolk](PROJECT_VISION.md#beastfolk-species-and-origins) is a collective term for independent species with varied origins. Beastfolk are fully animalistic. Keep the face, skull, limbs and movement rooted in the creature’s anatomy. Exclude human-faced and partial-human character options. The dragonborn choice of facial anatomy applies only to dragonborn. The approved lynx demonstrates expression and craftsmanship. Its upright stance is one possibility among many.
 
+- **Separate anatomy from culture.** For each design, identify which traits come from the species, which reflect a local tradition and which belong to the individual. The ranger’s tufted ears reflect lynx anatomy. Another species from the same trail community might wear the same fern embroidery. The nick in one ear belongs to this ranger.
 - **Start with structure.** Sketch how the creature stands, travels, communicates and handles a familiar object. A quadruped, a winged creature and a many-limbed weaver need different solutions. Fit equipment to those actions.
 - **Preserve variety.** Animal combinations can still be fully animalistic. Distinguish a mix of animal traits from human anatomy. Review human transformations and ambiguous forms individually before inclusion.
 - **Keep builds fair.** Express shells, quills and wings visually. Follow [Project Vision](PROJECT_VISION.md) for mechanics. A protective silhouette alone grants no armor bonus.
