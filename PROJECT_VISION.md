@@ -26,6 +26,12 @@ In [Eldervale’s atlas entry](lore.js), households earn a vote for each strange
 
 Compare a winter with no intervention against one with each approach. Check that the same underlying rules account for arrivals, hospitality and voting power. Revisit as another character to see what survived. Keep the first fish-market milestone unchanged.
 
+## Beastfolk species and origins
+
+**Henry’s direction, 17 December 2026.** Beastfolk is a collective term for many independent species. It implies no single ancestry, civilization or allegiance. Each species has its own biology and history. Origins may include natural evolution, magical awakening, divine creation or deliberate engineering.
+
+Develop languages, faiths, customs and institutions through the histories of particular communities. One species can belong to many cultures, and several species can share a city, language or tradition. For character creation and NPC encounters, distinguish species, upbringing and personal affiliations.
+
 ## Playable identity and social encounters
 
 Henry’s direction, 17 December 2026. Players can create characters from nearly any intelligent species in Annihila, including those with unconventional bodies. Their choices may lead to physical evolution, mutation, transformation or divine ascension. These are long-term goals. The starting roster and transformation rules remain open.
