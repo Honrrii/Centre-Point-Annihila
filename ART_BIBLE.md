@@ -155,5 +155,5 @@ Record approvals here with the date, reference revision, scope and reason. Until
 ## Open visual decisions
 
 - **Regional range.** Proposed default is a shared painterly finish with regional shape languages. A colder region could use vertical stone silhouettes and pale reflected light.
-- **Camera.** Compare a shoulder-height approach with an elevated view before locking proportions. From above, check whether the ears hide the face and whether the canopy hides the path.
+- **Third-person framing.** Compare shoulder-height and elevated third-person views before locking camera distance and pitch. From above, check whether the ears hide the face and whether the canopy hides the path.
 - **Tripo comparison.** The paintings were reviewed for this draft. The mesh remains unverified. Compare matched front, three-quarter, side and rear views with the concept before choosing a production reference. Treat unseen surfaces as design proposals.
