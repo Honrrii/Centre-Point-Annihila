@@ -207,6 +207,12 @@ The full slice is ready for review when a player can reach the door, make a choi
 
 **Deferred, unscheduled.** A later expansion could let players discover the narrator’s history, motives and cosmic role, perhaps by recognizing the entity in a ruined sanctuary and eventually meeting it. Customizable narration could accompany that story. Keep this idea out of current milestones. The core story must stand on its own without a future reveal.
 
+## Gameplay direction approved 17 December 2026
+
+- **Third-person camera.** Frame the player and the path ahead. Test movement and interaction visibility at the fish market with different character silhouettes.
+- **Regional exploration.** Explore continuously within a region. Use transitions for distant lands, dimensions and realms. Keep the first prototype within one small area.
+- **Real-time combat.** Offer optional tactical slow motion for planning and issuing commands. Keep combat playable at normal speed. Test both approaches when the first encounter is built.
+
 ## Decisions still open
 
-Henry chooses the first adventure, engine, camera perspective, target platforms and combat style. Record approved decisions here with the date, rationale and affected milestone. Keep experiments labeled as proposals until then.
+Henry chooses the first adventure, engine and target platforms. Record approved decisions here with the date, rationale and affected milestone. Keep experiments labeled as proposals until then.
