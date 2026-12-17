@@ -87,9 +87,19 @@ For future humans, carry forward the brushwork, expressive anatomy and clarity a
 
 A scholar of tidal astronomy carries a field journal and a floating brass armillary sphere. Moon phases and waves embroidered along the hem connect the instrument to his coastal observatory. The ivory pleated collar frames a long face with swept ears and a silver forelock. Henry approved this study as shown.
 
-### Concept 004 — Beastfolk ranger (proposed)
+### Concept 004 — Beastfolk ranger (approved)
 
 A lynx ranger watches a mountain trail. Tufted ears, a short tail and broad paws give the figure its silhouette. The cheek ruff frames a sidelong glance. Fern embroidery echoes the bow’s ornament, with a compass and maps at the hip. This study explores one individual within the wider range of beastfolk.
+
+### Beastfolk anatomy and roster review
+
+**Henry’s direction.** Beastfolk are fully animalistic. Keep the face, skull, limbs and movement rooted in the creature’s anatomy. Exclude human-faced and partial-human character options. The dragonborn choice of facial anatomy applies only to dragonborn. The approved lynx demonstrates expression and craftsmanship. Its upright stance is one possibility among many.
+
+- **Start with structure.** Sketch how the creature stands, travels, communicates and handles a familiar object. A quadruped, a winged creature and a many-limbed weaver need different solutions. Fit equipment to those actions.
+- **Preserve variety.** Animal combinations can still be fully animalistic. Distinguish a mix of animal traits from human anatomy. Review human transformations and ambiguous forms individually before inclusion.
+- **Keep builds fair.** Express shells, quills and wings visually. Follow [Project Vision](PROJECT_VISION.md) for mechanics. A protective silhouette alone grants no armor bonus.
+
+**Working roster.** Henry’s nine-page reference, *Beast races: names and descriptions*, lists 126 described entries and 20 names awaiting descriptions, counting variants separately. Treat it as a pool of candidates. Keep unfinished entries open, distinguish overlapping variants and develop original Annihila identities for outside references before approving designs. No species name has been assigned to the lynx ranger.
 
 ## Drawing and modeling
 
