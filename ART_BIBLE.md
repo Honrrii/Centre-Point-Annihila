@@ -106,9 +106,11 @@ A lynx ranger watches a mountain trail. Tufted ears, a short tail and broad paws
 
 Henry approved the portrait and full figure as shown. A broad stance, rolled sleeves and heavy forearms give the smith his silhouette. Preserve the sideways grin, silver threads in copper braids and forge light reflected in his goggles. Repeat the mountain mark on the hammer, buckle and braid cuffs so players can recognize his work at several distances.
 
-### Concept 006 — Undead sorcerer (proposed)
+### Concept 006 — Undead sorcerer (approved)
 
-A keeper of names in Gravenholt wears bone tallies on red cords, inspired by [the island’s census](lore.js). A luminous moth rises from her ledger. Its light echoes in the fine cracks across her face. Preserve her raised brow and gentle hand gesture alongside the exposed jaw and frayed robes. The keeper and her magic are proposed additions to the setting.
+A keeper of names in Gravenholt wears bone tallies on red cords, inspired by [the island’s census](lore.js). A luminous moth rises from her ledger. Its light echoes in the fine cracks across her face. Preserve her raised brow and gentle hand gesture alongside the exposed jaw and frayed robes. Henry approved the Keeper of Names as the visual reference. Her story and magic remain proposed additions to the setting.
+
+**Player-controlled decomposition.** Let players choose any point from an intact, gaunt, vampiric appearance to a fully skeletal body. The Keeper’s partially exposed jaw illustrates an intermediate setting. Carry the change through the face, torso and limbs. Preserve the character’s identity through posture, hairstyle, ornaments and costume. At full bone, use the angle of the skull, jaw movement and lights in the sockets to express emotion. This is a cosmetic choice independent of combat abilities.
 
 ## Drawing and modeling
 
