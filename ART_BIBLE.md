@@ -74,9 +74,14 @@ For future humans, carry forward the brushwork, expressive anatomy and clarity a
 
 ### Concept 002 — Dragonborn warrior
 
-**Henry’s direction.** Keep a humanoid face, expressive brows, human nose and jaw, and upright proportions. Draconic scales grow from the skin into overlapping natural armor. Preserve the transition from small scales to larger plates even when equipment changes. Horns, wings and tail are independently optional. A character with all three disabled should still read as dragonborn through the scales.
+**Henry’s direction.** Offer both facial anatomies within the same playable species. Players control scale coverage independently of head shape. Horns, wings and tail each remain optional with either face.
 
-**Captain study for review.** Indigo scales, ivory braids, gold-veined horns and amber wing membranes belong to this individual. Compare her silhouette with all options off, horns and tail only, and all three present. Check wing clearance around the shoulders, horn clearance around hair and tail movement beneath the belt. Cosmetic options preserve the movement and combat rules in [Project Vision](PROJECT_VISION.md).
+- **Humanoid face.** Preserve the original captain’s human nose, jaw and expressive brows. Even full facial scales follow those underlying planes.
+- **Fully draconic face.** Build a projecting reptilian muzzle, nostrils near its tip, a hinged jaw and pronounced brow ridges. Keep that profile at every scale setting. Express emotion through the eyes, brow ridges, head angle and jaw.
+- **Scale coverage.** Give players full control from subtle patches to full-body coverage. Let small scales grow into overlapping natural plates. Proposed controls include an overall coverage slider and independent adjustments for face, neck, torso, arms and legs. Changing equipment should preserve the chosen pattern.
+- **Review test.** Compare sparse and full coverage on each head with horns, wings and tail disabled. Check profile, blinking, speech and helmet fit. Switching head shape should retain the player’s other choices.
+
+**Approved humanoid captain reference.** Indigo scales, ivory braids, gold-veined horns and amber wing membranes belong to this individual. Compare her silhouette with all options off, horns and tail only, and all three present. Check wing clearance around the shoulders, horn clearance around hair and tail movement beneath the belt. Cosmetic options preserve the movement and combat rules in [Project Vision](PROJECT_VISION.md).
 
 ## Drawing and modeling
 
