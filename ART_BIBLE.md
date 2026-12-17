@@ -28,6 +28,16 @@ The following examples are proposed art direction. They introduce no new canon o
 - **Character growth carries a history.** When a choice has a visible consequence, show its connection to the event. A player who helped mend nets might choose to keep a distinctive knot on a pack strap. Preserve recognizable features and chosen clothing. Avoid assigning a universal color or body type to virtue or corruption.
 - **Keep choices readable.** Review two outcomes from the same camera angle. Can a player recognize their character, identify what changed and explain why? If the choice is meant to be ambiguous, check that lighting or effects do not accidentally label one path as correct.
 
+## Playable forms and first impressions
+
+Follow [the playable identity direction](PROJECT_VISION.md#playable-identity-and-social-encounters). Give each body its own stance, gait and way of handling equipment. Keep attack timing and interaction range consistent. For a transformation, sketch the same action before and after. Carry forward a recognizable detail such as a gesture, a chosen pattern or a keepsake.
+
+**Proposed Bellhaven scene.** A human ferry hand sees a horned, draconic traveler approaching and draws the boarding rope close. A draconic deckhand recognizes a familiar greeting and returns it casually. A human captain who grew up among draconic sailors might be the first to wave the traveler aboard.
+
+On a return visit after the player helps the crew, the ferry hand tosses them the rope to help tie off the boat. The changed gesture shows trust. Stage both versions with the same boarding access and no additional skill check. Show the scene without subtitles to see whether the shift reads.
+
+For unusual anatomies, test eye lines, camera framing, doorway clearance and equipment fit. A tall crest should never obscure the speaker or prevent boarding. For creatures without expressive faces, use spacing, orientation and the rhythm of movement to convey recognition.
+
 ## Bellgrove • first visual study
 
 These three concept paintings are the starting references. Bellgrove is a visual study pending placement in the lore. Bellhaven in [the campaign atlas](lore.js) remains a separate setting.
