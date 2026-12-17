@@ -38,6 +38,15 @@ On a return visit after the player helps the crew, the ferry hand tosses them th
 
 For unusual anatomies, test eye lines, camera framing, doorway clearance and equipment fit. A tall crest should never obscure the speaker or prevent boarding. For creatures without expressive faces, use spacing, orientation and the rhythm of movement to convey recognition.
 
+## Bellhaven • approved village layout
+
+Henry approved the harbor atmosphere and village layout on 17 December 2026. Use the two paintings together when blocking out the village.
+
+- **ENV-001, Bellhaven Beneath the Thirteenth Bell.png** sets the walking view. Follow the curved cobbles past the golden tree and outdoor supper table to the saffron fish stall beneath the bronze bell. Keep the lake visible beside the route.
+- **ENV-002, Bellhaven Village by the Sapphire Lake.png** sets the village footprint and density. Keep the cottages clustered along the waterfront and hillside. Preserve the western fields, uphill mill and falls, hilltop hall, stone crossing and open harbor shallows.
+
+**Future expansion.** Place scattered homesteads just outside the village in a later countryside pass. Keep the current streets, open spaces and building density intact. The paintings guide relative placement. Exact distances and district names remain open.
+
 ## Bellgrove • first visual study
 
 These three concept paintings are the starting references. Bellgrove is a visual study pending placement in the lore. Bellhaven in [the campaign atlas](lore.js) remains a separate setting.
