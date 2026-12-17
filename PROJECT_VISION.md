@@ -8,6 +8,18 @@ Henry owns creative direction and final approval. [Petra](AGENTS.md) develops th
 
 The [campaign atlas](README.md) is the existing GM-facing experience. Consult [lore.js](lore.js) for names, places, encounters and outcomes. Preserve it as a usable companion to the RPG. Keep GM secrets out of player-facing prompts, tooltips and asset names visible in game. Treat tabletop checks and statistics as design references until Henry approves their digital equivalents.
 
+## Playable identity and social encounters
+
+Henry’s direction, 17 December 2026. Players can create characters from nearly any intelligent species in Annihila, including those with unconventional bodies. Their choices may lead to physical evolution, mutation, transformation or divine ascension. These are long-term goals. The starting roster and transformation rules remain open.
+
+Species and physical form alone grant no mechanical advantage or penalty. Preserve the same core actions, movement capabilities, combat rules, reach, hit detection and progression opportunities for equivalent builds. Wings alone do not unlock flight. Adapt equipment and animations to fit each body.
+
+Let identity influence how particular NPCs greet the player and how selected adventures unfold. Write the response around what this individual recognizes, their experiences and how the player has treated them. Shared ancestry can create familiarity. It guarantees neither trust nor hostility.
+
+**Proposed design boundary for review.** Vary conversations, introductions and routes through a story while preserving equivalent opportunities and rewards. Whether any side stories are exclusive to particular identities remains open.
+
+**First playtest.** Replay one encounter with identical builds and histories but different appearances. Look for a meaningful difference in the conversation and verify that the same actions and combat outcomes remain possible. Revisit after earning trust to check that the relationship has progressed.
+
 ## What players should experience
 
 - **Curiosity pays off.** Reward a detour with a clue, a new route or a different way to resolve an encounter.
