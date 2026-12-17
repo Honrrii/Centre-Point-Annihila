@@ -112,6 +112,12 @@ A keeper of names in Gravenholt wears bone tallies on red cords, inspired by [th
 
 **Player-controlled decomposition.** Let players choose any point from an intact, gaunt, vampiric appearance to a fully skeletal body. The Keeper’s partially exposed jaw illustrates an intermediate setting. Carry the change through the face, torso and limbs. Preserve the character’s identity through posture, hairstyle, ornaments and costume. At full bone, use the angle of the skull, jaw movement and lights in the sockets to express emotion. This is a cosmetic choice independent of combat abilities.
 
+### Undead variants across species
+
+Follow [the character creation priority](PROJECT_VISION.md#undeath-in-character-creation). Develop undead variants first. Use the Keeper as the reference for decomposition and adapt the anatomy to each species.
+
+**Proposed first study.** Show the approved lynx ranger at preserved, partial and skeletal settings. Keep the feline muzzle, skull proportions, paw structure and short tail recognizable. At full bone, use the fern cloak and compass to identify the ranger even when the coat markings are gone. For dragonborn, match the skull to the chosen face and preserve the player’s horn, wing and tail selections.
+
 ## Drawing and modeling
 
 - **Creatures.** Start with a solid black shape. For the pika, preserve the gaps around both ear tips and between the legs. Build the cheek fur as overlapping wedges. Keep the brow low enough to preserve its determined expression.
