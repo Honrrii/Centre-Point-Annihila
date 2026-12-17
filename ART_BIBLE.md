@@ -40,10 +40,11 @@ For unusual anatomies, test eye lines, camera framing, doorway clearance and equ
 
 ## Bellhaven • approved village layout
 
-Henry approved the harbor atmosphere and village layout on 17 December 2026. Use the two paintings together when blocking out the village.
+Henry approved the harbor atmosphere and village layout on 17 December 2026. Use the three paintings together when blocking out the village.
 
-- **ENV-001, Bellhaven Beneath the Thirteenth Bell.png** sets the walking view. Follow the curved cobbles past the golden tree and outdoor supper table to the saffron fish stall beneath the bronze bell. Keep the lake visible beside the route.
+- **ENV-001, Bellhaven Beneath the Thirteenth Bell.png** sets the harbor atmosphere. Follow the curved cobbles past the golden tree and outdoor supper table to the saffron fish stall beneath the bronze bell. Keep the lake visible beside the route.
 - **ENV-002, Bellhaven Village by the Sapphire Lake.png** sets the village footprint and density. Keep the cottages clustered along the waterfront and hillside. Preserve the western fields, uphill mill and falls, hilltop hall, stone crossing and open harbor shallows.
+- **ENV-003, Bellhaven Market, Just Before Noon.png** is Henry’s approved third-person framing reference. Match the close view over the guide’s right shoulder with the character left of center. Keep the lane, stall and bell visible ahead and the waterfront open on the right. Compare a 16:9 capture at the supper table against the painting.
 
 **Future expansion.** Place scattered homesteads just outside the village in a later countryside pass. Keep the current streets, open spaces and building density intact. The paintings guide relative placement. Exact distances and district names remain open.
 
@@ -164,5 +165,5 @@ Record approvals here with the date, reference revision, scope and reason. Until
 ## Open visual decisions
 
 - **Regional range.** Proposed default is a shared painterly finish with regional shape languages. A colder region could use vertical stone silhouettes and pale reflected light.
-- **Third-person framing.** Compare shoulder-height and elevated third-person views before locking camera distance and pitch. From above, check whether the ears hide the face and whether the canopy hides the path.
+- **Camera tuning.** Match ENV-003 in Bellhaven. Test clearance for ears, wings and tall silhouettes while preserving the view of the route and interaction targets.
 - **Tripo comparison.** The paintings were reviewed for this draft. The mesh remains unverified. Compare matched front, three-quarter, side and rear views with the concept before choosing a production reference. Treat unseen surfaces as design proposals.
