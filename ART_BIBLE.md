@@ -62,7 +62,15 @@ These are suggested starting colors for Krita, visually estimated from the paint
 
 **Equipment.** Progress from practical everyday gear to extraordinary legendary designs. Carry a recognizable piece of local craftsmanship through the progression. A guide’s rope knot might become the interwoven clasp of a ceremonial mantle. Keep different cultural traditions recognizable at every tier and leave room for understated high-level gear.
 
-**Proposed first study.** Pair a human river guide in starter gear with the Bellgrove pika. Compare the full figure and portrait. Does the face feel like it belongs under the same light as the creature? Can the viewer identify the guide’s occupation at a glance? If the portrait feels too realistic, simplify small surface details before changing the anatomy.
+### Approved human style reference — Concept 001, Bellgrove Adventurer
+
+Henry approved the stylization on 17 December 2026. The reference painting pairs a full-length human river guide walking beside the Bellgrove pika with a close portrait of the same guide.
+
+- **Portrait.** Preserve the expressive brows, sideways glance, asymmetric smile, freckles and broad painted planes across the cheeks. Group the curls into strong shapes with a few loose strands.
+- **Full figure.** The weight of the pack, rope coil and sturdy boots grounds the pose. Keep the teal mantle, red scarf, gold leaf trim and amber bellflower clasp as painted, including on this traveling outfit.
+- **Shared world.** Compare the tapered curls with the pika’s ear tips and the clasp with its pendant. Both figures share warm light and plum shadows.
+
+For future humans, carry forward the brushwork, expressive anatomy and clarity at both viewing distances. Vary facial features, build, palette and ornament by individual and culture. The next modeling check is to reproduce the guide’s expression and silhouette in a 3D turnaround.
 
 ## Drawing and modeling
 
