@@ -8,6 +8,24 @@ Henry owns creative direction and final approval. [Petra](AGENTS.md) develops th
 
 The [campaign atlas](README.md) is the existing GM-facing experience. Consult [lore.js](lore.js) for names, places, encounters and outcomes. Preserve it as a usable companion to the RPG. Keep GM secrets out of player-facing prompts, tooltips and asset names visible in game. Treat tabletop checks and statistics as design references until Henry approves their digital equivalents.
 
+## Player freedom and the power to shape civilizations
+
+**Henry’s long-term direction, 17 December 2026.** Aim for the freedom of a tabletop campaign. Let players choose ambitions beyond the quests offered to them. When a player asks “Could I do this here?”, design around what it would take, who might help or resist and what would change if they succeeded.
+
+Players can join factions or found guilds, businesses, academies and religious orders. They can establish settlements, develop economies, govern populations, negotiate treaties, found kingdoms and write laws. They can create religions, pursue divinity and reshape political and spiritual life across generations. These are independent ambitions. A player can spend a lifetime running a ferry without ever seeking a crown.
+
+**Make effort meaningful.** Let players combine knowledge, relationships, resources and demonstrated skill to meet a goal. Show obstacles through the world. If a council refuses a proposal, give the player a way to learn whose support is missing or which practical problem remains. Reward ingenuity and sustained commitment. Repeating a task for hours should never be the only measure of readiness.
+
+### Proposed later experiment — a winter ferry in Bellhaven
+
+In [Eldervale’s atlas entry](lore.js), households earn a vote for each stranger they feed through winter. Can a player change local politics just by keeping a ferry running?
+
+1. A player notices travelers stranded across the water and households with spare food. They can learn to guide the ferry through fog or organize local crews to run the route.
+2. Track which households actually host and feed travelers through winter. Apply the existing voting custom regardless of who arranged transport. The hosts keep their votes and choose how to use them.
+3. Let the player seek support for a public ferry charter. If it passes, the service can outlast its founder. If it fails, a privately organized crossing can still serve the town.
+
+Compare a winter with no intervention against one with each approach. Check that the same underlying rules account for arrivals, hospitality and voting power. Revisit as another character to see what survived. Keep the first fish-market milestone unchanged.
+
 ## Playable identity and social encounters
 
 Henry’s direction, 17 December 2026. Players can create characters from nearly any intelligent species in Annihila, including those with unconventional bodies. Their choices may lead to physical evolution, mutation, transformation or divine ascension. These are long-term goals. The starting roster and transformation rules remain open.
