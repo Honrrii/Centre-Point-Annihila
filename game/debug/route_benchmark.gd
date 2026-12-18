@@ -13,6 +13,16 @@
 ##   veg_cells       plants split into 16 m cells at full detail (same look)
 ##   veg_cells_lod   cells with Godot's automatic LOD on (changes the look slightly)
 ##   sky_held        midday with hours.gd's 0.25 s lighting update paused
+##   no_outskirts    North Road (world/bellhaven/outskirts) hidden: the village
+##                   as it was before the surroundings, for comparison
+##
+## no_vegetation and veg_no_shadows cover North Road's plants as well as the
+## village's, so they still mean "all vegetation".
+##
+## Routes: F7 walks the ENV-003 route above. Shift+F7, or `--route=north_road`,
+## walks North Road instead: from the plaza over the stone crossing, up the
+## road to the lookout, back down to the fork and out to the beach. Same
+## passes, same order rules, same report.
 ##
 ## Run order: baseline first, then every other pass in a seeded random order,
 ## each followed by baseline again. Repeated baselines show whether the game
@@ -25,6 +35,7 @@
 ##   --seed=N          pass order seed; F7 and runs without it pick one and log it
 ##   --rounds=N        repeat the shuffled set N times (default 1)
 ##   --fixed-order     keep the order given in --passes
+##   --route=NAME      env003 (default) or north_road
 ## `--passes=baseline --rounds=6` runs baseline seven times: a pure drift test.
 ##
 ## While it runs the game clock is paused (so the noon bell and the day don't
@@ -35,7 +46,8 @@
 extends Node
 
 const ALL_PASSES := ["baseline", "moonlight", "economy", "no_vegetation", "veg_no_shadows",
-	"veg_cells", "veg_cells_lod", "sky_held"]
+	"veg_cells", "veg_cells_lod", "sky_held", "no_outskirts"]
+const ROUTES := ["env003", "north_road"]
 const PRESET_MIDDAY := 1  # index into hours.gd TIMES / NAMES
 const PRESET_MOONLIGHT := 4
 const SETTLE_S := 2.0
@@ -64,15 +76,38 @@ const CSV_HEADER := "run_pass,pass,run_s,segment,frame_ms,gpu_ms,render_cpu_ms,d
 	"Boardwalk to the harbor", "Boardwalk to the harbor", "Boardwalk to the harbor",
 	"Back past the cottage", "Back past the cottage", "Back past the cottage",
 	"Lane home", "Lane home"])
+## North Road: a hold at the plaza looking north through the gap to the
+## crossing and the hills, then out along the road and back to the beach.
+@export var north_start_position := Vector3(-5.2, 0, -44.0)
+@export var north_start_yaw_deg := 0.0
+@export var north_start_pitch_deg := -8.0
+@export var north_waypoints := PackedVector3Array([
+	Vector3(-5.3, 0, -49.5), Vector3(-6, 0, -56), Vector3(-6, 0, -66),
+	Vector3(-8.3, 0, -77), Vector3(-13.5, 0, -83),
+	Vector3(-14.8, 0, -90), Vector3(-15.5, 0, -97), Vector3(-18.5, 0, -103.5), Vector3(-24.5, 0, -104.5),
+	Vector3(-28.2, 0, -100.5), Vector3(-27.5, 0, -98),
+	Vector3(-24.5, 0, -104.5), Vector3(-18.5, 0, -103.5), Vector3(-15.5, 0, -97), Vector3(-14.8, 0, -90),
+	Vector3(-13.5, 0, -83), Vector3(-8.5, 0, -77), Vector3(-6, 0, -70.5),
+	Vector3(-2.5, 0, -74.5), Vector3(1.5, 0, -78.5), Vector3(5.2, 0, -80.5)])
+@export var north_segments := PackedStringArray([
+	"Lane to the crossing", "Over the crossing", "Over the crossing",
+	"Road to the woods", "Road to the woods",
+	"Climb to the lookout", "Climb to the lookout", "Climb to the lookout", "Climb to the lookout",
+	"Lookout", "Lookout",
+	"Down from the lookout", "Down from the lookout", "Down from the lookout", "Down from the lookout",
+	"Down from the lookout", "Down from the lookout", "Down from the lookout",
+	"Shore road", "Shore road", "Shore road"])
 @export var level_path := NodePath("..")
 @export var lighting_path := NodePath("../GoldenHours")
 @export var vegetation_path := NodePath("../Countryside")
+@export var outskirts_path := NodePath("../Outskirts")
 
 var running := false
 var _quit_when_done := false
 var _rows: Array[Dictionary] = []  # one per pass, in run order
 var _csv: FileAccess
 var _run_start_us := 0
+var _route := "env003"
 
 
 func _ready() -> void:
@@ -83,6 +118,7 @@ func _ready() -> void:
 		var order_seed := -1
 		var rounds := 1
 		var fixed := false
+		var route := "env003"
 		for a in args:
 			if a.begins_with("--passes="):
 				passes = Array(a.trim_prefix("--passes=").split(",", false))
@@ -92,12 +128,14 @@ func _ready() -> void:
 				rounds = maxi(1, a.trim_prefix("--rounds=").to_int())
 			elif a == "--fixed-order":
 				fixed = true
-		get_tree().create_timer(3.0).timeout.connect(run.bind(passes, order_seed, rounds, fixed))
+			elif a.begins_with("--route="):
+				route = a.trim_prefix("--route=")
+		get_tree().create_timer(3.0).timeout.connect(run.bind(passes, order_seed, rounds, fixed, route))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F7 and not running:
-		run(ALL_PASSES)
+		run(ALL_PASSES, -1, 1, false, "north_road" if event.shift_pressed else "env003")
 
 
 ## The order passes run in: baseline, then each other pass followed by baseline.
@@ -122,9 +160,13 @@ static func plan(passes: Array, order_seed: int, rounds := 1, fixed_order := fal
 	return seq
 
 
-func run(passes: Array, order_seed := -1, rounds := 1, fixed_order := false) -> void:
+func run(passes: Array, order_seed := -1, rounds := 1, fixed_order := false, route := "env003") -> void:
 	if running:
 		return
+	if route not in ROUTES or (route == "north_road" and get_node_or_null(outskirts_path) == null):
+		push_error("Unknown or missing route %s; walking env003" % route)
+		route = "env003"
+	_route = route
 	running = true
 	var level: Level = get_node(level_path)
 	var bad := passes.filter(func(p: String) -> bool: return p not in ALL_PASSES)
@@ -136,8 +178,9 @@ func run(passes: Array, order_seed := -1, rounds := 1, fixed_order := false) -> 
 	var sequence := plan(passes, order_seed, rounds, fixed_order)
 	_rows.clear()
 	var stamp := Perf._stamp()
-	var path := "%s/route_benchmark_%s.txt" % [Perf.LOG_DIR, stamp]
-	var csv_path := "%s/route_frames_%s.csv" % [Perf.LOG_DIR, stamp]
+	var tag := "" if route == "env003" else route + "_"
+	var path := "%s/route_benchmark_%s%s.txt" % [Perf.LOG_DIR, tag, stamp]
+	var csv_path := "%s/route_frames_%s%s.csv" % [Perf.LOG_DIR, tag, stamp]
 	_csv = FileAccess.open(csv_path, FileAccess.WRITE)
 	if _csv:
 		_csv.store_line(CSV_HEADER)
@@ -151,10 +194,10 @@ func run(passes: Array, order_seed := -1, rounds := 1, fixed_order := false) -> 
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Game.clock_running = false
 	level.player.input_enabled = false
-	Game.say("Route benchmark: %d passes along the ENV-003 route. Hands off." % sequence.size(), 5.0)
+	Game.say("Route benchmark: %d passes along the %s route. Hands off." % [sequence.size(), "North Road" if route == "north_road" else "ENV-003"], 5.0)
 	for i in 30:  # let the switch to fullscreen land before reading what we got
 		await get_tree().process_frame
-	var run_info := {"seed": order_seed, "rounds": rounds, "fixed_order": fixed_order, "sequence": sequence,
+	var run_info := {"route": route, "seed": order_seed, "rounds": rounds, "fixed_order": fixed_order, "sequence": sequence,
 		"display": Perf.display_state(), "overlay": Perf.overlay.visible, "counters": Perf.state_counters()}
 	_run_start_us = Time.get_ticks_usec()
 	for i in sequence.size():
@@ -190,6 +233,23 @@ func _apply(pass_name: String) -> Dictionary:
 	var undo := {}
 	var lighting := get_node_or_null(lighting_path)
 	var vegetation := get_node_or_null(vegetation_path)
+	var outskirts := get_node_or_null(outskirts_path)
+	if outskirts:
+		match pass_name:
+			"no_outskirts":
+				undo["outskirts_visible"] = outskirts.visible
+				outskirts.visible = false
+			"no_vegetation":
+				var plants := outskirts.get_node_or_null("Plants") as Node3D
+				if plants:
+					undo["outskirts_plants"] = plants.visible
+					plants.visible = false
+			"veg_no_shadows":
+				var casts := {}
+				for c in outskirts.get("plant_batches"):
+					casts[c] = c.cast_shadow
+					c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				undo["outskirts_shadows"] = casts
 	if lighting:
 		undo["preview"] = lighting.preview
 		undo["economy"] = lighting.economy
@@ -225,6 +285,14 @@ func _apply(pass_name: String) -> Dictionary:
 func _restore(undo: Dictionary) -> void:
 	var lighting := get_node_or_null(lighting_path)
 	var vegetation := get_node_or_null(vegetation_path)
+	var outskirts := get_node_or_null(outskirts_path)
+	if outskirts:
+		if undo.has("outskirts_visible"):
+			outskirts.visible = undo["outskirts_visible"]
+		if undo.has("outskirts_plants"):
+			(outskirts.get_node("Plants") as Node3D).visible = undo["outskirts_plants"]
+		for c: GeometryInstance3D in undo.get("outskirts_shadows", {}):
+			c.cast_shadow = undo["outskirts_shadows"][c]
 	if lighting and undo.has("preview"):
 		if undo.has("lighting_process"):
 			lighting.process_mode = undo["lighting_process"]
@@ -246,12 +314,16 @@ func _restore(undo: Dictionary) -> void:
 func _walk(level: Level, pass_name: String, run_index: int) -> Dictionary:
 	var player := level.player
 	var cam := level.camera_rig
+	var north := _route == "north_road"
+	var points := north_waypoints if north else waypoints
+	var names := north_segments if north else segments
+	var pitch_deg := north_start_pitch_deg if north else start_pitch_deg
 	Game.reset_scene_state()
 	player.scripted_move = Vector3.ZERO
-	player.global_position = level.to_global(start_position)
+	player.global_position = level.to_global(north_start_position if north else start_position)
 	player.velocity = Vector3.ZERO
-	cam.yaw = deg_to_rad(start_yaw_deg)
-	cam.pitch = deg_to_rad(start_pitch_deg)
+	cam.yaw = deg_to_rad(north_start_yaw_deg if north else start_yaw_deg)
+	cam.pitch = deg_to_rad(pitch_deg)
 	var settle := 0.0
 	while settle < SETTLE_S:
 		settle += await _frame()
@@ -268,11 +340,11 @@ func _walk(level: Level, pass_name: String, run_index: int) -> Dictionary:
 	var stuck_t := 0.0
 	var last_dist := INF
 	var skipped := PackedStringArray()
-	while t < HOLD_S + MAX_ROUTE_S and index < waypoints.size():
-		var segment := "ENV-003 view"
+	while t < HOLD_S + MAX_ROUTE_S and index < points.size():
+		var segment := "North Road gate view" if north else "ENV-003 view"
 		if t >= HOLD_S:
-			segment = segments[index] if index < segments.size() else "Route"
-			var goal := level.to_global(waypoints[index])
+			segment = names[index] if index < names.size() else "Route"
+			var goal := level.to_global(points[index])
 			var to := goal - player.global_position
 			to.y = 0.0
 			if to.length() < 1.2:
@@ -293,7 +365,7 @@ func _walk(level: Level, pass_name: String, run_index: int) -> Dictionary:
 					continue
 			player.scripted_move = to.normalized()
 			cam.yaw = lerp_angle(cam.yaw, atan2(-to.x, -to.z), 0.06)
-			cam.pitch = lerpf(cam.pitch, deg_to_rad(start_pitch_deg), 0.06)
+			cam.pitch = lerpf(cam.pitch, deg_to_rad(pitch_deg), 0.06)
 		var dt := await _frame()
 		t += dt
 		var gpu := Perf.gpu_ms()
@@ -317,7 +389,7 @@ func _walk(level: Level, pass_name: String, run_index: int) -> Dictionary:
 	row["index"] = run_index + 1
 	row["start_min"] = start_min
 	row["route_s"] = t
-	row["completed"] = index >= waypoints.size()
+	row["completed"] = index >= points.size()
 	row["skipped"] = skipped
 	row["vram_mb"] = vram_peak / Perf.MB
 	row["display"] = display
@@ -397,7 +469,9 @@ static func summarize(s: Dictionary) -> Dictionary:
 static func report(rows: Array[Dictionary], info: Dictionary) -> String:
 	var d0: Dictionary = info["display"]
 	var lines := PackedStringArray([
-		"Centre Point Annihila route benchmark: ENV-003 route (supper table hold, lane, fish stall, boardwalk, cottage, lane home).",
+		("Centre Point Annihila route benchmark: North Road route (plaza hold looking north, stone crossing, road, climb to the lookout, back down, shore road to the beach)."
+			if info.get("route", "env003") == "north_road" else
+			"Centre Point Annihila route benchmark: ENV-003 route (supper table hold, lane, fish stall, boardwalk, cottage, lane home)."),
 		"Run: seed %d, %s order, %d round(s), %d passes in %.1f minutes. Baseline runs first and again after every other pass." % [
 			info["seed"], "fixed" if info["fixed_order"] else "random", info["rounds"], rows.size(), info.get("minutes", 0.0)],
 		"Order: " + ", ".join(PackedStringArray(info["sequence"])),
