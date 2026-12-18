@@ -28,6 +28,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BUDGETS = os.path.join(REPO, "game", "pipeline", "asset_budgets.json")
 COLLISION_SUFFIXES = ("-convcolonly", "-colonly", "-col")
 EMPTY_PREFIXES = ("interact_", "socket_", "pivot_")
+LOD_NAME = re.compile(r"^(.+?)[_-](impostor|lod(\d+))$", re.IGNORECASE)  # authored LOD sets
 NAME_RE = re.compile(r"^[a-z0-9_]+(\.\d{3})?$")
 COLOR_INPUTS = {"Base Color", "Emission Color", "Emission"}
 
@@ -158,11 +159,17 @@ def check(category_arg):
 
     tri_total = 0
     per_object = {}
+    lod_sets = {}  # base name -> {level: triangles}; -1 is the impostor
     uses_vertex_color = False
     for obj in visual:
         tris, uv_count, color_count = triangles(obj, depsgraph)
-        tri_total += tris
         per_object[obj.name] = tris
+        m = LOD_NAME.match(obj.name)
+        if m:
+            level = -1 if m.group(2).lower() == "impostor" else int(m.group(3))
+            lod_sets.setdefault(m.group(1).lower(), {})[level] = tris
+        if not m or level == 0:
+            tri_total += tris  # the budget counts what draws up close: LOD0
         uses_vertex_color |= color_count > 0
         textured = any(
             slot.material and slot.material.node_tree
@@ -170,6 +177,17 @@ def check(category_arg):
             for slot in obj.material_slots)
         if textured and uv_count == 0:
             rep.error(f"'{obj.name}' uses an image texture but has no UV map")
+    for base, levels in sorted(lod_sets.items()):
+        authored = sorted(l for l in levels if l >= 0)
+        if 0 not in levels:
+            rep.error(f"LOD set '{base}' has no {base}_lod0")
+        if authored != list(range(len(authored))):
+            rep.warn(f"LOD set '{base}' skips a level: {authored}")
+        for a, b in zip(authored, authored[1:]):
+            if levels[b] >= levels[a]:
+                rep.warn(f"LOD set '{base}': lod{b} has {levels[b]} triangles, not fewer than lod{a} ({levels[a]})")
+        rep.note(f"LOD set '{base}': " + ", ".join(
+            ("impostor" if l < 0 else f"lod{l}") + f" {levels[l]} tris" for l in authored + ([-1] if -1 in levels else [])))
     for obj in collision:
         tris, _, _ = triangles(obj, depsgraph)
         if tris > 200:
@@ -235,6 +253,7 @@ def check(category_arg):
         "category_from": source,
         "triangles": tri_total,
         "triangles_per_object": per_object,
+        "lod_sets": lod_sets,
         "materials": sorted(m.name for m in materials),
         "images": images,
         "collision_objects": sorted(o.name for o in collision),
