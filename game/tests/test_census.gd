@@ -1,4 +1,4 @@
-# xvfb-run godot --fixed-fps 60 --script tests/run.gd -- census <out_dir> [variants]
+# xvfb-run godot --fixed-fps 60 --script tests/run.gd -- census <out_dir> [variants] [views]
 # Needs a renderer (not --headless); runs on a software renderer too, slowly.
 # At five fixed views along the ENV-003 route, with Petra's midday preset,
 # counts draw calls and primitives for each vegetation variant and saves a
@@ -11,7 +11,10 @@
 # Only compare runs with the same variant list: each extra variant adds frames,
 # so wind, water and birds have moved on by the next view.
 # variants: comma list of baseline, veg_full_detail, veg_cells, veg_cells_lod,
-# no_vegetation, veg_no_shadows (default: all).
+# no_vegetation, veg_no_shadows, no_outskirts (default: all but no_outskirts).
+# no_vegetation and veg_no_shadows include North Road's plants.
+# views: env003 (default, the five views above), north_road (six views out
+# along North Road, plus the fish stall view), or all.
 extends Node
 
 const VIEWS := [
@@ -20,6 +23,17 @@ const VIEWS := [
 	["03_fish_stall", Vector3(-2.2, 0, -33.0), 0.0, -18.0],
 	["04_boardwalk", Vector3(8, 0, -36), -90.0, -10.0],
 	["05_cottage_and_groves", Vector3(-3, 0, -30), 120.0, -8.0],
+]
+
+## [name, position, yaw, pitch]. Yaw 0 looks north (-z).
+const NORTH_VIEWS := [
+	["06_north_gate", Vector3(-5.3, 0, -47.0), 0.0, -4.0],
+	["07_stone_crossing", Vector3(-14.0, 0, -64.5), -127.0, -10.0],
+	["08_forest_road", Vector3(-13.5, 0, -83.0), 8.0, -4.0],
+	["09_lookout", Vector3(-27.5, 0, -98.0), -158.0, -16.0],
+	["10_beach", Vector3(0.5, 0, -80.0), -95.0, -6.0],
+	["11_brook_meadow", Vector3(-30.0, 0, -71.0), -80.0, -6.0],
+	["03_fish_stall", Vector3(-2.2, 0, -33.0), 0.0, -18.0],
 ]
 
 var market: Node3D
@@ -35,6 +49,8 @@ func _ready() -> void:
 	var out := args[1] if args.size() > 1 else "/tmp/census"
 	var variants: PackedStringArray = (args[2] if args.size() > 2 else
 		"baseline,veg_full_detail,veg_cells,veg_cells_lod,no_vegetation,veg_no_shadows").split(",")
+	var view_set := args[3] if args.size() > 3 else "env003"
+	var views: Array = {"env003": VIEWS, "north_road": NORTH_VIEWS, "all": VIEWS + NORTH_VIEWS}.get(view_set, VIEWS)
 	DirAccess.make_dir_recursive_absolute(out)
 	get_window().size = Vector2i(1920, 1080)
 	market = load("res://world/bellhaven/market.tscn").instantiate()
@@ -48,7 +64,7 @@ func _ready() -> void:
 	hours.apply_time()
 	hours.label.visible = false
 	var lines := PackedStringArray(["view,variant,draw_calls,primitives"])
-	for v: Array in VIEWS:
+	for v: Array in views:
 		for variant in variants:
 			var undo := _apply(variant)
 			await _view(v[1], v[2], v[3])
@@ -69,6 +85,9 @@ func _ready() -> void:
 func _view(pos: Vector3, yaw_deg: float, pitch_deg: float) -> void:
 	var player: Node3D = market.player
 	var cam: Node3D = market.camera_rig
+	var outskirts := market.get_node_or_null("Outskirts")
+	if outskirts and pos.z < NorthRoad.SEAM_Z:
+		pos.y = outskirts.height(pos.x, pos.z) + 0.05
 	player.global_position = pos
 	player.velocity = Vector3.ZERO
 	player.avatar.rotation.y = deg_to_rad(yaw_deg)
@@ -80,14 +99,26 @@ func _view(pos: Vector3, yaw_deg: float, pitch_deg: float) -> void:
 
 func _apply(variant: String) -> Dictionary:
 	var veg := market.get_node("Countryside")
+	var outskirts := market.get_node_or_null("Outskirts")
 	var undo := {}
 	match variant:
+		"no_outskirts":
+			if outskirts:
+				outskirts.visible = false
+				undo["outskirts"] = outskirts
 		"no_vegetation":
 			veg.visible = false
 			undo["hide"] = true
+			var plants := outskirts.get_node_or_null("Plants") as Node3D if outskirts else null
+			if plants:
+				plants.visible = false
+				undo["plants"] = plants
 		"veg_no_shadows":
 			var casts := {}
-			for c in veg.get_children():
+			var batches: Array = veg.get_children()
+			if outskirts:
+				batches += outskirts.get("plant_batches")
+			for c in batches:
 				if c is GeometryInstance3D:
 					casts[c] = c.cast_shadow
 					c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -110,6 +141,10 @@ func _restore(undo: Dictionary) -> void:
 	var veg := market.get_node("Countryside")
 	if undo.has("hide"):
 		veg.visible = true
+	if undo.has("plants"):
+		undo["plants"].visible = true
+	if undo.has("outskirts"):
+		undo["outskirts"].visible = true
 	for c: GeometryInstance3D in undo.get("casts", {}):
 		c.cast_shadow = undo["casts"][c]
 	for c: GeometryInstance3D in undo.get("biases", {}):

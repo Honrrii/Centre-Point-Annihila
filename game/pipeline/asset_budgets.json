@@ -245,6 +245,85 @@
           "pieces": "*"
         }
       }
+    },
+    "res://assets/bellhaven/outskirts/north_road_kit.glb": {
+      "kind": "kit",
+      "status": "Claude's North Road demo kit, 2026-12-18. Not reviewed yet by Petra or Henry, so not approved art",
+      "apply_ranges": false,
+      "groups": {
+        "waystone": {
+          "category": "prop_small",
+          "pieces": [
+            "waystone"
+          ]
+        },
+        "signpost": {
+          "category": "prop_small",
+          "pieces": [
+            "signpost"
+          ]
+        },
+        "boulder_a": {
+          "category": "prop_small",
+          "pieces": [
+            "boulder_a"
+          ]
+        },
+        "boulder_b": {
+          "category": "prop_small",
+          "pieces": [
+            "boulder_b"
+          ]
+        },
+        "boulder_c": {
+          "category": "prop_small",
+          "pieces": [
+            "boulder_c"
+          ]
+        },
+        "rail_fence": {
+          "category": "prop_small",
+          "pieces": [
+            "rail_fence"
+          ]
+        },
+        "lookout_bench": {
+          "category": "prop_small",
+          "pieces": [
+            "lookout_bench"
+          ]
+        },
+        "cairn": {
+          "category": "prop_small",
+          "pieces": [
+            "cairn"
+          ]
+        },
+        "drying_rack": {
+          "category": "prop_small",
+          "pieces": [
+            "drying_rack"
+          ]
+        },
+        "fallen_log": {
+          "category": "prop_small",
+          "pieces": [
+            "fallen_log"
+          ]
+        },
+        "bridge_steps": {
+          "category": "prop_small",
+          "pieces": [
+            "bridge_steps"
+          ]
+        },
+        "stepping_stones": {
+          "category": "prop_small",
+          "pieces": [
+            "stepping_stones"
+          ]
+        }
+      }
     }
   }
 }

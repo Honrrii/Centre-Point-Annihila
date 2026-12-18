@@ -32,6 +32,8 @@ Press **F1** in the game. The adapter line should say **AMD Radeon RX 6800M**. I
 | R | Reset the market (the catch can be found again) |
 | Esc | Pause menu (resume, reset, quit) |
 | F1 | Performance overlay |
+| F7 | Route benchmark along the ENV-003 route (about 9 minutes, hands off) |
+| Shift+F7 | Route benchmark along North Road |
 | F8 | Open the performance log folder |
 | F9 | 30-second benchmark |
 | F10 | Realm-jump test, and back |
@@ -48,6 +50,7 @@ A gamepad works too: left stick moves, right stick looks, A jumps, X interacts, 
 5. Press **C** and switch to the quadruped, then drag the decay slider from living to skeletal. Speed, jump and reach stay the same.
 6. Press **F10** to jump to the plain test space and back. The market keeps its state.
 7. At 12:00 on the in-game clock (top left) the bell rings thirteen times.
+8. North of the plaza, go between the two houses and up the steps onto the stone crossing. North Road follows the brook into the west hills, climbs a knoll to a lookout over the lake, and forks east to a beach with a beached skiff and a net drying rack. See [world-development.md](../docs/world-development.md).
 
 ## Measuring performance
 
@@ -97,6 +100,7 @@ godot --headless --editor --import
 godot --headless --script tests/run.gd -- market       # movement, camera, clue cycle, NPCs, bounds
 godot --headless --script tests/run.gd -- characters   # body types, decay slider
 godot --headless --script tests/run.gd -- regions      # streaming, realm jump and return
+godot --headless --script tests/run.gd -- outskirts    # North Road: seam, brook, road, walks, bounds
 godot --headless --script tests/import_check.gd        # Blender crate import
 godot --headless --script legacy/first_steps/check.gd  # old grove prototype
 ```
