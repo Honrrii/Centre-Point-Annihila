@@ -1,0 +1,20 @@
+{
+  "version": "0.1",
+  "status": "Proposed by Claude, 2026-12-18. Triangle and texture limits come from docs/asset-specs.md v0.1. Visibility distances are starting guesses until measured on Henry's RX 6800M laptop. Petra and Henry can change any value here.",
+  "infer_by_size": [
+    { "max_extent_m": 1.5, "category": "prop_small" },
+    { "max_extent_m": 4.0, "category": "prop_medium" },
+    { "max_extent_m": 1000000.0, "category": "building" }
+  ],
+  "categories": {
+    "prop_small":     { "max_triangles": 1500,  "max_materials": 2, "max_texture_px": 1024, "visibility_end_m": 45,  "visibility_margin_m": 5,  "lod_bias": 1.0, "notes": "crate, fish, mug, basket" },
+    "prop_medium":    { "max_triangles": 6000,  "max_materials": 3, "max_texture_px": 1024, "visibility_end_m": 90,  "visibility_margin_m": 8,  "lod_bias": 1.0, "notes": "cart, table, barrel stack, boat" },
+    "building":       { "max_triangles": 12000, "max_materials": 4, "max_texture_px": 2048, "visibility_end_m": 0,   "visibility_margin_m": 0,  "lod_bias": 1.0, "notes": "cottage, shed, pier section. Far view handled by HLOD later (milestone TA5)" },
+    "hero":           { "max_triangles": 20000, "max_materials": 6, "max_texture_px": 2048, "visibility_end_m": 0,   "visibility_margin_m": 0,  "lod_bias": 1.5, "notes": "fish stall with bell frame, Tintinnel, landmarks the route depends on" },
+    "character":      { "max_triangles": 30000, "max_materials": 6, "max_texture_px": 2048, "visibility_end_m": 0,   "visibility_margin_m": 0,  "lod_bias": 1.5, "notes": "playable bodies" },
+    "npc_background": { "max_triangles": 12000, "max_materials": 4, "max_texture_px": 2048, "visibility_end_m": 120, "visibility_margin_m": 10, "lod_bias": 1.0, "notes": "market crowd" },
+    "foliage_small":  { "max_triangles": 400,   "max_materials": 1, "max_texture_px": 512,  "visibility_end_m": 35,  "visibility_margin_m": 6,  "lod_bias": 1.0, "notes": "grass tuft, flower clump (lavender, daisies). Scattered in thousands" },
+    "foliage_shrub":  { "max_triangles": 2500,  "max_materials": 2, "max_texture_px": 1024, "visibility_end_m": 70,  "visibility_margin_m": 8,  "lod_bias": 1.0, "notes": "bush, vine clump, reeds" },
+    "tree":           { "max_triangles": 15000, "max_materials": 3, "max_texture_px": 2048, "visibility_end_m": 0,   "visibility_margin_m": 0,  "lod_bias": 1.0, "notes": "golden tree, pines. Impostors beyond about 150 m later (milestone TA5)" }
+  }
+}
