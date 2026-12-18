@@ -2,23 +2,36 @@
 ##
 ## Walks the same route every time: a hold at Henry's ENV-003 framing by the
 ## supper table, then the lane, the fish stall and bell, the boardwalk to the
-## harbor, back past the fisherman's cottage and home up the lane. It repeats
-## the walk once per pass, changing one thing each time, so the difference
-## between a pass and the baseline is the cost of that one thing:
+## harbor, back past the fisherman's cottage and home up the lane. Each pass
+## changes one thing:
 ##
 ##   baseline        midday, everything as Petra built it
-##   moonlight       night lighting: lanterns, lit windows, moon (lighting cost)
+##   moonlight       night lighting: lanterns, lit windows, moon
 ##   economy         midday with Petra's economy mode (F4)
-##   no_vegetation   countryside hidden (what all the plants cost)
-##   veg_no_shadows  plants stop casting shadows (their shadow-pass share)
+##   no_vegetation   countryside hidden
+##   veg_no_shadows  plants stop casting shadows
 ##   veg_cells       plants split into 16 m cells at full detail (same look)
 ##   veg_cells_lod   cells with Godot's automatic LOD on (changes the look slightly)
-##   sky_held        midday with the 0.25 s lighting update paused (frame pacing probe)
+##   sky_held        midday with hours.gd's 0.25 s lighting update paused
 ##
-## Lighting is pinned with Petra's own preview presets in hours.gd, so no second
-## lighting system is involved. Every pass is restored before the next one.
-## Choose passes with `-- --route-benchmark --passes=baseline,no_vegetation`.
+## Run order: baseline first, then every other pass in a seeded random order,
+## each followed by baseline again. Repeated baselines show whether the game
+## slows down over the run (heat, memory, something left behind by a pass), and
+## each pass is compared with the baselines on either side of it, so drift
+## doesn't get counted as the cost of a pass.
+##
+## Options after `--`:
+##   --passes=a,b      passes to run (baseline brackets them whether listed or not)
+##   --seed=N          pass order seed; F7 and runs without it pick one and log it
+##   --rounds=N        repeat the shuffled set N times (default 1)
+##   --fixed-order     keep the order given in --passes
+## `--passes=baseline --rounds=6` runs baseline seven times: a pure drift test.
+##
+## While it runs the game clock is paused (so the noon bell and the day don't
+## move under it), lighting is pinned with Petra's presets in hours.gd, and
+## every pass is restored before the next.
 ## Reports: user://perf/route_benchmark_<time>.txt and route_frames_<time>.csv.
+## The CSV is written as frames happen, so the log itself doesn't grow in memory.
 extends Node
 
 const ALL_PASSES := ["baseline", "moonlight", "economy", "no_vegetation", "veg_no_shadows",
@@ -30,6 +43,8 @@ const HOLD_S := 4.0
 const MAX_ROUTE_S := 90.0
 const STUCK_S := 2.5
 const CELL_SIZE := 16.0
+const TARGET_MS := 1000.0 / 60.0
+const CSV_HEADER := "run_pass,pass,run_s,segment,frame_ms,gpu_ms,render_cpu_ms,draw_calls,primitives"
 
 ## ENV-003: close view over the right shoulder at the supper table, looking
 ## down the lane toward the stall and bell, waterfront open on the right.
@@ -55,8 +70,9 @@ const CELL_SIZE := 16.0
 
 var running := false
 var _quit_when_done := false
-var _rows: Array[Dictionary] = []  # one per pass
-var _frames := PackedStringArray()
+var _rows: Array[Dictionary] = []  # one per pass, in run order
+var _csv: FileAccess
+var _run_start_us := 0
 
 
 func _ready() -> void:
@@ -64,10 +80,19 @@ func _ready() -> void:
 	if "--route-benchmark" in args:
 		_quit_when_done = true
 		var passes := ALL_PASSES.duplicate()
+		var order_seed := -1
+		var rounds := 1
+		var fixed := false
 		for a in args:
 			if a.begins_with("--passes="):
 				passes = Array(a.trim_prefix("--passes=").split(",", false))
-		get_tree().create_timer(3.0).timeout.connect(run.bind(passes))
+			elif a.begins_with("--seed="):
+				order_seed = a.trim_prefix("--seed=").to_int()
+			elif a.begins_with("--rounds="):
+				rounds = maxi(1, a.trim_prefix("--rounds=").to_int())
+			elif a == "--fixed-order":
+				fixed = true
+		get_tree().create_timer(3.0).timeout.connect(run.bind(passes, order_seed, rounds, fixed))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -75,7 +100,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		run(ALL_PASSES)
 
 
-func run(passes: Array) -> void:
+## The order passes run in: baseline, then each other pass followed by baseline.
+static func plan(passes: Array, order_seed: int, rounds := 1, fixed_order := false) -> Array:
+	var configs := passes.filter(func(p: String) -> bool: return p != "baseline")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = order_seed
+	var seq := ["baseline"]
+	for r in rounds:
+		var order := configs.duplicate()
+		if not fixed_order:
+			for i in range(order.size() - 1, 0, -1):  # Fisher-Yates with our own seeded generator
+				var j := rng.randi_range(0, i)
+				var swap = order[i]
+				order[i] = order[j]
+				order[j] = swap
+		if order.is_empty():
+			seq.append("baseline")
+		for p in order:
+			seq.append(p)
+			seq.append("baseline")
+	return seq
+
+
+func run(passes: Array, order_seed := -1, rounds := 1, fixed_order := false) -> void:
 	if running:
 		return
 	running = true
@@ -84,33 +131,51 @@ func run(passes: Array) -> void:
 	if not bad.is_empty():
 		push_error("Unknown route benchmark passes: %s" % [bad])
 	passes = passes.filter(func(p: String) -> bool: return p in ALL_PASSES)
+	if order_seed < 0:
+		order_seed = randi() % 100000
+	var sequence := plan(passes, order_seed, rounds, fixed_order)
 	_rows.clear()
-	_frames = PackedStringArray(["pass,segment,frame_ms,gpu_ms,render_cpu_ms,draw_calls,primitives"])
 	var stamp := Perf._stamp()
+	var path := "%s/route_benchmark_%s.txt" % [Perf.LOG_DIR, stamp]
+	var csv_path := "%s/route_frames_%s.csv" % [Perf.LOG_DIR, stamp]
+	_csv = FileAccess.open(csv_path, FileAccess.WRITE)
+	if _csv:
+		_csv.store_line(CSV_HEADER)
 	var window_before := DisplayServer.window_get_mode()
 	var vsync_before := DisplayServer.window_get_vsync_mode()
 	var scale_before := get_tree().root.content_scale_mode
+	var clock_before := Game.clock_running
 	if DisplayServer.get_name() != "headless":
 		get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Game.clock_running = false
 	level.player.input_enabled = false
-	Game.say("Route benchmark: %d passes along the ENV-003 route. Hands off." % passes.size(), 5.0)
-	for p: String in passes:
+	Game.say("Route benchmark: %d passes along the ENV-003 route. Hands off." % sequence.size(), 5.0)
+	for i in 30:  # let the switch to fullscreen land before reading what we got
+		await get_tree().process_frame
+	var run_info := {"seed": order_seed, "rounds": rounds, "fixed_order": fixed_order, "sequence": sequence,
+		"display": Perf.display_state(), "overlay": Perf.overlay.visible, "counters": Perf.state_counters()}
+	_run_start_us = Time.get_ticks_usec()
+	for i in sequence.size():
+		var p: String = sequence[i]
 		var undo := _apply(p)
-		_rows.append(await _walk(level, p))
+		var row := await _walk(level, p, i)
 		_restore(undo)
+		_rows.append(row)
+	run_info["minutes"] = (Time.get_ticks_usec() - _run_start_us) / 60_000_000.0
 	level.player.scripted_move = Vector3.ZERO
 	level.player.input_enabled = true
+	Game.clock_running = clock_before
 	DisplayServer.window_set_vsync_mode(vsync_before)
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(window_before)
 		get_tree().root.content_scale_mode = scale_before
-	var path := "%s/route_benchmark_%s.txt" % [Perf.LOG_DIR, stamp]
-	var csv := "%s/route_frames_%s.csv" % [Perf.LOG_DIR, stamp]
-	var text := report(_rows)
+	if _csv:
+		_csv.close()
+		_csv = null
+	var text := report(_rows, run_info)
 	_write(path, text)
-	_write(csv, "\n".join(_frames))
 	print(text)
 	print("Route benchmark report: ", ProjectSettings.globalize_path(path))
 	Game.say("Route benchmark saved: %s  (F8 opens the folder)" % path.get_file(), 8.0)
@@ -178,7 +243,7 @@ func _restore(undo: Dictionary) -> void:
 
 # --- The walk -------------------------------------------------------------
 
-func _walk(level: Level, pass_name: String) -> Dictionary:
+func _walk(level: Level, pass_name: String, run_index: int) -> Dictionary:
 	var player := level.player
 	var cam := level.camera_rig
 	Game.reset_scene_state()
@@ -190,8 +255,13 @@ func _walk(level: Level, pass_name: String) -> Dictionary:
 	var settle := 0.0
 	while settle < SETTLE_S:
 		settle += await _frame()
+	# Read after settling, so freed cells from the last pass are really gone.
+	var display := Perf.display_state()
+	var start_counters := Perf.state_counters()
+	var start_min := (Time.get_ticks_usec() - _run_start_us) / 60_000_000.0
 	var samples := {"frame": PackedFloat32Array(), "gpu": PackedFloat32Array(), "cpu": PackedFloat32Array(),
-		"draws": PackedFloat32Array(), "prims": PackedFloat32Array(), "segment": PackedStringArray()}
+		"draws": PackedFloat32Array(), "prims": PackedFloat32Array(),
+		"segment": PackedStringArray()}
 	var vram_peak := 0
 	var t := 0.0
 	var index := 0
@@ -226,22 +296,33 @@ func _walk(level: Level, pass_name: String) -> Dictionary:
 			cam.pitch = lerpf(cam.pitch, deg_to_rad(start_pitch_deg), 0.06)
 		var dt := await _frame()
 		t += dt
+		var gpu := Perf.gpu_ms()
+		var cpu := Perf.render_cpu_ms()
+		var draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		var prims := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		samples["frame"].append(dt * 1000.0)
-		samples["gpu"].append(Perf.gpu_ms())
-		samples["cpu"].append(Perf.render_cpu_ms())
-		samples["draws"].append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-		samples["prims"].append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		samples["gpu"].append(gpu)
+		samples["cpu"].append(cpu)
+		samples["draws"].append(draws)
+		samples["prims"].append(prims)
 		samples["segment"].append(segment)
 		vram_peak = maxi(vram_peak, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)))
-		_frames.append("%s,%s,%.3f,%.3f,%.3f,%d,%d" % [pass_name, segment, dt * 1000.0, samples["gpu"][-1],
-			samples["cpu"][-1], samples["draws"][-1], samples["prims"][-1]])
+		if _csv:
+			_csv.store_line("%d,%s,%.3f,%s,%.3f,%.3f,%.3f,%d,%d" % [run_index + 1, pass_name,
+				(Time.get_ticks_usec() - _run_start_us) / 1_000_000.0, segment, dt * 1000.0, gpu, cpu,
+				draws, prims])
 	player.scripted_move = Vector3.ZERO
 	var row := summarize(samples)
 	row["pass"] = pass_name
+	row["index"] = run_index + 1
+	row["start_min"] = start_min
 	row["route_s"] = t
 	row["completed"] = index >= waypoints.size()
 	row["skipped"] = skipped
 	row["vram_mb"] = vram_peak / Perf.MB
+	row["display"] = display
+	row["start"] = start_counters
+	row["end"] = Perf.state_counters()
 	return row
 
 
@@ -253,8 +334,8 @@ func _frame() -> float:
 
 # --- Numbers --------------------------------------------------------------
 
-## Frame pacing as well as averages: percentiles, stutters (frames over twice
-## the median) and how far apart stutters are, which shows a periodic cause.
+## Frame pacing as well as averages: percentiles, frames over the 60 FPS
+## budget, and stutters (frames over twice the median and 2 ms above it).
 static func summarize(s: Dictionary) -> Dictionary:
 	var frame: PackedFloat32Array = s["frame"]
 	var row := {"frames": frame.size()}
@@ -276,17 +357,21 @@ static func summarize(s: Dictionary) -> Dictionary:
 	row["cpu_avg"] = _mean(s["cpu"])
 	row["draws"] = _mean(s["draws"])
 	row["prims"] = _mean(s["prims"])
+	var over := 0
 	var at := 0.0
 	var last_spike := -1.0
 	var gaps := PackedFloat32Array()
 	var spikes := 0
 	for ms in frame:
+		if ms > TARGET_MS:
+			over += 1
 		if ms > 2.0 * median and ms > median + 2.0:
 			spikes += 1
 			if last_spike >= 0.0:
 				gaps.append(at - last_spike)
 			last_spike = at
 		at += ms
+	row["over_target"] = over
 	row["stutters"] = spikes
 	row["stutters_per_min"] = spikes / maxf(at / 60000.0, 0.001)
 	gaps.sort()
@@ -309,49 +394,127 @@ static func summarize(s: Dictionary) -> Dictionary:
 	return row
 
 
-static func report(rows: Array[Dictionary]) -> String:
+static func report(rows: Array[Dictionary], info: Dictionary) -> String:
+	var d0: Dictionary = info["display"]
 	var lines := PackedStringArray([
 		"Centre Point Annihila route benchmark: ENV-003 route (supper table hold, lane, fish stall, boardwalk, cottage, lane home).",
-		"V-Sync off, fullscreen, 3D at the window size below. Lighting pinned with hours.gd presets. Each pass restored before the next.",
-		Perf.system_summary(),
-		"",
-		"Pass | avg FPS | avg ms | median | 95% | 1% worst | 0.1% worst | max | stutters/min | stutter gap ms | GPU avg | GPU 1% worst | draw calls | primitives | VRAM MB",
-		"--- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---"])
-	var base := {}
-	for r in rows:
-		if r.get("pass") == "baseline":
-			base = r
-		if not r.has("avg"):
-			lines.append("%s | no frames" % r.get("pass", "?"))
-			continue
-		lines.append("%s | %.0f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %.1f | %.0f | %.2f | %.2f | %.0f | %.0f | %.0f" % [
-			r["pass"], 1000.0 / maxf(r["avg"], 0.001), r["avg"], r["p50"], r["p95"], r["p99"], r["p999"], r["max"],
-			r["stutters_per_min"], r["stutter_gap_ms"], r["gpu_avg"], r["gpu_p99"], r["draws"], r["prims"], r["vram_mb"]])
+		"Run: seed %d, %s order, %d round(s), %d passes in %.1f minutes. Baseline runs first and again after every other pass." % [
+			info["seed"], "fixed" if info["fixed_order"] else "random", info["rounds"], rows.size(), info.get("minutes", 0.0)],
+		"Order: " + ", ".join(PackedStringArray(info["sequence"])),
+		"Requested: fullscreen, V-Sync off, content scale viewport (3D drawn at the 1920x1080 canvas, not the window). Game clock paused. Lighting pinned with hours.gd presets. Each pass restored before the next.",
+		"Actual during the run: " + Perf.display_text(d0),
+		"Performance overlay (F1) %s during the run." % ("on" if info.get("overlay", false) else "off"),
+		Perf.system_summary(false),
+	])
+	for w in display_warnings(rows, d0):
+		lines.append("Check: " + w)
 	lines.append("")
-	if base.has("avg"):
-		lines.append("Compared with baseline (GPU ms; negative means cheaper):")
-		for r in rows:
-			if r == base or not r.has("avg"):
-				continue
-			lines.append("  %s: GPU %+.2f ms, frame %+.2f ms, 1%% worst %+.2f ms, primitives %+.0f%%" % [r["pass"],
-				r["gpu_avg"] - base["gpu_avg"], r["avg"] - base["avg"], r["p99"] - base["p99"],
-				100.0 * (r["prims"] - base["prims"]) / maxf(base["prims"], 1.0)])
-		var gap: float = base["stutter_gap_ms"]
-		if base["stutters"] >= 4 and gap > 0.0 and absf(fmod(gap + 125.0, 250.0) - 125.0) < 25.0:
-			lines.append("  Baseline stutters are about %.0f ms apart, a multiple of the 0.25 s lighting update in hours.gd. Compare with sky_held." % gap)
+	lines.append("Frame times, in run order (ms unless noted):")
+	lines.append("# | Pass | start min | avg FPS | avg | median | 95% | 1% worst | 0.1% worst | max | frames over 16.67 | stutters/min | stutter gap | GPU avg | GPU 1% worst | render CPU | draw calls | primitives")
+	lines.append("--- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---")
+	for r in rows:
+		if not r.has("avg"):
+			lines.append("%d | %s | no frames" % [r.get("index", 0), r.get("pass", "?")])
+			continue
+		lines.append("%d | %s | %.1f | %.0f | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %d | %.1f | %.0f | %.2f | %.2f | %.2f | %.0f | %.0f" % [
+			r["index"], r["pass"], r["start_min"], 1000.0 / maxf(r["avg"], 0.001), r["avg"], r["p50"], r["p95"], r["p99"],
+			r["p999"], r["max"], r["over_target"], r["stutters_per_min"], r["stutter_gap_ms"], r["gpu_avg"], r["gpu_p99"],
+			r["cpu_avg"], r["draws"], r["prims"]])
+	lines.append("")
+	lines.append("State at the start and end of each pass (anything that keeps rising across baselines is building up):")
+	lines.append("# | Pass | engine RAM MB | VRAM MB | texture MB | buffer MB | objects | resources | nodes | orphan nodes | tweens")
+	lines.append("--- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---")
+	for r in rows:
+		if not r.has("start"):
+			continue
+		var a: Dictionary = r["start"]
+		var b: Dictionary = r["end"]
+		lines.append("%d | %s | %.1f → %.1f | %.0f → %.0f | %.0f → %.0f | %.0f → %.0f | %d → %d | %d → %d | %d → %d | %d → %d | %d → %d" % [
+			r["index"], r["pass"], a.ram_mb, b.ram_mb, a.vram_mb, b.vram_mb, a.texture_mb, b.texture_mb,
+			a.buffer_mb, b.buffer_mb, a.objects, b.objects, a.resources, b.resources, a.nodes, b.nodes,
+			a.orphans, b.orphans, a.tweens, b.tweens])
+	lines.append("")
+	var bases := rows.filter(func(r: Dictionary) -> bool: return r.get("pass") == "baseline" and r.has("avg"))
+	if not bases.is_empty():
+		lines.append("Baseline repeats (the same pass each time; differences between them are drift, not a setting):")
+		for b in bases:
+			lines.append("  #%d at %.1f min: avg %.2f ms, 1%% worst %.2f, GPU %.2f, render CPU %.2f, draw calls %.0f, engine RAM %.1f MB, VRAM %.0f MB" % [
+				b["index"], b["start_min"], b["avg"], b["p99"], b["gpu_avg"], b["cpu_avg"], b["draws"],
+				b["start"].ram_mb, b["start"].vram_mb])
+		if bases.size() >= 2:
+			var f: Dictionary = bases[0]
+			var l: Dictionary = bases[-1]
+			lines.append("  First to last baseline, %.1f min apart: frame %+.2f ms, 1%% worst %+.2f ms, GPU %+.2f ms, render CPU %+.2f ms, draw calls %+.0f, engine RAM %+.1f MB, VRAM %+.0f MB, objects %+d, resources %+d, nodes %+d" % [
+				l["start_min"] - f["start_min"], l["avg"] - f["avg"], l["p99"] - f["p99"], l["gpu_avg"] - f["gpu_avg"],
+				l["cpu_avg"] - f["cpu_avg"], l["draws"] - f["draws"], l["start"].ram_mb - f["start"].ram_mb,
+				l["start"].vram_mb - f["start"].vram_mb, l["start"].objects - f["start"].objects,
+				l["start"].resources - f["start"].resources, l["start"].nodes - f["start"].nodes])
 		lines.append("")
-		lines.append("Baseline by segment:")
-		for seg: String in base["segments"]:
-			var s: Dictionary = base["segments"][seg]
-			lines.append("  %s: avg %.2f ms, 1%% worst %.2f ms, GPU %.2f ms, %.0f primitives, %d frames" % [
-				seg, s["avg"], s["p99"], s["gpu"], s["prims"], s["frames"]])
+		lines.append("Each pass against the baselines either side of it (negative means cheaper):")
+		for i in rows.size():
+			var r: Dictionary = rows[i]
+			if r.get("pass") == "baseline" or not r.has("avg"):
+				continue
+			var near := []
+			for j in [i - 1, i + 1]:
+				if j >= 0 and j < rows.size() and rows[j].get("pass") == "baseline" and rows[j].has("avg"):
+					near.append(rows[j])
+			if near.is_empty():
+				continue
+			var ref := _average_rows(near)
+			var spread: float = absf(near[0]["avg"] - near[-1]["avg"])
+			lines.append("  #%d %s: GPU %+.2f ms, frame %+.2f ms, 1%% worst %+.2f ms, render CPU %+.2f ms, primitives %+.0f%%  (baselines either side differ by %.2f ms)" % [
+				r["index"], r["pass"], r["gpu_avg"] - ref["gpu_avg"], r["avg"] - ref["avg"], r["p99"] - ref["p99"],
+				r["cpu_avg"] - ref["cpu_avg"], 100.0 * (r["prims"] - ref["prims"]) / maxf(ref["prims"], 1.0), spread])
+		lines.append("")
+		var first: Dictionary = bases[0]
+		var last: Dictionary = bases[-1]
+		lines.append("Baseline by segment, first repeat / last repeat:")
+		for seg: String in first["segments"]:
+			var s: Dictionary = first["segments"][seg]
+			var e: Dictionary = last["segments"].get(seg, s)
+			lines.append("  %s: avg %.2f / %.2f ms, 1%% worst %.2f / %.2f ms, GPU %.2f / %.2f ms, %.0f primitives" % [
+				seg, s["avg"], e["avg"], s["p99"], e["p99"], s["gpu"], e["gpu"], s["prims"]])
 	for r in rows:
 		if not r.get("completed", true) or not r.get("skipped", []).is_empty():
-			lines.append("Note: pass %s %s%s" % [r["pass"], "ran out of time before the last waypoint. " if not r["completed"] else "",
+			lines.append("Note: pass #%d %s %s%s" % [r["index"], r["pass"], "ran out of time before the last waypoint. " if not r["completed"] else "",
 				("skipped blocked waypoints: " + ", ".join(r["skipped"])) if not r["skipped"].is_empty() else ""])
+	lines.append("Stutter gap is the median time between stutters. It is a measurement, not a cause.")
+	lines.append("Godot can't read CPU or GPU clocks or temperatures. If repeated baselines slow down steadily whatever order the passes ran in, heat or background load fits that better than any one pass.")
 	lines.append("Primitives undercount vegetation: Godot counts one instance per draw for MultiMesh meshes with LODs, so judge vegetation passes by GPU ms.")
-	lines.append("Target 1080p/60 = 16.67 ms for the 1% worst frame. Frame log with every frame: route_frames_*.csv beside this file.")
+	lines.append("Target 1080p/60 = 16.67 ms for the 1% worst frame. Every frame, with time into the run: route_frames_*.csv beside this file.")
 	return "\n".join(lines)
+
+
+## Things about the screen that would make the numbers mean something else.
+static func display_warnings(rows: Array[Dictionary], d0: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if d0["vsync"] != "off":
+		out.append("V-Sync reads %s, not off." % d0["vsync"])
+	if d0["max_fps"] != 0:
+		out.append("Engine max FPS is %d, which caps the frame rate." % d0["max_fps"])
+	var hz: float = d0["refresh_hz"]
+	for r in rows:
+		var d: Dictionary = r.get("display", d0)
+		var changed := PackedStringArray()
+		for k in ["window", "window_mode", "render_3d", "vsync", "refresh_hz"]:
+			if d.get(k) != d0.get(k):
+				changed.append("%s %s" % [k, d.get(k)])
+		if not changed.is_empty():
+			out.append("pass #%d %s ran with %s." % [r["index"], r["pass"], ", ".join(changed)])
+		if hz > 0.0 and r.has("p50") and absf(r["p50"] - 1000.0 / hz) < 0.03 * 1000.0 / hz:
+			out.append("pass #%d %s has its median frame at the screen's %.0f Hz. Something outside the game may be syncing frames (for example the AMD driver's Wait for Vertical Refresh or FreeSync settings)." % [r["index"], r["pass"], hz])
+	return out
+
+
+static func _average_rows(rs: Array) -> Dictionary:
+	var out := {}
+	for k in ["avg", "p99", "gpu_avg", "cpu_avg", "prims"]:
+		var total := 0.0
+		for r in rs:
+			total += r[k]
+		out[k] = total / rs.size()
+	return out
 
 
 static func _mean(a: PackedFloat32Array) -> float:
