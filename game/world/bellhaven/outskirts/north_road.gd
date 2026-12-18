@@ -7,13 +7,13 @@
 ##
 ## How it fits Petra's v0.7 village:
 ##   * Land is a faceted height field with one colour per triangle, drawn with
-##     her leaves.gdshader (vertex colour, no sway), like grove.glb and the kit.
-##   * Plants are her grove.glb meshes and material settings, placed in 32 m
+##     Petra's leaves.gdshader (vertex colour, no sway), like grove.glb and the kit.
+##   * Plants are the grove.glb meshes and material settings, placed in 32 m
 ##     cells so the camera can skip cells it can't see.
 ##   * Props come from pipeline/blender/outskirts/north_road_kit.py (original,
-##     built in code in her style).
+##     built in code in Petra's style).
 ##   * The seam with the village matches the terrace boxes at z = -53, flats
-##     stay at 0 under her trees, the hall gets a plateau at 6.4, and the beach
+##     stay at 0 under the village trees, the hall gets a plateau at 6.4, and the beach
 ##     meets the lake at x = 7.93, where water.gdshader draws its foam line.
 ## Nothing in the village is moved; market.tscn only ends its ground and
 ## terraces at the seam and opens the north wall at the crossing.
@@ -110,8 +110,8 @@ func _ready() -> void:
 
 
 ## One of Petra's backdrop birches (plant.py scatters 12 trees north of the
-## village at random) stands in the middle of the stone crossing. Until she
-## moves it at the source, move that one tree beside the crossing at load.
+## village at random) stands in the middle of the stone crossing. Until plant.py
+## keeps it off the crossing, move that one tree beside the crossing at load.
 const CROSSING := Rect2(-8.0, -63.0, 4.0, 10.0)
 const BIRCH_MOVED_TO := Vector3(-10.0, 0.0, -56.6)
 var moved_trees := 0

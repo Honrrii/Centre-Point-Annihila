@@ -38,7 +38,7 @@ Tools are all free: Godot 4.8 (MIT), Blender (GPL; files made with it are ours),
 - The north wall is split to leave a 2.75 m gap at the crossing (x -6.75 to -4), and the west wall is shortened to the seam. North Road has its own walls beyond.
 - `Outskirts` (North Road) is added after `Countryside`.
 
-At load, one of Petra's River Birches (index 16 in `grove.json`, at x -5.9, z -57.2) is moved 4 m west to x -10, z -56.6, because it stands in the middle of the stone crossing and blocks the path once trunks have collision. Nothing else of hers moves.
+At load, one of Petra's River Birches (index 16 in `grove.json`, at x -5.9, z -57.2) is moved 4 m west to x -10, z -56.6, because it stands in the middle of the stone crossing and blocks the path once trunks have collision. Nothing else of Petra's moves.
 
 ## For Petra
 
@@ -49,6 +49,6 @@ At load, one of Petra's River Birches (index 16 in `grove.json`, at x -5.9, z -5
 
 ## Known limits
 
-- The lookout sees over the treetops to the lake and mountains; the village roofs are mostly hidden behind the grove north of the plaza. Opening that view would mean moving some of Petra's trees, which is her call.
+- The lookout sees over the treetops to the lake and mountains; the village roofs are mostly hidden behind the grove north of the plaza. Opening that view would mean moving some of Petra's trees, which is Petra's call.
 - Trees add triangles: each grove tree is about 9,300. At the fish stall view, draw calls go from 171 to 284 with North Road (software renderer count; most of the extra work is outside the frame, in shadows and cells behind the houses). The `no_outskirts` pass measures the real cost on the laptop.
 - This is a demo, not a terrain system. For the larger world, see the evaluation and plan (Terrain3D for terrain, the current cells for plants, ProtonScatter as an optional editor tool).
