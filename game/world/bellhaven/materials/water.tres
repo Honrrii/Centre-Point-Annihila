@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://world/effects/water.gdshader" id="1_6f3wc"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_6f3wc")
+shader_parameter/shallow = null
+shader_parameter/deep = null
+shader_parameter/wave_height = null

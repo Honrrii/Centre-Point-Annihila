@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "quay"
+albedo_color = Color(0.627451, 0.6039216, 0.54901963, 1)
+roughness = 0.9

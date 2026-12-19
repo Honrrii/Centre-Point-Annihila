@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "timber"
+albedo_color = Color(0.35686275, 0.25490198, 0.1882353, 1)
+roughness = 0.9

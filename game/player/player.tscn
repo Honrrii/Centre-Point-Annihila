@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://player/player_controller.gd" id="1_g1dw6"]
+[ext_resource type="Script" path="res://character/avatar.gd" id="2_yw30f"]
+[ext_resource type="Script" path="res://player/interaction_sensor.gd" id="3_qjkh3"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_g6k8r"]
+radius = 0.34
+height = 1.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_boad6"]
+
+[node name="Player" type="CharacterBody3D" unique_id=2025186859]
+collision_layer = 2
+script = ExtResource("1_g1dw6")
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1537470596]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_g6k8r")
+
+[node name="Avatar" type="Node3D" parent="." unique_id=1207427402]
+script = ExtResource("2_yw30f")
+
+[node name="InteractionSensor" type="Area3D" parent="." unique_id=715942299]
+script = ExtResource("3_qjkh3")
+
+[node name="Reach" type="CollisionShape3D" parent="InteractionSensor" unique_id=1970864560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("SphereShape3D_boad6")
