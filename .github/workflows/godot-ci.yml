@@ -1,0 +1,87 @@
+# Headless Godot 4.8 checks for the prototype in game/, plus the campaign
+# atlas bundle. Runs on every push and pull request. Nothing here deploys,
+# merges or publishes anything.
+name: Godot CI
+
+on:
+  push:
+    branches: [main, "claude/**", "petra/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  # From SHA512-SUMS.txt of the official 4.8-stable release
+  # (godotengine/godot-builds). Change both lines together when upgrading.
+  GODOT_SHA512: "3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b"
+
+jobs:
+  godot:
+    name: Godot 4.8 headless tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Ready for Git LFS (docs/git-lfs-plan.md); harmless while the repo has none.
+          lfs: true
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_SHA512 }}
+
+      - name: Download Godot (checksum verified)
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -sSLf -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          echo "${GODOT_SHA512}  godot.zip" | sha512sum --check
+          unzip -q godot.zip && rm godot.zip
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot && chmod +x godot
+
+      # No cache for game/.godot on purpose: every run imports from scratch,
+      # so import verification checks what a fresh clone gets.
+      - name: Run all checks
+        run: |
+          export GODOT="$HOME/godot/godot"
+          game/tools/ci.sh ci-report
+
+      - name: Asset report in the job summary
+        if: always()
+        run: |
+          if [ -f ci-report/asset_report.md ]; then
+            { echo "## Asset report"; echo; cat ci-report/asset_report.md; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep logs and asset report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-report
+          path: ci-report/
+          retention-days: 30
+
+  atlas:
+    name: Campaign atlas bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate lore and build the single-file edition
+        run: |
+          node bundle.mjs /tmp/Annihila.html
+          test -s /tmp/Annihila.html
+          git diff --exit-code
