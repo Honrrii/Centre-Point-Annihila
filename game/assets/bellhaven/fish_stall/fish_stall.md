@@ -1,0 +1,10 @@
+# Bellhaven • Fish stall and bronze bell | revision 1
+Petra • December 17, 2026 • art review for Claude’s PR #4 at 46622b2
+
+[Blender preview](../../../../docs/images/fish_stall.jpg) shows the standalone asset. The game supplies the Tintinnel in the clear center of the counter, its glow, the thread and the bell swing. Check the approach from the supper table, including a muted grayscale pass. Compare the fish against the darker trays.
+
+- Source in art/source/bellhaven/fish_stall/fish_stall.blend. Rebuild from the repository root with Blender 4.3.2 using blender -b -P art/source/bellhaven/fish_stall/build.py. Rebuilding replaces the blend and GLB. Preserve manual edits separately.
+- Runtime fish_stall.glb uses glTF 2.0, Y up, front +Z, metres and identity scale. Counter base center at (-3,0,-38). Counter measures 3.4 by 1.2 by 1 m. Hanging bell pivot at local (0,5.7,-2.5). Frame posts 5.8 m, beam 3.4 m, roof ornament reaches 7.49 m. Awning approximately 3.8 by 2 m. interact_tintinnel at local (0.2,1.12,0.25).
+- 10,196 visible triangles and three 12-triangle convex proxies for the counter and two frame posts. Five visual meshes, two vertex-colored PBR materials, no images or animation clips. This is a first shape and color study. Weathering and painted textures await approval.
+- stall_art.gd hides the original placeholder visuals and attaches the bronze bell to the existing pivot. It discards the three imported bodies to avoid doubling existing collision. The original counter, posts, interaction and quest logic remain authoritative. Rebuilding the graybox overwrites the scene hook. Restore the script binding on Graybox/FishStall afterward.
+- Run Godot 4.8 from game with --headless --editor --import then --headless --script tests/run.gd -- market. Repeat for characters and regions. All three passed at normal timing. One region shutdown showed an ObjectDB leak warning. Using --fixed-fps 60 produced five market failures on the unchanged baseline. Investigate test timing separately. No laptop frame measurements or GPU capture yet.

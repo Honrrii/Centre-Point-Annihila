@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://world/bellhaven/stall_art.gd" id="petra_stall"]
 [ext_resource type="Script" path="res://world/bellhaven/market.gd" id="1_mja7d"]
 [ext_resource type="Material" path="res://world/bellhaven/materials/grass.tres" id="2_xw72i"]
 [ext_resource type="Material" path="res://world/bellhaven/materials/water.tres" id="3_1trqa"]
@@ -1083,6 +1084,7 @@ material_override = ExtResource("19_p3o7w")
 mesh = SubResource("BoxMesh_dgkj2")
 
 [node name="FishStall" type="Node3D" parent="Graybox" unique_id=1963794204]
+script = ExtResource("petra_stall")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -38)
 
 [node name="Counter" type="MeshInstance3D" parent="Graybox" unique_id=816996819]
@@ -1539,3 +1541,4 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, -36)
 script = ExtResource("40_ryr64")
 cell_path = "res://world/bellhaven/cells/harbor_shallows.tscn"
 target_path = NodePath("../Player")
+
