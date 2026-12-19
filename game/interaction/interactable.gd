@@ -11,22 +11,37 @@ signal interacted(by: Node3D)
 ## Shown instead of the prompt while unavailable, empty to hide the prompt.
 @export var unavailable_prompt := ""
 @export var enabled := true
-## Seconds before it can be used again. Activation-cycle logic (once per
-## reset) belongs to the owner, which sets `enabled`.
+## Seconds of game time before it can be used again. Activation-cycle logic
+## (once per reset) belongs to the owner, which sets `enabled`.
+## Counted in physics ticks, so it pauses with the game, follows
+## Engine.time_scale (tactical slow motion) and doesn't run out during a
+## hitch or a load. It used to be wall-clock time, which made it shorter in
+## game time whenever frames were slow and broke --fixed-fps runs.
 @export var cooldown := 0.4
 ## Lower wins when two are equally close and in front of the player.
 @export var rank := 0
 
-var _ready_at := 0.0
+## Game seconds left before the next use.
+var cooldown_left := 0.0
 
 func _ready() -> void:
 	collision_layer = 4  # layer 3: interactables
 	collision_mask = 0
 	monitoring = false
 	monitorable = true
+	set_physics_process(false)
+
+## Half a millisecond: absorbs float error so 0.4 s is exactly 24 ticks at 60 Hz.
+const _EPSILON := 0.0005
+
+func _physics_process(delta: float) -> void:
+	cooldown_left -= delta
+	if cooldown_left <= _EPSILON:
+		cooldown_left = 0.0
+		set_physics_process(false)
 
 func can_interact() -> bool:
-	return enabled and Time.get_ticks_msec() / 1000.0 >= _ready_at
+	return enabled and cooldown_left <= 0.0
 
 func current_prompt() -> String:
 	if enabled:
@@ -36,6 +51,7 @@ func current_prompt() -> String:
 func interact(by: Node3D) -> bool:
 	if not can_interact():
 		return false
-	_ready_at = Time.get_ticks_msec() / 1000.0 + cooldown
+	cooldown_left = cooldown
+	set_physics_process(cooldown_left > 0.0)
 	interacted.emit(by)
 	return true
