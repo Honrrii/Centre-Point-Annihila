@@ -6,10 +6,10 @@ Branch `claude/project-thread-xfftkx`. Measured by Claude in a Linux cloud conta
 
 | Branch | What it is | Ahead of main | Merges into main |
 | --- | --- | --- | --- |
-| `petra/bellhaven-fish-stall` | Petra's saffron fish stall and bell (1 commit) | 1 | clean |
+| `petra/bellhaven-fish-stall` (draft PR #7) | Petra's saffron fish stall and bell (1 commit) | 1 | clean |
 | `claude/project-thread-3p3ipk` (draft PR #5) | Petra's stall, TA0 + TA1, Golden Hours v0.7 | 8 | clean |
 | `claude/project-thread-p8cez0` (draft PR #6) | All of #5 plus North Road | 13 | clean |
-| `claude/project-thread-xfftkx` (draft PR #7) | All of #6, main merged in, fixes, CI | 20 | clean |
+| `claude/project-thread-xfftkx` (draft PR #8) | All of #6, main merged in, fixes, CI | 20 | clean |
 
 main gained only `ART_BIBLE.md` since these branches were made (Petra's PR #3; PR #4 was already their base), so nothing needed rebasing and no history was rewritten. PR #5 and #6 are untouched and still draft.
 
@@ -18,11 +18,12 @@ main gained only `ART_BIBLE.md` since these branches were made (Petra's PR #3; P
 ## Recommended integration sequence
 
 1. **Decide Git LFS first** ([git-lfs-plan.md](git-lfs-plan.md)). PR #5 brings about 40 MB of binaries into main's history; once merged they stay there for good.
-2. **Petra's fish stall, then PR #5.** Simplest: change PR #5's base to main, so its merge carries Petra's stall commit as she made it. Or Petra opens her own PR for `petra/bellhaven-fish-stall` first. Before merging: Henry's F7 run (below).
-3. **PR #6 North Road**, base changed to main once #5 is in.
-4. **This branch.** It is the whole stack integrated with today's main, so its green CI run says #5 + #6 + main pass together. From here on CI checks every push and pull request.
+2. **PR #7, Petra's fish stall** (one commit, 81f6b97, the same commit #5 is built on).
+3. **PR #5 TA0 + TA1.** Once #7 is in, change #5's base to main; its diff then shows only the pipeline and v0.7 import. Before merging: Henry's F7 run (below).
+4. **PR #6 North Road**, base changed to main once #5 is in.
+5. **PR #8, this branch.** It is the whole stack integrated with today's main, so its green CI run says #7 + #5 + #6 + main pass together. From here on CI checks every push and pull request.
 
-Each step merges cleanly on its own; I tested each merge into main locally.
+Each branch merges cleanly into main on its own; I tested each merge locally.
 
 ## CI
 
@@ -100,5 +101,5 @@ Petra's `market_art.glb` uses three 2048×2048 textures that import uncompressed
 ## Henry's decisions
 
 - Git LFS: which option in [git-lfs-plan.md](git-lfs-plan.md), before PR #5 merges.
-- PR #5: change its base to main, or have Petra open a PR for her stall first.
+- PR #7 (Petra's stall) first, then #5's base changed to main. I can change the bases on your word.
 - Merge order above, when ready. Nothing has been merged.
