@@ -29,9 +29,20 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      # Git LFS, ready for when it is adopted (docs/git-lfs-plan.md). Actions
+      # downloads count against the repository owner's LFS bandwidth, so the
+      # LFS files are cached and only fetched when one of them changes.
+      # With no LFS files yet, these steps do nothing.
+      - name: List LFS files
+        run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-assets-id
+      - name: Cache LFS files
+        uses: actions/cache@v4
         with:
-          # Ready for Git LFS (docs/git-lfs-plan.md); harmless while the repo has none.
-          lfs: true
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+      - name: Fetch LFS files
+        run: git lfs pull
 
       - name: Cache Godot
         id: cache-godot
