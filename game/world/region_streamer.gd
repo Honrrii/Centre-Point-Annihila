@@ -44,7 +44,8 @@ func _flat_distance() -> float:
 	return d.length()
 
 func _request() -> void:
-	if ResourceLoader.load_threaded_request(cell_path, "PackedScene", true) != OK:
+	# No sub-threads, as in Realms.jump: they leak a few objects per load.
+	if ResourceLoader.load_threaded_request(cell_path, "PackedScene", false) != OK:
 		push_error("Region request failed: %s" % cell_path)
 		set_process(false)
 		return
