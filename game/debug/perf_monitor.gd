@@ -85,18 +85,84 @@ func adapter() -> String:
 func on_discrete_gpu() -> bool:
 	return RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU
 
-func system_summary() -> String:
+func system_summary(with_display := true) -> String:
 	var mem := OS.get_memory_info()
-	var size := get_viewport().get_visible_rect().size
-	return "\n".join([
+	var lines := PackedStringArray([
 		"Godot %s" % Engine.get_version_info().string,
 		"OS %s %s, CPU %s (%d threads)" % [OS.get_name(), OS.get_version(), OS.get_processor_name(), OS.get_processor_count()],
 		"GPU %s, %s, discrete=%s" % [adapter(), RenderingServer.get_video_adapter_api_version(), on_discrete_gpu()],
 		"Renderer %s on %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name()],
 		"System RAM %.1f GB total, %.1f GB available at start" % [mem.get("physical", 0) / 1073741824.0, mem.get("available", 0) / 1073741824.0],
-		"Window %dx%d, render %dx%d, mode %d, vsync %d" % [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y, size.x, size.y, DisplayServer.window_get_mode(), DisplayServer.window_get_vsync_mode()],
-		"Free disk where logs are written: %.1f GB" % (_disk_free() / 1073741824.0),
 	])
+	if with_display:
+		lines.append(display_text(display_state()))
+	lines.append("Free disk where logs are written: %.1f GB" % (_disk_free() / 1073741824.0))
+	return "\n".join(lines)
+
+## What the window and renderer are doing right now. Benchmarks read this while
+## they run: they put the window and V-Sync back before writing the report, so
+## a reading taken afterwards describes the restored window, not the test.
+##   window        the OS window in physical pixels
+##   canvas        the 2D layout size after stretch (1920x1080 in this project)
+##   render_target the root viewport's own size: what 3D is drawn at before
+##                 3D scaling. With content scale VIEWPORT it is the canvas; with
+##                 CANVAS_ITEMS it follows the window.
+##   render_3d     render_target times the 3D resolution scale
+func display_state() -> Dictionary:
+	var root := get_tree().root
+	var screen := DisplayServer.window_get_current_screen()
+	var target := Vector2i.ZERO
+	var tex := root.get_texture()
+	if tex:
+		target = Vector2i(tex.get_size())
+	var hz := DisplayServer.screen_get_refresh_rate(screen)
+	if is_nan(hz):
+		hz = -1.0  # unknown (a virtual display); -1 is what Godot returns for "can't tell"
+	return {
+		"window": DisplayServer.window_get_size(),
+		"window_mode": _window_mode_name(DisplayServer.window_get_mode()),
+		"content_scale": ["disabled", "canvas_items", "viewport"][root.content_scale_mode],
+		"canvas": Vector2i(root.get_visible_rect().size),
+		"render_target": target,
+		"render_3d": Vector2i((Vector2(target) * root.scaling_3d_scale).round()),
+		"scaling_3d": root.scaling_3d_scale,
+		"msaa_3d": root.msaa_3d,
+		"vsync": _vsync_name(DisplayServer.window_get_vsync_mode()),
+		"max_fps": Engine.max_fps,
+		"screen": DisplayServer.screen_get_size(screen),
+		"refresh_hz": hz,
+		"screen_scale": DisplayServer.screen_get_scale(screen),
+		"dpi": DisplayServer.screen_get_dpi(screen),
+	}
+
+static func display_text(d: Dictionary) -> String:
+	return "Window %dx%d %s, content scale %s, canvas %dx%d, 3D drawn at %dx%d (render target %dx%d x %.2f), MSAA 3D %d, V-Sync %s, max FPS %s, screen %dx%d at %.0f Hz, scale %.2f, %d dpi" % [
+		d.window.x, d.window.y, d.window_mode, d.content_scale, d.canvas.x, d.canvas.y,
+		d.render_3d.x, d.render_3d.y, d.render_target.x, d.render_target.y, d.scaling_3d, d.msaa_3d,
+		d.vsync, "unlimited" if d.max_fps == 0 else str(d.max_fps), d.screen.x, d.screen.y, d.refresh_hz, d.screen_scale, d.dpi]
+
+## Counters that would show something building up between benchmark passes.
+func state_counters() -> Dictionary:
+	return {
+		"ram_mb": OS.get_static_memory_usage() / MB,
+		"vram_mb": Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / MB,
+		"texture_mb": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / MB,
+		"buffer_mb": Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / MB,
+		"objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
+		"resources": int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)),
+		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		"orphans": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),
+		"tweens": get_tree().get_processed_tweens().size(),
+	}
+
+static func _window_mode_name(mode: int) -> String:
+	return {DisplayServer.WINDOW_MODE_WINDOWED: "windowed", DisplayServer.WINDOW_MODE_MINIMIZED: "minimized",
+		DisplayServer.WINDOW_MODE_MAXIMIZED: "maximized", DisplayServer.WINDOW_MODE_FULLSCREEN: "fullscreen (borderless)",
+		DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN: "exclusive fullscreen"}.get(mode, "mode %d" % mode)
+
+static func _vsync_name(mode: int) -> String:
+	return {DisplayServer.VSYNC_DISABLED: "off", DisplayServer.VSYNC_ENABLED: "on",
+		DisplayServer.VSYNC_ADAPTIVE: "adaptive", DisplayServer.VSYNC_MAILBOX: "mailbox"}.get(mode, "mode %d" % mode)
 
 func _disk_free() -> int:
 	var dir := DirAccess.open(LOG_DIR)

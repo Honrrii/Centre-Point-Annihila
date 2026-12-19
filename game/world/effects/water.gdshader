@@ -13,7 +13,10 @@ void vertex() {
 
 void fragment() {
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	ALBEDO = mix(shallow.rgb, deep.rgb, facing);
+	vec2 p = (INV_VIEW_MATRIX * vec4(VERTEX,1.0)).xz;
+ float ripple=sin(p.x*3.2+p.y*6.3+TIME)+cos(p.y*8.4-p.x*2.5-TIME*.72);
+ float foam=1.-smoothstep(.06,.32,abs(p.x-7.93+.13*ripple));
+ ALBEDO=mix(vec3(.025,.49,.42),vec3(.016,.16,.33),smoothstep(7.,26.,p.x)) + .024*ripple + .4*smoothstep(1.84,2.,ripple)+.34*foam;
 	ROUGHNESS = 0.08;
 	METALLIC = 0.0;
 	SPECULAR = 0.6;

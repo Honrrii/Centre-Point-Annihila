@@ -1,4 +1,9 @@
 [gd_scene format=3]
+[ext_resource type="Script" path="res://world/bellhaven/hours.gd" id="gold"]
+[ext_resource type="Script" path="res://debug/route_benchmark.gd" id="route_bench"]
+[ext_resource type="Script" path="res://world/bellhaven/grove.gd" id="grove"]
+[ext_resource type="PackedScene" path="res://assets/bellhaven/market_art.glb" id="harbor"]
+[ext_resource type="Shader" path="res://world/bellhaven/paving.gdshader" id="cobbles"]
 
 [ext_resource type="Script" path="res://world/bellhaven/stall_art.gd" id="petra_stall"]
 [ext_resource type="Script" path="res://world/bellhaven/market.gd" id="1_mja7d"]
@@ -41,6 +46,9 @@
 [ext_resource type="Script" path="res://ui/hud.gd" id="38_hhm6k"]
 [ext_resource type="Script" path="res://ui/character_panel.gd" id="39_5qtxy"]
 [ext_resource type="Script" path="res://world/region_streamer.gd" id="40_ryr64"]
+
+[sub_resource type="ShaderMaterial" id="street"]
+shader = ExtResource("cobbles")
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_6xfyc"]
 sky_top_color = Color(0.3647059, 0.56078434, 0.76862746, 1)
@@ -775,27 +783,27 @@ mesh = SubResource("CylinderMesh_mbk6i")
 
 [node name="Lane0" type="MeshInstance3D" parent="Graybox" unique_id=2128654843]
 transform = Transform3D(-0.99875236, 0, 0.049937602, 0, 1, 0, -0.049937602, 0, -0.99875236, 1.25, 0.02, 5)
-material_override = ExtResource("7_rm1ov")
+material_override = SubResource("street")
 mesh = SubResource("BoxMesh_38vp4")
 
 [node name="Lane1" type="MeshInstance3D" parent="Graybox" unique_id=710072528]
 transform = Transform3D(-0.9950372, 0, -0.09950372, 0, 1, 0, 0.09950372, 0, -0.9950372, 1, 0.028, -5)
-material_override = ExtResource("8_15gww")
+material_override = SubResource("street")
 mesh = SubResource("BoxMesh_452oa")
 
 [node name="Lane2" type="MeshInstance3D" parent="Graybox" unique_id=1240497843]
 transform = Transform3D(-0.98893636, 0, -0.14834043, 0, 1, 0, 0.14834043, 0, -0.98893636, -0.25, 0.036, -15)
-material_override = ExtResource("7_rm1ov")
+material_override = SubResource("street")
 mesh = SubResource("BoxMesh_5y4ps")
 
 [node name="Lane3" type="MeshInstance3D" parent="Graybox" unique_id=80740639]
 transform = Transform3D(-0.9863939, 0, -0.16439895, 0, 1, 0, 0.16439895, 0, -0.9863939, -1.75, 0.044, -24.5)
-material_override = ExtResource("8_15gww")
+material_override = SubResource("street")
 mesh = SubResource("BoxMesh_wtxim")
 
 [node name="Plaza" type="MeshInstance3D" parent="Graybox" unique_id=1604701036]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.06, -38)
-material_override = ExtResource("7_rm1ov")
+material_override = SubResource("street")
 mesh = SubResource("BoxMesh_g37gx")
 
 [node name="Cottage0" type="MeshInstance3D" parent="Graybox" unique_id=220725095]
@@ -844,16 +852,19 @@ material_override = ExtResource("11_yo61d")
 mesh = SubResource("BoxMesh_4rfm8")
 
 [node name="Cottage3" type="MeshInstance3D" parent="Graybox" unique_id=61712772]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 1.7, -24)
 material_override = ExtResource("12_t1c3h")
 mesh = SubResource("BoxMesh_tjiiq")
 
 [node name="Cottage3Roof" type="MeshInstance3D" parent="Graybox" unique_id=1731025988]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 4.5, -24)
 material_override = ExtResource("13_s1ow3")
 mesh = SubResource("PrismMesh_c5grj")
 
 [node name="Cottage3Door" type="MeshInstance3D" parent="Graybox" unique_id=701217468]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.97, 1, -24)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("BoxMesh_o1ndg")
@@ -1034,21 +1045,25 @@ material_override = ExtResource("5_m58or")
 mesh = SubResource("BoxMesh_p4f45")
 
 [node name="GoldenTreeTrunk" type="MeshInstance3D" parent="Graybox" unique_id=839617963]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 2, 4)
 material_override = ExtResource("17_epwpg")
 mesh = SubResource("CylinderMesh_s67qk")
 
 [node name="GoldenTreeCrown0" type="MeshInstance3D" parent="Graybox" unique_id=618052790]
+visible = false
 transform = Transform3D(4.2, 0, 0, 0, 3, 0, 0, 0, 4.2, -5.5, 4.6, 4)
 material_override = ExtResource("18_v07ow")
 mesh = SubResource("SphereMesh_1byet")
 
 [node name="GoldenTreeCrown1" type="MeshInstance3D" parent="Graybox" unique_id=1202947963]
+visible = false
 transform = Transform3D(3.4439998, 0, 0, 0, 2.46, 0, 0, 0, 3.4439998, -4.3, 5.3, 3.4)
 material_override = ExtResource("18_v07ow")
 mesh = SubResource("SphereMesh_1535k")
 
 [node name="GoldenTreeCrown2" type="MeshInstance3D" parent="Graybox" unique_id=1374712080]
+visible = false
 transform = Transform3D(2.6879997, 0, 0, 0, 1.92, 0, 0, 0, 2.6879997, -6.5, 6, 4.7)
 material_override = ExtResource("18_v07ow")
 mesh = SubResource("SphereMesh_26lpf")
@@ -1191,116 +1206,139 @@ material_override = ExtResource("23_fd67r")
 mesh = SubResource("CylinderMesh_fkk7r")
 
 [node name="Stall" type="MeshInstance3D" parent="Graybox" unique_id=952896412]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0.5, -40)
 material_override = ExtResource("20_8wh01")
 mesh = SubResource("BoxMesh_h11qj")
 
 [node name="Awning" type="MeshInstance3D" parent="Graybox" unique_id=1432169969]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 0.9689124, 0.24740396, 0, -0.24740396, 0.9689124, -9.5, 2.6, -39.8)
 material_override = ExtResource("24_18am3")
 mesh = SubResource("BoxMesh_iapta")
 
 [node name="@MeshInstance3D@15" type="MeshInstance3D" parent="Graybox" unique_id=1357491725]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.7, 1.3, -40.4)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_aes0v")
 
 [node name="@MeshInstance3D@16" type="MeshInstance3D" parent="Graybox" unique_id=654191624]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.3, 1.3, -40.4)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_o5fb2")
 
 [node name="@MeshInstance3D@17" type="MeshInstance3D" parent="Graybox" unique_id=839882551]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.5, -40.5)
 material_override = ExtResource("20_8wh01")
 mesh = SubResource("BoxMesh_b5jxi")
 
 [node name="@MeshInstance3D@19" type="MeshInstance3D" parent="Graybox" unique_id=1531634506]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 0.9689124, 0.24740396, 0, -0.24740396, 0.9689124, 2.5, 2.6, -40.3)
 material_override = ExtResource("25_que72")
 mesh = SubResource("BoxMesh_onftg")
 
 [node name="@MeshInstance3D@20" type="MeshInstance3D" parent="Graybox" unique_id=1442384403]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.3, -40.9)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_55oeu")
 
 [node name="@MeshInstance3D@21" type="MeshInstance3D" parent="Graybox" unique_id=977351573]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 1.3, -40.9)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_xmhdn")
 
 [node name="Pier" type="MeshInstance3D" parent="Graybox" unique_id=1289372991]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, -0.15, -36)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("BoxMesh_j8ysm")
 
 [node name="Piling" type="MeshInstance3D" parent="Graybox" unique_id=2101023651]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.3, -37.4)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_mw75a")
 
 [node name="@MeshInstance3D@22" type="MeshInstance3D" parent="Graybox" unique_id=661765174]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.3, -34.6)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_1fwkk")
 
 [node name="@MeshInstance3D@23" type="MeshInstance3D" parent="Graybox" unique_id=1666645706]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.3, -37.4)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_cwk01")
 
 [node name="@MeshInstance3D@24" type="MeshInstance3D" parent="Graybox" unique_id=1532186269]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.3, -34.6)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_r3gsb")
 
 [node name="@MeshInstance3D@25" type="MeshInstance3D" parent="Graybox" unique_id=1998633245]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -0.3, -37.4)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_qvlks")
 
 [node name="@MeshInstance3D@26" type="MeshInstance3D" parent="Graybox" unique_id=1412953349]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -0.3, -34.6)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_ifp4j")
 
 [node name="@MeshInstance3D@27" type="MeshInstance3D" parent="Graybox" unique_id=184716182]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.3, -37.4)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_srhdt")
 
 [node name="@MeshInstance3D@28" type="MeshInstance3D" parent="Graybox" unique_id=1124791769]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, -0.3, -34.6)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_4qo1x")
 
 [node name="@MeshInstance3D@29" type="MeshInstance3D" parent="Graybox" unique_id=908720151]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -0.3, -37.4)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_4gu7k")
 
 [node name="@MeshInstance3D@30" type="MeshInstance3D" parent="Graybox" unique_id=1832030207]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, -0.3, -34.6)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_n48lj")
 
 [node name="@MeshInstance3D@31" type="MeshInstance3D" parent="Graybox" unique_id=1020362736]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -0.3, -37.4)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_nfker")
 
 [node name="@MeshInstance3D@32" type="MeshInstance3D" parent="Graybox" unique_id=1800866957]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -0.3, -34.6)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_sijej")
 
 [node name="@MeshInstance3D@33" type="MeshInstance3D" parent="Graybox" unique_id=210618336]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, -0.3, -37.4)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_klgwe")
 
 [node name="@MeshInstance3D@34" type="MeshInstance3D" parent="Graybox" unique_id=845282870]
+visible = false
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, -0.3, -34.6)
 material_override = ExtResource("11_yo61d")
 mesh = SubResource("CylinderMesh_ugw60")
@@ -1542,3 +1580,14 @@ script = ExtResource("40_ryr64")
 cell_path = "res://world/bellhaven/cells/harbor_shallows.tscn"
 target_path = NodePath("../Player")
 
+
+[node name="HarborCraft" parent="." instance=ExtResource("harbor")]
+
+[node name="Countryside" type="Node3D" parent="."]
+script = ExtResource("grove")
+
+[node name="GoldenHours" type="Node3D" parent="."]
+script = ExtResource("gold")
+
+[node name="RouteBenchmark" type="Node" parent="."]
+script = ExtResource("route_bench")
