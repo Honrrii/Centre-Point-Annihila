@@ -1,9 +1,12 @@
 ## Asset report: every imported model under res://assets checked against
-## res://pipeline/asset_budgets.json. Lists triangles per LOD level, materials,
-## texture sizes, collision, and the visibility range the import policy set.
+## res://pipeline/asset_budgets.json. Lists triangles per LOD level, which LODs
+## exist (generated on import or authored), materials, texture sizes,
+## collision, and the visibility range the import policy set. A second table
+## lists every texture with its size, import compression and estimated VRAM.
 ##   godot --headless --editor --import          (once, so imports are current)
-##   godot --headless --script tools/asset_report.gd [-- OUTPUT.md]
+##   godot --headless --script tools/asset_report.gd [-- OUTPUT.md [OUTPUT.json]]
 ## Exit code 0 when every asset is within budget, 1 otherwise.
+## CI runs it on every push and attaches both files (see .github/workflows).
 extends SceneTree
 
 const ROOT := "res://assets"
@@ -11,13 +14,109 @@ const ROOT := "res://assets"
 
 func _initialize() -> void:
 	var rows := collect(ROOT)
-	var md := to_markdown(rows)
+	var textures := collect_textures(ROOT)
+	var md := to_markdown(rows) + "\n\n" + textures_markdown(textures) + "\n\n" + summary_markdown(rows, textures)
 	print(md)
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		var f := FileAccess.open(args[0], FileAccess.WRITE)
-		f.store_string(md)
+		f.store_string(md + "\n")
+		f.close()
+	if args.size() > 1:
+		var j := FileAccess.open(args[1], FileAccess.WRITE)
+		j.store_string(JSON.stringify(to_json(rows, textures), "  ") + "\n")
+		j.close()
 	quit(0 if rows.all(func(r: Dictionary) -> bool: return r["problems"].is_empty()) else 1)
+
+
+## Which LODs an asset has: "authored N" (LOD0..N-1 meshes from Blender),
+## "auto N" (levels Godot generated on import), or "none".
+static func lod_availability(row: Dictionary) -> String:
+	if not row.has("lods"):
+		return ""
+	if row.get("manual_lods", 0) > 0:
+		return "authored %d" % row["lods"].size() if row["lods"].size() > 1 else "authored"
+	if row["lods"].size() > 1:
+		return "auto %d" % row["lods"].size()
+	return "none"
+
+
+## Every image under dir: pixel size, how it is imported, and VRAM estimate
+## with mipmaps (uncompressed RGBA8 4 bytes per pixel, VRAM-compressed BPTC or
+## S3TC 1 byte per pixel, a third more with mipmaps).
+static func collect_textures(dir: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for path in _files(dir, ["png", "jpg", "jpeg", "webp", "tga", "exr", "hdr"]):
+		var row := {"path": path, "problems": [] as Array[String], "notes": [] as Array[String]}
+		var cfg := ConfigFile.new()
+		if cfg.load(path + ".import") != OK:
+			row["problems"].append("no .import file")
+			out.append(row)
+			continue
+		var tex := load(path) as Texture2D
+		if tex == null:
+			row["problems"].append("did not import")
+			out.append(row)
+			continue
+		var mode := int(cfg.get_value("params", "compress/mode", 0))
+		var mips := bool(cfg.get_value("params", "mipmaps/generate", false))
+		var bpp := 1.0 if mode == 2 else 4.0  # 2 = VRAM compressed
+		var bytes := tex.get_width() * tex.get_height() * bpp * (4.0 / 3.0 if mips else 1.0)
+		row.merge({"width": tex.get_width(), "height": tex.get_height(),
+			"compression": ["lossless", "lossy", "VRAM compressed", "VRAM uncompressed", "Basis Universal"][clampi(mode, 0, 4)],
+			"mipmaps": mips, "vram_mb": bytes / 1048576.0,
+			"file_mb": FileAccess.get_file_as_bytes(path).size() / 1048576.0})
+		if mode in [0, 1, 3] and maxi(tex.get_width(), tex.get_height()) >= 1024:
+			row["notes"].append("large texture not VRAM compressed")
+		out.append(row)
+	return out
+
+
+static func textures_markdown(textures: Array[Dictionary]) -> String:
+	var lines := PackedStringArray(["| Texture | Size | Import | Mipmaps | VRAM estimate | File | Note |",
+		"| --- | --- | --- | --- | --- | --- | --- |"])
+	for t in textures:
+		if not t.has("width"):
+			lines.append("| %s | | | | | | %s |" % [t["path"].trim_prefix(ROOT + "/"), ", ".join(t["problems"])])
+			continue
+		lines.append("| %s | %d x %d | %s | %s | %.1f MB | %.1f MB | %s |" % [t["path"].trim_prefix(ROOT + "/"),
+			t["width"], t["height"], t["compression"], "yes" if t["mipmaps"] else "no", t["vram_mb"], t["file_mb"],
+			", ".join(t["problems"] + t["notes"])])
+	return "\n".join(lines)
+
+
+static func summary_markdown(rows: Array[Dictionary], textures: Array[Dictionary]) -> String:
+	var problems := rows.filter(func(r: Dictionary) -> bool: return not r["problems"].is_empty()).size()
+	var notes := rows.filter(func(r: Dictionary) -> bool: return not r.get("notes", []).is_empty()).size()
+	var no_lods := rows.filter(func(r: Dictionary) -> bool: return lod_availability(r) == "none").size()
+	var vram := 0.0
+	var file_mb := 0.0
+	for t in textures:
+		vram += float(t.get("vram_mb", 0.0))
+		file_mb += float(t.get("file_mb", 0.0))
+	var heavy := textures.filter(func(t: Dictionary) -> bool: return not t.get("notes", []).is_empty()).size()
+	return ("**Summary:** %d models or groups, %d over budget (not approved), %d approved art over budget (review), %d without LODs. " +
+		"%d standalone textures, %.1f MB of files, about %.0f MB of VRAM; %d large ones not VRAM compressed (a note, not a failure: compression changes the look, so Petra reviews it first).") % [
+		rows.size(), problems, notes, no_lods, textures.size(), file_mb, vram, heavy]
+
+
+static func to_json(rows: Array[Dictionary], textures: Array[Dictionary]) -> Dictionary:
+	var models := []
+	for r in rows:
+		var m := {"asset": r["path"].trim_prefix(ROOT + "/"), "problems": r["problems"], "notes": r.get("notes", [])}
+		if r.has("lods"):
+			var size: Vector3 = r["size"]
+			m.merge({"category": r["category"], "triangles_by_lod": r["lods"], "lods": lod_availability(r),
+				"materials": r["materials"], "max_texture_px": r["max_texture"], "collision_shapes": r["collision"],
+				"visibility_end_m": r["visibility_end"], "placed": r.get("placed", 0), "size_m": [size.x, size.y, size.z],
+				"approved": r.get("approved", "")})
+		models.append(m)
+	var tex := []
+	for t in textures:
+		var copy := t.duplicate()
+		copy["path"] = str(t["path"]).trim_prefix(ROOT + "/")
+		tex.append(copy)
+	return {"godot": Engine.get_version_info()["string"], "models": models, "textures": tex}
 
 
 static func collect(dir: String) -> Array[Dictionary]:
@@ -175,11 +274,11 @@ static func mesh_surface_triangles(surf: Dictionary) -> Array[int]:
 
 static func to_markdown(rows: Array[Dictionary]) -> String:
 	var lines := PackedStringArray([
-		"| Asset | Category | Triangles by LOD | Placed | Materials | Largest texture | Collision shapes | Hidden beyond | Size (m) | Status |",
-		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"])
+		"| Asset | Category | Triangles by LOD | LODs | Placed | Materials | Largest texture | Collision shapes | Hidden beyond | Size (m) | Status |",
+		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"])
 	for r in rows:
 		if not r.has("lods"):
-			lines.append("| %s | | | | | | | | | %s |" % [r["path"].trim_prefix(ROOT + "/"), ", ".join(r["problems"])])
+			lines.append("| %s | | | | | | | | | | %s |" % [r["path"].trim_prefix(ROOT + "/"), ", ".join(r["problems"])])
 			continue
 		var size: Vector3 = r["size"]
 		var lod_text := " / ".join(r["lods"].map(func(n: int) -> String: return str(n)))
@@ -193,8 +292,8 @@ static func to_markdown(rows: Array[Dictionary]) -> String:
 			status = ", ".join(r["problems"])
 		elif not r.get("notes", []).is_empty():
 			status = "Over budget, approved art: %s. Review before reuse" % ", ".join(r["notes"])
-		lines.append("| %s | %s | %s | %s | %d | %s | %d | %s | %.1f x %.1f x %.1f | %s |" % [
-			r["path"].trim_prefix(ROOT + "/"), r["category"], lod_text, placed,
+		lines.append("| %s | %s | %s | %s | %s | %d | %s | %d | %s | %.1f x %.1f x %.1f | %s |" % [
+			r["path"].trim_prefix(ROOT + "/"), r["category"], lod_text, lod_availability(r), placed,
 			r["materials"], ("%d px" % r["max_texture"]) if r["max_texture"] else "none (vertex colour)",
 			r["collision"], ("%.0f m" % r["visibility_end"]) if r["visibility_end"] > 0 else "never",
 			size.x, size.y, size.z, status])
