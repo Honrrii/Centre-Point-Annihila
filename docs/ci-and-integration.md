@@ -9,7 +9,7 @@ Branch `claude/project-thread-xfftkx`. Measured by Claude in a Linux cloud conta
 | `petra/bellhaven-fish-stall` | Petra's saffron fish stall and bell (1 commit) | 1 | clean |
 | `claude/project-thread-3p3ipk` (draft PR #5) | Petra's stall, TA0 + TA1, Golden Hours v0.7 | 8 | clean |
 | `claude/project-thread-p8cez0` (draft PR #6) | All of #5 plus North Road | 13 | clean |
-| `claude/project-thread-xfftkx` (this) | All of #6, main merged in, fixes, CI | 18 | clean |
+| `claude/project-thread-xfftkx` (draft PR #7) | All of #6, main merged in, fixes, CI | 20 | clean |
 
 main gained only `ART_BIBLE.md` since these branches were made (Petra's PR #3; PR #4 was already their base), so nothing needed rebasing and no history was rewritten. PR #5 and #6 are untouched and still draft.
 
