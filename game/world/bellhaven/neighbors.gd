@@ -185,7 +185,7 @@ func _process(dt):
 		next_line=clock+(36. if exchange==0 else 5.)
 	lake.volume_db=-34. if song.inside else (-4. if p.position.x>4 else -9.)
 	step_left-=dt
-	if not mute and p.is_on_floor() and p.velocity.length()>1. and step_left<=0:
+	if DisplayServer.get_name()!="headless" and not mute and p.is_on_floor() and p.velocity.length()>1. and step_left<=0:
 		foot.pitch_scale=1.24 if song.inside or p.position.x>7 else .94
 		foot.volume_db=-13.
 		foot.play()
