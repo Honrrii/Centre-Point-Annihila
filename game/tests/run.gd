@@ -1,14 +1,17 @@
 # godot --headless --script tests/run.gd -- <test name>
 # Loads a test node after the autoloads (Game, Perf) exist, so test scripts
-# can use typed game classes. Test names: market, characters, regions.
+# can use typed game classes. Test names: market, characters, regions,
+# outskirts, hours, assets, route_plan, interaction, scenes, leaks.
 extends SceneTree
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var test_name := args[0] if not args.is_empty() else "market"
 	var script := load("res://tests/test_%s.gd" % test_name) as GDScript
-	if script == null:
-		printerr("no test named ", test_name)
+	if script == null or not script.can_instantiate():
+		# A missing test or one with a parse error: fail at once rather than
+		# leave a CI job waiting for a quit that never comes.
+		printerr("no test named ", test_name, ", or it failed to compile")
 		quit(2)
 		return
 	var test: Node = script.new()

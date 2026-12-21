@@ -600,6 +600,10 @@ realm_test={
 
 3d/physics_engine="Jolt Physics"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/cpa_pipeline/plugin.cfg")
+
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
