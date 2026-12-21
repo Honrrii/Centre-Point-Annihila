@@ -7,7 +7,7 @@ The campaign atlas in the repository root is separate and still opens on its own
 ## Launch on Windows
 
 1. Download **Godot 4.8 Standard** for Windows from godotengine.org (not the .NET build). Unzip it anywhere; there is no installer.
-2. Get this branch. With Git: `git clone https://github.com/Honrrii/Centre-Point-Annihila.git`, then `git switch claude/project-thread-xqx5x7` inside the folder. Or use GitHub Desktop and pick the branch.
+2. Extract the playtest archive into a new folder.
 3. Run `Godot_v4.8-stable_win64.exe`. In the Project Manager choose **Import**, select `game\project.godot`, then **Import & Edit**. The first import takes a minute.
 4. Press **F5** to play. The market opens in a 1600×900 window. **F11** switches to fullscreen.
 
@@ -32,6 +32,7 @@ Press **F1** in the game. The adapter line should say **AMD Radeon RX 6800M**. I
 | R | Reset the market (the catch can be found again) |
 | Esc | Pause menu (resume, reset, quit) |
 | F1 | Performance overlay |
+| F12 | Advance village schedule |
 | F7 | Route benchmark along the ENV-003 route (about 9 minutes, hands off) |
 | Shift+F7 | Route benchmark along North Road |
 | F8 | Open the performance log folder |

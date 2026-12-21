@@ -324,6 +324,93 @@
           ]
         }
       }
+    },
+    "res://assets/bellhaven/hearth.glb": {
+      "kind": "kit",
+      "apply_ranges": false,
+      "groups": {
+        "Hearth": {
+          "category": "landmark",
+          "pieces": [
+            "Hearth"
+          ]
+        },
+        "Loft": {
+          "category": "landmark",
+          "pieces": [
+            "Loft"
+          ]
+        }
+      }
+    },
+    "res://assets/bellhaven/neighbors.glb": {
+      "kind": "kit",
+      "apply_ranges": false,
+      "groups": {
+        "Orren": {
+          "category": "npc_background",
+          "pieces": [
+            "Orren",
+            "OrrenLegL",
+            "OrrenLegR",
+            "OrrenArmL",
+            "OrrenArmR"
+          ]
+        },
+        "Nell": {
+          "category": "npc_background",
+          "pieces": [
+            "Nell",
+            "NellLegL",
+            "NellLegR",
+            "NellArmL",
+            "NellArmR"
+          ]
+        },
+        "Iva": {
+          "category": "npc_background",
+          "pieces": [
+            "Iva",
+            "IvaLegL",
+            "IvaLegR",
+            "IvaArmL",
+            "IvaArmR"
+          ]
+        },
+        "Jo": {
+          "category": "npc_background",
+          "pieces": [
+            "Jo",
+            "JoLegL",
+            "JoLegR",
+            "JoArmL",
+            "JoArmR"
+          ]
+        },
+        "Mina": {
+          "category": "npc_background",
+          "pieces": [
+            "Mina",
+            "MinaLegL",
+            "MinaLegR",
+            "MinaArmL",
+            "MinaArmR"
+          ]
+        },
+        "Miso": {
+          "category": "npc_background",
+          "pieces": [
+            "Miso",
+            "MisoHead",
+            "MisoTail",
+            "Paw0",
+            "Paw1",
+            "Paw2",
+            "Paw3",
+            "Minnow"
+          ]
+        }
+      }
     }
   }
 }
