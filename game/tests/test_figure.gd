@@ -1,0 +1,147 @@
+# xvfb-run godot --fixed-fps 30 --script tests/run.gd -- figure <out_dir> [head|body|moves|decay|all|village [view,view] --quality=medium]
+# Studio pictures of the player character on plain grey: portraits matched to
+# the four headshots, full figure, one strip per clip, and the decay slider.
+# Needs a renderer. Not a pass/fail test.
+extends Node3D
+
+var avatar: Avatar
+var camera := Camera3D.new()
+var out := "/tmp/figure"
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func shot(name_hint: String) -> void:
+	await frames(1)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out.path_join(name_hint + ".png"))
+
+## Camera on a circle around the figure. 0 is straight at her face.
+func look(turn_deg: float, height: float, away: float, fov := 24.0, aim := -1.0) -> void:
+	var a := deg_to_rad(turn_deg)
+	camera.fov = fov
+	camera.position = Vector3(sin(a) * away, height, -cos(a) * away)
+	camera.look_at(Vector3(0, aim if aim >= 0.0 else height, 0))
+
+## The same body in Bellhaven, through the game camera.
+func village() -> void:
+	get_window().size = Vector2i(960, 540)
+	var market: Node3D = load("res://world/bellhaven/market.tscn").instantiate()
+	get_tree().root.add_child(market)
+	get_tree().current_scene = market
+	market.hud.controls.visible = false
+	var player: PlayerController = market.player
+	var cam: ThirdPersonCamera = market.camera_rig
+	Game.clock_running = false
+	await frames(1)
+	var hours := market.get_node("GoldenHours")
+	hours.label.visible = false
+	var only := OS.get_cmdline_user_args()[3] if OS.get_cmdline_user_args().size() > 3 else ""
+	# Name, time of day (GoldenHours preview), place, camera yaw, pitch, how far
+	# her body is turned from it.
+	for v in [["day_behind", 1, Vector3(0.6, 0, -14), 8.0, -12.0, 0.0],
+			["golden_front", 2, Vector3(-0.6, 0, 5.0), 8.0, -4.0, 205.0],
+			["golden_lake", 2, Vector3(-2, 0, -27), 150.0, -8.0, 130.0],
+			["night_lane", 4, Vector3(0.6, 0, -14), 8.0, -8.0, 150.0],
+			["cottage", 1, Vector3.ZERO, 0.0, -8.0, 150.0]]:
+		if only and not v[0] in only.split(","):
+			continue
+		hours.preview = v[1]
+		hours.apply_time()
+		if v[0] == "cottage":
+			market.get_node("LakeSong").discover("door")
+			v[2] = player.global_position
+		player.global_position = v[2]
+		player.velocity = Vector3.ZERO
+		cam.yaw = deg_to_rad(v[3])
+		cam.pitch = deg_to_rad(v[4])
+		cam.global_position = v[2] + Vector3.UP * cam.pivot_height
+		player.avatar.rotation.y = deg_to_rad(v[3] + v[5])
+		await frames(2)
+		await shot("village_" + v[0])
+		print("saved ", v[0], " after ", Time.get_ticks_msec() / 1000, " s")
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 1:
+		out = args[1]
+	var what := args[2] if args.size() > 2 else "all"
+	DirAccess.make_dir_recursive_absolute(out)
+	if what == "village":
+		await village()
+		get_tree().quit()
+		return
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("3c3f42")
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color("8f8aa8")
+	env.environment.ambient_light_energy = 0.65
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	add_child(env)
+	# Warm sun high on her left, as in the headshots, with a cool fill.
+	var sun := DirectionalLight3D.new()
+	sun.light_color = Color("ffd9a8")
+	sun.light_energy = 1.0
+	sun.shadow_enabled = true
+	sun.rotation_degrees = Vector3(-38, 215, 0)
+	add_child(sun)
+	var fill := DirectionalLight3D.new()
+	fill.light_color = Color("b48cb0")
+	fill.light_energy = 0.4
+	fill.rotation_degrees = Vector3(-12, 140, 0)
+	add_child(fill)
+	add_child(camera)
+	camera.current = true
+	avatar = Avatar.new()
+	add_child(avatar)
+	await frames(20)
+	if what in ["head", "all"]:
+		get_window().size = Vector2i(720, 800)
+		await frames(4)
+		for v in [["1_front", 4.0], ["2_left", -76.0], ["3_back_left", -140.0], ["4_back", 180.0], ["5_right", 90.0], ["6_three_quarter", 32.0]]:
+			look(v[1], 1.47, 1.75, 19.0, 1.56)
+			await shot("head_" + v[0])
+	if what in ["body", "all"]:
+		get_window().size = Vector2i(720, 1100)
+		await frames(4)
+		for v in [["1_front", 0.0], ["2_three_quarter", -35.0], ["3_side", -90.0], ["4_back", 180.0]]:
+			look(v[1], 1.15, 5.4, 22.0, 0.92)
+			await shot("body_" + v[0])
+	if what in ["moves", "all"]:
+		get_window().size = Vector2i(420, 560)
+		await frames(4)
+		look(-70.0, 1.1, 5.4, 24.0, 0.92)
+		for v in [["walk", 1.5], ["run", 4.2], ["sprint", 7.2]]:
+			for i in 40:
+				avatar.animate(1.0 / 30.0, v[1], false)
+				await get_tree().process_frame
+			for i in 6:
+				await shot("%s_%d" % [v[0], i])
+				avatar.animate(1.0 / 30.0, v[1], false)
+		for i in 40:
+			avatar.animate(1.0 / 30.0, 0.0, false)
+			await get_tree().process_frame
+		avatar.reach()
+		for i in 6:
+			await shot("reach_%d" % i)
+			await frames(5)
+		for i in 60:
+			avatar.animate(1.0 / 30.0, 0.0, false)
+			await get_tree().process_frame
+		for i in 6:
+			avatar.animate(1.0 / 30.0, 0.0, i < 5)
+			await shot("jump_%d" % i)
+			for k in 3:
+				avatar.animate(1.0 / 30.0, 0.0, i < 5)
+				await get_tree().process_frame
+	if what in ["decay", "all"]:
+		get_window().size = Vector2i(560, 640)
+		await frames(4)
+		look(10.0, 1.55, 1.9, 19.0)
+		for v in [0.0, 0.3, 0.55, 0.75, 1.0]:
+			avatar.decay = v
+			await shot("decay_%03d" % int(v * 100))
+	get_tree().quit()

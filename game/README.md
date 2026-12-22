@@ -2,7 +2,7 @@
 
 The Bellhaven fish market and village you can walk around in. Find the ringing catch, hum to it, and follow the brass thread to the harbor. It also carries the feasibility tests approved on 17 December 2026: performance monitoring, two body types with an undead decay slider, and region streaming plus a realm jump.
 
-The campaign atlas in the repository root is separate and still opens on its own. Characters and dialogue are placeholders. The village, land, water, light and sound are ENV-004: see [env-004-bellhaven-environment.md](../docs/env-004-bellhaven-environment.md).
+The campaign atlas in the repository root is separate and still opens on its own. The upright player body is Liora, built from Honri's headshots: see [player-character-liora.md](../docs/player-character-liora.md). Other characters and dialogue are placeholders. The village, land, water, light and sound are ENV-004: see [env-004-bellhaven-environment.md](../docs/env-004-bellhaven-environment.md).
 
 ## Launch on Windows
 
@@ -73,7 +73,7 @@ Numbers from the cloud container used to build this (software rendering, no GPU)
 
 ## Feasibility tests
 
-- **Body types and undead decay (C):** two placeholder bodies, an upright biped and a quadruped, share one travel pack on a back socket and one decay shader (living → gaunt → partly bone → skeletal). The collision capsule and camera height adapt; speed, jump and reach don't. Real rigged characters from Petra replace the primitives later; [asset-specs.md](../docs/asset-specs.md) says what they need.
+- **Body types and undead decay (C):** two bodies, Liora and a placeholder quadruped, share one travel pack on a back socket and one decay shader (living → gaunt → partly bone → skeletal). The collision capsule and camera height adapt; speed, jump and reach don't. Real rigged characters from Petra replace the primitives later; [asset-specs.md](../docs/asset-specs.md) says what they need.
 - **Region streaming:** the harbor shallows east of the pier (boats, buoys, sandbars) are a separate scene that loads on a background thread when you come within 75 m and unloads past 95 m. Each load is logged with how long adding it blocked the main thread.
 - **Realm jump (F10):** loads a deliberately heavy test space (about 1,100 pillars with collision and 240 imported crates) on a background thread behind a fade, then swaps it in. The market stays in memory, so the return has no loading. This test space isn't story content.
 
@@ -84,7 +84,7 @@ Numbers from the cloud container used to build this (software rendering, no GPU)
 | `core/` | Game state and clock (`Game`), realm jumps (`Realms`), the `Level` base, synthesized sounds |
 | `player/` | Character controller, third-person camera with collision, interaction sensor |
 | `interaction/` | `Interactable` areas (prompt, cooldown, enabled) |
-| `character/` | Placeholder bodies and the decay shader |
+| `character/` | Player bodies (Liora, placeholder quadruped), the painted figure shader and the decay shader |
 | `npc/` | NPC body, facing, patrol and dialogue data (`dialogues/*.tres`) |
 | `world/` | The market, its streamed harbor cell, the realm test space, region streamer, brass thread and water shaders |
 | `ui/` | HUD, dialogue, pause menu, character panel |
