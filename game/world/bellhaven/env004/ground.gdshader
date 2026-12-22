@@ -76,9 +76,23 @@ void fragment() {
 
 	// Bare rock where it is steep or high; planar on its own face.
 	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .14) + smoothstep(52., 84., world.y + 26. * (n1 - .5));
-	vec2 face = abs(world_normal.x) > abs(world_normal.z) ? world.zy : world.xy;
-	vec2 ruv = steep > .3 ? face : p;
-	lay(colour, relief, ROCK, ruv * (away > 120. ? .035 : .24), vec3(1.05, 1.04, 1.02), min(bare, 1.), .2);
+	if (bare > .02) {
+		// Two side projections and one from above, blended so no seam shows.
+		float tile = away > 120. ? .035 : .24;
+		vec3 side = pow(abs(world_normal) * vec3(1., .8, 1.), vec3(5.));
+		side /= side.x + side.y + side.z;
+		vec3 stone = vec3(0.), bump = vec3(0.);
+		vec2 planes[3] = {world.zy, world.xz, world.xy};
+		for (int i = 0; i < 3; i++) {
+			if (side[i] < .04) continue;
+			vec2 ruv = planes[i] * tile;
+			stone += side[i] * textureGrad(surface_colour, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
+			bump += side[i] * textureGrad(surface_relief, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
+		}
+		float k = smoothstep(.3, .7, min(bare, 1.) + (bump.b - relief.b) * .3);
+		colour = mix(colour, stone * vec3(1.05, 1.04, 1.02), k);
+		relief = mix(relief, bump, k);
+	}
 	float snow = smoothstep(104., 126., world.y + 30. * (n1 - .5) + 14. * (n2 - .5)) * smoothstep(.62, .4, steep);
 	colour = mix(colour, vec3(.82, .87, .93), snow);
 

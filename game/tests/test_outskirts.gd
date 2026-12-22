@@ -61,7 +61,7 @@ func _ready() -> void:
 	var worst := 0.0
 	for x in range(-71, 7):
 		worst = maxf(worst, absf(road.height(x, NorthRoad.SEAM_Z) - NorthRoad.seam_profile(x)))
-	check(worst < 0.02, "land meets the village ground and terrace tops at the seam (worst %.3f m)" % worst)
+	check(worst < 0.02, "land meets the village ground and hillside at the seam (worst %.3f m)" % worst)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/bellhaven/grove.json"))
 	var off := 0.0
 	var count := 0
