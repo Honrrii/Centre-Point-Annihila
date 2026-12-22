@@ -411,6 +411,553 @@
           ]
         }
       }
+    },
+    "res://assets/bellhaven/env004/village_kit.glb": {
+      "kind": "library",
+      "notes": "Claude's ENV-004 kit, built in code from Honri's reference paintings. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "cottage_netmaker": {
+          "category": "building",
+          "pieces": [
+            "cottage_netmaker"
+          ]
+        },
+        "cottage_teal": {
+          "category": "building",
+          "pieces": [
+            "cottage_teal"
+          ]
+        },
+        "cottage_ochre": {
+          "category": "building",
+          "pieces": [
+            "cottage_ochre"
+          ]
+        },
+        "cottage_hill": {
+          "category": "building",
+          "pieces": [
+            "cottage_hill"
+          ]
+        },
+        "cottage_thatch": {
+          "category": "building",
+          "pieces": [
+            "cottage_thatch"
+          ]
+        },
+        "smithy": {
+          "category": "building",
+          "pieces": [
+            "smithy"
+          ]
+        },
+        "boathouse": {
+          "category": "building",
+          "pieces": [
+            "boathouse"
+          ]
+        },
+        "farmhouse": {
+          "category": "building",
+          "pieces": [
+            "farmhouse"
+          ]
+        },
+        "watermill": {
+          "category": "building",
+          "pieces": [
+            "watermill"
+          ]
+        },
+        "windmill": {
+          "category": "building",
+          "pieces": [
+            "windmill"
+          ]
+        },
+        "windmill_sails": {
+          "category": "building",
+          "pieces": [
+            "windmill_sails"
+          ]
+        },
+        "monastery": {
+          "category": "building",
+          "pieces": [
+            "monastery"
+          ]
+        },
+        "watchtower": {
+          "category": "building",
+          "pieces": [
+            "watchtower"
+          ]
+        },
+        "bridge": {
+          "category": "building",
+          "pieces": [
+            "bridge"
+          ]
+        },
+        "tavern": {
+          "category": "building",
+          "pieces": [
+            "tavern"
+          ]
+        },
+        "warehouse": {
+          "category": "landmark",
+          "pieces": [
+            "warehouse"
+          ]
+        },
+        "mill_rotor": {
+          "category": "prop_medium",
+          "pieces": [
+            "mill_rotor"
+          ]
+        },
+        "market_stall": {
+          "category": "hero",
+          "pieces": [
+            "market_stall"
+          ]
+        },
+        "supper_spread": {
+          "category": "prop_medium",
+          "pieces": [
+            "supper_spread"
+          ]
+        },
+        "fishing_corner": {
+          "category": "prop_medium",
+          "pieces": [
+            "fishing_corner"
+          ]
+        },
+        "produce_corner": {
+          "category": "prop_medium",
+          "pieces": [
+            "produce_corner"
+          ]
+        },
+        "garden_bed": {
+          "category": "prop_medium",
+          "pieces": [
+            "garden_bed"
+          ]
+        },
+        "laundry": {
+          "category": "prop_medium",
+          "pieces": [
+            "laundry"
+          ]
+        },
+        "well": {
+          "category": "prop_medium",
+          "pieces": [
+            "well"
+          ]
+        },
+        "fence_run": {
+          "category": "prop_medium",
+          "pieces": [
+            "fence_run"
+          ]
+        },
+        "stone_wall": {
+          "category": "prop_medium",
+          "pieces": [
+            "stone_wall"
+          ]
+        },
+        "tavern_table": {
+          "category": "prop_medium",
+          "pieces": [
+            "tavern_table"
+          ]
+        },
+        "fish_rack": {
+          "category": "prop_medium",
+          "pieces": [
+            "fish_rack"
+          ]
+        },
+        "woodpile": {
+          "category": "prop_small",
+          "pieces": [
+            "woodpile"
+          ]
+        },
+        "handcart": {
+          "category": "prop_small",
+          "pieces": [
+            "handcart"
+          ]
+        },
+        "post_lamp": {
+          "category": "prop_small",
+          "pieces": [
+            "post_lamp"
+          ]
+        },
+        "bench_wood": {
+          "category": "prop_small",
+          "pieces": [
+            "bench_wood"
+          ]
+        },
+        "banner": {
+          "category": "prop_small",
+          "pieces": [
+            "banner"
+          ]
+        },
+        "landing_steps": {
+          "category": "prop_small",
+          "pieces": [
+            "landing_steps"
+          ]
+        },
+        "pigeons": {
+          "category": "prop_small",
+          "pieces": [
+            "pigeons"
+          ]
+        },
+        "far_house_a": {
+          "category": "vista",
+          "pieces": [
+            "far_house_a"
+          ]
+        },
+        "far_house_b": {
+          "category": "vista",
+          "pieces": [
+            "far_house_b"
+          ]
+        },
+        "far_house_c": {
+          "category": "vista",
+          "pieces": [
+            "far_house_c"
+          ]
+        },
+        "far_house_d": {
+          "category": "vista",
+          "pieces": [
+            "far_house_d"
+          ]
+        }
+      }
+    },
+    "res://assets/bellhaven/env004/harbor_kit.glb": {
+      "kind": "library",
+      "notes": "Claude's ENV-004 kit, built in code from Honri's reference paintings. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "rowboat": {
+          "category": "prop_medium",
+          "pieces": [
+            "rowboat"
+          ]
+        },
+        "fishing_boat": {
+          "category": "building",
+          "pieces": [
+            "fishing_boat"
+          ]
+        },
+        "sailboat_teal": {
+          "category": "prop_medium",
+          "pieces": [
+            "sailboat_teal"
+          ]
+        },
+        "sailboat_red": {
+          "category": "prop_medium",
+          "pieces": [
+            "sailboat_red"
+          ]
+        },
+        "orren_boat": {
+          "category": "prop_medium",
+          "pieces": [
+            "orren_boat"
+          ]
+        },
+        "piling_row_a": {
+          "category": "building",
+          "pieces": [
+            "piling_row_a"
+          ]
+        },
+        "piling_row_b": {
+          "category": "building",
+          "pieces": [
+            "piling_row_b"
+          ]
+        },
+        "dolphin": {
+          "category": "prop_medium",
+          "pieces": [
+            "dolphin"
+          ]
+        },
+        "pier_piles": {
+          "category": "building",
+          "pieces": [
+            "pier_piles"
+          ]
+        },
+        "buoy_red": {
+          "category": "prop_small",
+          "pieces": [
+            "buoy_red"
+          ]
+        },
+        "buoy_ochre": {
+          "category": "prop_small",
+          "pieces": [
+            "buoy_ochre"
+          ]
+        },
+        "driftwood": {
+          "category": "prop_small",
+          "pieces": [
+            "driftwood"
+          ]
+        }
+      }
+    },
+    "res://assets/bellhaven/env004/cottage_kit.glb": {
+      "kind": "library",
+      "notes": "Claude's ENV-004 kit, built in code from Honri's reference paintings. Not yet reviewed by Petra or Henry. Replaces hearth.glb in play",
+      "apply_ranges": false,
+      "groups": {
+        "hearth_room": {
+          "category": "landmark",
+          "pieces": [
+            "hearth_room"
+          ]
+        },
+        "hearth_things": {
+          "category": "landmark",
+          "pieces": [
+            "hearth_things"
+          ]
+        },
+        "loft_room": {
+          "category": "landmark",
+          "pieces": [
+            "loft_room"
+          ]
+        },
+        "loft_things": {
+          "category": "landmark",
+          "pieces": [
+            "loft_things"
+          ]
+        }
+      }
+    },
+    "res://assets/bellhaven/env004/plant_kit.glb": {
+      "kind": "library",
+      "notes": "Claude's ENV-004 kit, built in code from Honri's reference paintings. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "oak": {
+          "category": "tree",
+          "pieces": [
+            "oak_LOD0",
+            "oak_LOD1",
+            "oak_LOD2"
+          ]
+        },
+        "maple": {
+          "category": "tree",
+          "pieces": [
+            "maple_LOD0",
+            "maple_LOD1",
+            "maple_LOD2"
+          ]
+        },
+        "birch": {
+          "category": "tree",
+          "pieces": [
+            "birch_LOD0",
+            "birch_LOD1",
+            "birch_LOD2"
+          ]
+        },
+        "pine": {
+          "category": "tree",
+          "pieces": [
+            "pine_LOD0",
+            "pine_LOD1",
+            "pine_LOD2"
+          ]
+        },
+        "willow": {
+          "category": "tree",
+          "pieces": [
+            "willow_LOD0",
+            "willow_LOD1"
+          ]
+        },
+        "bell_tree": {
+          "category": "tree",
+          "pieces": [
+            "bell_tree"
+          ]
+        },
+        "grass_tuft": {
+          "category": "foliage_small",
+          "pieces": [
+            "grass_tuft"
+          ]
+        },
+        "grass_tall": {
+          "category": "foliage_small",
+          "pieces": [
+            "grass_tall"
+          ]
+        },
+        "fern": {
+          "category": "foliage_small",
+          "pieces": [
+            "fern"
+          ]
+        },
+        "herb_white": {
+          "category": "foliage_small",
+          "pieces": [
+            "herb_white"
+          ]
+        },
+        "herb_violet": {
+          "category": "foliage_small",
+          "pieces": [
+            "herb_violet"
+          ]
+        },
+        "herb_gold": {
+          "category": "foliage_small",
+          "pieces": [
+            "herb_gold"
+          ]
+        },
+        "clover": {
+          "category": "foliage_small",
+          "pieces": [
+            "clover"
+          ]
+        },
+        "reeds": {
+          "category": "foliage_shrub",
+          "pieces": [
+            "reeds"
+          ]
+        },
+        "fallen_leaves": {
+          "category": "foliage_small",
+          "pieces": [
+            "fallen_leaves"
+          ]
+        },
+        "shrub_green": {
+          "category": "foliage_shrub",
+          "pieces": [
+            "shrub_green"
+          ]
+        },
+        "shrub_blossom": {
+          "category": "foliage_shrub",
+          "pieces": [
+            "shrub_blossom"
+          ]
+        },
+        "shrub_ember": {
+          "category": "foliage_shrub",
+          "pieces": [
+            "shrub_ember"
+          ]
+        },
+        "bell_lily": {
+          "category": "foliage_shrub",
+          "pieces": [
+            "bell_lily"
+          ]
+        },
+        "horn_fern": {
+          "category": "foliage_shrub",
+          "pieces": [
+            "horn_fern"
+          ]
+        },
+        "mushrooms": {
+          "category": "foliage_shrub",
+          "pieces": [
+            "mushrooms"
+          ]
+        },
+        "coral": {
+          "category": "foliage_shrub",
+          "pieces": [
+            "coral"
+          ]
+        },
+        "boulder_a": {
+          "category": "prop_medium",
+          "pieces": [
+            "boulder_a"
+          ]
+        },
+        "boulder_b": {
+          "category": "prop_medium",
+          "pieces": [
+            "boulder_b"
+          ]
+        },
+        "boulder_c": {
+          "category": "prop_medium",
+          "pieces": [
+            "boulder_c"
+          ]
+        },
+        "crag": {
+          "category": "prop_medium",
+          "pieces": [
+            "crag"
+          ]
+        },
+        "gold_vein": {
+          "category": "prop_medium",
+          "pieces": [
+            "gold_vein"
+          ]
+        },
+        "stump": {
+          "category": "prop_medium",
+          "pieces": [
+            "stump"
+          ]
+        },
+        "hollow_log": {
+          "category": "prop_medium",
+          "pieces": [
+            "hollow_log"
+          ]
+        },
+        "crystals": {
+          "category": "prop_medium",
+          "pieces": [
+            "crystals"
+          ]
+        }
+      }
     }
   }
 }

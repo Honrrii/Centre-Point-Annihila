@@ -1,6 +1,9 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://world/bellhaven/neighbors.gd" id="neighbors"]
 [ext_resource type="Script" path="res://world/bellhaven/song.gd" id="song"]
+[ext_resource type="Script" path="res://world/bellhaven/env004/surroundings.gd" id="surroundings"]
+[ext_resource type="Script" path="res://world/bellhaven/env004/ambience.gd" id="ambience"]
+[ext_resource type="Script" path="res://world/bellhaven/env004/quality.gd" id="quality"]
 [ext_resource type="Script" path="res://world/bellhaven/hours.gd" id="gold"]
 [ext_resource type="Script" path="res://debug/route_benchmark.gd" id="route_bench"]
 [ext_resource type="Script" path="res://world/bellhaven/grove.gd" id="grove"]
@@ -1598,6 +1601,9 @@ script = ExtResource("grove")
 
 [node name="Outskirts" parent="." instance=ExtResource("north_road")]
 
+[node name="Surroundings" type="Node3D" parent="."]
+script = ExtResource("surroundings")
+
 [node name="GoldenHours" type="Node3D" parent="."]
 script = ExtResource("gold")
 
@@ -1609,3 +1615,9 @@ script = ExtResource("song")
 
 [node name="Neighbors" type="Node3D" parent="."]
 script = ExtResource("neighbors")
+
+[node name="Ambience" type="Node3D" parent="."]
+script = ExtResource("ambience")
+
+[node name="Quality" type="Node" parent="."]
+script = ExtResource("quality")

@@ -10,8 +10,9 @@
 ##   economy         midday with Petra's economy mode (F4)
 ##   no_vegetation   countryside hidden
 ##   veg_no_shadows  plants stop casting shadows
-##   veg_cells       plants split into 16 m cells at full detail (same look)
-##   veg_cells_lod   cells with Godot's automatic LOD on (changes the look slightly)
+##   quality_low, quality_medium, quality_ultra
+##                   env004/quality.gd levels; every other pass runs at High
+##   no_volumetric   High without volumetric fog
 ##   sky_held        midday with hours.gd's 0.25 s lighting update paused
 ##   no_outskirts    North Road (world/bellhaven/outskirts) hidden: the village
 ##                   as it was before the surroundings, for comparison
@@ -46,7 +47,7 @@
 extends Node
 
 const ALL_PASSES := ["baseline", "moonlight", "economy", "no_vegetation", "veg_no_shadows",
-	"veg_cells", "veg_cells_lod", "sky_held", "no_outskirts"]
+	"quality_low", "quality_medium", "quality_ultra", "no_volumetric", "sky_held", "no_outskirts"]
 const ROUTES := ["env003", "north_road"]
 const PRESET_MIDDAY := 1  # index into hours.gd TIMES / NAMES
 const PRESET_MOONLIGHT := 4
@@ -54,7 +55,6 @@ const SETTLE_S := 2.0
 const HOLD_S := 4.0
 const MAX_ROUTE_S := 90.0
 const STUCK_S := 2.5
-const CELL_SIZE := 16.0
 const TARGET_MS := 1000.0 / 60.0
 const CSV_HEADER := "run_pass,pass,run_s,segment,frame_ms,gpu_ms,render_cpu_ms,draw_calls,primitives"
 
@@ -101,6 +101,7 @@ const CSV_HEADER := "run_pass,pass,run_s,segment,frame_ms,gpu_ms,render_cpu_ms,d
 @export var lighting_path := NodePath("../GoldenHours")
 @export var vegetation_path := NodePath("../Countryside")
 @export var outskirts_path := NodePath("../Outskirts")
+@export var quality_path := NodePath("../Quality")
 
 var running := false
 var _quit_when_done := false
@@ -261,6 +262,14 @@ func _apply(pass_name: String) -> Dictionary:
 		if pass_name == "sky_held":
 			undo["lighting_process"] = lighting.process_mode
 			lighting.process_mode = Node.PROCESS_MODE_DISABLED
+	var quality := get_node_or_null(quality_path) as Quality
+	if quality:
+		# Passes are comparable only at one level, whatever the player has chosen.
+		undo["quality"] = quality.level
+		quality.apply(["quality_low", "quality_medium", "", "quality_ultra"].find(pass_name) if pass_name.begins_with("quality_") else 2)
+		if pass_name == "no_volumetric":
+			lighting.volumetric = false
+			lighting.apply_time()
 	if vegetation:
 		match pass_name:
 			"no_vegetation":
@@ -273,12 +282,6 @@ func _apply(pass_name: String) -> Dictionary:
 						casts[c] = c.cast_shadow
 						c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				undo["veg_shadows"] = casts
-			"veg_cells":
-				ScatterCells.split_all(vegetation, CELL_SIZE, ScatterCells.FULL_DETAIL)
-				undo["veg_cells"] = true
-			"veg_cells_lod":
-				ScatterCells.split_all(vegetation, CELL_SIZE, 1.0)
-				undo["veg_cells"] = true
 	return undo
 
 
@@ -300,13 +303,13 @@ func _restore(undo: Dictionary) -> void:
 		lighting.economy = undo["economy"]
 		lighting.mist = undo["mist"]
 		lighting.apply_time()
+	if undo.has("quality"):
+		(get_node(quality_path) as Quality).apply(undo["quality"])
 	if vegetation:
 		if undo.has("veg_visible"):
 			vegetation.visible = undo["veg_visible"]
 		for c: GeometryInstance3D in undo.get("veg_shadows", {}):
 			c.cast_shadow = undo["veg_shadows"][c]
-		if undo.has("veg_cells"):
-			ScatterCells.restore(vegetation)
 
 
 # --- The walk -------------------------------------------------------------

@@ -1,7 +1,7 @@
 # godot --headless --script tests/run.gd -- <test name>
 # Loads a test node after the autoloads (Game, Perf) exist, so test scripts
 # can use typed game classes. Test names: market, characters, regions,
-# outskirts, hours, assets, route_plan, interaction, scenes, leaks.
+# outskirts, env004, hours, assets, route_plan, interaction, scenes, leaks.
 extends SceneTree
 
 func _initialize() -> void:

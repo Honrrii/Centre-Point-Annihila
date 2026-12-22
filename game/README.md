@@ -1,8 +1,8 @@
 # Centre Point Annihila · Godot 4.8 prototype
 
-A graybox of the Bellhaven fish market you can walk around in. Find the ringing catch, hum to it, and follow the brass thread to the harbor. It also carries the feasibility tests approved on 17 December 2026: performance monitoring, two body types with an undead decay slider, and region streaming plus a realm jump.
+The Bellhaven fish market and village you can walk around in. Find the ringing catch, hum to it, and follow the brass thread to the harbor. It also carries the feasibility tests approved on 17 December 2026: performance monitoring, two body types with an undead decay slider, and region streaming plus a realm jump.
 
-The campaign atlas in the repository root is separate and still opens on its own. Placeholder shapes and placeholder dialogue throughout: nothing here is final art or writing.
+The campaign atlas in the repository root is separate and still opens on its own. Characters and dialogue are placeholders. The village, land, water, light and sound are ENV-004: see [env-004-bellhaven-environment.md](../docs/env-004-bellhaven-environment.md).
 
 ## Launch on Windows
 
@@ -32,8 +32,10 @@ Press **F1** in the game. The adapter line should say **AMD Radeon RX 6800M**. I
 | R | Reset the market (the catch can be found again) |
 | Esc | Pause menu (resume, reset, quit) |
 | F1 | Performance overlay |
+| F2, F3 | Step through times of day, return to the clock |
+| F5 | Graphics quality: Low, Medium, High, Ultra |
 | F12 | Advance village schedule |
-| F7 | Route benchmark along the ENV-003 route (about 9 minutes, hands off) |
+| F7 | Route benchmark along the ENV-003 route (about 11 minutes, hands off) |
 | Shift+F7 | Route benchmark along North Road |
 | F8 | Open the performance log folder |
 | F9 | 30-second benchmark |

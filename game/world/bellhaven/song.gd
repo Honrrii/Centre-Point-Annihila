@@ -11,6 +11,8 @@ var age := 0.0
 var audio := AudioStreamPlayer.new()
 var targets := {}
 var inside := false
+var rooms := Cottage.new()
+var old_far := 0.
 var old_distance := 3.4
 var old_shoulder := .62
 
@@ -27,10 +29,9 @@ func _ready():
 			for flag in ["heard","book","letter","met"]:
 				if previous.get_value("lake",flag,false)==true:
 					memory.set_value("lake",flag,true)
-	var art := preload("res://assets/bellhaven/hearth.glb").instantiate()
-	add_child(art)
-	art.get_node("Hearth").position=HOME
-	art.get_node("Loft").position=LOFT
+	add_child(rooms)
+	rooms.place(HOME,LOFT)
+	fire=rooms.fire
 	add_child(audio)
 	Game.reset_requested.connect(_outside)
 	for floor_pos in [HOME,LOFT]:
@@ -39,9 +40,6 @@ func _ready():
 		for side in [-1,1]:
 			solid(floor_pos+Vector3(side*4,1.8,0),Vector3(.3,3.6,8))
 			solid(floor_pos+Vector3(0,1.8,side*4),Vector3(8,3.6,.3))
-		lamp(floor_pos+Vector3(0,2.86,.35),Color("ffd294"),2.5,7.)
-		lamp(floor_pos+Vector3(-2.54,2.15,-3),Color("ffe6ae"),1.6,4.7)
-	fire=lamp(HOME+Vector3(0,1,-2.24),Color("ff7821"),3.,4.7)
 	solid(HOME+Vector3(0,1.6,-3.29),Vector3(2.65,3.2,1.45))
 	solid(HOME+Vector3(-1.53,.48,-.42),Vector3(1.95,.96,1.16))
 	solid(HOME+Vector3(3.15,1.,-.8),Vector3(1.55,2.,3.17))
@@ -50,6 +48,14 @@ func _ready():
 	solid(LOFT+Vector3(-2.76,.47,-3.14),Vector3(2.12,.94,1.11))
 	solid(LOFT+Vector3(2.73,.54,-1.21),Vector3(1.97,1.08,3.38))
 	solid(LOFT+Vector3(2.7,.48,2.42),Vector3(1.68,.96,.96))
+	solid(HOME+Vector3(-3.3,.5,1.95),Vector3(1.05,1.,.95))
+	solid(HOME+Vector3(3.4,.6,3.4),Vector3(.8,1.2,.8))
+	solid(LOFT+Vector3(-3.6,.5,.55),Vector3(.5,1.,2.1))
+	solid(LOFT+Vector3(-2.5,.6,3.),Vector3(.9,1.2,.9))
+	solid(LOFT+Vector3(1.42,.3,-3.4),Vector3(.5,.6,.8))
+	for side in [-1,1]:
+		# The roof comes down to the eaves: keeps heads and the camera inside it.
+		solid(LOFT+Vector3(side*2.93,2.75,0),Vector3(2.9,.1,8)).rotation.z=-side*atan2(1.75,2.11)
 	spot("fisher",PIER+Vector3.UP,"Talk to Orren")
 	spot("door",Vector3(-8.73,1.11,-22.8),"Enter the fisherman's cottage")
 	spot("leave",HOME+Vector3(0,1,3.64),"Step outside")
@@ -61,7 +67,7 @@ func _ready():
 	spot("cat",HOME+Vector3(1.9,.6,-3.03),"Greet the sleeping cat")
 	spot("listen",Vector3(25.55,.87,-36),"Listen beneath the planks")
 
-func solid(p:Vector3,size:Vector3):
+func solid(p:Vector3,size:Vector3)->StaticBody3D:
 	var body:=StaticBody3D.new()
 	var box:=BoxShape3D.new()
 	box.size=size
@@ -70,15 +76,7 @@ func solid(p:Vector3,size:Vector3):
 	body.add_child(col)
 	add_child(body)
 	body.position=p
-
-func lamp(p:Vector3,tint:Color,strength:float,reach:float)->OmniLight3D:
-	var l:=OmniLight3D.new()
-	l.light_color=tint
-	l.light_energy=strength
-	l.omni_range=reach
-	l.position=p
-	add_child(l)
-	return l
+	return body
 
 func _process(dt):
 	age+=dt
@@ -108,7 +106,15 @@ func _outside():
 		level.camera_rig.distance=old_distance
 		level.camera_rig.shoulder=old_shoulder
 		level.camera_rig._apply_arm()
+		level.camera_rig.camera.far=old_far
 	inside=false
+	_show_rooms()
+
+## Indoors nothing past the walls is drawn, and hours.gd puts out the sun.
+func _show_rooms():
+	rooms.visible=inside
+	var hours:=get_node_or_null("../GoldenHours")
+	if hours and hours.is_node_ready():hours.apply_time()
 
 func travel(p:Vector3,yaw:=0.0):
 	var rig:=level.camera_rig
@@ -116,7 +122,10 @@ func travel(p:Vector3,yaw:=0.0):
 		if not inside:
 			old_distance=rig.distance
 			old_shoulder=rig.shoulder
+			old_far=rig.camera.far
 		inside=true
+		rig.camera.far=16.
+		_show_rooms()
 		rig.distance=1.78
 		rig.shoulder=.23
 		rig._apply_arm()

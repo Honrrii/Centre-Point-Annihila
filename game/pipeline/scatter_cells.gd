@@ -63,7 +63,8 @@ static func split(batch: MultiMeshInstance3D, cell_size := 16.0, lod_bias := FUL
 static func split_all(parent: Node, cell_size := 16.0, lod_bias := FULL_DETAIL) -> Array[MultiMeshInstance3D]:
 	var out: Array[MultiMeshInstance3D] = []
 	for child in parent.get_children():
-		if child is MultiMeshInstance3D and child.visible and not child.has_meta(META_SOURCE):
+		if child is MultiMeshInstance3D and child.visible and not child.has_meta(META_SOURCE) \
+				and not child.is_in_group(&"env004_flora"):  # flora.gd already plants in cells
 			out.append_array(split(child, cell_size, lod_bias))
 	return out
 

@@ -5,6 +5,7 @@
 [ext_resource type="Material" path="res://world/bellhaven/materials/crate.tres" id="3_o02sl"]
 [ext_resource type="Material" path="res://world/bellhaven/materials/saffron.tres" id="4_4b2ac"]
 [ext_resource type="Material" path="res://world/bellhaven/materials/cloth_red.tres" id="5_kaqrb"]
+[ext_resource type="Script" path="res://world/bellhaven/env004/harbor.gd" id="6_harbr"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_4yaek"]
 radial_segments = 12
@@ -389,6 +390,7 @@ bottom_radius = 0.12
 radial_segments = 12
 
 [node name="HarborShallows" type="Node3D" unique_id=322908333]
+script = ExtResource("6_harbr")
 
 [node name="Sandbar0" type="MeshInstance3D" parent="." unique_id=474802774]
 transform = Transform3D(9, 0, 0, 0, 0.6, 0, 0, 0, 5, -8, -0.75, -22)
