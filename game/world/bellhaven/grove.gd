@@ -6,10 +6,13 @@ extends Node3D
 ## grove.json names -> flora.gd kinds.
 const PLANTS := {"HoneyOak": "oak", "RiverBirch": "birch", "EmberMaple": "maple", "Sedge": "grass_tall", "Rush": "reeds", "Bank": "boulder_a"}
 var moved_trees := 0
+var bank: FloraBank  # what tools/bake_env004.gd scattered around Petra's plants
+var joined := []
 
 
 func _ready() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/bellhaven/grove.json"))
+	bank = preload("res://world/bellhaven/env004/baked/flora.res")
 	for id: String in data:
 		if id == "Summit":
 			continue  # the distant peaks are part of env004/baked/vista.res now
@@ -54,10 +57,19 @@ func _ready() -> void:
 				# Low stones along the water: small enough to see the lake over.
 				for i in places.size():
 					places[i] = Transform3D(places[i].basis * .55, places[i].origin + Vector3.DOWN * .3)
-				Flora.plant(self, PLANTS[id], places)
+				_join(PLANTS[id], places)
 			_:
-				Flora.plant(self, PLANTS[id], places)
+				_join(PLANTS[id], places)
+	for kind: String in bank.cells:
+		if kind not in joined and not kind.begins_with("far_"):
+			Flora.plant_buffers(self, kind, bank.cells[kind])
 	_fliers_and_leaves()
+
+
+## Petra's plants and the baked ones of the same kind, cell by cell.
+func _join(kind: String, places: Array) -> void:
+	joined.append(kind)
+	Flora.plant(self, kind, places, bank.cells.get(kind, []))
 
 
 ## Petra's Chimecups. hours.gd finds the village batch by name and lights the bells.

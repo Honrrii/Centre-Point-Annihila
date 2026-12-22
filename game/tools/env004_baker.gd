@@ -278,12 +278,10 @@ func _cover(p: Vector2) -> Color:
 
 # --- Plants and stones ------------------------------------------------------
 
-const CELL := 24.0
-const FAR_CELL := 220.0
 var placed := {}  # kind -> cell -> PackedFloat32Array (MultiMesh buffer: 12 transform + 4 custom)
 
 
-func _put(kind: String, x: float, z: float, s: float, sink := 0.03, tint := Color(0.5, 0.5, 0.5), cell := CELL, lean := 0.35) -> void:
+func _put(kind: String, x: float, z: float, s: float, sink := 0.03, tint := Color(0.5, 0.5, 0.5), lean := 0.35) -> void:
 	var y := ground(x, z) - sink
 	var up := Vector3.UP
 	if lean > 0.0:
@@ -291,8 +289,7 @@ func _put(kind: String, x: float, z: float, s: float, sink := 0.03, tint := Colo
 		up = Vector3.UP.lerp(Vector3(ground(x - e, z) - ground(x + e, z), 2.0 * e, ground(x, z - e) - ground(x, z + e)).normalized(), lean).normalized()
 	var b := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, rng.randf() * TAU)
 	b = b.scaled(Vector3.ONE * s)
-	if cell == CELL and kind not in ["grass_tuft", "grass_tall", "clover", "fern", "oak", "maple", "birch", "pine", "willow"]:
-		cell = CELL * 2.0  # sparse kinds share a draw over a wider patch
+	var cell := Flora.cell_of(kind)
 	var key := Vector2i(floori(x / cell), floori(z / cell))
 	var cells: Dictionary = placed.get_or_add(kind, {})
 	if not cells.has(key):
@@ -413,7 +410,7 @@ func _flora() -> void:
 			["bell_lily", -13.9, -9.0, 0.9], ["bell_lily", -14.2, 1.4, 0.8], ["bell_lily", 5.4, -5.6, 0.8], ["bell_lily", -20.0, -70.0, 1.0], ["bell_lily", -36.0, -66.8, 1.1],
 			["horn_fern", 5.7, 3.3, 0.8], ["horn_fern", -14.4, -7.9, 0.8], ["horn_fern", -27.0, -71.0, 1.0], ["mushrooms", 5.6, -17.6, 0.8], ["mushrooms", -14.6, -12.0, 0.7],
 			["bell_tree", -46.0, -74.0, 1.0], ["bell_tree", -23.0, 14.0, 0.95], ["willow", -40.0, -66.0, 0.95], ["willow", -20.8, -56.6, 0.9], ["willow", 5.3, 17.0, 1.0], ["willow", 4.6, 30.0, 1.1]]:
-		_put(c[0], c[1], c[2], c[3], 0.08, _shade(0.0, 0.04), CELL, 0.2)
+		_put(c[0], c[1], c[2], c[3], 0.08, _shade(0.0, 0.04), 0.2)
 	# Woods on the village hillside and to the south, beyond the walkable edge.
 	var stand: Array[Vector2] = trees.duplicate()
 	for i in 900:
@@ -432,7 +429,7 @@ func _flora() -> void:
 		stand.append(p)
 		var high := VillageLand.ease_between(-30.0, -60.0, p.x)
 		var roll := rng.randf()
-		_put("pine" if roll < 0.2 + 0.5 * high else ("oak" if roll < 0.72 else ("maple" if roll < 0.9 else "birch")), p.x, p.y, rng.randf_range(0.85, 1.4), 0.08, _shade(rng.randf_range(-0.7, 0.4), 0.07), CELL, 0.0)
+		_put("pine" if roll < 0.2 + 0.5 * high else ("oak" if roll < 0.72 else ("maple" if roll < 0.9 else "birch")), p.x, p.y, rng.randf_range(0.85, 1.4), 0.08, _shade(rng.randf_range(-0.7, 0.4), 0.07), 0.0)
 	# Forests on the far hills: one detail level, big cells, no shadows.
 	var far := 0
 	for i in 9000:
@@ -449,7 +446,7 @@ func _flora() -> void:
 		if y > 74.0 or slope > 0.85:
 			continue
 		var pine := rng.randf() < 0.45 + 0.5 * VillageLand.ease_between(20.0, 50.0, y)
-		_put("far_pine" if pine else ("far_oak" if rng.randf() < 0.68 else "far_maple"), p.x, p.y, rng.randf_range(1.1, 1.9), 0.3, _shade(rng.randf_range(-1.0, 0.2), 0.06), FAR_CELL, 0.0)
+		_put("far_pine" if pine else ("far_oak" if rng.randf() < 0.68 else "far_maple"), p.x, p.y, rng.randf_range(1.1, 1.9), 0.3, _shade(rng.randf_range(-1.0, 0.2), 0.06), 0.0)
 		far += 1
 	var total := 0
 	var out := {}

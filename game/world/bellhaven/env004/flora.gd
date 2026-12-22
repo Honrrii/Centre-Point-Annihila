@@ -5,7 +5,6 @@
 ## the quality setting work the same everywhere.
 class_name Flora
 
-const CELL := 24.0
 const GROUP := &"env004_flora"
 ## kind -> [pieces from near to far, distance each one hands over at, casts shadows]
 const KINDS := {
@@ -45,6 +44,16 @@ const KINDS := {
 }
 ## Small plants thinned out by the quality setting.
 const THIN := ["grass_tuft", "grass_tall", "clover", "herb_white", "herb_violet", "herb_gold", "fern", "fallen_leaves"]
+
+## Cell size in metres. Dense kinds get small cells, so culling and detail levels
+## follow the camera closely; sparse kinds share a draw over a wider patch.
+static func cell_of(kind: String) -> float:
+	if kind.begins_with("far_"):
+		return 420.0
+	if kind in THIN:
+		return 24.0
+	return 40.0 if KINDS[kind][0].size() > 1 else 64.0
+
 
 static var density := 1.0
 static var reach := 1.0
@@ -87,17 +96,21 @@ static func release() -> void:
 	_fading.clear()
 
 
-## Plants a list of transforms. Returns the batches it made.
-static func plant(parent: Node3D, kind: String, places: Array, tint := Color(0.5, 0.5, 0.5)) -> Array[GeometryInstance3D]:
+## Plants a list of transforms, joined with any ready-made buffers of the same
+## kind so each cell stays one draw. Returns the batches it made.
+static func plant(parent: Node3D, kind: String, places: Array, baked: Array = []) -> Array[GeometryInstance3D]:
+	var cell := cell_of(kind)
 	var cells := {}
+	for buffer: PackedFloat32Array in baked:
+		cells[Vector2i(floori(buffer[3] / cell), floori(buffer[11] / cell))] = buffer.duplicate()
 	for t: Transform3D in places:
-		var key := Vector2i(floori(t.origin.x / CELL), floori(t.origin.z / CELL))
+		var key := Vector2i(floori(t.origin.x / cell), floori(t.origin.z / cell))
 		if not cells.has(key):
 			cells[key] = PackedFloat32Array()
 		var b := t.basis
 		var wobble := fposmod(t.origin.x * 7.13 + t.origin.z * 3.71, 1.0) * 0.14 - 0.07
 		cells[key].append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y,
-			b.x.z, b.y.z, b.z.z, t.origin.z, tint.r + wobble, tint.g, tint.b - wobble * 0.6, 1.0]))
+			b.x.z, b.y.z, b.z.z, t.origin.z, 0.5 + wobble, 0.5, 0.5 - wobble * 0.6, 1.0]))
 	return plant_buffers(parent, kind, cells.values())
 
 
@@ -119,7 +132,7 @@ static func plant_buffers(parent: Node3D, kind: String, buffers: Array) -> Array
 			var batch := MultiMeshInstance3D.new()
 			batch.name = "%s_%d_%d" % [rule[0][level], parent.get_child_count(), level]
 			batch.multimesh = items
-			batch.set_meta("range", Vector3(from, to, 1.0 if small else 0.0))
+			batch.set_meta("range", Vector3(from, to, cell_of(kind) * 0.72 if small else 0.0))
 			batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if rule[2] and level < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			batch.add_to_group(GROUP)
 			fit(batch)
@@ -129,12 +142,12 @@ static func plant_buffers(parent: Node3D, kind: String, buffers: Array) -> Array
 	return out
 
 
-## Applies the quality setting to one batch.
+## Applies the quality setting to one batch. Its "range" is where it starts and
+## ends, plus slack for thinned plants, whose cells are measured from the middle.
 static func fit(batch: MultiMeshInstance3D) -> void:
 	var r: Vector3 = batch.get_meta("range")
-	var slack := CELL * 0.72 if r.z > 0.0 else 0.0  # cells are measured from their middle
 	batch.visibility_range_begin = r.x * reach
-	batch.visibility_range_end = r.y * reach + slack if r.y > 0.0 else 0.0
+	batch.visibility_range_end = r.y * reach + r.z if r.y > 0.0 else 0.0
 	batch.multimesh.visible_instance_count = ceili(batch.multimesh.instance_count * density) if r.z > 0.0 else -1
 
 

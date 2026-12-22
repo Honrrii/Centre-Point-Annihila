@@ -107,7 +107,6 @@ func _ready() -> void:
 	_build_props()
 	_build_far()
 	_build_stream()
-	_build_plants()
 	_build_air()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	Perf.record_load("Bellhaven surroundings built", build_ms)
@@ -226,7 +225,7 @@ func _build_props() -> void:
 		var it := place(row[0], row[1], row[2], row[3], row[4])
 		# Small dressing stops costing anything once it is too small to read.
 		it.visibility_range_end = 55.0 if it.mesh.get_aabb().size.y < 1.4 else 80.0
-		if row[0] in ["pigeons", "supper_spread", "garden_bed", "bench_wood", "landing_steps", "banner"]:
+		if row[0] not in ["well", "laundry", "tavern_table", "handcart", "fishing_corner", "fish_rack"]:
 			it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if row[5]:
 			_block(it)
@@ -303,16 +302,6 @@ func _ribbon(id: String, points: Array, half: float, white: float) -> void:
 	it.material_override.set_shader_parameter("speed", 2.6)
 	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(it)
-
-
-# --- Plants -------------------------------------------------------------------
-
-func _build_plants() -> void:
-	var bank: FloraBank = preload("res://world/bellhaven/env004/baked/flora.res")
-	var countryside: Node3D = $"../Countryside"
-	for kind: String in bank.cells:
-		if not kind.begins_with("far_"):
-			Flora.plant_buffers(countryside, kind, bank.cells[kind])
 
 
 # --- Air: smoke, leaves, motes, fireflies --------------------------------------

@@ -119,8 +119,9 @@ func apply_time():
 	sun.light_color=Color("8fb0ff").lerp(Color("fff0d2").lerp(Color("ff8f45"),gold),day)
 	sun.light_energy=lerpf(.26+.15*cos(phase),1.75,day)*(.56+.44*smoothstep(.0,.26,absf(h)))
 	sun.directional_shadow_max_distance=35. if economy else (90. if fine_shadows else 55.)
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if fine_shadows and not economy else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	env.ambient_light_color=Color("6f8fe0").lerp(Color("b9d2ff").lerp(Color("d9a8b4"),gold*.8),day)
-	env.ambient_light_energy=lerpf(.34,.62,day)
+	env.ambient_light_energy=lerpf(.34,.62+.2*gold,day)
 	env.fog_light_color=Color("35467f").lerp(Color("a9cdea").lerp(Color("f0a878"),gold*.85),day)
 	env.ssao_enabled=occlusion and not economy
 	env.ssil_enabled=bounce and not economy

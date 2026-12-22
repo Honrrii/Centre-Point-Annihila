@@ -46,7 +46,7 @@ fi
 
 run scenes 600 --headless --script tests/run.gd -- scenes
 run import_check 300 --headless --script tests/import_check.gd
-for t in market interaction song neighbors characters regions outskirts hours route_plan leaks; do
+for t in market interaction song neighbors characters regions outskirts hours env004 route_plan leaks; do
 	run "$t" 600 --headless --script tests/run.gd -- "$t"
 done
 # The same gameplay at a fixed 60 ticks per second: catches anything timed
