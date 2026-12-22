@@ -14,7 +14,11 @@ uniform float moss : hint_range(0.0, 1.0) = 0.8;
 uniform float relief_depth : hint_range(0.0, 2.0) = 1.0;
 uniform float sway = 0.045;
 
-const float ROUGH[16] = {.92, .95, .82, .9, .85, 1., .42, .18, .95, .97, .93, .97, 1., .98, .86, .98};
+const float ROUGH[24] = {.92, .95, .82, .9, .85, 1., .42, .18, .95, .97, .93, .97, 1., .98, .86, .98,
+	.84, .8, .34, .5, .8, .86, 1., .92};  // 16-23: ashlar, flagstone, gold, glazed, claytile, carved, furrow, brick
+/** Colour wash for one building: walls (plaster, boards) and roof (shingle, thatch, tiles). */
+instance uniform vec3 wall_wash : source_color = vec3(1.);
+instance uniform vec3 roof_wash : source_color = vec3(1.);
 
 varying flat int layer;
 varying flat int kind;
@@ -56,11 +60,13 @@ void fragment() {
 	vec2 plane = abs(world_normal.y) > .7 ? world.xz : vec2(world.x + world.z, world.y);
 	float broad = field(plane * .55 + 7.) * .65 + field(plane * 1.9) * .35;
 	colour *= tint.rgb * 1.25;
+	if (layer == 1 || layer == 4) colour *= wall_wash;
+	else if (layer == 3 || layer == 5 || layer == 19 || layer == 20) colour *= roof_wash;
 	colour *= .84 + .32 * broad;
 	colour = mix(colour, colour * vec3(1.07, 1., .9), field(plane * .31 + 31.));
 
 	// Rain streaks and splashed soil low down, moss where it stays damp.
-	bool fabric_or_metal = layer == 6 || layer == 7 || layer == 9 || layer == 12;
+	bool fabric_or_metal = layer == 6 || layer == 7 || layer == 9 || layer == 12 || layer == 18;
 	if (!fabric_or_metal) {
 		float streak = field(vec2(plane.x * 5., plane.y * .6)) * field(plane * 1.3 + 3.);
 		colour *= 1. - tint.a * .42 * smoothstep(.12, .6, streak + tint.a * .25);
@@ -87,7 +93,7 @@ void fragment() {
 
 	ALBEDO = colour;
 	ROUGHNESS = ROUGH[layer];
-	METALLIC = layer == 6 ? .65 : 0.;
+	METALLIC = layer == 6 ? .65 : (layer == 18 ? .55 : 0.);
 	SPECULAR = layer == 7 ? .7 : .35;
 	AO = mix(1., .55 + .5 * relief.b, .6);
 	AO_LIGHT_AFFECT = .25;

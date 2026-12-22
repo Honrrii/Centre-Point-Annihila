@@ -1,6 +1,6 @@
 """Paints Bellhaven's shared surface set (ENV-004). Original work, made in code.
 
-Sixteen tileable painterly surfaces go into two 4x4 sheets that Godot imports
+Twenty-four tileable painterly surfaces go into two 4x6 sheets that Godot imports
 as texture arrays, so every building, prop, cliff and patch of ground can share
 one or two materials:
 
@@ -28,7 +28,10 @@ N = 1024
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "game", "assets", "bellhaven", "env004")
 LAYERS = ["stone", "plaster", "timber", "shingle", "boards", "thatch", "metal", "glass",
-          "weave", "cloth", "rock", "bark", "grass", "soil", "cobble", "litter"]
+          "weave", "cloth", "rock", "bark", "grass", "soil", "cobble", "litter",
+          # Golden Horizon: Upper Bellhaven's masonry, tiles and metal, brick, fields.
+          "ashlar", "flagstone", "gold", "glazed", "claytile", "carved", "furrow", "brick"]
+ROWS = len(LAYERS) // 4
 Y, X = np.mgrid[0:N, 0:N].astype(np.float32) / N
 RNG = np.random.default_rng(1113)
 
@@ -370,15 +373,139 @@ def litter():
     return np.clip(col, 0, 1).astype(np.float32), h
 
 
+# --- Golden Horizon surfaces ---------------------------------------------------
+
+def bond(rows, per_row, seed, jitter=0.0):
+    """Running bond: brick id, distance to the joint (in tiles) and place in the brick."""
+    y = Y * rows + (noise(7, 3, seed=seed) - .5) * .12
+    r = np.floor(y).astype(int) % rows
+    rng = np.random.default_rng(seed + 1)
+    shift = (np.arange(rows) % 2) * .5 + rng.uniform(-jitter, jitter, rows)
+    x = X * per_row + shift[r] + (noise(9, 3, seed=seed + 2) - .5) * .06
+    c = np.floor(x).astype(int) % per_row
+    u, v = x - np.floor(x), y - np.floor(y)
+    seam = np.minimum(np.minimum(u, 1 - u) / per_row, np.minimum(v, 1 - v) / rows)
+    return r * per_row + c, seam.astype(np.float32), u.astype(np.float32), v.astype(np.float32)
+
+
+def ashlar():
+    """Pale dressed limestone with warm repairs and soft, worn arrises."""
+    ids, seam, u, v = bond(8, 4, 201, .12)
+    col = pick(ids, ["e9dfc8", "f1e8d3", "ddd0b4", "e6d8bb", "efe4cc", "d8cdb9"], 205, .05)
+    grit, broad = noise(70, 3, seed=206), noise(5, 4, seed=207)
+    face = step(.002, .012, seam + (noise(30, 3, seed=208) - .5) * .004)
+    col = col * (1.03 - .16 * v + .05 * (u - .5))[..., None]
+    col = mix(col, rgb("c3a983"), step(.6, .95, broad) * .3)
+    col = mix(rgb("b3a489"), strokes(col, .05, .7, 1, 209), face)
+    pits = step(.78, .9, noise(38, 3, seed=211))
+    return mix(col, col * .88, pits * .5), face * (.7 + .14 * grit + .1 * noise(9, 3, seed=212)) - .16 * pits
+
+
+def flagstone():
+    """Large pale paving, uneven sizes, grass-dark joints."""
+    ids, seam, off = cells(courses(4, 4, .2, .16, 221), 1, 1)
+    col = pick(ids, ["d9ccb2", "cbbd9f", "e2d6bd", "c4b79d", "d3c3a3", "bfb6a4"], 223, .07)
+    face = step(.003, .014, seam)
+    worn = noise(6, 4, seed=224)
+    col = strokes(col, .09, .8, 1, 225) * (.92 + .16 * worn)[..., None]
+    col = mix(col, rgb("8f9a5a"), step(.02, .004, seam) * step(.45, .7, noise(8, 3, seed=226)) * .7)
+    crack = (1 - step(0, .012, np.abs(noise(5, 4, seed=227) - .5))) * step(.6, .75, noise(3, 2, seed=228))
+    return mix(mix(rgb("6d6350"), col, face), rgb("75684f"), crack * .6), face * (.62 + .2 * worn) - .25 * crack
+
+
+def gold():
+    """Beaten gilding: warm, brushed, rubbed to bronze at the seams."""
+    ids, seam, u, v = bond(6, 5, 231)
+    a, b = noise(6, 4, seed=235), noise(60, 3, 1, 3, 236)
+    col = mix(rgb("c8892c"), rgb("f6cf6c"), .55 * a + .3 * b + .2 * (1 - v))
+    col = mix(col, rgb("7c5426"), step(.72, .95, noise(9, 4, seed=237)) * .5)
+    e = step(.001, .006, seam)
+    return mix(rgb("6e4519"), strokes(col, .08, 1, .5, 238), e), e * (.6 + .2 * a) + .1 * np.sin(v * np.pi)
+
+
+def scales(rows, per_row, palette, seed, pointed=False):
+    """Rounded roof tiles in overlapping courses."""
+    col, h = np.zeros((N, N, 3), np.float32), np.full((N, N), -1., np.float32)
+    rng = np.random.default_rng(seed)
+    pal = np.array([rgb(p) for p in palette])
+    tint = pal[rng.integers(len(pal), size=(rows, per_row))] * rng.uniform(.82, 1.14, (rows, per_row, 1))
+    grain_ = noise(50, 3, 1, .4, seed + 1)
+    for r in range(rows):
+        x = X * per_row + (r % 2) * .5
+        c, u = np.floor(x).astype(int) % per_row, (x - np.floor(x)) * 2 - 1
+        round_ = (1 - np.abs(u)) * .5 if pointed else 1 - np.sqrt(np.clip(1 - u * u * .96, 0, 1))
+        end = (r + 1) / rows - (round_ * -.35 + .35 if pointed else round_ * .42) / rows
+        v = (Y - (end - 1.7 / rows)) % 1.0
+        on = v <= 1.7 / rows
+        t = v / (1.7 / rows)
+        height = np.where(on, (.3 + .7 * t) * (1 - .25 * u * u), -1)
+        edge = step(0, .005, 1.7 / rows - v) * step(1.0, .9, np.abs(u))
+        shade = (.7 + .42 * t) * (.86 + .22 * grain_) * (.62 + .38 * edge) * (1.05 - .12 * u)
+        better = height > h
+        col = np.where(better[..., None], tint[r, c] * shade[..., None], col)
+        h = np.where(better, height, h)
+    drop = np.clip(np.roll(h, 9, 0) - h, 0, 1)
+    col = col * (1 - .6 * step(.06, .5, gaussian_filter(drop, 2, mode="wrap")))[..., None]
+    return np.clip(col, 0, 1), np.clip(h, 0, 1)
+
+
+def glazed():
+    """Upper Bellhaven's teal roof tiles, sun-bleached and patched."""
+    col, h = scales(12, 12, ["2f7f7c", "3a8f88", "2a6d70", "4a9c90", "357a80", "5aa394"], 241)
+    pale = step(.6, .95, noise(5, 4, seed=246))
+    return strokes(mix(col, rgb("8fc0ad"), pale * .3), .07, 1, .5, 247), h
+
+
+def claytile():
+    col, h = scales(10, 9, ["b4552f", "c46a3c", "a24a2c", "cf7c49", "96452e", "bd5f36"], 251)
+    m = step(.66, .9, noise(5, 4, seed=256))
+    return strokes(mix(col, rgb("8b8a4a"), m * .4), .08, 1, .5, 257), h
+
+
+def carved():
+    """Interlaced stone relief for friezes, spandrels and screens."""
+    k = 4
+    u, v = (X * k) % 1 - .5, (Y * k) % 1 - .5
+    r, a = np.hypot(u, v), np.arctan2(v, u)
+    petal = np.abs(np.cos(4 * a)) * .20 + .16
+    lines = [np.abs(r - petal), np.abs(r - .44), np.abs(np.abs(u) + np.abs(v) - .5),
+             np.minimum(np.abs(u - v), np.abs(u + v)) + .06 * (r < .3)]
+    d = np.minimum.reduce(lines)
+    band = 1 - step(.022, .042, d + (noise(26, 3, seed=261) - .5) * .012)
+    boss = 1 - step(.05, .075, r)
+    h = np.maximum(band, boss) * .7 + .18 + .08 * noise(60, 3, seed=262)
+    col = mix(rgb("a8936f"), rgb("efe4cb"), np.maximum(band, boss))
+    return strokes(col * (.92 + .14 * noise(5, 4, seed=263))[..., None], .06, 1, 1, 264), h.astype(np.float32)
+
+
+def furrow():
+    """Ploughed earth: ridges along U with clods and straw."""
+    w = Y * 6 + (noise(6, 3, 1, .5, 271) - .5) * .35
+    ridge = .5 + .5 * np.cos(2 * np.pi * w)
+    clod = noise(34, 4, seed=272)
+    col = mix(rgb("4e3622"), rgb("9b7348"), .55 * ridge + .4 * clod)
+    straw = step(.8, .9, noise(80, 2, .3, 2, 273)) * step(.5, .8, noise(6, 3, seed=274))
+    return strokes(mix(col, rgb("d2ad63"), straw * .7), .08, 1.6, .7, 275), (.7 * ridge + .3 * clod).astype(np.float32)
+
+
+def brick():
+    ids, seam, u, v = bond(14, 5, 281, .08)
+    col = pick(ids, ["a9583c", "b8684a", "964a34", "c27a58", "8a4634", "ad6a50"], 285, .1)
+    face = step(.0015, .007, seam + (noise(40, 3, seed=286) - .5) * .003)
+    col = strokes(col * (1.06 - .2 * v)[..., None], .1, .6, 1, 287)
+    return mix(rgb("cbb894"), col, face), face * (.6 + .25 * noise(50, 3, seed=288))
+
+
 ## How strongly each layer's height bends the light.
 BUMP = dict(stone=9, plaster=3, timber=5, shingle=10, boards=5, thatch=7, metal=2.5, glass=2.5, weave=5,
-            cloth=1.5, rock=13, bark=9, grass=5, soil=6, cobble=8, litter=5)
+            cloth=1.5, rock=13, bark=9, grass=5, soil=6, cobble=8, litter=5,
+            ashlar=5, flagstone=5, gold=3, glazed=8, claytile=10, carved=9, furrow=10, brick=7)
 
 
 def main():
     preview = sys.argv[sys.argv.index("--preview") + 1] if "--preview" in sys.argv else None
-    colour = np.zeros((4 * N, 4 * N, 3), np.uint8)
-    relief = np.zeros((4 * N, 4 * N, 3), np.uint8)
+    colour = np.zeros((ROWS * N, 4 * N, 3), np.uint8)
+    relief = np.zeros((ROWS * N, 4 * N, 3), np.uint8)
     for i, name in enumerate(LAYERS):
         col, h = globals()[name]()
         h = np.clip(h, 0, 1).astype(np.float32)
@@ -398,8 +525,8 @@ def main():
     Image.fromarray(colour).save(os.path.join(OUT, "surfaces_colour.webp"), quality=90, method=4)
     Image.fromarray(relief).save(os.path.join(OUT, "surfaces_relief.webp"), quality=92, method=4)
     if preview:
-        Image.fromarray(colour).resize((2048, 2048), Image.LANCZOS).save(os.path.join(preview, "colour.jpg"), quality=88)
-        Image.fromarray(relief).resize((1024, 1024)).save(os.path.join(preview, "relief.jpg"), quality=85)
+        Image.fromarray(colour).resize((2048, 512 * ROWS), Image.LANCZOS).save(os.path.join(preview, "colour.jpg"), quality=88)
+        Image.fromarray(relief).resize((1024, 256 * ROWS)).save(os.path.join(preview, "relief.jpg"), quality=85)
 
 
 if __name__ == "__main__":

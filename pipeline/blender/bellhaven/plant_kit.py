@@ -444,4 +444,5 @@ def main():
     print(f"wrote {OUT}: {len(plants)} pieces, {os.path.getsize(OUT) / 1e6:.1f} MB")
 
 
-main()
+if __name__ == "__main__":
+    main()

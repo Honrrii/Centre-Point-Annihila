@@ -1,4 +1,5 @@
 [gd_scene format=3]
+[ext_resource type="Script" path="res://world/bellhaven/region/region.gd" id="region"]
 [ext_resource type="Script" path="res://world/bellhaven/neighbors.gd" id="neighbors"]
 [ext_resource type="Script" path="res://world/bellhaven/song.gd" id="song"]
 [ext_resource type="Script" path="res://world/bellhaven/env004/surroundings.gd" id="surroundings"]
@@ -1621,3 +1622,6 @@ script = ExtResource("ambience")
 
 [node name="Quality" type="Node" parent="."]
 script = ExtResource("quality")
+
+[node name="Region" type="Node3D" parent="."]
+script = ExtResource("region")

@@ -1,0 +1,171 @@
+## Greater Bellhaven: the land around the village, joined to it without a door
+## or a loading screen. This node opens the two gates, keeps the streamed parts
+## up with the player, and hands the hour of day to everything out here.
+##
+## The village itself is untouched: with `-- --no-region` the scene plays exactly
+## as it did before this node existed (tests and comparisons use that).
+class_name GreaterBellhaven
+extends Node3D
+
+const BANK := "res://world/bellhaven/region/baked/region.res"
+## Where the village's south wall and North Road's north wall open: x from, x to.
+const SOUTH_GATE := Vector2(-0.6, 2.4)
+const NORTH_GATE := Vector2(-17.0, -9.0)
+const HAZE := 0.0006
+## Deepest water anyone wades into before turning back.
+const WADE := -1.15
+
+var bank: RegionBank
+var land: RegionLand
+var places: RegionPlaces
+var growth: RegionGrowth
+var build_ms := 0.0
+var _clock := 0.0
+var _dry := Vector3.INF
+@onready var level: Level = get_parent()
+@onready var surroundings: Surroundings = $"../Surroundings"
+@onready var hours: Node3D = $"../GoldenHours"
+
+
+static func wanted() -> bool:
+	return "--no-region" not in OS.get_cmdline_user_args()
+
+
+func _ready() -> void:
+	if not wanted():
+		queue_free()
+		return
+	var t0 := Time.get_ticks_usec()
+	bank = load(BANK)
+	land = RegionLand.new()
+	land.name = "Land"
+	add_child(land)
+	land.setup(bank)
+	places = RegionPlaces.new()
+	places.name = "Places"
+	add_child(places)
+	places.setup(bank)
+	growth = RegionGrowth.new()
+	growth.name = "Growth"
+	add_child(growth)
+	growth.setup(bank, land)
+	_boats()
+	_join_village()
+	hours.haze = HAZE
+	settle(level.player.global_position)
+	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	Perf.record_load("Greater Bellhaven built", build_ms)
+
+
+## Ready everything around a point at once: after a jump, for tests and captures.
+func settle(at: Vector3, eye := Vector3.INF) -> void:
+	if eye == Vector3.INF:
+		eye = at
+	land.look_from(eye, true)
+	land.firm(at, 9)
+	places.tend(eye, at, true)
+	growth.tend(eye, true)
+	growth.firm(at)
+
+
+func height(x: float, z: float) -> float:
+	return land.height(x, z)
+
+
+# --- Joining the older land -------------------------------------------------------------
+
+func _join_village() -> void:
+	# The graybox lake sheet and the old painted backdrop give way to real land.
+	(level.get_node("Graybox/Lake") as Node3D).hide()
+	(surroundings.get_node("Vista") as Node3D).hide()
+	for item in surroundings.get_children():
+		if item is MultiMeshInstance3D and item.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and item.multimesh and item.multimesh.instance_count > 0:
+			var first: Vector3 = item.multimesh.get_instance_transform(0).origin
+			if not Rect2(bank.core).grow(2.0).has_point(Vector2(first.x, first.z)):
+				item.hide()
+	var collision := level.get_node("Collision")
+	_open_wall(collision, collision.get_node("BoundSouthCol"), SOUTH_GATE)
+	var bounds := level.get_node("Outskirts/Bounds")
+	_open_wall(bounds, bounds.get_node("North"), NORTH_GATE)
+
+
+## Splits a wall box along x, leaving a gap.
+func _open_wall(body: Node, wall: CollisionShape3D, gap: Vector2) -> void:
+	var box: BoxShape3D = wall.shape
+	var west := wall.position.x - box.size.x * 0.5
+	var east := wall.position.x + box.size.x * 0.5
+	for side: Vector2 in [Vector2(west, gap.x), Vector2(gap.y, east)]:
+		var part := CollisionShape3D.new()
+		part.name = String(wall.name) + ("West" if side.x == west else "East")
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(side.y - side.x, box.size.y, box.size.z)
+		part.shape = shape
+		part.position = Vector3((side.x + side.y) * 0.5, wall.position.y, wall.position.z)
+		body.add_child(part)
+	wall.disabled = true
+
+
+func _boats() -> void:
+	var kit := preload("res://assets/bellhaven/env004/harbor_kit.glb").instantiate()
+	var afloat := Afloat.new()
+	afloat.name = "Boats"
+	add_child(afloat)
+	for b: Array in bank.plan.boats:
+		var piece: String = {"fisher": "fishing_boat", "red_boat": "fishing_boat"}.get(b[0], b[0])
+		var source := kit.get_node_or_null(piece) as MeshInstance3D
+		if source == null:
+			push_error("harbor_kit.glb has no piece " + piece)
+			continue
+		var it := MeshInstance3D.new()
+		it.mesh = source.mesh
+		it.material_override = Looks.painted()
+		it.visibility_range_end = 320.0
+		it.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(b[3])), Vector3(b[1], bank.plan.water, b[2]))
+		afloat.ride(it)
+	kit.free()
+
+
+# --- Every frame ---------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var eye := camera.global_position
+	var walker := level.player.global_position
+	if eye.y < -10.0:  # inside Orren's cottage, which sits below the village
+		return
+	land.look_from(eye)
+	places.tend(eye, walker)
+	growth.tend(eye)
+	_clock -= delta
+	if _clock <= 0.0:
+		_clock = 0.25
+		places.lit = smoothstep(0.02, 0.6, _warmth())
+		places.share_light(eye)
+		places.share_smoke(eye, surroundings)
+		var flow: float = Looks.brook().get_shader_parameter("daylight")
+		for it in get_tree().get_nodes_in_group(&"region_running_water"):
+			it.material_override.set_shader_parameter("daylight", flow)
+
+
+static func _warmth() -> float:
+	var hour := fmod(Game.minutes / 60.0, 24.0)
+	return 1.0 - smoothstep(-0.1, 0.32, sin((hour - 6.0) * PI / 12.0))
+
+
+func _physics_process(_delta: float) -> void:
+	var player := level.player
+	var at := player.global_position
+	if at.y < -12.0:
+		return
+	land.firm(at)
+	growth.firm(at)
+	# The lake has no wall: wade too deep and you are back where you stood dry.
+	if at.y > WADE and player.is_on_floor():
+		if at.y > float(bank.plan.water) - 0.25:
+			_dry = at
+	elif at.y < WADE and _dry != Vector3.INF and not Rect2(bank.core).has_point(Vector2(at.x, at.z)):
+		player.global_position = _dry
+		player.velocity = Vector3.ZERO
+		Game.say("The water is too deep here. You step back to the bank.", 3.0)

@@ -19,6 +19,8 @@ var volumetric := true
 var occlusion := true
 var fine_shadows := true
 var bounce := false
+## Distant haze by clear day; Greater Bellhaven's long views ask for less.
+var haze := .0021
 @onready var surroundings: Surroundings = $"../Surroundings"
 @onready var song: Node3D = get_node_or_null("../LakeSong")
 
@@ -149,7 +151,7 @@ func apply_time():
 	env.volumetric_fog_density=.0035+.009*dawn+.003*(1.-day)+(.035 if mist else 0.)
 	env.volumetric_fog_albedo=Color("8fa4d8").lerp(Color("eef4ff").lerp(Color("ffdcc0"),gold),day)
 	label.text=("Lighting preview • "+NAMES[preview]+"   F3 return" if preview>=0 else "")+("   F4 • Economy" if economy else "")
-	env.fog_density=.014 if mist else .0021+.0012*dawn
+	env.fog_density=.014 if mist else haze+.0012*dawn*haze/.0021
 	if mist:
 		label.text+="   F6 • Lake mist"
 		sun.light_energy*=.68
