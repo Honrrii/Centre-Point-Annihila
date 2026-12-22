@@ -13,7 +13,7 @@ const LEVELS := [
 	{"density": 0.3, "reach": 0.55, "water": 0, "volumetric": false, "ssao": false, "ssil": false, "fine_shadows": false, "atlas": 2048, "msaa": Viewport.MSAA_DISABLED, "air": 0.3, "scale": 0.8},
 	{"density": 0.6, "reach": 0.8, "water": 1, "volumetric": false, "ssao": true, "ssil": false, "fine_shadows": false, "atlas": 4096, "msaa": Viewport.MSAA_DISABLED, "air": 0.6, "scale": 1.0},
 	{"density": 1.0, "reach": 1.0, "water": 2, "volumetric": true, "ssao": true, "ssil": false, "fine_shadows": true, "atlas": 4096, "msaa": Viewport.MSAA_2X, "air": 1.0, "scale": 1.0},
-	{"density": 1.0, "reach": 1.4, "water": 2, "volumetric": true, "ssao": true, "ssil": true, "fine_shadows": true, "atlas": 8192, "msaa": Viewport.MSAA_4X, "air": 1.0, "scale": 1.0},
+	{"density": 1.0, "reach": 1.4, "water": 2, "volumetric": true, "ssao": true, "ssil": true, "fine_shadows": true, "atlas": 4096, "msaa": Viewport.MSAA_4X, "air": 1.0, "scale": 1.0},
 ]
 const SAVE := "user://graphics.cfg"
 
@@ -41,6 +41,7 @@ func _exit_tree() -> void:
 	# The realm test and menus keep the project's own viewport settings.
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	get_viewport().scaling_3d_scale = 1.0
+	Perf.graphics = ""
 
 
 func _enter_tree() -> void:
@@ -72,6 +73,7 @@ func _label() -> void:
 ## Applies a level without saving it (benchmark passes use this).
 func apply(to: int) -> void:
 	level = to
+	Perf.graphics = NAMES[to]
 	var q: Dictionary = LEVELS[to]
 	Flora.set_quality(get_tree(), q.density, q.reach)
 	Looks.lake().set_shader_parameter("detail", q.water)

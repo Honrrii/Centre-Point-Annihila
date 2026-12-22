@@ -108,6 +108,7 @@ func _ready() -> void:
 	_build_far()
 	_build_stream()
 	_build_air()
+	_dress_pier()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	Perf.record_load("Bellhaven surroundings built", build_ms)
 
@@ -161,6 +162,18 @@ func _build_land() -> void:
 	quay.position = Vector3(6.15, -0.92, -40)
 	quay.material_override = Looks.tinted(0, Color("b3a692"), 0.45)
 	add_child(quay)
+
+
+## Weed, rope, floats and bracing on the boardwalk's piles.
+func _dress_pier() -> void:
+	var kit := preload("res://assets/bellhaven/env004/harbor_kit.glb").instantiate()
+	var piles := MeshInstance3D.new()
+	piles.name = "PierPiles"
+	piles.mesh = kit.get_node("pier_piles").mesh
+	piles.material_override = Looks.painted()
+	piles.position = Vector3(8, -0.55, -36)
+	add_child(piles)
+	kit.free()
 
 
 # --- Buildings and props ------------------------------------------------------

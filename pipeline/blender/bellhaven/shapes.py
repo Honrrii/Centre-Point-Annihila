@@ -160,8 +160,8 @@ class Part:
                 if r > 1e-3:
                     self.flat(ring(r, y), layer, t, (0, d, 0), **kw)
 
-    def tube(self, pts, r, layer=WEAVE, tint=PLAIN, seg=5, **kw):
-        """Rope or branch along points."""
+    def tube(self, pts, r, layer=WEAVE, tint=PLAIN, seg=5, grain=False, **kw):
+        """Rope or branch along points. grain turns the texture to run along it."""
         pts = [V(p) for p in pts]
         rs = r if isinstance(r, (list, tuple)) else [r] * len(pts)
         rings, run = [], [0]
@@ -183,8 +183,8 @@ class Part:
                 q = [rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]]
                 mid = sum(q, V()) / 4 - (pts[i] + pts[i + 1]) / 2
                 c = math.tau * max(rs) / T
-                self.face(q, [(k / seg * c, run[i] / T), ((k + 1) / seg * c, run[i] / T), ((k + 1) / seg * c, run[i + 1] / T), (k / seg * c, run[i + 1] / T)],
-                          layer, tint, mid, smooth=True, **kw)
+                uv = [(k / seg * c, run[i] / T), ((k + 1) / seg * c, run[i] / T), ((k + 1) / seg * c, run[i + 1] / T), (k / seg * c, run[i + 1] / T)]
+                self.face(q, [b[::-1] for b in uv] if grain else uv, layer, tint, mid, smooth=True, **kw)
 
     def rock(self, c, s, layer=ROCK, tint=PLAIN, seg=7, rings=4, rough=.18, flat_bottom=True, smooth=False, **kw):
         c = V(c)

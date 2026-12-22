@@ -8,6 +8,7 @@ static var _ground: ShaderMaterial
 static var _repaint := {}
 static var _brook: ShaderMaterial
 static var _lake: ShaderMaterial
+static var _indoors: ShaderMaterial
 
 
 static func ground() -> ShaderMaterial:
@@ -66,6 +67,15 @@ static func painted() -> ShaderMaterial:
 	return preload("res://world/bellhaven/env004/painted.tres")
 
 
+## The painted surface in a lived-in room: no moss, and the lamps always burn.
+static func indoors() -> ShaderMaterial:
+	if _indoors == null:
+		_indoors = painted().duplicate()
+		_indoors.set_shader_parameter("moss", 0.0)
+		_indoors.set_shader_parameter("glow", 1.0)
+	return _indoors
+
+
 ## Everything that changes colour with the time of day (called by hours.gd).
 static func set_time(glow: float, daylight: float, rim: Color, top: Color) -> void:
 	painted().set_shader_parameter("glow", glow)
@@ -79,4 +89,5 @@ static func release() -> void:
 	_ground = null
 	_brook = null
 	_lake = null
+	_indoors = null
 	_repaint.clear()

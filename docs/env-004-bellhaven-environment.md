@@ -8,6 +8,11 @@ Bellhaven's graybox now wears a finished village: painted land, buildings from H
 
 Both sides use the same 11 camera positions, midday, 1920×1080, software renderer. The golden-hour and night pictures are 960×540; the golden-hour one was taken just before its shade was brightened slightly.
 
+![Before and after, Orren's cottage](images/env004/before-after-cottage.jpg)
+![Before and after, harbor](images/env004/before-after-harbor.jpg)
+
+The cottage and harbor pictures (second pass, 22 December) are 960×540 at midday, same camera positions.
+
 ## Try it
 
 Import `game/project.godot` in Godot 4.8 and play. The first import takes about a minute longer than before (texture arrays). New control: **F5** cycles graphics quality (Low, Medium, High, Ultra), also in the pause menu. The choice is saved in `user://graphics.cfg`. `-- --quality=low` sets it for one run. **F2** steps through sunrise, midday, golden hour, dusk and moonlight; **F6** adds lake mist; **M** mutes all village sound.
@@ -25,11 +30,15 @@ Everything new lives in `game/world/bellhaven/env004/` and `game/assets/bellhave
 | `foliage.gdshader`, `flora.gd` | Leaf cards with gusting wind. Plants are placed in cells with up to three detail levels and a draw distance each. |
 | `lake.gdshader` | Colour by depth, shoreline foam, ripples, refraction, short screen-space reflections with the sky as fallback. |
 | `ambience.gd` | Four surrounding beds and 16 placed sounds, each with its own hours. |
+| `cottage.gd` | Both rooms of Orren's cottage: models, fire, window light that follows the time of day, dust. `song.gd` still owns doors, stairs, collision and story. |
+| `harbor.gd` | Puts painted boats, floats and posts where the streamed harbor cell has graybox ones. |
+| `afloat.gd` | Rocks boats and floats on the water. |
+| `flame.gdshader`, `shaft.gdshader` | The hearth fire, and light falling through the windows. |
 | `quality.gd` | One table of what each quality level pays for. |
 | `hours.gd` (existing) | Still the only lighting system. Now also drives window glow, water colour, volumetric haze and hearth lights. |
 | `repaint.gdshader` | Gives older vertex-coloured models (North Road kit, skiff, graybox crates) the painted grain without editing them. |
 
-`grove.gd` still reads Petra's `grove.json`, so Petra's tree and flower positions are unchanged. Trees, sedge, rushes and banks use the new plants; the Chimecups, cottage, stalls, boardwalk and boats are still Petra's models.
+`grove.gd` still reads Petra's `grove.json`, so Petra's tree and flower positions are unchanged. Trees, sedge, rushes and banks use the new plants; the Chimecups, the cottage's outside, stalls and boardwalk are still Petra's models. Petra's skiff and cottage interior (`hearth.glb`) are no longer shown but stay in the repository; to bring either back, revert the change in `grove.gd` or `song.gd`.
 
 ### Districts
 
@@ -45,6 +54,8 @@ python3 pipeline/textures/paint_foliage.py         # leaf cards
 python3 pipeline/textures/paint_ripples.py         # water
 python3 pipeline/blender/bellhaven/village_kit.py  # 39 buildings and props
 python3 pipeline/blender/bellhaven/plant_kit.py    # 39 plants and formations
+python3 pipeline/blender/bellhaven/harbor_kit.py   # 12 boats, posts and floats
+python3 pipeline/blender/bellhaven/cottage_kit.py  # Orren's two rooms, furnished
 python3 pipeline/audio/make_ambience.py            # 12 sound loops
 godot --headless --path game --script tools/bake_env004.gd   # land, far hills, ground map, plant positions
 ```
@@ -59,6 +70,8 @@ Rerun the bake after changing `village_land.gd` or North Road's paths.
 | `foliage.png`, `ripples.png` | about 3 MB | Original, made in code |
 | `village_kit.glb` (110,358 triangles in 39 pieces) | 11.7 MB | Original, modelled in code from Honri's reference paintings |
 | `plant_kit.glb` (39 pieces) | 1.6 MB | Original, modelled in code from Honri's reference paintings |
+| `harbor_kit.glb` (48,898 triangles in 12 pieces) | 4.4 MB | Original, modelled in code from Honri's reference paintings |
+| `cottage_kit.glb` (59,187 triangles in 4 pieces) | 6.0 MB | Original, modelled in code |
 | `audio/*.ogg` (12 loops) | 1.0 MB | Original, synthesised in code. No recordings or sample libraries |
 | `env004/baked/*` | see folder | Computed from this repository's own scripts |
 
@@ -93,6 +106,23 @@ Memory was read at a small window size, so add the same screen buffers to both c
 
 Primitives undercount MultiMesh plants in both columns. Draw calls grew because plants are now culled in cells and the sun casts four shadow splits; Low and Medium use two. New per-pixel cost (haze, reflections, leaf cards, layered ground) does not show in these counts, so the laptop run matters.
 
+### Second pass: harbor, cottage and the frame drop
+
+| View (960×540, midday) | Draw calls before | after |
+| --- | --- | --- |
+| Boardwalk by Orren's boat | 366 | 250 |
+| End of the boardwalk | 303 | 186 |
+| Cottage, from the door | 887 | 132 |
+| Loft, from the stairs | 659 | 75 |
+
+Video memory with the market loaded, read the same way as the table above, is now 290 MB (first pass: 327 MB), because the old interior's textures are no longer loaded.
+
+Indoors the view distance drops to 16 m and the sun is off, so the village is no longer drawn behind the walls.
+
+Honri's first laptop screenshots (RX 6800M, 1920×1080, overlay readings, not a benchmark) show five views at 215 to 300 FPS and two lane views at 98 and 120 FPS with 1% worst frames of 34 to 37 ms. Texture memory rose from 195 to 319 MB between them. The first group already had volumetric fog (memory fell by 14 MB indoors, where fog switches off), and only High and Ultra use it, so the jump points to **Ultra**. The overlay's worst-frame figure covers the last 240 frames, so it may also include the hitch of switching. This is an inference, not a measurement.
+
+Changes made: Ultra now uses the same 4096 shadow map as High instead of 8192 (a quarter of the shadow pixels, about 96 MB less memory by calculation), the sky's hidden reflection map is smaller and refreshed gradually, and the F1 overlay now names the graphics level so the next screenshots settle it. Whether Ultra holds a steady frame rate still has to be measured.
+
 ### What to measure on the laptop
 
 1. Press **F7** in the market (hands off, about 11 minutes) and send `perf/route_benchmark_*.txt`. It now includes `quality_low`, `quality_medium`, `quality_ultra` and `no_volumetric`; all other passes run at High. The report gives frame-time percentiles, stutters, GPU time, draw calls and memory. The old `veg_cells` passes are gone because plants are always in cells now.
@@ -102,6 +132,7 @@ Primitives undercount MultiMesh plants in both columns. Draw calls grew because 
 
 - `game/tools/ci.sh`: all 19 checks passed in a cloud container (18 existing, plus `env004`). One earlier `leaks` run showed four extra objects between two harbor reloads; it did not recur in the five runs after it, and the count stayed flat afterwards.
 - `env004` checks that NPC routes are level and clear, greens are solid where drawn, the graybox and its collision remain, the village can be walked, and lighting, quality and sound settings respond.
+- `env004` also checks the harbor (every boat and float replaced, bobbing) and the cottage (all story spots reachable, outdoors not drawn, everything restored on leaving).
 - Fixed views rendered and looked at by eye: 11 at midday, plus golden hour and moonlight.
 - `node bundle.mjs`: atlas still builds.
 

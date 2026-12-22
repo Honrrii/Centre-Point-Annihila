@@ -13,6 +13,8 @@ var frame_times: PackedFloat32Array = []  # ms, rolling window
 var session_log: FileAccess
 var session_path := ""
 var loads: Array[String] = []
+## Graphics level in use, for the overlay. The level's own settings node sets it.
+var graphics := ""
 var _second := 0.0
 var _boot_ms := 0
 var _first_frame_ms := -1
@@ -225,7 +227,7 @@ func overlay_text() -> String:
 		"RAM engine %.0f MB (peak %.0f)   system free %.1f GB" % [OS.get_static_memory_usage() / MB, _peak_static / MB, mem.get("available", 0) / 1073741824.0],
 		"Draw calls %d   objects %d   primitives %dk" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000)],
 		"%s%s" % [adapter(), gpu_note],
-		"%s · %s · %dx%d" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name(), get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y],
+		"%s · %s · %dx%d%s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name(), get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y, " · " + graphics if graphics else ""],
 		"Last load: %s" % (loads[-1] if not loads.is_empty() else "none"),
 		"F9 30 s benchmark   F8 open logs" + ("   · BENCHMARK RUNNING %.0f s" % (BENCHMARK_SECONDS + 1.0 - _bench_elapsed) if _bench_active else ""),
 	])
