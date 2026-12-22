@@ -61,7 +61,6 @@ bpy.ops.object.mode_set(mode="OBJECT")
 for b in ad.bones:
     b.use_deform = True
 # ---------- meshes
-fz = np.load("fitB.npz")
 
 
 def shape_delta(kind):

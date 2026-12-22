@@ -68,7 +68,7 @@ dx = (xx + 0.5) / E - 0.5
 dy = 0.5 - (yy + 0.5) / E
 r = np.hypot(dx, dy)
 an = np.arctan2(dy, dx)
-R0 = 0.172
+R0 = 0.195
 sc = (
     np.array([232, 214, 206], "f4")
     * (1 - 0.30 * ss(0.02, 0.24, dy)[..., None])

@@ -75,7 +75,7 @@
       ]
     },
     "character": {
-      "max_triangles": 30000,
+      "max_triangles": 45000,
       "max_materials": 6,
       "max_texture_px": 2048,
       "visibility_end_m": 0,

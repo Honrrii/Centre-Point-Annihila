@@ -1,0 +1,42 @@
+## Who a townsperson is to look at. Holds choices only; Villager builds them.
+## Species never decides occupation: any recipe can wear any outfit.
+class_name VillagerRecipe
+extends Resource
+
+## Colour groups. Every piece belongs to one, and takes three colours from it.
+enum Slot { TOP, OVER, LEGS, LEATHER, SKIN, HAIR, METAL, EYES, WRAP }
+
+@export var species := "human"
+## A key of PeopleKit.builds, which sets proportions and the skeleton family.
+@export var build := "woman"
+## A key of PeopleKit.heads.
+@export var head := "f_soft"
+@export var hair := "bun"
+@export var beard := ""
+## Painted face: face_woman, face_man, face_elder. Empty keeps the head's own.
+@export var face := ""
+@export var outfit: PackedStringArray = ["shirt", "trousers", "boots", "belt", "arms"]
+## Slot -> [main, trim, accent].
+@export var colors: Dictionary[int, PackedColorArray] = {}
+@export var occupation := ""
+## 1 is the build's own height.
+@export_range(0.85, 1.15) var stature := 1.0
+@export_range(0.0, 1.0) var decay := 0.0
+@export var seed := 0
+
+func palette(slot: int) -> PackedColorArray:
+	if colors.has(slot):
+		return colors[slot]
+	return DEFAULTS[slot]
+
+const DEFAULTS := {
+	Slot.TOP: [Color("d9cdb4"), Color("b09a72"), Color("8a6a3c")],
+	Slot.OVER: [Color("3f6f73"), Color("c9a45a"), Color("e8d9b0")],
+	Slot.LEGS: [Color("5a4a48"), Color("7a6350"), Color("b09a72")],
+	Slot.LEATHER: [Color("6a4630"), Color("8a6240"), Color("c9a878")],
+	Slot.SKIN: [Color("d9a583"), Color("b8544a"), Color("4a2f24")],
+	Slot.HAIR: [Color("5a3524"), Color("a86a40"), Color("5a3524")],
+	Slot.METAL: [Color("c9a45a"), Color("e8d9b0"), Color("8a6a3c")],
+	Slot.EYES: [Color("e6dccf"), Color("5a7a4a"), Color("101018")],
+	Slot.WRAP: [Color("a8503c"), Color("d9b46a"), Color("e8d9b0")],
+}

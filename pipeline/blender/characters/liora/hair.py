@@ -15,6 +15,9 @@ def crom(pts, n):
 
 
 LK = 0
+# The locks were drawn around a larger skull; draw them in to hers.
+SNUG, SNUG_AT = np.array([0.94, 0.95, 0.95]), np.array([0, 7.45, 0.25])
+snug = lambda P: (np.asarray(P, float) - SNUG_AT) * SNUG + SNUG_AT + rig
 
 
 def lock(
@@ -28,7 +31,7 @@ def lock(
     tip=0.12,
     peak=0.45,
     bones=None,
-    seg=5,
+    seg=7,
     twist=0.0,
     pid=30,
     mirror=False,
@@ -89,7 +92,7 @@ def lock(
         W_[:, BI["fringe_02"]] = ss(ks[1], ks[2], t) * (1 - ss(ks[2], ks[3], t))
         W_[:, BI["fringe_03"]] = ss(ks[2], ks[3], t)
     aux = np.stack([np.repeat(s, seg), np.tile(np.sin(np.arange(seg) / seg * 2 * np.pi + np.pi / seg), n)], 1)
-    add("lock", "hair", P + rig, F2, W_, pid, U, aux)
+    add("lock", "hair", snug(P), F2, W_, pid, U, aux)
 
 
 # --- dark under-shell so no scalp shows between locks
@@ -115,7 +118,7 @@ F2 = orient(Pq, Fq, HC)
 add(
     "shell",
     "hair",
-    Pq + rig,
+    snug(Pq),
     F2,
     one(len(Pq), "head"),
     31,
@@ -348,7 +351,7 @@ F2 = orient(Pq, Fq, RC)
 add(
     "roll",
     "hair",
-    Pq + rig,
+    snug(Pq),
     F2,
     one(len(Pq), "head"),
     31,
@@ -381,7 +384,10 @@ Bk = [
     ([[0.35, 8.45], [0.10, 8.20], [-0.12, 7.92], [-0.16, 7.55], [0.02, 7.22]], 0.24, 0.17),
 ]
 for i, (p, w, hh) in enumerate(Bk):
-    lock([onroll(x, y, hh) for x, y in p], w, 0.15, 9, cen=RC, root=0.22, tip=0.35, peak=0.45)
+    lock([onroll(x, y, hh) for x, y in p], w, 0.17, 13, cen=RC, root=0.10, tip=0.14, peak=0.48)
+    # a finer lock rides on each, so the roll reads as gathered hair
+    q = np.array(p) + [0.07 * (1 if i % 2 else -1), 0.05]
+    lock([onroll(x, y, hh + 0.10) for x, y in q], w * 0.36, 0.09, 12, cen=RC, root=0.10, tip=0.10, peak=0.5)
 # --- the knot
 KC = np.array([-0.10, 8.86, -0.50])
 KR = np.array([0.62, 0.46, 0.66])
@@ -398,7 +404,7 @@ F2 = orient(Pq, Fq, KC)
 add(
     "knot",
     "hair",
-    Pq + rig,
+    snug(Pq),
     F2,
     one(len(Pq), "head"),
     31,
@@ -433,6 +439,6 @@ for p in [
 ]:
     lock(p, 0.028, 0.02, 6, tip=0.05, seg=3, col=6, peak=0.3, pid=33)
 FR = [
-    HC + rig + np.array(q) - HC
+    snug(q)
     for q in ([-0.95, 7.45, 1.20], [-1.05, 7.0, 1.08], [-1.02, 6.5, 1.06], [-0.85, 5.90, 1.16])
 ]
