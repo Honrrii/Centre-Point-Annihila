@@ -5,6 +5,18 @@ from numba import njit, prange
 parts = geo.parts
 PACK = os.environ.get("LIORA_PART") == "pack"  # pack.py runs this file on the pack alone
 S = 1024 if PACK else 2048
+
+
+def long_legs(P):
+    """The outfit is built on MakeHuman's leg; hers is a little longer."""
+    P = np.array(P, float)
+    P[..., 1] = np.where(P[..., 1] < -0.35, -0.35 + (P[..., 1] + 0.35) * 1.065, P[..., 1])
+    return P
+
+
+if not PACK:
+    for p in parts:
+        p["P"] = long_legs(p["P"])
 # ---- ambient occlusion per vertex over the whole figure
 VV = []
 FF = []
@@ -126,7 +138,7 @@ if not PACK:
         dict(
             parts=parts,
             BN=BN,
-            joints={n: joint(n) for n in [g[6:] for g in G if g.startswith("joint-")]},
+            joints={n: long_legs(joint(n)) for n in [g[6:] for g in G if g.startswith("joint-")]},
             TAIL=TAIL,
             FR=FR,
         ),

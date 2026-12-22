@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
 # Rebuilds Liora and the travel pack from scratch into game/assets/characters/liora.
-#   pipeline/blender/characters/liora/build.sh <refs_dir> [work_dir]
-# refs_dir holds four of Honri's Tripo3D screenshots (kept out of the repository):
-#   ref1.png  front headshot      ref2.png  her left profile
-#   ref5.png  close-up of the eyes  ref6.png  close-up of the mouth
+#   pipeline/blender/characters/liora/build.sh [work_dir]
 # Needs Python 3.11+ with: bpy==5.3.1 numpy scipy numba pillow opencv-python-headless
 # (set PYTHON to that interpreter). Then import the project in Godot.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/../../../../game/assets/characters/liora"
-REFS="$(cd "$1" && pwd)"
-WORK="${2:-$(mktemp -d)}"
+WORK="${1:-$(mktemp -d)}"
 PY="${PYTHON:-python3}"
 mkdir -p "$WORK"
 cd "$WORK"
-cp "$REFS"/ref{1,2,5,6}.png .
+export PYTHONPATH="$HERE/../kit"
 
 # The CC0 MakeHuman base mesh, shape targets and rig, as packaged in the anny wheel.
 if [ -z "${LIORA_ANNY:-}" ]; then
@@ -26,17 +22,7 @@ if [ -z "${LIORA_ANNY:-}" ]; then
 	fi
 fi
 
-# The face fit takes several minutes, so its result is kept in head_fit.npz.
-# REFIT=1 solves it again from the headshots.
-"$PY" "$HERE/unpack_fit.py"
-if [ "${REFIT:-0}" = 1 ]; then
-	YAW=1.4 "$PY" "$HERE/fit.py"
-	"$PY" "$HERE/fit2.py"
-	"$PY" "$HERE/head.py"
-fi
-"$PY" "$HERE/facetex.py"          # headshots projected into the head's UVs
-"$PY" "$HERE/facecomp.py"         # evened out and blended into one painted face
-"$PY" "$HERE/shape.py"            # body proportions, jaw line
+"$PY" "$HERE/shape.py"            # her figure and face
 "$PY" "$HERE/paint.py"            # geometry (geo.py, hair.py), occlusion, UV atlas
 "$PY" "$HERE/texture.py"
 "$PY" "$HERE/texture_hair_eyes.py"

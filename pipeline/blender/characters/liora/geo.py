@@ -1,7 +1,7 @@
 # Geometry of the character. Decimetres, y up, z front. Produces parts for paint.py / export.py
 from mh import *
 from rast import *
-from facetex import huv
+from heads import corner_uv, huv
 import bpy
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
@@ -10,9 +10,8 @@ from scipy.interpolate import CubicSpline
 
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 z = np.load("shape.npz")
-V, V0, b0 = z["V"], z["V0"], z["b0"]
+V, V0, N0, rig = z["V"], z["V0"], z["N"], z["rig"]
 v, vt, f, ft, fg = load_obj()
-rig = V[882] - V0[882]
 rng = np.random.default_rng(11)
 G = {g: [q for q, x in zip(f, fg) if x == g] for g in set(fg)}
 
@@ -185,114 +184,7 @@ tn = vnormals(V, tf)
 bvh = BVHTree.FromPolygons([Vector(p) for p in V], [list(q) for q in G["helper-tights"]])
 bbvh = BVHTree.FromPolygons([Vector(p) for p in V], [list(q) for q in G["body"]])
 
-# ================= HEAD =================
-hd = lambda c: c[1] > 4.95 + rig[1] and abs(c[0]) < 1.15
-lipz = 1.40
-ids, F = sub(
-    G["body"],
-    V0,
-    lambda c: c[1] > 4.95
-    and abs(c[0]) < 1.15
-    and not ((abs(c[0]) < 0.42 and 6.05 < c[1] < 6.75 and 0.5 < c[2] < 1.36)),
-)
-# scalp hidden under hair goes
-scalp = lambda c: (c[1] > 7.95 and c[2] < 1.15) or (c[1] > 7.5 and c[2] < 0.3)
-keepf = [q for q in F if not scalp(V0[ids[q]].mean(0))]
-u = np.unique(np.concatenate(keepf))
-mp = -np.ones(len(ids), int)
-mp[u] = np.arange(len(u))
-ids = ids[u]
-F = [mp[q].tolist() for q in keepf]
-P = V[ids]
-base = huv(V0[ids])
-lipm = (np.abs(V0[ids][:, 0]) < 0.40) & (np.abs(V0[ids][:, 1] - 6.322 - 0.075 * np.abs(V0[ids][:, 0])) < 0.03)
-base[lipm, 1] = (6.320 + 0.075 * np.abs(V0[ids][lipm, 0]) - 4.7) / 3.8
-# the lips meet
-gy = 6.322 + 0.075 * np.abs(V0[ids][:, 0])
-dl = gy - V0[ids][:, 1]
-lo = (np.abs(V0[ids][:, 0]) < 0.40) & (V0[ids][:, 2] > 1.2) & (dl > -0.012) & (dl < 0.16)
-P = P.copy()
-P[lo, 1] += 0.052 * (1 - ss(0.0, 0.16, dl[lo]))
-uv = []
-for q in F:
-    a = base[q].copy()
-    if np.ptp(a[:, 0]) > 0.5:
-        a[:, 0] = np.where(a[:, 0] < 0.5, a[:, 0] + 1, a[:, 0])
-    uv.append(a.tolist())
-H = add("head", "head", P, F, WM[ids], 9, uv, organic=1.0)
-H["src"] = ids
-# dark of the mouth, so the line between the lips never shows daylight
-mp_ = (
-    np.array(
-        [
-            [-0.42, 6.27, 1.16],
-            [-0.2, 6.24, 1.30],
-            [0, 6.23, 1.34],
-            [0.2, 6.24, 1.30],
-            [0.42, 6.27, 1.16],
-            [-0.42, 6.44, 1.16],
-            [-0.2, 6.42, 1.30],
-            [0, 6.41, 1.34],
-            [0.2, 6.42, 1.30],
-            [0.42, 6.44, 1.16],
-        ]
-    )
-    + rig
-)
-u0 = [0.5, (6.320 - 4.7) / 3.8]
-add("mouth", "head", mp_, [[k, k + 1, k + 6, k + 5] for k in range(4)], one(10, "head"), 9, [[u0] * 4] * 4, organic=1.0)
-# eyes
-for s in "lr":
-    ie, Fe = sub(G[f"helper-{s}-eye"], V, lambda c: True)
-    Pe = V[ie]
-    c = (Pe.min(0) + Pe.max(0)) / 2
-    r = np.ptp(Pe[:, 0]) / 2 * 0.97
-    c = c - [0, 0, 0.045]
-
-    # a clean sphere patch replaces the coarse helper: gaze centre on +z
-    def eye(u_, t):
-        a = t * 1.35
-        ph = u_ * 2 * np.pi
-        return c + r * np.array([np.sin(a) * np.cos(ph), np.sin(a) * np.sin(ph), np.cos(a)]) * [1, 1, 1]
-
-    Pq, Fq, uq, ax = grid(16, 8, eye, True)
-    uq = [[[0.5 + 0.5 * t * np.cos(2 * np.pi * a), 0.5 + 0.5 * t * np.sin(2 * np.pi * a)] for a, t in q] for q in uq]
-    F2 = orient(Pq, Fq, c)
-    add("eye_" + s, "eyes", Pq, F2, one(len(Pq), "head"), 20, flipuv(uq, Fq, F2), organic=1.0)
-# lash spikes along the upper lid
-lid = [7768, 7769, 7791, 7774, 7773, 7775, 7776, 7778]
-
-
-def lashes(sgn):
-    up = np.array(
-        [[0.27, 7.215], [0.33, 7.262], [0.40, 7.292], [0.47, 7.300], [0.54, 7.283], [0.60, 7.247], [0.635, 7.225]]
-    )
-    Pp = []
-    Fp = []
-    cs = CubicSpline(np.linspace(0, 1, len(up)), up)
-    n = 13
-    for k in range(n):
-        t = 0.12 + 0.88 * k / (n - 1)
-        x, y = cs(t)
-        zz = bbvh.ray_cast(Vector((x, y + rig[1], 3)), Vector((0, 0, -1)))[0]
-        zz = (zz.z if zz else 1.4) + 0.012
-        L = 0.028 + 0.075 * t**1.6
-        dirv = np.array([-0.25 + 1.15 * t, 0.55 - 0.25 * t, 0.55 - 0.25 * t])
-        dirv /= np.linalg.norm(dirv)
-        x2, y2 = cs(min(t + 0.05, 1.03))
-        p0 = np.array([x, y + rig[1], zz])
-        p1 = np.array([x2, y2 + rig[1], zz - 0.004])
-        tip = (p0 + p1) / 2 + dirv * L
-        i = len(Pp)
-        Pp += [p0, p1, tip]
-        Fp.append([i, i + 1, i + 2])
-    Pp = np.array(Pp) * [sgn, 1, 1]
-    return Pp, (Fp if sgn > 0 else [q[::-1] for q in Fp])
-
-
-for sgn in (1, -1):
-    Pq, Fq = lashes(sgn)
-    add("lash", "hair", Pq, Fq, one(len(Pq), "head"), 21, [[[0.985, 0.01], [0.995, 0.01], [0.99, 0.02]]] * len(Fq))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "head_part.py")).read())  # shares this file's helpers
 
 # ================= HANDS (joined to sleeve cuffs) =================
 el, ha = joint("l-elbow"), joint("l-hand")
@@ -320,7 +212,7 @@ for sgn in (1, -1):
     u_ = np.unique(np.concatenate([np.array(q) for q in Fq]))
     m_ = -np.ones(len(ih), int)
     m_[u_] = np.arange(len(u_))
-    Pq, Fq = decimate(V[ih[u_]], [m_[q].tolist() for q in Fq], 0.33)
+    Pq, Fq = decimate(V[ih[u_]], [m_[q].tolist() for q in Fq], 0.75)
     add("hands", "outfit", Pq, Fq, near_w(Pq, 3), 9, organic=1.0, smart=True)
 
 # ================= TUNIC from the fitted base layer =================
@@ -349,7 +241,7 @@ torso = (
 def sleeve_off(P):
     a = np.array([arm(p) if abs(p[0]) > 2.0 else -9 for p in P])
     s = ss(1.7, 2.5, np.abs(P[:, 0]))
-    puff = 0.10 + 0.22 * s * (1 - ss(0.34, 0.50, a)) - 0.02 * ss(0.44, 0.52, a)
+    puff = 0.08 + 0.13 * s * (1 - ss(0.34, 0.50, a)) * ss(0.02, 0.22, a) - 0.02 * ss(0.44, 0.52, a)
     return puff
 
 
@@ -408,7 +300,7 @@ bt = lambda c: c[1] < -5.12 and abs(c[0]) < 3.2
 
 def boot(P, n, bd):
     y = P[:, 1]
-    P = P + n * (0.05 + 0.17 * ss(-6.4, -5.0, y) + 0.05 * np.exp(-(((y + 8.1) / 0.35) ** 2)))[:, None]
+    P = P + n * (0.03 + 0.12 * ss(-6.2, -5.0, y) + 0.03 * np.exp(-(((y + 8.1) / 0.35) ** 2)))[:, None]
     ft_ = y < -8.6
     P[:, 1] = np.maximum(P[:, 1], -9.12)
     return P
@@ -452,7 +344,7 @@ for s in (1, -1):
         dv = np.array([np.cos(a), 0, np.sin(a)])
         q = (Q - c) @ dv
         k = np.argmax(q - 0.0)
-        ring.append(c + (Q[k] - c) * [1, 0, 1] + dv * 0.17)
+        ring.append(c + (Q[k] - c) * [1, 0, 1] + dv * 0.13)
     ring = np.array(ring)
     ring = (ring + 0.5 * (np.roll(ring, 1, 0) + np.roll(ring, -1, 0))) / 2
     P = np.r_[ring * [1, 0, 1] + [0, -8.93, 0], ring * [1, 0, 1] + [0, -9.27, 0]]
@@ -512,11 +404,12 @@ def hip(u, t):
     r = np.hypot(h_[0], h_[2] - 0.12) if h_ else 1.5
     r = max(r, 1.18 + 0.30 * abs(np.cos(a)))
     r += 0.19 + 0.70 * t**1.05
-    r += 0.115 * t * np.sin(a * 9 + 1.5 * np.sin(a * 2))
+    r += t * (0.105 * np.sin(a * 9 + 1.5 * np.sin(a * 2)) + 0.045 * t * np.sin(a * 21 + 2.0 * np.sin(a * 3)))
     return np.array([dv[0] * r, y, 0.12 + dv[2] * r])
 
 
-Ps, Fs, us, ax = grid(52, 8, hip)
+NP, NT = 84, 12
+Ps, Fs, us, ax = grid(NP, NT, hip)
 F2 = orient(Ps, Fs, np.array([0, -1, 0.1]))
 us = flipuv(us, Fs, F2)
 w = np.zeros((len(Ps), len(BN)), "f4")
@@ -532,17 +425,17 @@ w[t < 0.1, BI["spine_01"]] = 0.55
 add("skirt", "outfit", Ps, F2, w, 0, us, ax)
 parts[-1]["two"] = 1
 # hem trim
-hem = Ps.reshape(52, 8, 3)[:, -1]
+hem = Ps.reshape(NP, NT, 3)[:, -1]
 nn = hem * [1, 0, 1] - [0, 0, 0.12]
 nn /= np.linalg.norm(nn, axis=1, keepdims=True)
-Pq, Fq, uq = tube(hem, 0.03, 0.075, 4, np.tile([0, 1.0, 0], (52, 1)))
+Pq, Fq, uq = tube(hem, 0.03, 0.075, 4, np.tile([0, 1.0, 0], (NP, 1)))
 q = tris(Fq[:-2])
 nr = np.cross(Pq[q[:, 1]] - Pq[q[:, 0]], Pq[q[:, 2]] - Pq[q[:, 0]])
-cc = hem[np.repeat(np.arange(51), 8)]
+cc = hem[np.repeat(np.arange(NP - 1), 8)]
 if (nr * (Pq[q].mean(1) - cc)).sum() < 0:
     Fq = [k[::-1] for k in Fq]
     uq = [k[::-1] for k in uq]
-add("hem", "outfit", Pq, Fq, np.repeat(w.reshape(52, 8, -1)[:, -1], 4, 0), 4, uq)
+add("hem", "outfit", Pq, Fq, np.repeat(w.reshape(NP, NT, -1)[:, -1], 4, 0), 4, uq)
 
 
 # ================= BELT, SASH, BUCKLE =================
@@ -668,9 +561,9 @@ def shawl_raw(u, t):
     return p + dv * 0.30
 
 
-nu, nv = 76, 16
+nu, nv = 112, 24
 raw = np.array([[shawl_raw(i / nu, j / (nv - 1)) for j in range(nv)] for i in range(nu)])
-for _ in range(16):
+for _ in range(34):
     r2 = raw.copy()
     r2[:, 1:-1] = 0.5 * raw[:, 1:-1] + 0.125 * (
         np.roll(raw, 1, 0)[:, 1:-1] + np.roll(raw, -1, 0)[:, 1:-1] + raw[:, :-2] + raw[:, 2:]
@@ -776,7 +669,7 @@ parts[-1]["two"] = 1
 TAIL = [tail0 + [0, 0.9 - 5 * k, -0.02 - 0.1 * k] for k in (0.12, 0.42, 0.70, 0.98)]
 # tunic hidden well under the shawl is dropped
 T_ = next(p for p in parts if p["name"] == "tunic")
-KS = cKDTree(SP[:, 6:-4].reshape(-1, 3))
+KS = cKDTree(SP[:, 9:-5].reshape(-1, 3))
 cen_ = np.array([T_["P"][q].mean(0) for q in T_["F"]])
 keep_ = ~((KS.query(cen_)[0] < 0.20) & (cen_[:, 1] > 3.9))
 KA = cKDTree(P)
@@ -792,8 +685,8 @@ m_[u_] = np.arange(len(u_))
 T_.update(P=T_["P"][u_], w=T_["w"][u_], aux=T_["aux"][u_], F=[m_[q].tolist() for q in Fk])
 # brooch
 iu = int(round(phb / (2 * np.pi) * nu))
-bp = SP[iu, 9]
-bn = vnormals(P, tris(F2)).reshape(nu, nv, 3)[iu - 3 : iu + 4, 8:13].mean((0, 1))
+bp = SP[iu, 14]
+bn = vnormals(P, tris(F2)).reshape(nu, nv, 3)[iu - 4 : iu + 5, 11:18].mean((0, 1))
 bn /= np.linalg.norm(bn)
 R = frame(bn)
 bw = np.zeros(len(BN), "f4")

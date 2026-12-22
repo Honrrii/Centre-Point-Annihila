@@ -83,7 +83,7 @@ class Pose:
         o.W["foot_" + s] = R3("Z", yaw) @ R3("X", pitch)
         o.W["ball_" + s] = o.W["foot_" + s] @ R3("X", toe)
 
-    def arm(o, s, down=33, swing=0.0, flex=15, out=0.0, twist=0.0, curl=22, wrist=0.0):
+    def arm(o, s, down=33, swing=0.0, flex=15, out=0.0, twist=0.0, curl=22, wrist=0.0, pron=26):
         sg = 1 if s == "l" else -1
         du = H["lowerarm_" + s] - H["upperarm_" + s]
         df = H["hand_" + s] - H["lowerarm_" + s]
@@ -91,11 +91,18 @@ class Pose:
         o.L["upperarm_" + s] = R3("X", -rad(swing)) @ R3("Z", sg * rad(twist)) @ R3("Y", sg * rad(down - out))
         o.L["lowerarm_" + s] = axrot(hinge, rad(flex))
         pn = curl_axis(s)
-        o.L["hand_" + s] = axrot(np.cross(df, pn), rad(wrist + 6))
+        turn = axrot(df, sg * rad(pron) * 0.5)  # forearm and wrist share the turn of the palm
+        o.L["lowerarm_" + s] = o.L["lowerarm_" + s] @ turn
+        o.L["hand_" + s] = axrot(np.cross(df, pn), rad(wrist + 6)) @ turn
         for f in FING:
             dv = Tl[f + "_" + s] - H[f + "_" + s]
             k = {"1": 0.8, "2": 1.15, "3": 0.8}[f[-1]] * (1 + 0.12 * ["index", "middle", "ring", "pinky"].index(f[:-3]))
-            o.L[f + "_" + s] = axrot(np.cross(dv, pn), rad(curl * k))
+            m = axrot(np.cross(dv, pn), rad(curl * k))
+            if f.endswith("1"):  # fingers lie together instead of fanned as in the rest pose
+                mid = Tl["middle_01_" + s] - H["middle_01_" + s]
+                fan = np.arctan2(np.cross(dv, mid) @ pn, dv @ mid)
+                m = m @ axrot(pn, fan * 0.8)
+            o.L[f + "_" + s] = m
         for i in (1, 2, 3):
             o.L[f"thumb_0{i}_" + s] = axrot(
                 np.cross(Tl[f"thumb_0{i}_" + s] - H[f"thumb_0{i}_" + s], pn), rad(curl * 0.35)
@@ -165,8 +172,8 @@ def idle(t):
         R3("Y", rad(1.5 * sin(2 * pi * t + 1))),
     )
     stand(o, 0.012, sway=0.018 + 0.006 * sl)
-    o.arm("l", 34 + 0.8 * br, swing=-9 + 1.5 * sl, flex=-8, curl=20)
-    o.arm("r", 35 + 0.8 * br, swing=-6 - 1.5 * sl, flex=-5, curl=24)
+    o.arm("l", 37 + 0.6 * br, swing=-7 + 1.5 * sl, flex=-9, curl=24)
+    o.arm("r", 38 + 0.6 * br, swing=-5 - 1.5 * sl, flex=-6, curl=28)
     return o
 
 
