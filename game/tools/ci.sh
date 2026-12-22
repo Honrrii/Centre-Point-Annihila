@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Runs every headless check the way CI does. From the repository root:
+#   GODOT=/path/to/godot game/tools/ci.sh [report_dir]
+# On Windows, run it from Git Bash with the console build:
+#   GODOT=".../Godot_v4.8-stable_win64_console.exe" game/tools/ci.sh
+# Exits non-zero if any test fails, any log shows a script error, or any run
+# leaks ObjectDB instances at exit. Logs and the asset report go to report_dir.
+set -uo pipefail
+
+GODOT="${GODOT:-godot}"
+OUT="${1:-ci-report}"
+mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
+cd "$(dirname "$0")/.."   # game/
+failed=()
+
+run() {  # run <name> <timeout seconds> <godot args...>
+	local name="$1" limit="$2"
+	shift 2
+	local log="$OUT/$name.log"
+	local start=$SECONDS
+	timeout "$limit" "$GODOT" "$@" >"$log" 2>&1
+	local code=$?
+	local problems=""
+	[ $code -ne 0 ] && problems="exit $code"
+	[ $code -eq 124 ] && problems="timed out after ${limit}s"
+	grep -q "SCRIPT ERROR" "$log" && problems="${problems:+$problems, }script error"
+	grep -q "ObjectDB instances* w[ae][rs]e* leaked" "$log" && problems="${problems:+$problems, }ObjectDB leak at exit"
+	if [ -n "$problems" ]; then
+		failed+=("$name ($problems)")
+		echo "FAIL  $name: $problems  [$((SECONDS - start)) s]"
+		grep -E "FAIL|ERROR|leaked" "$log" | head -20 | sed 's/^/      /'
+	else
+		echo "ok    $name  [$((SECONDS - start)) s]"
+	fi
+}
+
+echo "Godot: $("$GODOT" --version)"
+# Import first: every later step needs .godot/imported. Import errors fail CI.
+run import 900 --headless --editor --import
+if grep -E "^ERROR:" "$OUT/import.log" | grep -v "Condition \"status < 0\"" >/dev/null; then
+	failed+=("import (errors in log)")
+	echo "FAIL  import: errors in the import log"
+	grep -E "^ERROR:" "$OUT/import.log" | head -20 | sed 's/^/      /'
+fi
+
+run scenes 600 --headless --script tests/run.gd -- scenes
+run import_check 300 --headless --script tests/import_check.gd
+for t in market interaction song neighbors characters regions outskirts hours route_plan leaks; do
+	run "$t" 600 --headless --script tests/run.gd -- "$t"
+done
+# The same gameplay at a fixed 60 ticks per second: catches anything timed
+# by the wall clock instead of game time (the old interaction cooldown).
+run market_fixed_fps 600 --headless --fixed-fps 60 --script tests/run.gd -- market
+run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd -- interaction
+run assets 600 --headless --script tests/run.gd -- assets
+run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd
+
+# Triangle, material, texture and LOD report. Over-budget unapproved art fails.
+run asset_report 600 --headless --script tools/asset_report.gd -- "$OUT/asset_report.md" "$OUT/asset_report.json"
+
+echo
+if [ ${#failed[@]} -eq 0 ]; then
+	echo "All checks passed."
+	exit 0
+fi
+echo "${#failed[@]} check(s) failed:"
+printf '  %s\n' "${failed[@]}"
+exit 1

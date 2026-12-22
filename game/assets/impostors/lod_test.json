@@ -1,0 +1,12 @@
+{
+  "baked_with": "4.8-stable (official)",
+  "card_size": 2.08,
+  "center": [
+    0.0,
+    1.0,
+    0.0
+  ],
+  "pixels": 128,
+  "source": "res://assets/pipeline_test/lod_test.glb",
+  "views": 8
+}

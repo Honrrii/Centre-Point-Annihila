@@ -50,7 +50,12 @@ func jump(scene_path: String) -> void:
 	await _fade_to(1.0)
 	_label.visible = true
 	var t_load := Time.get_ticks_usec()
-	var err := ResourceLoader.load_threaded_request(scene_path, "PackedScene", true)
+	# use_sub_threads stays false: with it on, Godot 4.8 leaves a few
+	# RefCounted objects behind on every jump (5 on the first, then 4 more on
+	# each), which showed up as the ObjectDB leak at shutdown. The scene still
+	# loads on a background thread; only its dependencies load one after
+	# another on that thread. See docs/ci-and-integration.md.
+	var err := ResourceLoader.load_threaded_request(scene_path, "PackedScene", false)
 	var worst_frame_ms := 0.0
 	var last := Time.get_ticks_usec()
 	while err == OK and ResourceLoader.load_threaded_get_status(scene_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:

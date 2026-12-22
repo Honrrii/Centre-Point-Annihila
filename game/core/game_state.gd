@@ -15,6 +15,8 @@ var clock_running := true
 var flags := {}
 
 func _process(delta: float) -> void:
+	var scene := get_tree().current_scene
+	if scene is Level and scene.hud and scene.hud.in_dialogue(): return
 	if clock_running and not get_tree().paused:
 		minutes += delta / seconds_per_minute
 

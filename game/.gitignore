@@ -1,1 +1,5 @@
 .godot/
+
+# Godot extracts textures embedded in .glb files on import. The .glb is the source.
+assets/bellhaven/market_art_*.png
+assets/bellhaven/market_art_*.png.import

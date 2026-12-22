@@ -1,0 +1,416 @@
+{
+  "version": "0.2",
+  "status": "Proposed by Claude, 2026-12-18. Triangle and texture limits come from docs/asset-specs.md v0.1. Petra accepted the vegetation triangle budgets provisionally (Henry, 2026-12-18). Visibility distances and the landmark and vista categories are proposals until Henry approves them and they are measured on his RX 6800M laptop. Petra and Henry can change any value here.",
+  "infer_by_size": [
+    {
+      "max_extent_m": 1.5,
+      "category": "prop_small"
+    },
+    {
+      "max_extent_m": 4.0,
+      "category": "prop_medium"
+    },
+    {
+      "max_extent_m": 1000000.0,
+      "category": "building"
+    }
+  ],
+  "categories": {
+    "prop_small": {
+      "max_triangles": 1500,
+      "max_materials": 2,
+      "max_texture_px": 1024,
+      "visibility_end_m": 45,
+      "visibility_margin_m": 5,
+      "lod_bias": 1.0,
+      "notes": "crate, fish, mug, basket"
+    },
+    "prop_medium": {
+      "max_triangles": 6000,
+      "max_materials": 3,
+      "max_texture_px": 1024,
+      "visibility_end_m": 90,
+      "visibility_margin_m": 8,
+      "lod_bias": 1.0,
+      "notes": "cart, table, barrel stack, boat"
+    },
+    "building": {
+      "max_triangles": 12000,
+      "max_materials": 4,
+      "max_texture_px": 2048,
+      "visibility_end_m": 0,
+      "visibility_margin_m": 0,
+      "lod_bias": 1.0,
+      "notes": "cottage, shed, pier section. Far view handled by HLOD later (milestone TA5)",
+      "lod_switch_m": [
+        35,
+        90
+      ]
+    },
+    "landmark": {
+      "max_triangles": 90000,
+      "max_materials": 8,
+      "max_texture_px": 2048,
+      "visibility_end_m": 0,
+      "visibility_margin_m": 0,
+      "lod_bias": 1.5,
+      "lod_switch_m": [
+        40,
+        120
+      ],
+      "status": "proposed",
+      "notes": "Detailed architectural landmark the player walks up to and that sets a place's identity: the fisherman's cottage, a bell tower, a cliff gate. Counted with its attached dressing (garden, shore). Never culled. When it is seen from far away, author LOD1 (about 40% of LOD0) and an impostor, or bake one with tools/bake_impostor.gd. Aim for no more than three at full detail in one view."
+    },
+    "hero": {
+      "max_triangles": 20000,
+      "max_materials": 6,
+      "max_texture_px": 2048,
+      "visibility_end_m": 0,
+      "visibility_margin_m": 0,
+      "lod_bias": 1.5,
+      "notes": "fish stall with bell frame, Tintinnel, landmarks the route depends on",
+      "lod_switch_m": [
+        40,
+        120
+      ]
+    },
+    "character": {
+      "max_triangles": 30000,
+      "max_materials": 6,
+      "max_texture_px": 2048,
+      "visibility_end_m": 0,
+      "visibility_margin_m": 0,
+      "lod_bias": 1.5,
+      "notes": "playable bodies"
+    },
+    "npc_background": {
+      "max_triangles": 12000,
+      "max_materials": 4,
+      "max_texture_px": 2048,
+      "visibility_end_m": 120,
+      "visibility_margin_m": 10,
+      "lod_bias": 1.0,
+      "notes": "market crowd"
+    },
+    "foliage_small": {
+      "max_triangles": 400,
+      "max_materials": 1,
+      "max_texture_px": 512,
+      "visibility_end_m": 35,
+      "visibility_margin_m": 6,
+      "lod_bias": 1.0,
+      "notes": "grass tuft, flower clump (lavender, daisies). Scattered in thousands"
+    },
+    "foliage_shrub": {
+      "max_triangles": 2500,
+      "max_materials": 2,
+      "max_texture_px": 1024,
+      "visibility_end_m": 70,
+      "visibility_margin_m": 8,
+      "lod_bias": 1.0,
+      "notes": "bush, vine clump, reeds"
+    },
+    "tree": {
+      "max_triangles": 15000,
+      "max_materials": 3,
+      "max_texture_px": 2048,
+      "visibility_end_m": 0,
+      "visibility_margin_m": 0,
+      "lod_bias": 1.0,
+      "notes": "golden tree, pines. Impostors beyond about 150 m later (milestone TA5)",
+      "lod_switch_m": [
+        30,
+        90
+      ]
+    },
+    "vista": {
+      "max_triangles": 3000,
+      "max_materials": 1,
+      "max_texture_px": 1024,
+      "visibility_end_m": 0,
+      "visibility_margin_m": 0,
+      "lod_bias": 1.0,
+      "status": "proposed",
+      "notes": "Distant scenery that is never reached: mountain ring, far cliffs. No collision, no shadows."
+    }
+  },
+  "manual_lod": {
+    "notes": "Name sibling pieces <name>_LOD0, <name>_LOD1, <name>_LOD2 and optionally <name>_Impostor (any letter case). The import policy shows LOD0 up to the first lod_switch_m distance, the next level up to the next distance, and the last level (or the impostor) beyond, with a hysteresis margin. Pieces without these names keep Godot's automatic LOD."
+  },
+  "assets": {
+    "res://assets/bellhaven/market_art.glb": {
+      "kind": "kit",
+      "approved": "Petra's Golden Hours v0.7, approved by Henry 2026-12-18",
+      "apply_ranges": false,
+      "groups": {
+        "fishermans_cottage": {
+          "category": "landmark",
+          "pieces": "*"
+        },
+        "bakery_stall": {
+          "category": "hero",
+          "pieces": [
+            "Bakery"
+          ]
+        },
+        "florist_stall": {
+          "category": "hero",
+          "pieces": [
+            "Florist"
+          ]
+        },
+        "boardwalk": {
+          "category": "building",
+          "pieces": [
+            "Boardwalk"
+          ]
+        }
+      }
+    },
+    "res://assets/bellhaven/grove.glb": {
+      "kind": "library",
+      "approved": "Petra's Golden Hours v0.7, approved by Henry 2026-12-18",
+      "apply_ranges": false,
+      "instances": "res://world/bellhaven/grove.json",
+      "groups": {
+        "HoneyOak": {
+          "category": "tree",
+          "pieces": [
+            "HoneyOak"
+          ]
+        },
+        "RiverBirch": {
+          "category": "tree",
+          "pieces": [
+            "RiverBirch"
+          ]
+        },
+        "EmberMaple": {
+          "category": "tree",
+          "pieces": [
+            "EmberMaple"
+          ]
+        },
+        "Chimecup": {
+          "category": "foliage_small",
+          "pieces": [
+            "Chimecup"
+          ]
+        },
+        "Sedge": {
+          "category": "foliage_small",
+          "pieces": [
+            "Sedge"
+          ]
+        },
+        "Rush": {
+          "category": "foliage_small",
+          "pieces": [
+            "Rush"
+          ]
+        },
+        "Litter": {
+          "category": "foliage_small",
+          "pieces": [
+            "Litter"
+          ]
+        },
+        "Bank": {
+          "category": "foliage_shrub",
+          "pieces": [
+            "Bank"
+          ]
+        },
+        "Summit": {
+          "category": "vista",
+          "pieces": [
+            "Summit"
+          ]
+        },
+        "Skiff": {
+          "category": "prop_medium",
+          "pieces": [
+            "Skiff"
+          ]
+        }
+      }
+    },
+    "res://assets/bellhaven/fish_stall/fish_stall.glb": {
+      "kind": "asset",
+      "approved": "Petra's fish stall rev 1",
+      "apply_ranges": true,
+      "groups": {
+        "fish_stall": {
+          "category": "hero",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/bellhaven/outskirts/north_road_kit.glb": {
+      "kind": "kit",
+      "status": "Claude's North Road demo kit, 2026-12-18. Not reviewed yet by Petra or Henry, so not approved art",
+      "apply_ranges": false,
+      "groups": {
+        "waystone": {
+          "category": "prop_small",
+          "pieces": [
+            "waystone"
+          ]
+        },
+        "signpost": {
+          "category": "prop_small",
+          "pieces": [
+            "signpost"
+          ]
+        },
+        "boulder_a": {
+          "category": "prop_small",
+          "pieces": [
+            "boulder_a"
+          ]
+        },
+        "boulder_b": {
+          "category": "prop_small",
+          "pieces": [
+            "boulder_b"
+          ]
+        },
+        "boulder_c": {
+          "category": "prop_small",
+          "pieces": [
+            "boulder_c"
+          ]
+        },
+        "rail_fence": {
+          "category": "prop_small",
+          "pieces": [
+            "rail_fence"
+          ]
+        },
+        "lookout_bench": {
+          "category": "prop_small",
+          "pieces": [
+            "lookout_bench"
+          ]
+        },
+        "cairn": {
+          "category": "prop_small",
+          "pieces": [
+            "cairn"
+          ]
+        },
+        "drying_rack": {
+          "category": "prop_small",
+          "pieces": [
+            "drying_rack"
+          ]
+        },
+        "fallen_log": {
+          "category": "prop_small",
+          "pieces": [
+            "fallen_log"
+          ]
+        },
+        "bridge_steps": {
+          "category": "prop_small",
+          "pieces": [
+            "bridge_steps"
+          ]
+        },
+        "stepping_stones": {
+          "category": "prop_small",
+          "pieces": [
+            "stepping_stones"
+          ]
+        }
+      }
+    },
+    "res://assets/bellhaven/hearth.glb": {
+      "kind": "kit",
+      "apply_ranges": false,
+      "groups": {
+        "Hearth": {
+          "category": "landmark",
+          "pieces": [
+            "Hearth"
+          ]
+        },
+        "Loft": {
+          "category": "landmark",
+          "pieces": [
+            "Loft"
+          ]
+        }
+      }
+    },
+    "res://assets/bellhaven/neighbors.glb": {
+      "kind": "kit",
+      "apply_ranges": false,
+      "groups": {
+        "Orren": {
+          "category": "npc_background",
+          "pieces": [
+            "Orren",
+            "OrrenLegL",
+            "OrrenLegR",
+            "OrrenArmL",
+            "OrrenArmR"
+          ]
+        },
+        "Nell": {
+          "category": "npc_background",
+          "pieces": [
+            "Nell",
+            "NellLegL",
+            "NellLegR",
+            "NellArmL",
+            "NellArmR"
+          ]
+        },
+        "Iva": {
+          "category": "npc_background",
+          "pieces": [
+            "Iva",
+            "IvaLegL",
+            "IvaLegR",
+            "IvaArmL",
+            "IvaArmR"
+          ]
+        },
+        "Jo": {
+          "category": "npc_background",
+          "pieces": [
+            "Jo",
+            "JoLegL",
+            "JoLegR",
+            "JoArmL",
+            "JoArmR"
+          ]
+        },
+        "Mina": {
+          "category": "npc_background",
+          "pieces": [
+            "Mina",
+            "MinaLegL",
+            "MinaLegR",
+            "MinaArmL",
+            "MinaArmR"
+          ]
+        },
+        "Miso": {
+          "category": "npc_background",
+          "pieces": [
+            "Miso",
+            "MisoHead",
+            "MisoTail",
+            "Paw0",
+            "Paw1",
+            "Paw2",
+            "Paw3",
+            "Minnow"
+          ]
+        }
+      }
+    }
+  }
+}
