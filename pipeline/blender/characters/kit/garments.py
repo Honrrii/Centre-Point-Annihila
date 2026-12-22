@@ -66,22 +66,24 @@ class Figure:
         o.U, o.J = shape(name)
         o.size = o.U[np.unique(np.concatenate([np.array(q) for q in BODY]))][:, 1].max() / 1.7
         o.tree = BVHTree.FromPolygons([Vector(p) for p in o.U], [list(q) for q in TIGHTS])
+        trunk = [list(q) for q in TIGHTS if not (ARMY[q].mean() > 0.5 and UPPER[q].mean() > 0.12)]
+        o.trunk = BVHTree.FromPolygons([Vector(p) for p in o.U], trunk)
         h = lambda b: o.J[b][0]
         o.neck, o.chest, o.waist, o.hip = h("neck_01"), h("spine_03"), h("spine_01") * 0.35 + h("spine_02") * 0.65, h("pelvis")
         o.knee, o.ankle = h("calf_l"), h("foot_l")
         o.crotch = h("thigh_l")[1] - 0.05 * o.size
 
-    def ray(o, frm, to):
+    def ray(o, frm, to, tree=None):
         d = np.asarray(to, float) - frm
         L = np.linalg.norm(d)
-        r = o.tree.ray_cast(Vector(frm), Vector(d / L), L)
+        r = (tree or o.tree).ray_cast(Vector(frm), Vector(d / L), L)
         return np.array(r[0]) if r[0] is not None else None
 
     def ring(o, a, y, c=None, far=0.9):
         """Radius of the body around the vertical axis at an angle (0 = her left, pi/2 = front)."""
         c = np.array([0, y, o.waist[2]]) if c is None else c
         d = np.array([np.cos(a), 0, np.sin(a)])
-        p = o.ray(c + d * far * o.size, c)
+        p = o.ray(c + d * far * o.size, c, o.trunk)
         return np.linalg.norm(p - c) if p is not None else 0.08 * o.size
 
 
@@ -124,23 +126,26 @@ def sleeve(ids, wide):
     return s * wide * ss(-1.2, -0.3, a) * (1 - ss(0.72, 0.93, a)) + 0.006 * s * fold(ids) * (1 - ss(0.8, 0.95, a))
 
 
-chesty = lambda c, q, lo, hi=4.72: lo < c[1] < 5.35 and (c[1] < hi or abs(c[0]) > 1.35) and abs(c[0]) < 5.2
+NECK = np.array([0, 5.95, 0.12])
+# between a hem and a round neckline at a distance (decimetres) from the neck
+chesty = lambda c, q, lo, collar=0.86: lo < c[1] and np.linalg.norm((c - NECK) * [1, 0.8, 0.95]) > collar and c[1] < 5.95
 arm_to = lambda q, lim: not (ARMY[q].mean() > 0.5 and FORE[q].mean() > lim)
 no_arm = lambda c, q: not (abs(c[0]) > 1.62 and UPPER[q].mean() > 0.10)
 
 from_tights("shirt", "tops", 0, lambda c, q: chesty(c, q, 0.35) and arm_to(q, 0.93), lambda i, f: 0.012 + sleeve(i, 0.026) + 0.004 * fold(i, 1, 0.5) * (np.abs(v[i][:, 0]) < 1.7), 8)
 from_tights("shirt_rolled", "tops", 0, lambda c, q: chesty(c, q, 0.35) and arm_to(q, 0.10), lambda i, f: 0.012 + 0.020 * ss(1.7, 2.6, np.abs(v[i][:, 0])) + 0.012 * ss(-0.25, 0.0, FORE[i]) * ARMY[i], 8)
 from_tights("robe_top", "tops", 0, lambda c, q: chesty(c, q, 0.35) and arm_to(q, 0.95), lambda i, f: 0.018 + ss(1.7, 2.6, np.abs(v[i][:, 0])) * (0.018 + 0.075 * ss(-0.4, 0.95, FORE[i]) ** 1.6), 10)
-from_tights("vest", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 4.6) and no_arm(c, q) and not (c[2] > 0.3 and abs(c[0]) < 0.34 + 0.10 * max(c[1] - 2.6, 0)), 0.024, 10)
-from_tights("jerkin", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 4.6) and no_arm(c, q), 0.024, 10)
-from_tights("coat", "tops2", 1, lambda c, q: chesty(c, q, 0.35, 4.75) and arm_to(q, 0.88) and not (c[2] > 0.3 and abs(c[0]) < 0.20 + 0.16 * max(c[1] - 3.0, 0)), lambda i, f: 0.028 + sleeve(i, 0.012) + 0.010 * ss(0.62, 0.70, FORE[i]) * ARMY[i], 9)
-from_tights("trousers", "legs", 2, lambda c, q: -7.6 < c[1] < 1.0 and abs(c[0]) < 2.8, lambda i, f: 0.012 + 0.020 * ss(-1.0, -4.0, v[i][:, 1]) * ss(-7.6, -6.6, v[i][:, 1]) + 0.007 * fold(i, 1, 0.7) * ss(-1.5, -3, v[i][:, 1]), 8)
+from_tights("vest", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 1.0) and no_arm(c, q) and not (c[2] > 0.3 and abs(c[0]) < 0.34 + 0.10 * max(c[1] - 2.6, 0)), 0.024, 10)
+from_tights("jerkin", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 1.0) and no_arm(c, q), 0.024, 10)
+from_tights("coat", "tops2", 1, lambda c, q: chesty(c, q, 0.35, 0.9) and arm_to(q, 0.88) and not (c[2] > 0.3 and abs(c[0]) < 0.20 + 0.16 * max(c[1] - 3.0, 0)), lambda i, f: 0.030 + sleeve(i, 0.030) + 0.010 * ss(0.62, 0.70, FORE[i]) * ARMY[i], 9)
+from_tights("trousers", "legs", 2, lambda c, q: -7.6 < c[1] < 1.0 and abs(c[0]) < 2.8, lambda i, f: 0.012 + 0.020 * ss(-1.0, -4.0, v[i][:, 1]) * ss(-6.0, -4.9, v[i][:, 1]) - 0.004 * ss(-5.0, -6.0, v[i][:, 1]) + 0.007 * fold(i, 1, 0.7) * ss(-1.5, -3, v[i][:, 1]) * ss(-6.0, -4.9, v[i][:, 1]), 8)
 from_tights("breeches", "legs", 2, lambda c, q: -5.3 < c[1] < 1.0 and abs(c[0]) < 2.8, lambda i, f: 0.012 + 0.036 * ss(-0.6, -3.2, v[i][:, 1]) * ss(-5.3, -4.5, v[i][:, 1]) + 0.007 * fold(i, 1, 0.7), 8)
-from_tights("boots", "legs", 3, lambda c, q: c[1] < -5.5 and abs(c[0]) < 3.2, lambda i, f: 0.013 + 0.014 * ss(-6.6, -5.6, v[i][:, 1]) + 0.004 * np.exp(-(((v[i][:, 1] + 7.9) / 0.4) ** 2)), 4)
+from_tights("boots", "legs", 3, lambda c, q: c[1] < -5.5 and abs(c[0]) < 3.2, lambda i, f: 0.018 + 0.016 * ss(-6.6, -5.6, v[i][:, 1]) + 0.004 * np.exp(-(((v[i][:, 1] + 7.9) / 0.4) ** 2)), 4)
 from_tights("shoes", "legs", 3, lambda c, q: c[1] < -7.35 and abs(c[0]) < 3.2, 0.012, 4)
 from_tights("bracers", "legs", 3, lambda c, q: abs(c[0]) > 3 and 0.45 < FORE[q].mean() < 0.95, lambda i, f: 0.022 + 0.004 * ss(0.62, 0.48, FORE[i]), 4)
 # bare limbs: the body mesh itself
 from_tights("arms", "limbs", 4, lambda c, q: abs(c[0]) > 2.4 and FORE[q].mean() > -0.35, 0.0, 0, faces=BODY, organic=1.0)
+from_tights("bust", "limbs", 4, lambda c, q: 4.2 < c[1] < 6.1 and np.linalg.norm((c - NECK) * [1, 0.8, 0.95]) < 1.05, -0.002, 0, faces=BODY, organic=1.0)
 from_tights("shins", "limbs", 4, lambda c, q: c[1] < -4.6 and abs(c[0]) < 3.2, 0.0, 0, faces=BODY, organic=1.0)
 
 
@@ -186,7 +191,7 @@ def skirt(fig, us, ts, gap, top, bottom, flare, pleats, amp, off=0.020, back=0.0
         r = 0
         for j, t in enumerate(ts):
             y = y0 + (y1 - y0) * t
-            if y > fig.crotch - 0.10 * fig.size:
+            if y > fig.crotch - 0.30 * fig.size:
                 r = max(r, fig.ring(an, y))
             rr = r + (off + flare * t) * fig.size
             rr += amp * t * fig.size * np.sin(an * pleats + 1.5 * np.sin(an * 2))
@@ -235,8 +240,8 @@ def _apron(f, us, ts):
             an = np.pi / 2 + (0.5 - u) * 2 * span
             r = f.ring(an, max(y, f.crotch))
             if t > 0.4:
-                r = max(r, f.ring(an, wy), f.ring(an, lerp(wy, f.crotch, 0.6))) + 0.05 * ((t - 0.4) / 0.6) * f.size
-            r += 0.040 * f.size
+                r = max(r, f.ring(an, wy), f.ring(an, lerp(wy, f.crotch, 0.6))) + 0.11 * ((t - 0.4) / 0.6) * f.size
+            r += 0.046 * f.size
             P[i, j] = [np.cos(an) * r, y, f.waist[2] + np.sin(an) * r]
     return P
 
@@ -286,8 +291,8 @@ def collar_grid(f, us, ts, rise, spread, droop, off, front=0.0):
     return P + n * (0.007 * f.size * fold_ * ss(0.1, 0.4, ts) * (1 - 0.6 * ss(0.85, 1, ts)))[..., None]
 
 
-grid_piece("shawl", "drape", 5, 44, 13, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.050, 1.10, 44, 0.044, 22))
-grid_piece("scarf", "drape", 5, 40, 10, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.052, 1.08, 4, 0.036))
+grid_piece("shawl", "drape", 5, 44, 13, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.050, 1.10, 40, 0.066, 20))
+grid_piece("scarf", "drape", 5, 40, 10, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.052, 1.08, 4, 0.050))
 grid_piece("collar", "drape", 0, 36, 7, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t * 0.75, 0.034, 0.98, 0, 0.022))
 
 

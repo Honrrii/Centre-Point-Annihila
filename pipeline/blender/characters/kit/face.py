@@ -51,7 +51,9 @@ MOUTH = curve((0.0, 6.562), (0.04, 6.566), (0.12, 6.572), (0.20, 6.568), (0.275,
 SMILE_FOLD = curve((0.17, 6.84), (0.22, 6.78), (0.28, 6.68), (0.32, 6.56), (0.33, 6.46))
 
 
-def paint(S=2048, **style):
+def paint(S=2048, masks=False, **style):
+    """The face as RGB, or with `masks` as (value, lips and blush, brow and beard)
+    for the kit, where the game supplies the colours."""
     k = {**STYLE, **style}
     m = maps(S)
     pos, nr, ao, fine, broad = (m[n] for n in ("pos", "nr", "ao", "fine", "broad"))
@@ -102,17 +104,33 @@ def paint(S=2048, **style):
     at = np.array([0.12, 0.34, 0.54, 0.72, 0.92])
     im = np.stack([np.interp(val, at, pal[:, c]) for c in range(3)], -1).astype("f4")
 
-    def lay(mask, colour, amount=1.0, mode="mix"):
-        nonlocal im
+    tone = np.interp(val, at, [0.10, 0.31, 0.50, 0.68, 0.90]).astype("f4")
+    red_, hair_ = np.zeros_like(tone), np.zeros_like(tone)
+    middle = float(np.mean(pal[2]))
+
+    def lay(mask, colour, amount=1.0, mode="mix", into=None):
+        nonlocal im, tone, red_, hair_
         a = np.clip(mask * amount, 0, 1).astype("f4")[..., None]
         c = np.array(colour, "f4")
+        if masks:
+            b = a[..., 0]
+            if into == "red":
+                red_ = np.maximum(red_, b)
+            elif into == "lip":
+                red_, tone = red_ * (1 - b) + b, tone * (1 - b) + b * 0.42 * float(np.mean(c)) / 74
+            elif into == "hair":
+                hair_ = np.maximum(hair_, b)
+            else:
+                red_, hair_ = red_ * (1 - b), hair_ * (1 - b)
+                tone = tone * (1 - b) + b * np.clip(0.5 * float(np.mean(c)) / middle, 0, 0.95)
+            return
         im = im * (1 - a) + a * (im * c / 255 if mode == "multiply" else c)
 
     # warm blood in nose, cheeks, ears and chin; ochre brow; cooler jaw
     red = blob(0.46, 6.93, 0.20, 0.13) * (1 + 1.2 * stroke) + 0.55 * blob(0.03, 6.88, 0.10, 0.09)
-    lay(red, (212, 84, 70), k["blush"] * 0.55)
-    lay(blob(0, 6.28, 0.14, 0.08), (214, 112, 90), k["blush"] * 0.25)
-    lay(ss(0.70, 0.86, ax) * ss(6.72, 6.9, y) * ss(7.55, 7.4, y) * ss(0.65, 0.4, z), (206, 88, 70), 0.28)
+    lay(red, (212, 84, 70), k["blush"] * 0.55, into="red")
+    lay(blob(0, 6.28, 0.14, 0.08), (214, 112, 90), k["blush"] * 0.25, into="red")
+    lay(ss(0.70, 0.86, ax) * ss(6.72, 6.9, y) * ss(7.55, 7.4, y) * ss(0.65, 0.4, z), (206, 88, 70), 0.28, into="red")
     lay(blob(0, 7.72, 0.5, 0.2), (236, 184, 120), 0.14)
     lay(blob(0.45, 6.36, 0.28, 0.16), (128, 96, 96), 0.13)
     # sun strokes across cheekbone and nose
@@ -124,7 +142,7 @@ def paint(S=2048, **style):
         jaw = ss(6.86, 6.66, y + 0.10 * (ax < 0.2)) * ss(5.98, 6.12, y) * ss(0.05, 0.35, z)
         jaw = np.maximum(jaw * ss(0.0, 0.02, np.abs(y - 6.5) - 0.095 + 0.35 * np.maximum(ax - 0.12, 0)), 0)
         hair = 0.75 + 0.9 * N(60, 7, (1.6, 0.5, 1.6))
-        lay(G(jaw, 3) * hair, k["beard"], k["stubble"])
+        lay(G(jaw, 3) * hair, k["beard"], k["stubble"], into="hair")
 
     # ---------------- lips
     top, low, line = LIP_TOP(ax), LIP_LOW(ax), MOUTH(ax)
@@ -132,10 +150,10 @@ def paint(S=2048, **style):
     upper = ss(-0.004, 0.004, y - line)
     lip = inside(0.006)
     lipc = np.array(k["lip"], "f4")
-    lay(lip * upper, lipc * 0.74, k["lip_amount"])
-    lay(lip * (1 - upper), lipc * 1.04, k["lip_amount"])
+    lay(lip * upper, lipc * 0.74, k["lip_amount"], into="lip")
+    lay(lip * (1 - upper), lipc * 1.04, k["lip_amount"], into="lip")
     glow = np.exp(-(((y - 6.505) / 0.020) ** 2)) * ss(0.16, 0.05, np.abs(ax - 0.05)) * lip * (0.8 + 1.2 * stroke)
-    lay(glow, np.minimum(lipc * 1.45 + 34, 255), 0.50 * k["lip_amount"] + 0.08)
+    lay(glow, np.minimum(lipc * 1.45 + 34, 255), 0.50 * k["lip_amount"] + 0.08, into="lip")
     lay(np.exp(-(((y - top - 0.006) / 0.008) ** 2)) * ss(0.2, 0.1, ax) * front, pal[3], 0.40)
     lay(np.exp(-(((y - low + 0.020) / 0.016) ** 2)) * ss(0.17, 0.08, ax) * front, pal[1] * 0.92, 0.55)
     seam = np.exp(-(((y - line) / (0.0085 - 0.004 * ss(0.05, 0.27, ax))) ** 2)) * ss(0.295, 0.265, ax) * front
@@ -169,11 +187,15 @@ def paint(S=2048, **style):
     edge = half - np.abs(y - c) + 0.020 * hairs
     brow = ss(-0.007, 0.009, edge) * ss(0.075, 0.125, ax + 0.03 * hairs) * ss(0.64, 0.58, ax) * front
     lay(G(brow, 6), pal[1], 0.30)
-    lay(brow, np.array(k["brow"], "f4") * (1 + 0.0), k["brow_amount"] * (0.80 + 0.20 * ss(0.05, 0.3, t)))
-    lay(brow * ss(0.05, 0.25, hairs), np.array(k["brow"], "f4") * 1.7 + 14, 0.45 * k["brow_amount"])
+    lay(brow, np.array(k["brow"], "f4") * (1 + 0.0), k["brow_amount"] * (0.80 + 0.20 * ss(0.05, 0.3, t)), into="hair")
+    lay(brow * ss(0.05, 0.25, hairs), np.array(k["brow"], "f4") * 1.7 + 14, 0.45 * k["brow_amount"], into="hair")
 
     # nostrils and the shade they throw
     lay(blob(0.082, 6.822, 0.030, 0.017), (52, 16, 22), 0.85)
     lay(blob(0, 6.775, 0.13, 0.022), pal[1], 0.45)
+    if masks:
+        fill = np.array([128, 0, 0], "f4")
+        out = np.stack([tone, red_, hair_], -1) * 255
+        return np.where(m["m"][..., None], out, fill).clip(0, 255).astype("uint8")
     fill = np.zeros_like(im) + pal[2]
     return np.where(m["m"][..., None], im, fill).clip(0, 255).astype("uint8")

@@ -6,11 +6,13 @@ head, and any other face carries it along with its own shape.
 
 Units are decimetres, y up, the face looks along +z.
 """
+import functools
 import os
 
 import numpy as np
 
-from mh import fu, load_obj, target
+import mh
+from mh import load_obj
 from rast import raster, tris, vnormals
 
 v, vt, f, ft, fg = load_obj()
@@ -18,6 +20,19 @@ G = {g: [q for q, x in zip(f, fg) if x == g] for g in set(fg)}
 BODY = tris(G["body"])
 EYE_Y = 7.24
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+
+
+@functools.lru_cache(None)
+def moved(kind, name):
+    """A target as (vertex numbers, offsets), kept on disk because the text is slow to read."""
+    p = "targets/" + (kind + name).replace("/", "_") + ".npz"
+    if not os.path.exists(p):
+        d = (mh.fu if kind == "fu:" else mh.target)(name)
+        i = np.flatnonzero(np.abs(d).max(1) > 0)
+        os.makedirs("targets", exist_ok=True)
+        np.savez(p, i=i, d=d[i])
+    z = np.load(p)
+    return z["i"], z["d"]
 
 
 def joint(U, g):
@@ -28,12 +43,12 @@ def blend(weights):
     """Sum of targets. 'x/l-…' also moves the right side; 'fu:…' is a face unit."""
     d = np.zeros_like(v)
     for n, a in weights.items():
-        if n.startswith("fu:"):
-            d += a * fu(n[3:])
-        elif "/l-" in n:
-            d += a * (target(n) + target(n.replace("/l-", "/r-")))
-        else:
-            d += a * target(n)
+        names = [("fu:", n[3:])] if n.startswith("fu:") else [("", n)]
+        if "/l-" in n:
+            names.append(("", n.replace("/l-", "/r-")))
+        for q in names:
+            i, m = moved(*q)
+            d[i] += a * m
     return d
 
 
