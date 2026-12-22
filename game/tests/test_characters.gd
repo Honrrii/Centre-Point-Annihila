@@ -115,6 +115,42 @@ func _ready() -> void:
 	check(avatar.plan == "quadruped" and is_equal_approx(avatar.decay, 0.35), "character panel switches body, keeps decay")
 	panel.close()
 
+	print("Liora")
+	avatar.decay = 0.0
+	avatar.build("biped")
+	await place(Vector3(1, 0, 7.5))
+	var liora := avatar.find_child("Liora", true, false) as LioraBody
+	check(liora != null, "the upright body is Liora")
+	var clips := liora.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var missing: Array[String] = []
+	for clip in ["idle", "walk", "run", "sprint", "jump_start", "fall", "land", "interact"]:
+		if not clips.has_animation(clip):
+			missing.append(clip)
+	check(missing.is_empty(), "every clip is there (missing: %s)" % [missing])
+	var face := liora.find_child("Head", true, false) as MeshInstance3D
+	var shapes_ok := true
+	for shape in ["blink", "smile", "brow_up", "gaunt"]:
+		shapes_ok = shapes_ok and face.find_blend_shape_by_name(shape) >= 0
+	check(shapes_ok, "blink, smile, brow and gaunt face shapes are there")
+	var foot := liora.skeleton.find_bone("foot_l")
+	var lowest := INF
+	var highest := -INF
+	player.scripted_move = Vector3.FORWARD
+	for i in 60:
+		await frames(1)
+		var y := liora.skeleton.get_bone_global_pose(foot).origin.y
+		lowest = minf(lowest, y)
+		highest = maxf(highest, y)
+	player.scripted_move = Vector3.ZERO
+	check(highest - lowest > 0.12, "feet lift when she runs (%.2f m)" % (highest - lowest))
+	await frames(40)
+	var catch_at: Vector3 = market.tintinnel.global_position
+	await place(Vector3(catch_at.x + 0.2, 0, catch_at.z + 1.9), catch_at)
+	await frames(6)
+	check(player.sensor.try_interact(), "she can use the Tintinnel")
+	await frames(6)
+	check(liora.tree["parameters/reach/active"], "using it plays the reach")
+
 	if failures == 0:
 		print("PASS body types and decay (", Avatar.PLANS.size(), " plans)")
 		get_tree().quit(0)

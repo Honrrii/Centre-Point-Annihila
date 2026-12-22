@@ -1,0 +1,149 @@
+# Paints the outfit atlas, or the travel pack's when run from pack.py
+import numpy as np, cv2, os
+
+PACK = os.environ.get("LIORA_PART") == "pack"
+S = 1024 if PACK else 2048
+z = np.load("atlas_pack.npz" if PACK else "atlas.npz")
+o = z["o"]
+m = z["m"]
+pos = o[..., :3]
+n = o[..., 3:6]
+n = n / np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-6)
+pid = np.round(o[..., 6]).astype(int)
+pid[~m] = -1
+a0, a1, ao = o[..., 7], o[..., 8], np.clip(o[..., 9], 0, 1)
+from texture_noise import vn, ss, shade
+
+
+def nz(sc, seed, oct=1):
+    r = 0
+    t = 0
+    for k in range(oct):
+        r = r + vn((pos * np.array(sc) * 2**k + 17.3 * k + 200).astype("f4"), seed + k) * 0.5**k
+        t += 0.5**k
+    return r / t
+
+
+x, y, zz = pos[..., 0], pos[..., 1], pos[..., 2]
+warp = nz((1.1, 1.1, 1.1), 3, 2)
+b1 = nz((5, 9, 5), 5, 2)
+b2 = nz((16, 5, 16), 9, 2)
+fine = nz((30, 30, 30), 12, 2)
+ridge = lambda p: 1 - np.abs(2 * (p % 1) - 1)
+tri = {
+    0: ((18, 16, 34), (34, 40, 64), (70, 84, 116)),
+    7: ((92, 70, 62), (176, 152, 122), (232, 212, 176)),
+    1: ((34, 24, 40), (74, 56, 62), (122, 94, 92)),
+    2: ((48, 24, 28), (116, 68, 46), (196, 130, 80)),
+    3: ((38, 8, 24), (100, 22, 38), (158, 52, 58)),
+    4: ((82, 40, 28), (178, 116, 54), (255, 222, 142)),
+    5: ((16, 78, 92), (58, 170, 166), (180, 244, 226)),
+    6: ((14, 46, 62), (30, 108, 112), (92, 172, 160)),
+    8: ((24, 18, 26), (50, 38, 42), (92, 74, 70)),
+    9: ((122, 54, 48), (200, 116, 78), (236, 160, 112)),
+}
+val = 0.47 + 0.20 * n[..., 1] + (ao - 0.78) * 0.75 + (b1 - 0.5) * 0.20 + (b2 - 0.5) * 0.10
+hgt = np.full((S, S), 0.5, "f4")
+# cloth folds: tunic, trousers
+wave = lambda p: (0.5 - 0.5 * np.cos(6.2832 * p)) ** 0.85
+mt = pid == 0
+f = wave(1.15 * y + 1.7 * warp + 0.35 * np.abs(x) + 0.25 * zz)
+slv = ss(1.9, 2.6, np.abs(x)) * (y > 0.9)
+f = np.where(slv > 0.3, wave(1.35 * (y * 0.75 - np.abs(x) * 0.55) + 1.5 * warp), f)
+sk = y < 0.75
+ang = np.arctan2(zz - 0.12, x)
+f = np.where(sk, wave(ang * 9 / 6.283 * 1.0 + 0.9 * warp + 0.1 * y), f)
+val += mt * (f - 0.45) * 0.30
+hgt = np.where(mt, 0.35 + 0.4 * f, hgt)
+mt = pid == 1
+f = wave(1.0 * y + 1.9 * warp + 0.3 * x)
+val += mt * (f - 0.45) * 0.30
+hgt = np.where(mt, 0.35 + 0.4 * f, hgt)
+# scarf: the modelled folds plus finer ones running with them
+mt = pid == 3
+f = a0
+f2 = wave(a0 * 1.3 + a1 * 4 + 1.1 * warp)
+val += mt * ((f - 0.45) * 0.42 + (f2 - 0.4) * 0.16)
+hgt = np.where(mt, 0.3 + 0.3 * f + 0.2 * f2, hgt)
+mt = pid == 7
+f = wave(1.4 * y + 1.2 * warp + 0.4 * x)
+val += mt * (f - 0.45) * 0.2
+# leather: broad scuffs, creases at the ankle
+mt = pid == 2
+cr = ridge(1.9 * y + 1.8 * warp) ** 4 * np.exp(-(((y + 8.35) / 0.7) ** 2))
+sc = ss(0.60, 0.72, nz((3, 14, 3), 21, 2))
+val += mt * (-0.20 * cr + 0.13 * sc - 0.05)
+hgt = np.where(mt, 0.55 - 0.3 * cr + 0.1 * fine, hgt)
+mt = pid == 4
+val += mt * (0.10 * (fine - 0.5) + 0.42 * ss(0.25, 0.85, n[..., 1]) + 0.12 * ss(0.3, 0.9, n[..., 2]))
+mt = pid == 5
+val += mt * (0.4 * ss(0.0, 0.9, n[..., 1]) - 0.05)
+mt = pid == 6
+f = ridge(1.7 * y + 1.4 * warp + 0.4 * np.sin(ang * 2)) ** 1.4
+val += mt * (f - 0.42) * 0.40
+hgt = np.where(mt, 0.3 + 0.5 * f, hgt)
+mt = pid == 9
+val = np.where(mt, 0.52 + 0.12 * n[..., 1] + (ao - 0.8) * 0.5 + (b1 - 0.5) * 0.13, val)
+# painterly: value steps with broken, brushed edges
+e = (b2 - 0.5) * 0.16 + (fine - 0.5) * 0.06
+v5 = (val + e) * 6
+st = np.floor(v5) + ss(0.30, 0.70, v5 % 1)
+val = 0.55 * val + 0.45 * st / 6
+val = np.clip(val, 0, 1.05)[..., None]
+img = np.zeros((S, S, 3), "f4")
+for k, c in tri.items():
+    M = pid == k
+    if M.any():
+        img[M] = shade(c, val[M])
+# teal chest panel with gold edge, worn under the scarf
+fr = (pid == 0) & (not PACK) & (zz > 0.2) & (y > 0.7)
+w_ = 0.62 + 0.10 * (y - 1)
+d_ = np.abs(x) - w_
+P_ = fr & (d_ < 0)
+img[P_] = shade(tri[6], val[P_])
+G_ = fr & (np.abs(d_) < 0.045)
+img[G_] = shade(tri[4], np.clip(val[G_] + 0.18, 0, 1))
+hgt[G_] = 0.8
+# skirt: gold inner line, bells and waves above the hem
+sk0 = (pid == 0) & (a1 > 0.02) & (y < 0.8)
+T = a1
+L = sk0 & (np.abs(T - 0.905) < 0.007)
+u = a0 * 26
+cu = (u % 1) - 0.5
+bell = sk0 & ((np.abs(cu) * 1.0 + np.abs((T - 0.855) * 9.0)) < 0.17 + 0.05 * (T > 0.855))
+wav = sk0 & (np.abs(T - 0.805 - 0.012 * np.sin(a0 * 52 * np.pi)) < 0.0055)
+for M in (L, bell, wav):
+    img[M] = shade(tri[4], np.clip(val[M] + 0.08, 0, 1))
+    hgt[M] = 0.8
+edge = sk0 & ((a0 < 0.008) | (a0 > 0.992))
+img[edge] = shade(tri[4], np.clip(val[edge] + 0.1, 0, 1))
+st7 = (pid == 7) & ((np.abs(np.abs(x) - 1.38) < 0.13) | (np.abs(np.abs(x) - 1.05) < 0.035))
+img[st7] = shade(tri[3], val[st7])
+# stitches on belt and bracers, warm bounce near the ground, cooler tops
+img *= 1 + (ss(-5, -9.2, y) * 0.0)[..., None]
+# warm light catches / plum in the depths
+occ = (1 - ss(0.35, 0.85, ao))[..., None] * (pid >= 0)[..., None]
+img = img * (1 - occ * 0.45) + img * np.array([0.62, 0.42, 0.62], "f4") * occ * 0.45
+# painted edge light on raised planes
+eg = cv2.GaussianBlur(hgt, (0, 0), 2) - cv2.GaussianBlur(hgt, (0, 0), 7)
+img *= 1 + np.clip(eg * 2.2, -0.25, 0.30)[..., None]
+img = np.clip(img, 0, 255)
+
+
+# bleed colour past island edges
+def bleed(im, mask, it=24):
+    im = im.astype("f4")
+    w = mask.astype("f4")
+    for k in range(it):
+        b = cv2.blur(im * w[..., None], (5, 5))
+        bw = cv2.blur(w, (5, 5))
+        nw = (w == 0) & (bw > 0)
+        im[nw] = b[nw] / bw[nw][:, None]
+        w = np.where(nw, 1.0, w).astype("f4")
+    return im
+
+
+hh = bleed(np.repeat(hgt[..., None], 3, 2), m)[..., 0]
+img = bleed(img, m)
+rgba = np.dstack([img[..., ::-1], np.clip(hh, 0, 1) * 255]).astype("uint8")
+cv2.imwrite("travel_pack.png" if PACK else "liora_outfit.png", rgba)

@@ -848,6 +848,28 @@
           ]
         }
       }
+    },
+    "res://assets/characters/liora/liora.glb": {
+      "kind": "asset",
+      "notes": "Claude's player character, built in code from Honri's Tripo3D headshots. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "liora": {
+          "category": "character",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/characters/liora/travel_pack.glb": {
+      "kind": "asset",
+      "notes": "Shared travel pack for every body plan. Claude's player character, built in code from Honri's Tripo3D headshots. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "travel_pack": {
+          "category": "prop_medium",
+          "pieces": "*"
+        }
+      }
     }
   }
 }

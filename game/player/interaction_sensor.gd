@@ -41,5 +41,14 @@ func _physics_process(_delta: float) -> void:
 
 func try_interact() -> bool:
 	if focus and focus.can_interact():
-		return focus.interact(get_parent())
+		var target := focus
+		if target.interact(get_parent()):
+			_show_reach(target)
+			return true
 	return false
+
+## She reaches out to things, not to people she is talking with.
+func _show_reach(target: Interactable) -> void:
+	var player := get_parent() as PlayerController
+	if player and not target.get_parent() is Npc and player.avatar.has_method("reach"):
+		player.avatar.reach()

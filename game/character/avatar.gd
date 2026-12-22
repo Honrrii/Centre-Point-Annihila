@@ -1,8 +1,8 @@
-## Placeholder character body with two body plans for the feasibility spike:
-## an upright biped and a quadruped. Both wear the same shared equipment item
-## (a travel pack on a "back" socket) and share the decomposition slider.
-## Built from primitives until Petra's rigged meshes exist; the controller,
-## camera and interaction code do not care which plan is active.
+## The player's body, in two plans: an upright biped (Liora, see liora.gd) and a
+## quadruped that is still a placeholder built from primitives. Both wear the same
+## shared equipment item (a travel pack on a "back" socket) and share the
+## decomposition slider. The controller, camera and interaction code do not care
+## which plan is active.
 class_name Avatar
 extends Node3D
 
@@ -20,12 +20,13 @@ const PLANS := {
 		decay = value
 		for m in _materials:
 			m.set_shader_parameter("decay", decay)
+		if _liora:
+			_liora.set_decay(decay)
 
 var _materials: Array[ShaderMaterial] = []
 var _legs: Array[Node3D] = []
-var _arms: Array[Node3D] = []
 var _body: Node3D
-var _pack: Node3D
+var _liora: LioraBody
 var _stride := 0.0
 
 func _ready() -> void:
@@ -40,7 +41,7 @@ func build(new_plan: String) -> void:
 		child.free()
 	_materials.clear()
 	_legs.clear()
-	_arms.clear()
+	_liora = null
 	_body = Node3D.new()
 	_body.name = "Body"
 	add_child(_body)
@@ -99,48 +100,25 @@ func _cone() -> CylinderMesh:
 	c.radial_segments = 8
 	return c
 
-## Shared equipment: the same pack scene on both plans, placed on a socket.
-func _attach_pack(socket_pos: Vector3, socket_rot: Vector3) -> void:
-	var socket := Node3D.new()
-	socket.name = "SocketBack"
-	_body.add_child(socket)
-	socket.position = socket_pos
-	socket.rotation = socket_rot
-	_pack = Node3D.new()
-	_pack.name = "TravelPack"
-	socket.add_child(_pack)
-	var canvas := _material("7a5a3a", 0.0)
-	var strap := _material("b23a3a", 0.0)
-	var clasp := _material("e2b04a", 0.0)
-	_part(_pack, _box(), Vector3(0, 0, 0.02), Vector3(0.42, 0.46, 0.22), canvas, "Bag")
-	_part(_pack, _capsule(), Vector3(0, 0.3, 0.02), Vector3(0.18, 0.5, 0.18), strap, "Bedroll").rotation.z = PI / 2
-	_part(_pack, _sphere(), Vector3(0, 0.02, 0.15), Vector3(0.08, 0.08, 0.05), clasp, "Clasp")
+## Shared equipment: the same pack model on both plans, placed on a socket.
+func _attach_pack(socket: Node3D) -> void:
+	var pack := (load(LioraBody.ART + "travel_pack.glb") as PackedScene).instantiate() as Node3D
+	pack.name = "TravelPack"
+	socket.add_child(pack)
+	var m := ShaderMaterial.new()
+	m.shader = LioraBody.ONE_SIDED
+	m.set_shader_parameter("paint", load(LioraBody.ART + "travel_pack.webp"))
+	m.set_shader_parameter("gloss", 0.06)
+	for mesh in pack.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = m
+	_materials.append(m)
 
 func _build_biped() -> void:
-	var skin := _material("c9906b")
-	var cloth := _material("2f5f63", 0.0)
-	var scarf := _material("b8393a", 0.0)
-	var boots := _material("4a3326", 0.0)
-	var hair := _material("5a3524")
-	_part(_body, _capsule(), Vector3(0, 1.18, 0), Vector3(0.5, 0.62, 0.32), cloth, "Torso")
-	_part(_body, _sphere(), Vector3(0, 1.63, 0), Vector3(0.3, 0.34, 0.3), skin, "Head")
-	_part(_body, _sphere(), Vector3(0, 1.72, 0.04), Vector3(0.33, 0.22, 0.33), hair, "Hair")
-	_part(_body, _capsule(), Vector3(0, 1.43, 0), Vector3(0.42, 0.16, 0.34), scarf, "Scarf").rotation.z = PI / 2
-	# Nose shows which way the character faces (-Z).
-	_part(_body, _sphere(), Vector3(0, 1.62, -0.15), Vector3(0.07, 0.08, 0.08), skin, "Nose")
-	for side in [-1, 1]:
-		var leg := Node3D.new()
-		_body.add_child(leg)
-		leg.position = Vector3(0.13 * side, 0.86, 0)
-		_part(leg, _capsule(), Vector3(0, -0.4, 0), Vector3(0.2, 0.82, 0.2), skin, "Leg")
-		_part(leg, _box(), Vector3(0, -0.8, -0.04), Vector3(0.2, 0.14, 0.3), boots, "Boot")
-		_legs.append(leg)
-		var arm := Node3D.new()
-		_body.add_child(arm)
-		arm.position = Vector3(0.31 * side, 1.4, 0)
-		_part(arm, _capsule(), Vector3(0, -0.32, 0), Vector3(0.15, 0.68, 0.15), skin, "Arm")
-		_arms.append(arm)
-	_attach_pack(Vector3(0, 1.18, 0.2), Vector3.ZERO)
+	_liora = LioraBody.new()
+	_liora.name = "Liora"
+	_body.add_child(_liora)
+	_materials.append_array(_liora.materials)
+	_attach_pack(_liora.back_socket(Transform3D(Basis.IDENTITY, Vector3(0, 1.17, 0.085))))
 
 func _build_quadruped() -> void:
 	var fur := _material("b98a54")
@@ -165,15 +143,26 @@ func _build_quadruped() -> void:
 			_part(leg, _capsule(), Vector3(0, -0.3, 0), Vector3(0.15, 0.66, 0.15), fur, "Leg")
 			_part(leg, _sphere(), Vector3(0, -0.6, -0.04), Vector3(0.17, 0.09, 0.22), fur_dark, "Paw")
 			_legs.append(leg)
-	_attach_pack(Vector3(0, 1.12, 0.12), Vector3(-PI / 2, 0, 0))
+	var socket := Node3D.new()
+	socket.name = "SocketBack"
+	_body.add_child(socket)
+	socket.position = Vector3(0, 1.0, 0.12)
+	socket.rotation.x = -PI / 2
+	_attach_pack(socket)
 
-## Procedural walk cycle. Replaced by Blender clips per skeleton family.
+## Called when the player uses something in reach.
+func reach() -> void:
+	if _liora:
+		_liora.reach()
+
 func animate(delta: float, speed: float, airborne: bool) -> void:
-	_stride += delta * speed * (2.2 if plan == "biped" else 2.8)
+	if _liora:
+		_liora.animate(delta, speed, airborne)
+		return
+	# The quadruped still walks procedurally.
+	_stride += delta * speed * 2.8
 	var amount := minf(speed * 0.12, 0.8)
 	for i in _legs.size():
-		var phase := PI if (plan == "biped" and i == 1) or (plan == "quadruped" and i in [1, 2]) else 0.0
+		var phase := PI if i in [1, 2] else 0.0
 		_legs[i].rotation.x = 0.5 if airborne else sin(_stride + phase) * amount
-	for i in _arms.size():
-		_arms[i].rotation.x = -sin(_stride + PI * i) * amount * 0.8
 	_body.position.y = absf(sin(_stride)) * 0.04 * minf(speed, 1.0)
