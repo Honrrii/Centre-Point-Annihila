@@ -95,7 +95,7 @@ def build(name, mat, ps, keys=False, sharp=None):
     C = []
     for p in ps:
         n = len(p["P"])
-        g = {4: 1.0, 5: 0.8, 2: 0.25, 8: 0.1}.get(p["pid"], 0.0)
+        g = {4: 1.0, 10: 0.5, 5: 0.8, 2: 0.25, 8: 0.1}.get(p["pid"], 0.0)
         if mat == "hair":
             g = 0.0
         C.append(np.c_[np.full(n, p["organic"]), np.full(n, g), p["ao"], np.ones(n)])

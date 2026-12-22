@@ -75,7 +75,7 @@ Starting numbers, to be checked against frame times on Henry's RX 6800M before w
 
 ## Characters
 
-The prototype has two placeholder body plans built from primitives: a biped and a quadruped. Real characters will replace them, so these rules matter before rigging starts.
+The game has two body plans: an upright biped ([Liora](player-character-liora.md), the first real character) and a quadruped that is still a placeholder built from primitives. These rules matter before rigging starts.
 
 - One armature per body plan, root bone at the origin on the ground, deform bones only in the export.
 - Animation clips as Blender Actions, exported in the same `.glb`, named in lowercase: `idle`, `walk`, `run`, `jump_start`, `fall`, `land`, `interact`. 30 fps. In-place (no root motion) for now.

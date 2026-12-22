@@ -210,11 +210,11 @@ under = ss(0.25, -0.35, nr[..., 1]) * 0 + ss(-0.2, -0.75, nr[..., 1]) * (y > 5.6
     zz < 1.25
 ) * (zz > 0.25)
 mul(cv2.GaussianBlur((under * 0.8).astype("f4"), (0, 0), 14), (0.55, 0.42, 0.46))
-lip = ss(0.034, 0.012, np.abs(y - 6.320 - 0.075 * np.abs(x))) * ss(0.47, 0.41, np.abs(x)) * (zz > 0.8)
+lip = ss(0.034, 0.012, np.abs(y - 6.320 - 0.075 * np.abs(x))) * ss(0.41, 0.31, np.abs(x)) * (zz > 0.8)
 mul(lip.astype("f4") * 0.85, (0.30, 0.16, 0.18))
 g_ = img @ np.array([0.15, 0.5, 0.35], "f4")
 img = img * 0.84 + g_[..., None] * np.array([1.0, 1.0, 1.03], "f4") * 0.16
-img *= 0.94
+img = 255 * (np.clip(img, 0, 255) / 255) ** 1.12 * 0.90
 np.save("face_rgb.npy", np.clip(img, 0, 255).astype("uint8"))
 cv2.imwrite("face.png", np.clip(img, 0, 255).astype("uint8"))
 cv2.imwrite("p.jpg", cv2.resize(np.clip(img, 0, 255).astype("uint8"), (1100, 1100), interpolation=cv2.INTER_AREA))

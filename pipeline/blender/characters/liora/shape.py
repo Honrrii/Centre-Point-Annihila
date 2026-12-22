@@ -38,7 +38,7 @@ fr = np.clip(np.abs(V0[:, 0]) / cu, 0, 1.15)
 cut = 0.82 * (1 - tg / cu) * ss(5.55, 5.85, y) * (np.abs(V0[:, 0]) < 1.1) * ss(0.25, 0.85, V0[:, 2])
 V[:, 0] *= 1 - cut * ss(0.10, 0.95, fr) ** 1.0
 # a steady, set brow
-V += 0.12 * (fu("browDownLeft") + fu("browDownRight"))
+V += 0.12 * (fu("browDownLeft") + fu("browDownRight")) - 0.5 * fu("browInnerUp")
 # hands a touch larger, as stylised heroes have
 np.savez("shape.npz", V=V, V0=V0, b0=b0)
 if __name__ == "__main__":

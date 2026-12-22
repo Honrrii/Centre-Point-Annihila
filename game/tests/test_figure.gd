@@ -1,4 +1,4 @@
-# xvfb-run godot --fixed-fps 30 --script tests/run.gd -- figure <out_dir> [head|body|moves|decay|all|village [view]]
+# xvfb-run godot --fixed-fps 30 --script tests/run.gd -- figure <out_dir> [head|body|moves|decay|all|village [view,view] --quality=medium]
 # Studio pictures of the player character on plain grey: portraits matched to
 # the four headshots, full figure, one strip per clip, and the decay slider.
 # Needs a renderer. Not a pass/fail test.
@@ -26,7 +26,7 @@ func look(turn_deg: float, height: float, away: float, fov := 24.0, aim := -1.0)
 
 ## The same body in Bellhaven, through the game camera.
 func village() -> void:
-	get_window().size = Vector2i(1280, 720)
+	get_window().size = Vector2i(1152, 648)
 	var market: Node3D = load("res://world/bellhaven/market.tscn").instantiate()
 	get_tree().root.add_child(market)
 	get_tree().current_scene = market
@@ -35,7 +35,6 @@ func village() -> void:
 	var cam: ThirdPersonCamera = market.camera_rig
 	Game.clock_running = false
 	await frames(3)
-	market.get_node("Quality").apply(1)  # Medium: these are often drawn without a real GPU.
 	var hours := market.get_node("GoldenHours")
 	hours.label.visible = false
 	var only := OS.get_cmdline_user_args()[3] if OS.get_cmdline_user_args().size() > 3 else ""
@@ -44,18 +43,22 @@ func village() -> void:
 	for v in [["day_behind", 1, Vector3(0.6, 0, -14), 8.0, -12.0, 0.0],
 			["golden_front", 2, Vector3(-0.6, 0, 5.0), 8.0, -4.0, 205.0],
 			["golden_lake", 2, Vector3(-2, 0, -27), 150.0, -8.0, 130.0],
-			["night_lane", 4, Vector3(0.6, 0, -14), 8.0, -8.0, 150.0]]:
-		if only and only != v[0]:
+			["night_lane", 4, Vector3(0.6, 0, -14), 8.0, -8.0, 150.0],
+			["cottage", 1, Vector3.ZERO, 0.0, -8.0, 150.0]]:
+		if only and not v[0] in only.split(","):
 			continue
 		hours.preview = v[1]
 		hours.apply_time()
+		if v[0] == "cottage":
+			market.get_node("LakeSong").discover("door")
+			v[2] = player.global_position
 		player.global_position = v[2]
 		player.velocity = Vector3.ZERO
 		cam.yaw = deg_to_rad(v[3])
 		cam.pitch = deg_to_rad(v[4])
 		cam.global_position = v[2] + Vector3.UP * cam.pivot_height
 		player.avatar.rotation.y = deg_to_rad(v[3] + v[5])
-		await frames(12)
+		await frames(6)
 		await shot("village_" + v[0])
 
 func _ready() -> void:
@@ -74,13 +77,13 @@ func _ready() -> void:
 	env.environment.background_color = Color("3c3f42")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color("8f8aa8")
-	env.environment.ambient_light_energy = 0.75
+	env.environment.ambient_light_energy = 0.65
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	add_child(env)
 	# Warm sun high on her left, as in the headshots, with a cool fill.
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color("ffd9a8")
-	sun.light_energy = 1.25
+	sun.light_energy = 1.0
 	sun.shadow_enabled = true
 	sun.rotation_degrees = Vector3(-38, 215, 0)
 	add_child(sun)
@@ -98,7 +101,7 @@ func _ready() -> void:
 		get_window().size = Vector2i(720, 800)
 		await frames(4)
 		for v in [["1_front", 4.0], ["2_left", -76.0], ["3_back_left", -140.0], ["4_back", 180.0], ["5_right", 90.0], ["6_three_quarter", 32.0]]:
-			look(v[1], 1.55, 1.75, 19.0)
+			look(v[1], 1.47, 1.75, 19.0, 1.56)
 			await shot("head_" + v[0])
 	if what in ["body", "all"]:
 		get_window().size = Vector2i(720, 1100)
