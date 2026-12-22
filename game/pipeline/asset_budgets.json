@@ -653,6 +653,116 @@
         }
       }
     },
+    "res://assets/bellhaven/env004/harbor_kit.glb": {
+      "kind": "library",
+      "notes": "Claude's ENV-004 kit, built in code from Honri's reference paintings. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "rowboat": {
+          "category": "prop_medium",
+          "pieces": [
+            "rowboat"
+          ]
+        },
+        "fishing_boat": {
+          "category": "building",
+          "pieces": [
+            "fishing_boat"
+          ]
+        },
+        "sailboat_teal": {
+          "category": "prop_medium",
+          "pieces": [
+            "sailboat_teal"
+          ]
+        },
+        "sailboat_red": {
+          "category": "prop_medium",
+          "pieces": [
+            "sailboat_red"
+          ]
+        },
+        "orren_boat": {
+          "category": "prop_medium",
+          "pieces": [
+            "orren_boat"
+          ]
+        },
+        "piling_row_a": {
+          "category": "building",
+          "pieces": [
+            "piling_row_a"
+          ]
+        },
+        "piling_row_b": {
+          "category": "building",
+          "pieces": [
+            "piling_row_b"
+          ]
+        },
+        "dolphin": {
+          "category": "prop_medium",
+          "pieces": [
+            "dolphin"
+          ]
+        },
+        "pier_piles": {
+          "category": "building",
+          "pieces": [
+            "pier_piles"
+          ]
+        },
+        "buoy_red": {
+          "category": "prop_small",
+          "pieces": [
+            "buoy_red"
+          ]
+        },
+        "buoy_ochre": {
+          "category": "prop_small",
+          "pieces": [
+            "buoy_ochre"
+          ]
+        },
+        "driftwood": {
+          "category": "prop_small",
+          "pieces": [
+            "driftwood"
+          ]
+        }
+      }
+    },
+    "res://assets/bellhaven/env004/cottage_kit.glb": {
+      "kind": "library",
+      "notes": "Claude's ENV-004 kit, built in code from Honri's reference paintings. Not yet reviewed by Petra or Henry. Replaces hearth.glb in play",
+      "apply_ranges": false,
+      "groups": {
+        "hearth_room": {
+          "category": "landmark",
+          "pieces": [
+            "hearth_room"
+          ]
+        },
+        "hearth_things": {
+          "category": "landmark",
+          "pieces": [
+            "hearth_things"
+          ]
+        },
+        "loft_room": {
+          "category": "landmark",
+          "pieces": [
+            "loft_room"
+          ]
+        },
+        "loft_things": {
+          "category": "landmark",
+          "pieces": [
+            "loft_things"
+          ]
+        }
+      }
+    },
     "res://assets/bellhaven/env004/plant_kit.glb": {
       "kind": "library",
       "notes": "Claude's ENV-004 kit, built in code from Honri's reference paintings. Not yet reviewed by Petra or Henry",

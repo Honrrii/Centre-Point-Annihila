@@ -94,6 +94,7 @@ void fragment() {
 	NORMAL = n;
 	ALBEDO = mix(body * (1. - clear.g) * .55, vec3(.88, .94, .92), foam * .85);
 	EMISSION = seen * clear * (1. - fresnel) * (1. - foam * .8) + mirror * fresnel * (1. - foam);
-	ROUGHNESS = mix(.07, .6, foam);
-	SPECULAR = .5 * (1. - foam);
+	// A low moon or sun lays a soft path on the water, not a white-out.
+	ROUGHNESS = mix(mix(.2, .1, daylight), .6, foam);
+	SPECULAR = mix(.16, .45, daylight) * (1. - foam);
 }

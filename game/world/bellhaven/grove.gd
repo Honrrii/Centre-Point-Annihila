@@ -43,14 +43,17 @@ func _ready() -> void:
 			"Chimecup":
 				chimecups(self, places)
 			"Skiff":
-				var library := preload("res://assets/bellhaven/grove.glb").instantiate()
+				var kit := preload("res://assets/bellhaven/env004/harbor_kit.glb").instantiate()
 				var skiff := MeshInstance3D.new()
 				skiff.name = id
-				skiff.mesh = library.get_node(id).mesh
-				skiff.transform = places[0]
-				skiff.material_override = Looks.repaint(4, 0.8, 0.5)
-				add_child(skiff)
-				library.free()
+				skiff.mesh = kit.get_node("orren_boat").mesh
+				skiff.material_override = Looks.painted()
+				skiff.transform = Transform3D(places[0].basis.rotated(Vector3.UP, PI / 2), places[0].origin)
+				var mooring := Afloat.new()
+				mooring.name = "Mooring"
+				add_child(mooring)
+				mooring.ride(skiff)
+				kit.free()
 			"Litter":
 				_leaf_fall(places)
 			"Bank":

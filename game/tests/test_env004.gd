@@ -124,6 +124,39 @@ func _ready() -> void:
 	check(float(Looks.painted().get_shader_parameter("glow")) < 0.1 and around.night < 0.1, "windows are dark at midday")
 	hours.preview = -1
 
+	print("Harbor")
+	var streamer: RegionStreamer = market.get_node("HarborStreamer")
+	for i in 600:
+		if streamer.state == RegionStreamer.State.LOADED:
+			break
+		await get_tree().process_frame
+	var cell := streamer.cell
+	check(cell != null and not cell.get_node("Boat0").visible and not cell.get_node("Post0").visible, "graybox boats and posts are hidden")
+	var moored: Afloat = cell.get_node("Afloat")
+	check(moored.get_child_count() == 12 + 24 + 2, "every boat and buoy has a painted stand-in (%d)" % moored.get_child_count())
+	var rest := moored.get_child(0).position as Vector3
+	await frames(40)
+	var drift: float = (moored.get_child(0).position - rest).length()
+	check(drift > 0.0 and drift < 0.1, "they ride the water without wandering off")
+
+	print("Inside the cottage")
+	var song := market.get_node("LakeSong")
+	var far: float = market.camera_rig.camera.far
+	check(not song.rooms.visible, "the rooms are not drawn from outside")
+	song.travel(song.HOME + Vector3(0, 0, 2.27))
+	await frames(20)
+	check(song.rooms.visible and not market.get_node("Sun").visible and market.camera_rig.camera.far < 20.0, "indoors the rooms are lit and the village is not drawn")
+	check(player.is_on_floor(), "the player stands on the cottage floor")
+	missed = await walk([Vector2(1.7, -2.0), Vector2(1.7, 1.5), Vector2(2.9, 1.6), Vector2(0, 2.8)])
+	check(missed.is_empty(), "cat, stairs and door can be walked to %s" % ", ".join(missed))
+	song.travel(song.LOFT + Vector3(0, 0, 2.22))
+	await frames(20)
+	missed = await walk([Vector2(-1.4, -2.0), Vector2(0, -2.8), Vector2(0.8, 0), Vector2(1.5, 3.3), Vector2(2.6, 3.3), Vector2(0, 2.9)])
+	check(missed.is_empty(), "desk, portrait, chest and way down can be walked to %s" % ", ".join(missed))
+	song.travel(Vector3(-7.32, 0, -22.8), -PI / 2)
+	await frames(10)
+	check(not song.rooms.visible and market.get_node("Sun").visible and is_equal_approx(market.camera_rig.camera.far, far), "outside again, sun and view distance are back")
+
 	print("Quality")
 	var quality: Quality = market.get_node("Quality")
 	var before := quality.level

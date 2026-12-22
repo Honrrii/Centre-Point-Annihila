@@ -595,6 +595,7 @@ func _actors(stall: Node3D, thread_path: Path3D) -> Dictionary:
 func _harbor_cell() -> Node:
 	scene_root = Node3D.new()
 	scene_root.name = "HarborShallows"
+	scene_root.set_script(load("res://world/bellhaven/env004/harbor.gd"))
 	graybox = scene_root
 	for i in 7:
 		var c := Vector3(-8 + (i * 13) % 30, -0.75, -22 + i * 7.5)

@@ -26,6 +26,9 @@ func _ready():
 	env.sky = Sky.new()
 	heavens.shader = preload("res://world/bellhaven/heavens.gdshader")
 	env.sky.sky_material = heavens
+	# Only distant haze reads the sky's radiance, so a small, gradual one will do.
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
+	env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_density = .0021
@@ -134,9 +137,15 @@ func apply_time():
 	var rim:=Color(.088,.107,.235).lerp(Color(.76,.89,1.),day).lerp(Color(1.25,.55,.28),gold*.8)
 	var top:=Color(.012,.018,.07).lerp(Color(.06,.32,.74),day).lerp(Color(.16,.13,.36),gold*.75)
 	Looks.set_time(smoothstep(.05,.85,warmth),lerpf(.0,1.,day)*(1.-.35*gold),rim,top)
+	var indoors:bool=song!=null and song.inside
+	sun.visible=not indoors
+	if indoors:
+		song.rooms.set_outside(Color(.05,.08,.2).lerp(Color(.86,.93,1.).lerp(Color(1.3,.62,.3),gold*.8),day))
+		env.ambient_light_color=Color("7f86b8").lerp(Color("c9b8b0"),day)
+		env.ambient_light_energy=lerpf(.24,.62,day)
 	# Mist gathers over the lake at both ends of the day and burns off by noon.
 	var dawn:=gold*(1.25 if a<PI*.5 or a>PI*1.5 else .7)
-	env.volumetric_fog_enabled=volumetric and not economy and not (song and song.inside)
+	env.volumetric_fog_enabled=volumetric and not economy and not indoors
 	env.volumetric_fog_density=.0035+.009*dawn+.003*(1.-day)+(.035 if mist else 0.)
 	env.volumetric_fog_albedo=Color("8fa4d8").lerp(Color("eef4ff").lerp(Color("ffdcc0"),gold),day)
 	label.text=("Lighting preview • "+NAMES[preview]+"   F3 return" if preview>=0 else "")+("   F4 • Economy" if economy else "")

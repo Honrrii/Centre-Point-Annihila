@@ -8,6 +8,8 @@ uniform sampler2DArray surface_colour : source_color, filter_linear_mipmap_aniso
 uniform sampler2DArray surface_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 /** Lit windows and lanterns: 0 by day, 1 at night. hours.gd drives it. */
 uniform float glow : hint_range(0.0, 1.0) = 0.0;
+/** What a room's windows look out on (kind 5). hours.gd drives it. */
+uniform vec3 outside = vec3(1.);
 uniform float moss : hint_range(0.0, 1.0) = 0.8;
 uniform float relief_depth : hint_range(0.0, 2.0) = 1.0;
 uniform float sway = 0.045;
@@ -35,6 +37,8 @@ void vertex() {
 	layer = int(UV2.x + .5);
 	kind = int(UV2.y + .5);
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	// The import can leave a tiny sliver without a usable normal.
+	if (!(dot(NORMAL, NORMAL) > .01)) NORMAL = vec3(0., 1., 0.);
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	if (kind == 3) {
 		float t = TIME * 1.7 + NODE_POSITION_WORLD.x + NODE_POSITION_WORLD.z * .7 + VERTEX.y * 1.3;
@@ -75,7 +79,11 @@ void fragment() {
 	vec3 b = py * dux.y + px * duy.y;
 	float scale = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
 	vec2 n = (relief.rg * 2. - 1.) * relief_depth;
-	NORMAL = normalize(t * scale * n.x - b * scale * n.y + NORMAL * sqrt(max(1. - dot(n, n), .08)));
+	vec3 bent = t * scale * n.x - b * scale * n.y + NORMAL * sqrt(max(1. - dot(n, n), .08));
+	// A sliver of a face can have no normal at all; one such pixel would bloom
+	// into a white disc, so it falls back to facing the camera.
+	float size = dot(bent, bent);
+	NORMAL = size > 1e-6 && size < 1e6 ? bent * inversesqrt(size) : vec3(0., 0., 1.);
 
 	ALBEDO = colour;
 	ROUGHNESS = ROUGH[layer];
@@ -91,6 +99,11 @@ void fragment() {
 		vec3 warm = mix(vec3(1., .42, .11), vec3(1., .68, .3), field(plane * 2.3));
 		EMISSION = warm * pane * home * glow * 2.4;
 		ALBEDO *= mix(vec3(.55, .62, .66), vec3(.5), glow);
+	} else if (kind == 5) {
+		// Seen from inside: sky through old glass, brightest high in the pane.
+		float pane = 1. - smoothstep(.55, .75, relief.b);
+		EMISSION = outside * pane * (.72 + .5 * field(plane * 1.4 + 5.)) * 1.5;
+		ALBEDO *= .3;
 	} else if (kind == 2) {
 		float f = .72 + .28 * sin(TIME * 9. + world.x * 13.) * sin(TIME * 5.3 + world.y * 9.);
 		EMISSION = tint.rgb * tint.rgb * f * mix(.9, 3., glow);
