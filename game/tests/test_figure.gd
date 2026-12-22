@@ -13,7 +13,7 @@ func frames(n: int) -> void:
 		await get_tree().process_frame
 
 func shot(name_hint: String) -> void:
-	await frames(3)
+	await frames(1)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join(name_hint + ".png"))
 
@@ -26,7 +26,7 @@ func look(turn_deg: float, height: float, away: float, fov := 24.0, aim := -1.0)
 
 ## The same body in Bellhaven, through the game camera.
 func village() -> void:
-	get_window().size = Vector2i(1152, 648)
+	get_window().size = Vector2i(960, 540)
 	var market: Node3D = load("res://world/bellhaven/market.tscn").instantiate()
 	get_tree().root.add_child(market)
 	get_tree().current_scene = market
@@ -34,7 +34,7 @@ func village() -> void:
 	var player: PlayerController = market.player
 	var cam: ThirdPersonCamera = market.camera_rig
 	Game.clock_running = false
-	await frames(3)
+	await frames(1)
 	var hours := market.get_node("GoldenHours")
 	hours.label.visible = false
 	var only := OS.get_cmdline_user_args()[3] if OS.get_cmdline_user_args().size() > 3 else ""
@@ -58,8 +58,9 @@ func village() -> void:
 		cam.pitch = deg_to_rad(v[4])
 		cam.global_position = v[2] + Vector3.UP * cam.pivot_height
 		player.avatar.rotation.y = deg_to_rad(v[3] + v[5])
-		await frames(6)
+		await frames(2)
 		await shot("village_" + v[0])
+		print("saved ", v[0], " after ", Time.get_ticks_msec() / 1000, " s")
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()

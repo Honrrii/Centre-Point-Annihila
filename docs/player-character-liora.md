@@ -2,7 +2,7 @@
 
 The upright player body, modelled after Honri's Tripo3D headshots. She replaces the primitive capsule figure. The quadruped body is still a placeholder.
 
-![Headshot and in-game portrait](images/liora/portrait.jpg)
+![Portraits rendered in Godot](images/liora/portrait.jpg)
 
 "Liora" is the name the project book gives to an earlier picture of this character (page 53). Honri can rename her: the name is only used for files and one class.
 
