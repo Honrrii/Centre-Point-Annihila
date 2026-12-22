@@ -273,7 +273,7 @@ stair_mask = np.zeros((H, W), bool)
 for (x0, z0, x1, z1, hw, _), (y0, y1) in zip(RAMPS, STAIR_Y):
     t = np.clip((z0 - Z) / (z0 - z1), 0, 1)
     m = (np.abs(X - x0) <= hw) & (Z <= z0) & (Z >= z1)
-    h = np.where(m, y0 + (y1 - y0) * t - .35, h)
+    h = np.where(m, y0 + (y1 - y0) * t - np.minimum(.35, (y1 - y0) * t), h)  # never a ditch at the foot
     stair_mask |= m
 # Cart ramps climb along the terrace walls (gentle enough for broad and small bodies).
 CART = [("west_ramp", [(-164, -430), (-176, -452), (-176, -490), (-168, -506)], 38., 49.), ("east_ramp", [(44, -496), (52, -520), (50, -548), (34, -562)], 49., 62.),
@@ -288,6 +288,9 @@ for name, pts, y0, y1 in CART:
     h = np.where(ok, lerp(h, ys[i], blend), h)
     road_d["flag"] = np.minimum(road_d["flag"], np.where(d < 15, d - 2.6, 1e3))
     roads[name] = [[round(float(a), 2), round(float(y), 2), round(float(b), 2)] for (a, b), y in zip(line[::3], ys[::3])]
+
+# The square stays level where the roads come in.
+h = lerp(h, 9.0, s(7, 0, qpad - 0) * s(-2, 3, core_d))
 
 # --- 7. Building pads ------------------------------------------------------------------
 print("pads")
@@ -310,9 +313,10 @@ for district, rows in all_rows:
             y = at(h, x, z)
         else:
             y = at(gaussian_filter(h[int(z) - Z0 - 12:int(z) - Z0 + 13, int(x) - X0 - 12:int(x) - X0 + 13], 2), X0 + 12, Z0 + 12) if district in ("farm", "wilds") else at(h, x, z)
-            if district in ("farm", "wilds"):
-                m = (d < 6) & ~core_mask
-                h = np.where(m, lerp(y, h, s(.5, 6, d)), h)
+            if district != "upper" and piece not in ("market_hall_o",):
+                reach = 6 if district in ("farm", "wilds") else 3.5
+                m = (d < reach) & ~core_mask & (h > WATER)
+                h = np.where(m, lerp(y, h, s(.5, reach, d)), h)
             pad_d = np.minimum(pad_d, d)
         buildings.append({"piece": piece, "at": [x, round(float(y), 3), z], "yaw": yaw, "district": district})
 

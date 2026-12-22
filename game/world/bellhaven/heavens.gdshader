@@ -3,6 +3,7 @@ uniform float daylight=1.0;
 uniform float amber=0.0;
 uniform float phase=0.0;
 uniform float drift=0.0;
+uniform float overcast=0.0;
 uniform vec3 solar=vec3(0.0,1.0,0.0);
 uniform vec3 lunar=vec3(0.0,1.0,0.0);
 float grain(vec2 p){
@@ -40,5 +41,12 @@ void sky(){
  float disk=smoothstep(-.06,.06,face*cos(phase)+side*sin(phase));
  col+=vec3(.58,.82,1.)*(moon*disk*2.+.29*exp(-md*8.))*(1.-daylight);
  col=mix(col,lit*(.65+.42*smoothstep(.54,.68,n)),cloud*.94);
+ if(overcast>.001){
+  // A low, slow blanket with thinner places; the sun is only a brighter patch.
+  float m=.5*field(uv*.9+vec2(drift*1.4,3.))+.3*field(uv*2.3+vec2(drift*2.,9.))+.2*field(uv*6.1);
+  vec3 grey=mix(vec3(.022,.028,.052),mix(vec3(.40,.45,.52),vec3(.80,.83,.86),m)*(1.+.35*pow(glow,6.)),daylight);
+  grey=mix(grey,grey*vec3(1.12,.86,.74),amber*.6);
+  col=mix(col,mix(grey,grey*.8,h),overcast*smoothstep(-.1,.75,overcast*1.3-.3+m*.45));
+ }
  COLOR=mix(vec3(.032,.036,.061)+daylight*vec3(.21,.19,.13),col,smoothstep(-.16,.0,d.y));
 }

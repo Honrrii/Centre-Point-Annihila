@@ -1,0 +1,413 @@
+## The residents of Greater Bellhaven.
+##
+## Nobody here is simulated step by step. Each person's day was planned ahead
+## (pipeline/region/people_plan.py), so where they are is looked up from the
+## clock: someone across the region costs one lookup, and walking over to them
+## finds them exactly where their day says. Only the nearest few get a body.
+##
+## People stop for the player, which puts them behind; `lag` holds how many
+## minutes late they run, and they lose it again at their next stop.
+class_name RegionPeople
+extends Node3D
+
+const FILE := "res://world/bellhaven/region/baked/residents.json"
+const BODIES := 26
+const NEAR := 66.0
+const NOTICE := 2.4
+## Where the recipes run out, the kit has no such body yet: a human stands in.
+const CHILD := 17
+
+
+class Resident:
+	var data: Dictionary
+	var day: Array
+	var at := Vector3.ZERO
+	var yaw := 0.0
+	var speed := 0.0
+	var act := "home"
+	var place := 0
+	var hidden := true
+	var lag := 0.0
+	var side := 0.0
+	var seat := 0.0  # how far the body is lifted onto a seat
+	var body: Villager
+	var talk: Interactable
+	var distance := INF
+
+
+var people: Array[Resident] = []
+var by_name := {}
+var level: Level
+var shops: RegionShops
+var memory: RegionMemory
+var _places: Array
+var _walks: Array
+var _lengths := {}
+var _clock := 0.0
+var _speaking: Resident
+var _made := 0
+
+
+func setup(for_level: Level, known: RegionMemory) -> void:
+	level = for_level
+	memory = known
+	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	_places = file.places
+	_walks = file.walks
+	for row: Dictionary in file.people:
+		var r := Resident.new()
+		r.data = row
+		r.day = row.day
+		people.append(r)
+		by_name[row.name] = r
+	shops = RegionShops.new(self)
+	level.hud.dialogue_finished.connect(_hushed)
+	look_up()
+
+
+# --- Where everyone is -------------------------------------------------------------------
+
+func _walk(i: int) -> Array:
+	var k := i if i >= 0 else ~i
+	if not _lengths.has(k):
+		var flat: Array = _walks[k]
+		var points := PackedVector3Array()
+		for j in range(0, flat.size(), 3):
+			points.append(Vector3(flat[j], flat[j + 1], flat[j + 2]))
+		var run := PackedFloat32Array([0.0])
+		for j in range(1, points.size()):
+			run.append(run[-1] + points[j].distance_to(points[j - 1]))
+		_lengths[k] = [points, run]
+	return _lengths[k]
+
+
+## The point `far` metres along walk `i`.
+func _along(i: int, far: float) -> Vector3:
+	var w := _walk(i)
+	var points: PackedVector3Array = w[0]
+	var run: PackedFloat32Array = w[1]
+	if i < 0:
+		far = run[-1] - far
+	far = clampf(far, 0.0, run[-1])
+	var j := clampi(run.bsearch(far), 1, points.size() - 1)
+	return points[j - 1].lerp(points[j], (far - run[j - 1]) / maxf(run[j] - run[j - 1], 0.001))
+
+
+## Puts a resident where their day has them at `minute` (of the day).
+func locate(r: Resident, minute: float) -> void:
+	var k := 0
+	while k + 1 < r.day.size() and r.day[k + 1][0] <= minute:
+		k += 1
+	var row: Array = r.day[k]
+	r.place = int(row[1])
+	r.speed = 0.0
+	var foot := 0.0
+	if k > 0:
+		var walk := int(row[2])
+		var whole: float = (_walk(walk)[1] as PackedFloat32Array)[-1]
+		var pace: float = r.data.pace
+		var gone: float = (minute - row[0]) * Game.seconds_per_minute * pace
+		if gone < whole:
+			r.at = _along(walk, gone)
+			var ahead := _along(walk, gone + 0.7) - r.at
+			if Vector2(ahead.x, ahead.z).length() > 0.05:
+				r.yaw = atan2(-ahead.x, -ahead.z)
+			r.speed = pace
+			r.act = "walk"
+			r.hidden = false
+			return
+		foot = _along(walk, whole).y
+	var p: Array = _places[r.place]
+	r.at = Vector3(p[0], foot if k > 0 else p[1], p[2])
+	r.yaw = deg_to_rad(p[3]) + PI
+	r.act = p[4]
+	r.seat = p[1] - r.at.y if r.act == "sit" else 0.0
+	r.hidden = r.place == int(r.data.bed)
+	if r.hidden:
+		r.act = "idle"
+
+
+## Everyone's whereabouts now. Two hundred lookups take well under a millisecond.
+func look_up() -> void:
+	var minute := fmod(Game.minutes, 1440.0)
+	for r in people:
+		locate(r, maxf(0.0, minute - r.lag))
+
+
+## A few words on where someone can be found, for others to pass on.
+func whereabouts(who: String) -> String:
+	var r: Resident = by_name.get(who)
+	if r == null:
+		return "over in the old village"
+	var minute := fmod(Game.minutes, 1440.0)
+	if r.hidden:
+		return "at home by now" if minute > 1000.0 else "still at home"
+	if r.act == "walk":
+		return "on the road somewhere"
+	if r.place == int(r.data.work):
+		return "at work, " + _workplace(r)
+	return "sitting down for once, " + _near(r.at) if r.act == "sit" else "out on an errand, " + _near(r.at)
+
+
+func _workplace(r: Resident) -> String:
+	return _near(r.at)
+
+
+static func _near(at: Vector3) -> String:
+	return "at the " + RegionMemory.landmark(at) if RegionMemory.landmark(at) != "" else "not far off"
+
+
+# --- Bodies --------------------------------------------------------------------------------
+
+func _cast(r: Resident) -> VillagerRecipe:
+	var kind: String = r.data.species
+	if not VillagerCasting.SPECIES.has(kind):
+		kind = "human"
+	var old: bool = r.data.age >= 60
+	var best: VillagerRecipe
+	var base := absi(hash(r.data.name)) % 100000
+	for i in 48:
+		var recipe := VillagerCasting.varied(base + i * 7, r.data.trade, kind)
+		var woman: bool = "f_" in recipe.head + "_"
+		if recipe.head.ends_with("_f") or recipe.head.ends_with("_f2"):
+			woman = true
+		var grey: bool = recipe.head.contains("_old")
+		if r.data.gender != "n" and woman != (r.data.gender == "f"):
+			continue
+		best = recipe
+		if kind != "human" or grey == old:
+			break
+	if best == null:
+		best = VillagerCasting.varied(base, r.data.trade, kind)
+	if r.data.age < CHILD:
+		best.beard = ""
+		best.stature = lerpf(0.62, 0.92, clampf((r.data.age - 6.0) / 10.0, 0.0, 1.0))
+	return best
+
+
+func _embody(r: Resident, at_once := false) -> void:
+	r.body = Villager.new()
+	r.body.name = r.data.name
+	r.body.recipe = _cast(r)
+	add_child(r.body)
+	r.body.global_position = r.at
+	r.body.rotation.y = r.yaw
+	var solid := AnimatableBody3D.new()
+	solid.name = "Solid"
+	solid.sync_to_physics = false
+	solid.collision_layer = 2
+	solid.collision_mask = 0
+	solid.add_child(_capsule(0.27, 1.6))
+	r.body.add_child(solid)
+	r.talk = Interactable.new()
+	r.talk.name = "Talk"
+	r.talk.prompt = "Talk to %s  •  %s" % [r.data.name, r.data.job]
+	r.talk.rank = -1
+	r.talk.add_child(_capsule(0.75, 2.0))
+	r.talk.interacted.connect(_talk.bind(r))
+	r.body.add_child(r.talk)
+	if at_once:
+		r.body.finish()
+
+
+static func _capsule(radius: float, height: float) -> CollisionShape3D:
+	var holder := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = radius
+	shape.height = height
+	holder.shape = shape
+	holder.position.y = height * 0.5
+	return holder
+
+
+func _disembody(r: Resident) -> void:
+	if r == _speaking:
+		return
+	r.body.queue_free()
+	r.body = null
+	r.talk = null
+
+
+## Chooses who has a body. With `all`, everyone due gets one now, fully built.
+func gather(eye: Vector3, all := false) -> void:
+	if all:
+		look_up()
+	var most := int(BODIES * clampf(Flora.reach, 0.5, 1.2))
+	var seen: Array[Resident] = []
+	for r in people:
+		r.distance = r.at.distance_to(eye)
+		if not r.hidden and r.distance < NEAR * clampf(Flora.reach, 0.6, 1.2):
+			seen.append(r)
+	seen.sort_custom(func(a: Resident, b: Resident) -> bool: return a.distance < b.distance)
+	var chosen := {}
+	for r in seen.slice(0, most):
+		chosen[r] = true
+	for r in people:
+		if r.body and not chosen.has(r) and (r.hidden or r.distance > NEAR * 0.5 or seen.size() > most + 4):
+			if not (r.hidden and _watched(r)):
+				_disembody(r)
+	_made = 0
+	for r: Resident in chosen:
+		if r.body == null and (all or _made < 1):
+			_embody(r, all)
+			_made += 1
+	if all:
+		_move(0.3)
+
+
+## Nobody vanishes in the room you are standing in.
+func _watched(r: Resident) -> bool:
+	return r.distance < 7.0 and String(_places[r.place][5]) != "" and level.player.global_position.distance_to(r.at) < 7.0
+
+
+func _process(delta: float) -> void:
+	if level == null:
+		return
+	_clock -= delta
+	if _clock <= 0.0:
+		_clock = 0.2
+		look_up()
+		var camera := get_viewport().get_camera_3d()
+		if camera and camera.global_position.y > -10.0:
+			gather(camera.global_position)
+	_move(delta)
+
+
+func _move(delta: float) -> void:
+	var player := level.player.global_position
+	var minute := fmod(Game.minutes, 1440.0)
+	for r in people:
+		if r.body == null:
+			continue
+		var before := r.place
+		locate(r, maxf(0.0, minute - r.lag))
+		var to := player - r.at
+		var near := to.length()
+		var ahead := Vector3(-sin(r.yaw), 0, -cos(r.yaw))
+		var held := r == _speaking or (r.speed > 0.0 and near < 1.5 and to.normalized().dot(ahead) > 0.35)
+		if held:
+			r.lag += delta / Game.seconds_per_minute
+			r.speed = 0.0
+		elif r.lag > 0.0:
+			if r.speed > 0.0:
+				r.lag = maxf(0.0, r.lag - delta * 0.12)
+				r.speed *= 1.24
+			else:
+				r.lag = maxf(0.0, r.lag - delta * 2.0) if before == r.place else r.lag
+		_step_aside(r, delta)
+		var right := Vector3(cos(r.yaw), 0, -sin(r.yaw)) * r.side
+		var body := r.body
+		body.global_position = r.at + right + Vector3.UP * _lift(r)
+		var facing := r.yaw
+		if held or (r.speed == 0.0 and near < NOTICE and r.act in ["idle", "talk"]):
+			facing = atan2(-to.x, -to.z)
+		body.rotation.y = lerp_angle(body.rotation.y, facing, clampf(delta * 6.0, 0.0, 1.0)) if delta < 0.25 else facing
+		var doing := "carry" if r.act == "walk" and r.data.trade == "porter" else ("idle" if r.act == "walk" else r.act)
+		if body.activity != doing:
+			body.play(doing)
+		body.talking = r == _speaking or (r.act in ["talk", "sit"] and r.speed == 0.0 and _in_company(r))
+		body.look_toward(player + Vector3.UP * 1.5 if near < 3.5 else null)
+		body.set_detail(0 if r.distance < 15.0 else (1 if r.distance < 36.0 else 2))
+		body.animate(delta, r.speed)
+
+
+## Keep right when someone comes the other way.
+func _step_aside(r: Resident, delta: float) -> void:
+	var want := 0.0
+	if r.speed > 0.0:
+		for o in people:
+			if o.body and o != r and o.at.distance_squared_to(r.at) < 5.0 and (o.at - r.at).dot(Vector3(-sin(r.yaw), 0, -cos(r.yaw))) > 0.0:
+				want = 0.45
+				break
+	r.side = move_toward(r.side, want, delta * 0.8)
+
+
+## Two people taking turns: one talks while the other listens.
+func _in_company(r: Resident) -> bool:
+	for o in people:
+		if o.body and o != r and o.speed == 0.0 and o.at.distance_squared_to(r.at) < 6.8:
+			return (int(Game.minutes / 3.0) + int(r.data.name < o.data.name)) % 2 == 0
+	return false
+
+
+## Seats come in three heights and people in many more: raise the body to its seat.
+func _lift(r: Resident) -> float:
+	if r.act != "sit" or r.seat <= 0.0:
+		return 0.0
+	var skeleton := r.body.skeleton
+	var hips := skeleton.find_bone("pelvis")
+	if hips < 0 or r.body.animation.current_animation not in ["sit", "sit_talk"]:
+		return 0.0
+	return clampf(r.seat - (skeleton.get_bone_global_pose(hips).origin.y * r.body.scale.y - 0.1), -0.1, 0.6)
+
+
+# --- Talking -----------------------------------------------------------------------------------
+
+func _talk(by: Node3D, r: Resident) -> void:
+	if level.hud.in_dialogue():
+		return
+	_speaking = r
+	level.player.input_enabled = false
+	level.player.face_towards(r.body.global_position)
+	level.hud.start_dialogue("%s, %s" % [r.data.name, r.data.job], words(r))
+	memory.met[r.data.name] = int(memory.met.get(r.data.name, 0)) + 1
+
+
+func _hushed() -> void:
+	if _speaking:
+		_speaking = null
+		level.player.input_enabled = true
+
+
+## What someone says next: first who they are, then what they know about today.
+func words(r: Resident) -> PackedStringArray:
+	var times := int(memory.met.get(r.data.name, 0))
+	var out: PackedStringArray = []
+	if times == 0:
+		out.append(r.data.lines[0])
+	elif times == 1:
+		out.append(r.data.lines[1])
+	else:
+		out.append([_of_someone(r), _of_the_day(r), r.data.lines[times % 2], _of_likes(r)][(times - 2) % 4])
+	var goods := shops.counter(r)
+	if goods != "":
+		out.append(goods)
+	if r.data.species == "construct":
+		for i in out.size():
+			out[i] = out[i].to_upper()
+	return out
+
+
+const TIE := {"spouse": "my {m}", "parent": "my {p}", "child": "my {c}", "friend": "my friend", "rival": "that rascal", "kin": "my cousin", "mentor": "my teacher",
+	"apprentice": "my apprentice", "housemate": "my housemate"}
+
+
+func _of_someone(r: Resident) -> String:
+	var names: Array = r.data.ties.keys()
+	if names.is_empty():
+		return r.data.lines[0]
+	var who: String = names[int(Game.minutes / 40.0) % names.size()]
+	var other: Resident = by_name.get(who)
+	var g: String = other.data.gender if other else "n"
+	var tie: String = TIE[r.data.ties[who]].format({"m": {"m": "husband", "f": "wife"}.get(g, "other half"), "p": {"m": "father", "f": "mother"}.get(g, "parent"),
+		"c": {"m": "son", "f": "daughter"}.get(g, "youngest")})
+	return "If you're looking for %s, %s: %s, I should think." % [who, tie, whereabouts(who)]
+
+
+func _of_the_day(r: Resident) -> String:
+	var minute := fmod(Game.minutes, 1440.0)
+	var sky: String = memory.sky.call() if memory.sky.is_valid() else "clear"
+	if sky == "rain":
+		return "Good weather for ducks, and for staying under somebody's arcade."
+	if sky == "fog":
+		return "Can't see the far shore. Keep to the lamps and you'll do."
+	if minute < 480.0:
+		return "Early, aren't you? The town belongs to bakers at this hour."
+	if minute > r.data.hours[1]:
+		return "I'm done for the day. Come by after %d in the morning if it's about work." % int(r.data.hours[0] / 60)
+	return "I'm here until %d. After that, I'm nobody's %s." % [int(r.data.hours[1] / 60), r.data.job]
+
+
+func _of_likes(r: Resident) -> String:
+	var like: String = r.data.likes[int(Game.minutes / 200.0) % r.data.likes.size()]
+	return "Ask me about %s sometime. Bring a chair." % like

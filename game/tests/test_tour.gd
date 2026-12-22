@@ -67,6 +67,7 @@ func _ready() -> void:
 		camera.global_position = at
 		camera.rotation = Vector3(deg_to_rad(v[4]), deg_to_rad(v[3]), 0)
 		if region:
+			region.weather.call_up(RegionWeather.KINDS[int(v[6])] if v.size() > 6 else "clear", true)
 			region.settle(at)
 			for i in 200:
 				if region.places.settled():

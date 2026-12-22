@@ -4,6 +4,8 @@ uniform sampler2DArray surface_relief : filter_linear_mipmap_anisotropic, repeat
 /** r cobbles, g trodden soil, b leaf litter, a pebbles. 0.5 is the edge. */
 uniform sampler2D ground_map : filter_linear, repeat_disable;
 uniform vec4 map_area = vec4(-72.0, -134.0, 92.0, 174.0);
+/** 0 dry, 1 soaked: set by the weather. */
+global uniform float wet;
 uniform float detail_end = 90.0;
 
 const float GRASS = 12., SOIL = 13., COBBLE = 14., LITTER = 15., ROCK = 10.;
@@ -94,7 +96,7 @@ void fragment() {
 		vec3 stone = vec3(0.), bump = vec3(0.);
 		vec2 planes[3] = {world.zy, world.xz, world.xy};
 #ifdef REGION
-		tile = away > 260. ? .04 : .15;
+		tile = away > 260. ? .04 : .21;
 		planes[0] *= vec2(.34, 1.25);  // rock lies in long, low beds
 		planes[2] *= vec2(.34, 1.25);
 #endif
@@ -130,6 +132,19 @@ void fragment() {
 	ALBEDO = colour;
 	ROUGHNESS = mix(.96, .5, max(moist * inside * step(-.9, world.y), .35 * trod * (1. - relief.b)));
 	SPECULAR = .3;
+	if (wet > .001) {
+		// Puddles gather in the joints and hollows of hard ground first.
+		float hard = map.r + map.g * .6;
+#ifdef REGION
+		hard += more.r;
+#endif
+		hard = clamp(hard, 0., 1.);
+		float pool = smoothstep(.5, .72, n1 * .45 + n2 * .35 + (1. - relief.b) * .3) * hard * smoothstep(.35, 1., wet) * smoothstep(.2, .04, steep);
+		ALBEDO *= 1. - wet * (.2 + .16 * hard) - pool * .18;
+		ROUGHNESS = mix(mix(ROUGHNESS, .55, wet * .6), .08, pool);
+		SPECULAR = mix(.3, .6, pool);
+		NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(facing, 0.)).xyz), pool * .9));
+	}
 	AO = mix(1., .5 + .5 * relief.b, .6 * close);
 	AO_LIGHT_AFFECT = .3;
 }

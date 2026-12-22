@@ -11,6 +11,8 @@ uniform float glow : hint_range(0.0, 1.0) = 0.0;
 /** What a room's windows look out on (kind 5). hours.gd drives it. */
 uniform vec3 outside = vec3(1.);
 uniform float moss : hint_range(0.0, 1.0) = 0.8;
+/** 0 dry, 1 soaked: set by the weather. Rooms (moss 0) stay dry. */
+global uniform float wet;
 uniform float relief_depth : hint_range(0.0, 2.0) = 1.0;
 uniform float sway = 0.045;
 
@@ -92,7 +94,9 @@ void fragment() {
 	NORMAL = size > 1e-6 && size < 1e6 ? bent * inversesqrt(size) : vec3(0., 0., 1.);
 
 	ALBEDO = colour;
-	ROUGHNESS = ROUGH[layer];
+	float soaked = wet * step(.01, moss) * (.45 + .55 * max(world_normal.y, 0.));
+	ALBEDO *= 1. - .3 * soaked;
+	ROUGHNESS = mix(ROUGH[layer], .3, soaked * .75);
 	METALLIC = layer == 6 ? .65 : (layer == 18 ? .55 : 0.);
 	SPECULAR = layer == 7 ? .7 : .35;
 	AO = mix(1., .55 + .5 * relief.b, .6);

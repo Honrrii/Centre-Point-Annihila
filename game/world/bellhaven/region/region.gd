@@ -19,6 +19,9 @@ var bank: RegionBank
 var land: RegionLand
 var places: RegionPlaces
 var growth: RegionGrowth
+var people: RegionPeople
+var weather: RegionWeather
+var memory: RegionMemory
 var build_ms := 0.0
 var _clock := 0.0
 var _dry := Vector3.INF
@@ -51,6 +54,19 @@ func _ready() -> void:
 	growth.setup(bank, land)
 	_boats()
 	_join_village()
+	weather = RegionWeather.new()
+	weather.name = "Weather"
+	add_child(weather)
+	weather.setup(hours)
+	memory = RegionMemory.new()
+	memory.name = "Memory"
+	add_child(memory)
+	memory.sky = weather.word
+	memory.setup(self)
+	people = RegionPeople.new()
+	people.name = "People"
+	add_child(people)
+	people.setup(level, memory)
 	hours.haze = HAZE
 	settle(level.player.global_position)
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
@@ -66,6 +82,7 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 	places.tend(eye, at, true)
 	growth.tend(eye, true)
 	growth.firm(at)
+	people.gather(eye, true)
 
 
 func height(x: float, z: float) -> float:

@@ -94,7 +94,7 @@ for z in (92, 104, 126, 140, 156):
     prop("lamp_harbor", p[0] - .9, p[1], 0, QY)
 boats, cog = [], []
 for z, k, cross in PIERS:
-    x0 = float(np.interp(z, quay[:, 1], quay[:, 0])) + .2
+    x0 = float(np.interp(z, quay[:, 1], quay[:, 0]))
     for i in range(k):
         prop("pier", x0 + 3 + i * 6, z, 90, QY)
         if i % 2 == 1:

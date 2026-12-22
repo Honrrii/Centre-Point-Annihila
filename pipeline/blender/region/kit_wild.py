@@ -218,6 +218,7 @@ def harbor():
             for i in range(7):
                 p.box((3.2, -.3 - i * .32, .1), (.6, .06, .1), TIMBER, OLD_OAK)
             rope(p, -2.6, -.5, .02, .24)
+        p.solid((0, -.1, -1.0), (8, .28, 2.1))
     pair("quay", 640, quay, float=True)
 
     def pier(p):  # 6 m long, 3 m wide, deck top y=0

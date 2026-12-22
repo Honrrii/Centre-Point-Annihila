@@ -411,5 +411,7 @@ def shell_solids(p, w, d, h, doors, t=.3):
             for g in doors.get(k, []):
                 if h - g[2] > .1:
                     p.solid((g[0], (h + g[2]) / 2, -t / 2), (g[1], h - g[2], t))
+                # A sill too low to see is still a step to a capsule: ease it outside.
+                p.solid((g[0], FLOOR / 2 - .1, .36), (g[1], .2, .74), math.degrees(math.atan2(FLOOR, .7)))
     p.solid((0, FLOOR / 2 - .2, 0), (w, FLOOR + .4, d))
     p.solid((0, h + .1, 0), (w, .2, d))

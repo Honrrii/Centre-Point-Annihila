@@ -593,9 +593,9 @@ def stilt(name, seed, c, rr):
                 p.spot("sit_mid", (1.6, .5, 3.75), 0)
                 p.spot("fish", (3.6, 0, 5.2), 0)
         p.solid((0, Y - .1, .8), (9.6, .38, 9.6))
-        with p.at(0, Y - .02, -3.9, 0, 11):  # wide ramp ashore, behind the house
+        with p.at(0, Y - .02, -3.9, 0, -11):  # wide ramp ashore, behind the house
             p.box((0, 0, -2.4), (2.6, .14, 5.0), BOARDS, PLANK, along=2, vary=.05)
-        p.solid((0, Y - .56, -6.3), (2.6, .3, 5.2), 11)
+        p.solid((0, Y - .56, -6.3), (2.6, .3, 5.2), -11)
         with p.at(-3.6, 0, 5.6):  # swimmers' steps
             for i in range(6):
                 p.box((0, Y - .25 - i * .28, .2 + i * .3), (1.5, .08, .34), TIMBER, OLD_OAK)
