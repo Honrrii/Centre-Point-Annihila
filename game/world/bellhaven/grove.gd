@@ -1,21 +1,32 @@
+## Bellhaven's own trees and flowers, from Petra's placements in grove.json, plus
+## the birds, butterflies and falling leaves. Since ENV-004 the plants are drawn
+## with env004/flora.gd; the Chimecups are still Petra's grove.glb flowers.
 extends Node3D
+
+## grove.json names -> flora.gd kinds.
+const PLANTS := {"HoneyOak": "oak", "RiverBirch": "birch", "EmberMaple": "maple", "Sedge": "grass_tall", "Rush": "reeds", "Bank": "boulder_a"}
+var moved_trees := 0
+
+
 func _ready() -> void:
-	var library := preload("res://assets/bellhaven/grove.glb").instantiate()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/bellhaven/grove.json"))
-	for id in data:
-		var source := library.get_node(id) as MeshInstance3D
+	for id: String in data:
+		if id == "Summit":
+			continue  # the distant peaks are part of env004/baked/vista.res now
 		var tree: bool = id in ["HoneyOak","RiverBirch","EmberMaple"]
-		var batch := MultiMeshInstance3D.new()
-		batch.name = id
-		var items := MultiMesh.new()
-		items.transform_format = MultiMesh.TRANSFORM_3D
-		items.mesh = source.mesh
-		items.instance_count = data[id].size()
-		for i in items.instance_count:
-			var row: Array = data[id][i]
+		var places: Array[Transform3D] = []
+		for row: Array in data[id]:
 			var pos := Vector3(row[0],row[1],row[2])
-			items.set_instance_transform(i,Transform3D(Basis(Vector3.UP,row[4]).scaled(Vector3.ONE*row[3]),pos))
-			if tree and pos.y==0 and pos.z > -52 and pos.x > -16 and pos != Vector3(-5.5,0,4):
+			var trunk_here: bool = tree and pos.y==0 and pos.z > -52 and pos.x > -16 and pos != Vector3(-5.5,0,4)
+			if tree and NorthRoad.CROSSING.has_point(Vector2(pos.x, pos.z)):
+				pos = NorthRoad.BIRCH_MOVED_TO
+				moved_trees += 1
+			elif pos.z > NorthRoad.SEAM_Z and id not in ["Rush", "Bank", "Skiff"]:
+				pos.y = VillageLand.height(pos.x, pos.z)
+			if id == "Sedge" and VillageLand.cobble_distance(Vector2(pos.x, pos.z)) < 0.15 and pos.z > NorthRoad.SEAM_Z:
+				continue
+			places.append(Transform3D(Basis(Vector3.UP,row[4]).scaled(Vector3.ONE*row[3]),pos))
+			if trunk_here:
 				var trunk := StaticBody3D.new()
 				var shape := CollisionShape3D.new()
 				var cylinder := CylinderShape3D.new()
@@ -25,17 +36,68 @@ func _ready() -> void:
 				trunk.add_child(shape)
 				add_child(trunk)
 				trunk.position = pos+Vector3.UP*1.8
-		batch.multimesh = items
-		var mat := ShaderMaterial.new()
-		mat.shader = preload("res://world/bellhaven/leaves.gdshader")
-		if tree or id in ["Sedge","Chimecup","Rush"]:
-			mat.set_shader_parameter("amount",.075 if tree else .042)
-			mat.set_shader_parameter("height",6.0 if tree else .47)
-		batch.material_override = mat
-		if id in ["Sedge","Litter","Summit"]:
-			batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(batch)
+		match id:
+			"Chimecup":
+				chimecups(self, places)
+			"Skiff":
+				var library := preload("res://assets/bellhaven/grove.glb").instantiate()
+				var skiff := MeshInstance3D.new()
+				skiff.name = id
+				skiff.mesh = library.get_node(id).mesh
+				skiff.transform = places[0]
+				skiff.material_override = Looks.repaint(4, 0.8, 0.5)
+				add_child(skiff)
+				library.free()
+			"Litter":
+				_leaf_fall(places)
+			"Bank":
+				# Low stones along the water: small enough to see the lake over.
+				for i in places.size():
+					places[i] = Transform3D(places[i].basis * .55, places[i].origin + Vector3.DOWN * .3)
+				Flora.plant(self, PLANTS[id], places)
+			_:
+				Flora.plant(self, PLANTS[id], places)
+	_fliers_and_leaves()
+
+
+## Petra's Chimecups. hours.gd finds the village batch by name and lights the bells.
+static func chimecups(parent: Node3D, places: Array) -> Array[GeometryInstance3D]:
+	var library := preload("res://assets/bellhaven/grove.glb").instantiate()
+	var items := MultiMesh.new()
+	items.transform_format = MultiMesh.TRANSFORM_3D
+	items.mesh = library.get_node("Chimecup").mesh
 	library.free()
+	items.instance_count = places.size()
+	for i in places.size():
+		items.set_instance_transform(i, places[i])
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/bellhaven/leaves.gdshader")
+	mat.set_shader_parameter("amount", .042)
+	mat.set_shader_parameter("height", .47)
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "Chimecup"
+	batch.multimesh = items
+	batch.material_override = mat
+	parent.add_child(batch)
+	return [batch]
+
+
+## Each of Petra's litter patches becomes a scatter of single painted leaves.
+func _leaf_fall(patches: Array[Transform3D]) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 52
+	var leaves: Array[Transform3D] = []
+	for patch in patches:
+		for i in 9:
+			var p := patch.origin + Vector3(rng.randf_range(-1.1, 1.1), 0, rng.randf_range(-1.1, 1.1))
+			if p.z > NorthRoad.SEAM_Z:
+				p.y = VillageLand.height(p.x, p.z)
+			var lie := Basis.from_euler(Vector3(rng.randf_range(-.25, .25), rng.randf() * TAU, rng.randf_range(-.25, .25)))
+			leaves.append(Transform3D(lie.scaled(Vector3.ONE * rng.randf_range(.45, .95)), p + Vector3.UP * .025))
+	Flora.plant(self, "fallen_leaves", leaves)
+
+
+func _fliers_and_leaves() -> void:
 	for i in 13:
 		var body := Node3D.new()
 		add_child(body)

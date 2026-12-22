@@ -6,13 +6,13 @@
 ## from the rules below, so the same seed always gives the same land.
 ##
 ## How it fits Petra's v0.7 village:
-##   * Land is a faceted height field with one colour per triangle, drawn with
-##     Petra's leaves.gdshader (vertex colour, no sway), like grove.glb and the kit.
-##   * Plants are the grove.glb meshes and material settings, placed in 32 m
-##     cells so the camera can skip cells it can't see.
+##   * Land is a height field drawn with the village's painted ground
+##     (env004/ground.gdshader); env004/baked/ground_map.png says where the road is.
+##   * Plants come from env004/flora.gd, placed in cells so the camera can skip
+##     the ones it can't see. They were grove.glb meshes until ENV-004.
 ##   * Props come from pipeline/blender/outskirts/north_road_kit.py (original,
 ##     built in code in Petra's style).
-##   * The seam with the village matches the terrace boxes at z = -53, flats
+##   * The seam with the village matches VillageLand at z = -53, flats
 ##     stay at 0 under the village trees, the hall gets a plateau at 6.4, and the beach
 ##     meets the lake at x = 7.93, where water.gdshader draws its foam line.
 ## Nothing in the village is moved; market.tscn only ends its ground and
@@ -30,7 +30,6 @@ const WATER_Y := -0.55
 const BRIDGE_TOP := 0.85
 const ROAD_HALF := 1.6
 const ROAD_BLEND := 2.6
-const CELL := 32.0
 ## Inside these the player can walk; outside is scenery.
 const WALK_MIN := Vector2(-63.0, -117.0)
 const WALK_MAX := Vector2(8.0, SEAM_Z)
@@ -49,16 +48,6 @@ const LOOKOUT_R := 4.5
 ## Where the lookout faces: the plaza.
 const VIEW_TARGET := Vector2(-3.0, -38.0)
 
-## Colours, sRGB. The village ground is grass.tres (6f8f4a) and hill.tres (7c9a55).
-const GRASS := ["6f8f4a", "7c9a55", "76944e", "6a8a45", "82a056"]
-const MEADOW := ["8f9c4a", "9aa24e", "a3a554", "86974a"]
-const FOREST_FLOOR := ["5f7a3a", "6b7a3c", "7d7a3a", "8a6f36"]
-const ROCK := ["9a8f7f", "8d8a80", "a39d8e", "857f73"]
-const DIRT := ["a08a68", "b09a74", "9a8262", "a8916c"]
-const SHOULDER := ["8f8f58", "96895e", "7f8c50"]
-const PEBBLE := ["c7b08a", "b5ac98", "d4c29a", "bfae8e"]
-const BED := ["8a7a5e", "7a6c55", "958466"]
-
 @export var build_seed := 1113
 @export var vegetation := true
 
@@ -76,9 +65,9 @@ var _road_profile := PackedFloat32Array()
 var _shore_profile := PackedFloat32Array()
 var _brook_profile := PackedFloat32Array()
 var _lookout_y := 0.0
+## Every tree this region planted, as ground positions (the ENV-004 bake reads it).
+var tree_places: Array[Vector3] = []
 var _rng := RandomNumberGenerator.new()
-var _leaf_shader := preload("res://world/bellhaven/leaves.gdshader")
-var _plain: ShaderMaterial
 
 
 func _ready() -> void:
@@ -90,8 +79,6 @@ func _ready() -> void:
 	_fine.frequency = 0.21
 	_patch.seed = build_seed + 2
 	_patch.frequency = 0.06
-	_plain = ShaderMaterial.new()
-	_plain.shader = _leaf_shader
 	_road_profile = _profile(ROAD, BRIDGE_TOP - 0.03, -1.0)
 	_shore_profile = _profile(SHORE_ROAD, -INF, -1.0)
 	_shore_profile[0] = _sample_profile(ROAD, _road_profile, _closest(ROAD, SHORE_ROAD[0])[1])
@@ -111,25 +98,15 @@ func _ready() -> void:
 
 ## One of Petra's backdrop birches (plant.py scatters 12 trees north of the
 ## village at random) stands in the middle of the stone crossing. Until plant.py
-## keeps it off the crossing, move that one tree beside the crossing at load.
+## keeps it off the crossing, grove.gd plants that one tree beside it instead.
 const CROSSING := Rect2(-8.0, -63.0, 4.0, 10.0)
 const BIRCH_MOVED_TO := Vector3(-10.0, 0.0, -56.6)
 var moved_trees := 0
 
 func _clear_crossing() -> void:
-	# Index rows from grove.json, as grove.gd does (instance i = row i), rather
-	# than reading the MultiMesh back, which the headless test renderer can't.
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/bellhaven/grove.json"))
-	for kind in ["HoneyOak", "RiverBirch", "EmberMaple"]:
-		var batch := get_node_or_null("../Countryside/" + kind) as MultiMeshInstance3D
-		if batch == null:
-			continue
-		var rows: Array = data.get(kind, [])
-		for i in mini(rows.size(), batch.multimesh.instance_count):
-			var row: Array = rows[i]
-			if CROSSING.has_point(Vector2(row[0], row[2])):
-				batch.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, row[4]).scaled(Vector3.ONE * row[3]), BIRCH_MOVED_TO))
-				moved_trees += 1
+	var grove := get_node_or_null("../Countryside")
+	if grove and "moved_trees" in grove:
+		moved_trees = grove.moved_trees
 
 
 # --- Height ----------------------------------------------------------------
@@ -140,17 +117,15 @@ static func _s(a: float, b: float, x: float) -> float:
 	return t * t * (3.0 - 2.0 * t)
 
 
-## The village's terrace boxes where they end at the seam.
+## The village hillside where it ends at the seam (it replaced the terrace boxes
+## in ENV-004; their collision still stands behind the village bounds).
 static func seam_profile(x: float) -> float:
-	if x > -16.0:
-		return 0.0
-	if x > -22.0:
-		return 1.6
-	if x > -28.0:
-		return 3.2
-	if x > -34.0:
-		return 4.8
-	return 6.4
+	return VillageLand.hill(x)
+
+
+## The full seam, including the lake end: level ground to x 6.2, then the beach.
+static func seam_height(x: float) -> float:
+	return lerpf(seam_profile(x), minf(seam_profile(x), shore(x)), _s(6.2, 7.6, x))
 
 
 ## Land before the brook and roads cut into it.
@@ -168,7 +143,7 @@ func natural(x: float, z: float) -> float:
 	h = lerpf(h, 0.0, _s(-21.0, -16.0, x) * _s(-70.0, -64.0, z))
 	# The hall's plateau, level with the top terrace.
 	h = lerpf(h, 6.4, _s(-51.0, -47.0, x) * _s(-27.0, -31.0, x) * _s(-67.0, -63.0, z))
-	# Meet the terrace boxes at the seam.
+	# Meet the village hillside at the seam.
 	return lerpf(seam_profile(x), h, _s(0.0, 9.0, d))
 
 
@@ -189,7 +164,7 @@ func height(x: float, z: float) -> float:
 	var r := Vector2(x, z).distance_to(LOOKOUT)
 	h = lerpf(h, _lookout_y, 1.0 - _s(LOOKOUT_R, LOOKOUT_R + 2.5, r))
 	# The beach, faded in north of the seam so the village edge stays level.
-	return lerpf(h, minf(h, shore(x)), _s(0.0, 4.0, SEAM_Z - z))
+	return lerpf(h, minf(h, shore(x)), maxf(_s(0.0, 4.0, SEAM_Z - z), _s(6.2, 7.6, x)))
 
 
 ## The beach: never above this line, so the land meets the lake at LAKE_X.
@@ -295,55 +270,59 @@ func _brook_surface() -> PackedFloat32Array:
 func _build_terrain() -> void:
 	var nx := int((X1 - X0) / STEP)
 	var nz := int((SEAM_Z - Z1) / STEP)
+	var row := nx + 1
 	var hs := PackedFloat32Array()
-	hs.resize((nx + 1) * (nz + 1))
+	hs.resize(row * (nz + 1))
 	for j in nz + 1:
-		for i in nx + 1:
-			hs[j * (nx + 1) + i] = height(X0 + i * STEP, SEAM_Z - j * STEP)
+		for i in row:
+			hs[j * row + i] = height(X0 + i * STEP, SEAM_Z - j * STEP)
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
-	var colors := PackedColorArray()
+	var index := PackedInt32Array()
 	var faces := PackedVector3Array()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = build_seed + 7
+	for j in nz + 1:
+		for i in row:
+			var k := j * row + i
+			var x := X0 + i * STEP
+			var z := SEAM_Z - j * STEP
+			verts.append(Vector3(x, hs[k], z))
+			# Along the seam, take the slope from the village side so light carries across.
+			var south := VillageLand.height(x, z + STEP) if j == 0 else hs[k - row]
+			var north := hs[k] if j == nz else hs[k + row]
+			var west := hs[k] if i == 0 else hs[k - 1]
+			var east := hs[k] if i == nx else hs[k + 1]
+			normals.append(Vector3(west - east, 2.0 * STEP, north - south).normalized())
 	for j in nz:
 		for i in nx:
-			var p00 := Vector3(X0 + i * STEP, hs[j * (nx + 1) + i], SEAM_Z - j * STEP)
-			var p10 := Vector3(p00.x + STEP, hs[j * (nx + 1) + i + 1], p00.z)
-			var p01 := Vector3(p00.x, hs[(j + 1) * (nx + 1) + i], p00.z - STEP)
-			var p11 := Vector3(p00.x + STEP, hs[(j + 1) * (nx + 1) + i + 1], p00.z - STEP)
-			# Split each square along its flatter diagonal, varied a little for the hand-cut look.
-			var tris: Array
-			if absf(p00.y - p11.y) + rng.randf() * 0.05 < absf(p10.y - p01.y) + rng.randf() * 0.05:
-				tris = [[p00, p10, p11], [p00, p11, p01]]
-			else:
-				tris = [[p00, p10, p01], [p10, p11, p01]]
-			for t in tris:
-				_add_triangle(t[0], t[1], t[2], verts, normals, colors, faces, rng)
-	# Skirt along the seam, so no gap shows beside the terrace boxes.
-	for i in nx:
-		var a := Vector3(X0 + i * STEP, hs[i], SEAM_Z)
-		var b := Vector3(a.x + STEP, hs[i + 1], SEAM_Z)
-		var a2 := Vector3(a.x, -1.5, SEAM_Z)
-		var b2 := Vector3(b.x, -1.5, SEAM_Z)
-		var col := _srgb(GRASS[0])
-		for t in [[a, b, b2], [a, b2, a2]]:
-			for p in t:
-				verts.append(p)
-				normals.append(Vector3.BACK)
-				colors.append(col)
-	terrain_triangles = verts.size() / 3
+			var a := j * row + i
+			# Split each square along its flatter diagonal.
+			var quad := [a, a + row + 1, a + 1, a, a + row, a + row + 1]
+			if absf(hs[a] - hs[a + row + 1]) > absf(hs[a + 1] - hs[a + row]):
+				quad = [a, a + row, a + 1, a + 1, a + row, a + row + 1]
+			for k in quad:
+				index.append(k)
+				faces.append(verts[k])
+	# A skirt along the outer edges, behind which the far hills begin.
+	for edge in [range(nz).map(func(j): return [j * row, (j + 1) * row]), range(nx).map(func(i): return [nz * row + i, nz * row + i + 1])]:
+		for pair in edge:
+			var base := verts.size()
+			for k in pair:
+				for drop in [0.0, 3.0]:
+					verts.append(verts[k] + Vector3.DOWN * drop)
+					normals.append(normals[k])
+			index.append_array([base, base + 1, base + 2, base + 2, base + 1, base + 3, base, base + 2, base + 1, base + 2, base + 3, base + 1])
+	terrain_triangles = index.size() / 3
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = index
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var land := MeshInstance3D.new()
 	land.name = "Land"
 	land.mesh = mesh
-	land.material_override = _plain
+	land.material_override = Looks.ground()
 	add_child(land)
 	var body := StaticBody3D.new()
 	body.name = "LandCollision"
@@ -356,62 +335,11 @@ func _build_terrain() -> void:
 	add_child(body)
 
 
-func _add_triangle(a: Vector3, b: Vector3, c: Vector3, verts: PackedVector3Array, normals: PackedVector3Array,
-		colors: PackedColorArray, faces: PackedVector3Array, rng: RandomNumberGenerator) -> void:
-	var n := (b - a).cross(c - a)
-	if n.y > 0.0:  # Godot's front faces wind clockwise seen from the front
-		var swap := b
-		b = c
-		c = swap
-		n = -n
-	var up := -n.normalized()
-	var col := _srgb(_ground_colour((a + b + c) / 3.0, up, rng))
-	for p in [a, b, c]:
-		verts.append(p)
-		normals.append(up)
-		colors.append(col)
-	faces.append(a)
-	faces.append(b)
-	faces.append(c)
-
-
-func _ground_colour(p: Vector3, up: Vector3, rng: RandomNumberGenerator) -> String:
-	var xz := Vector2(p.x, p.z)
-	var dr := minf(_closest(ROAD, xz)[0], _closest(SHORE_ROAD, xz)[0])
-	var db: float = _closest(BROOK, xz)[0]
-	var steep := 1.0 - up.y
-	if p.y < WATER_Y + 0.12 and p.x > 2.0:
-		return _pick(BED, rng)
-	if db < 1.15 and p.y < _sample_profile(BROOK, _brook_profile, _closest(BROOK, xz)[1]) + 0.1:
-		return _pick(BED, rng)
-	if p.x > LAKE_X - 3.2 and p.y < 0.2:
-		return _pick(PEBBLE, rng)
-	if dr < ROAD_HALF - 0.15 or xz.distance_to(LOOKOUT) < LOOKOUT_R - 0.8:
-		return _pick(DIRT, rng) if rng.randf() > 0.08 else _pick(PEBBLE, rng)
-	if dr < ROAD_HALF + 0.6:
-		return _pick(SHOULDER, rng)
-	if steep > 0.42:
-		return _pick(ROCK, rng)
-	if forest_mask(p.x, p.z) > 0.55 and steep < 0.3:
-		return _pick(FOREST_FLOOR, rng)
-	if _patch.get_noise_2d(p.x, p.z) > 0.28:
-		return _pick(MEADOW, rng)
-	return _pick(GRASS, rng)
-
-
 ## Where woods grow: up the west hills and along the north ridge, with copses.
 func forest_mask(x: float, z: float) -> float:
 	var m := maxf(_s(-17.0, -27.0, x), _s(-99.0, -110.0, z))
 	m = maxf(m, _s(0.3, 0.55, _patch.get_noise_2d(x * 0.7 + 40.0, z * 0.7)) * _s(-62.0, -70.0, z))
 	return m
-
-
-static func _srgb(hex: String) -> Color:
-	return Color(hex).srgb_to_linear()
-
-
-func _pick(list: Array, rng: RandomNumberGenerator) -> String:
-	return list[rng.randi() % list.size()]
 
 
 # --- Brook water -----------------------------------------------------------
@@ -450,9 +378,7 @@ func _build_brook() -> void:
 	var water := MeshInstance3D.new()
 	water.name = "Brook"
 	water.mesh = mesh
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://world/bellhaven/outskirts/brook.gdshader")
-	water.material_override = mat
+	water.material_override = Looks.brook()
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 
@@ -508,14 +434,17 @@ func _place_props() -> void:
 	root.add_child(body)
 
 	var place := func(piece: String, x: float, z: float, yaw_deg: float, s := Vector3.ONE, y := NAN) -> MeshInstance3D:
-		var source := kit.get_node_or_null(piece) as MeshInstance3D
-		if source == null:
-			push_error("north_road_kit.glb has no piece " + piece)
-			return null
 		var mi := MeshInstance3D.new()
 		mi.name = piece.to_pascal_case()
-		mi.mesh = source.mesh
-		mi.material_override = _plain
+		if piece.begins_with("boulder") or piece == "hollow_log":
+			mi.mesh = Flora.mesh(piece)
+		else:
+			var source := kit.get_node_or_null(piece) as MeshInstance3D
+			if source == null:
+				push_error("north_road_kit.glb has no piece " + piece)
+				return null
+			mi.mesh = source.mesh
+			mi.material_override = Looks.repaint(4 if piece in ["signpost", "rail_fence", "lookout_bench", "drying_rack"] else 10, 0.6)
 		var py := height(x, z) if is_nan(y) else y
 		mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)).scaled(s), Vector3(x, py, z))
 		root.add_child(mi)
@@ -558,16 +487,14 @@ func _place_props() -> void:
 		var skiff := MeshInstance3D.new()
 		skiff.name = "BeachedSkiff"
 		skiff.mesh = skiff_src.mesh
-		var mat := ShaderMaterial.new()
-		mat.shader = _leaf_shader
-		skiff.material_override = mat
+		skiff.material_override = Looks.repaint(4, 0.8, 0.5)
 		var sp := Vector3(6.2, height(6.2, -76.6) + 0.12, -76.6)
 		skiff.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-62.0)) * Basis(Vector3.FORWARD, deg_to_rad(6.0)), sp)
 		root.add_child(skiff)
 		var aabb := skiff_src.mesh.get_aabb()
 		_box(body, sp + Vector3(0, aabb.size.y * 0.4, 0), Vector3(aabb.size.x * 0.9, aabb.size.y * 0.8, aabb.size.z * 0.9), Basis(Vector3.UP, deg_to_rad(-62.0)))
 	grove.free()
-	place.call("fallen_log", -20.5, -80.5, 28.0)
+	place.call("hollow_log", -20.5, -80.5, 28.0, Vector3(1.4, 0.8, 0.8))
 	var log_basis := Basis(Vector3.UP, deg_to_rad(28.0)) * Basis(Vector3.BACK, PI / 2)
 	_capsule(body, Vector3(-20.5, height(-20.5, -80.5) + 0.32, -80.5), 0.3, 4.2, log_basis)
 	# Boulders: by the waystones, on the hill, at the waterline and around the lookout.
@@ -607,7 +534,6 @@ func _capsule(body: StaticBody3D, centre: Vector3, r: float, h: float, basis: Ba
 # --- Vegetation ------------------------------------------------------------
 
 func _build_vegetation() -> void:
-	var library := preload("res://assets/bellhaven/grove.glb").instantiate()
 	var placed := {}  # plant type -> Array[Transform3D]
 	var trunks := []  # [position, radius]
 	var rng := RandomNumberGenerator.new()
@@ -708,9 +634,20 @@ func _build_vegetation() -> void:
 	plant_count = 0
 	for kind in placed:
 		plant_count += placed[kind].size()
-	_make_cells(library, placed)
+	for kind in ["HoneyOak", "EmberMaple", "RiverBirch"]:
+		for t: Transform3D in placed.get(kind, []):
+			tree_places.append(t.origin)
+	var holder := Node3D.new()
+	holder.name = "Plants"
+	add_child(holder)
+	for kind: String in placed:
+		if kind == "Litter":
+			continue  # painted into the ground now
+		if kind == "Chimecup":
+			plant_batches.append_array(preload("res://world/bellhaven/grove.gd").chimecups(holder, placed[kind]))
+		else:
+			plant_batches.append_array(Flora.plant(holder, preload("res://world/bellhaven/grove.gd").PLANTS[kind], placed[kind]))
 	_make_trunks(trunks + _existing_trunks())
-	library.free()
 
 
 func _tree_ok(x: float, z: float, existing: Array, view_dir: Vector2, by_brook := false) -> bool:
@@ -774,42 +711,3 @@ func _make_trunks(trunks: Array) -> void:
 	for t in trunks:
 		var pos: Vector3 = t[0]
 		_cyl(body, pos + Vector3.UP * 1.8, t[1], 3.6)
-
-
-## One MultiMesh per plant type per 32 m cell, with Petra's material settings.
-func _make_cells(library: Node, placed: Dictionary) -> void:
-	var holder := Node3D.new()
-	holder.name = "Plants"
-	add_child(holder)
-	for kind: String in placed:
-		var source := library.get_node_or_null(kind) as MeshInstance3D
-		if source == null:
-			continue
-		var tree := kind in ["HoneyOak", "RiverBirch", "EmberMaple"]
-		var mat := ShaderMaterial.new()
-		mat.shader = _leaf_shader
-		if tree or kind in ["Sedge", "Chimecup", "Rush"]:
-			mat.set_shader_parameter("amount", 0.075 if tree else 0.042)
-			mat.set_shader_parameter("height", 6.0 if tree else 0.47)
-		var cells := {}
-		for xf: Transform3D in placed[kind]:
-			var key := Vector2i(int(floor(xf.origin.x / CELL)), int(floor(xf.origin.z / CELL)))
-			if not cells.has(key):
-				cells[key] = []
-			cells[key].append(xf)
-		for key: Vector2i in cells:
-			var list: Array = cells[key]
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = source.mesh
-			mm.instance_count = list.size()
-			for i in list.size():
-				mm.set_instance_transform(i, list[i])
-			var batch := MultiMeshInstance3D.new()
-			batch.name = "%s_%d_%d" % [kind, key.x, key.y]
-			batch.multimesh = mm
-			batch.material_override = mat
-			if kind in ["Sedge", "Litter"]:
-				batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			holder.add_child(batch)
-			plant_batches.append(batch)

@@ -369,7 +369,7 @@ def watermill():
         p.beam((3.4, 2.0, z), (4.8, 3.6, z), .11)
     p.box((4.9, 1.2, 0), (.6, 4.4, .9), STONE, PLAIN, along=0, taper=.15, grime=.9)
 
-    q = part("mill_wheel", 16)  # turns about X, origin at the axle
+    q = part("mill_rotor", 16)  # turns about X, origin at the axle
     R, half = 2.35, .5
     for s in (-1, 1):
         pts = [(s * half, R * math.cos(a), R * math.sin(a)) for a in [i * math.tau / 16 for i in range(17)]]

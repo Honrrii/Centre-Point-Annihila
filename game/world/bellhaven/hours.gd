@@ -1,9 +1,11 @@
+## Bellhaven's day: sun, moon, sky, fog, lamps and water colour from Game.minutes.
+## The only lighting system. env004/surroundings.gd supplies the lamp positions,
+## env004/quality.gd says which effects this machine should pay for.
 extends Node3D
 @onready var sun: DirectionalLight3D = $"../Sun"
 @onready var env: Environment = $"../WorldEnvironment".environment
 var heavens := ShaderMaterial.new()
 var lamps: Array[OmniLight3D] = []
-var glass := StandardMaterial3D.new()
 var preview := -1
 var economy := false
 var mist := false
@@ -12,10 +14,13 @@ var timer := 0.0
 var label := Label.new()
 const TIMES = [6.25,12.0,17.5,18.45,22.5]
 const NAMES = ["Sunrise","Midday","Golden hour","Dusk","Moonlight"]
-var groups := {}
-func block(p: Vector3, size: Vector3, key: String):
-	if not groups.has(key): groups[key] = []
-	groups[key].append(Transform3D(Basis.from_scale(size),p))
+## Set by quality.gd.
+var volumetric := true
+var occlusion := true
+var fine_shadows := true
+var bounce := false
+@onready var surroundings: Surroundings = $"../Surroundings"
+@onready var song: Node3D = get_node_or_null("../LakeSong")
 
 func _ready():
 	env.sky = Sky.new()
@@ -23,71 +28,46 @@ func _ready():
 	env.sky.sky_material = heavens
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.fog_density = .0028
-	glass.albedo_color = Color("ffc466")
-	glass.emission_enabled = true
-	glass.emission = Color("ffad44")
+	env.fog_density = .0021
+	env.fog_aerial_perspective = .55
+	env.fog_sky_affect = .0
+	env.fog_sun_scatter = .22
+	env.volumetric_fog_length = 90.
+	env.volumetric_fog_detail_spread = 1.6
+	env.volumetric_fog_anisotropy = .55
+	env.volumetric_fog_ambient_inject = .35
+	env.volumetric_fog_sky_affect = 0.
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.5
+	env.ssao_light_affect = .12
+	env.ssil_radius = 4.
+	env.tonemap_exposure = 1.06
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
+	sun.shadow_blur = 1.3
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_split_1 = .09
+	sun.directional_shadow_split_2 = .22
+	sun.directional_shadow_split_3 = .5
+	sun.light_angular_distance = .5
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	ui.add_child(label)
 	label.position = Vector2(30,118)
 	label.add_theme_constant_override("outline_size",5)
 	label.add_theme_color_override("font_outline_color",Color("242031"))
-	for pos in [Vector3(-3.65,0,-11),Vector3(2.55,0,-21),Vector3(-5.85,0,-29),Vector3(5.45,0,-33.4),Vector3(-5.32,0,-37.7),Vector3(5.38,0,-39.2)]:
-		var p: Vector3 = pos
-		block(p+Vector3.UP*1.12,Vector3(.115,2.24,.115),"oak")
-		for y in [.18,2.21,2.73]:
-			block(p+Vector3.UP*y,Vector3(.39,.09,.39),"iron")
-		block(p+Vector3.UP*2.47,Vector3(.27,.46,.27),"glass")
-		for x in [-.15,.15]:
-			for z in [-.15,.15]: block(p+Vector3(x,2.47,z),Vector3(.038,.5,.038),"iron")
-		block(p+Vector3.UP*2.83,Vector3(.24,.13,.24),"iron")
-		block(p+Vector3.UP*2.95,Vector3(.085,.14,.085),"brass")
-		light(p+Vector3.UP*2.44)
+	for at in Surroundings.LAMPS:
+		light(at+Vector3(.42 if at.x<0 else -.42,2.0,0))
 	light(Vector3(-8,2,-22))
-	for i in 3:
-		var house: Node3D = get_node("../Graybox/Cottage%d"%i)
-		var p := house.position
-		for y in [-1.46,.95,1.64]:
-			block(p+Vector3.UP*y,Vector3(5.16,.155,4.56),"oak")
-		for x in [-2.5,2.5]:
-			for z in [-2.2,2.2]:
-				block(p+Vector3(x,0,z),Vector3(.19,3.4,.19),"oak")
-		for side in [-1,1]:
-			var q := p+Vector3(2.55,0,side*1.36)
-			window(q,false)
-			window(p+Vector3(side*1.12,0,2.24),true)
-		block(p+Vector3(2.59,.36,0),Vector3(.19,.16,1.28),"oak")
-		for side in [-1,1]:block(p+Vector3(2.56,-.7,side*.55),Vector3(.14,2.02,.12),"oak")
-		block(p+Vector3(2.64,-.59,.34),Vector3(.12,.1,.12),"brass")
-	for key in groups:
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3.ONE
-		var mat := StandardMaterial3D.new()
-		if key=="glass": mat=glass
-		else: mat.albedo_color = Color({"iron":"37313a","oak":"6b3925","brass":"de9141"}[key])
-		mesh.material=mat
-		var batch := MultiMeshInstance3D.new()
-		var mm := MultiMesh.new()
-		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.mesh=mesh
-		mm.instance_count=groups[key].size()
-		for i in mm.instance_count: mm.set_instance_transform(i,groups[key][i])
-		batch.multimesh=mm
-		if key=="glass" or key=="iron": batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(batch)
+	for hearth in Surroundings.HEARTHS:
+		var lamp := light(hearth[0])
+		lamp.set_meta("strength",hearth[1])
+		lamp.omni_range=hearth[2]
 	apply_time()
 
-func window(q:Vector3,front:bool):
-	var across := Vector3.RIGHT if front else Vector3.BACK
-	var out := Vector3.BACK if front else Vector3.RIGHT
-	block(q,across*.84+Vector3.UP*1.14+out*.06,"glass")
-	for n in [-1,0,1]:
-		block(q+out*.05+across*n*.43,across*.07+Vector3.UP*1.25+out*.11,"oak")
-		block(q+out*.05+Vector3.UP*n*.57,across*1.01+Vector3.UP*.08+out*.11,"oak")
-	block(q+Vector3.DOWN*.68,across*1.07+Vector3.UP*.14+out*.36,"oak")
-
-func light(p:Vector3):
+func light(p:Vector3)->OmniLight3D:
 	var lamp := OmniLight3D.new()
 	lamp.position=p
 	lamp.light_color=Color("ffad5c")
@@ -97,6 +77,7 @@ func light(p:Vector3):
 	lamp.distance_fade_length=9.
 	add_child(lamp)
 	lamps.append(lamp)
+	return lamp
 
 func _input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -133,21 +114,32 @@ func apply_time():
 	var dir:=solar if h>=0. else lunar
 	dir.y=maxf(.14,dir.y)
 	sun.look_at(-dir,Vector3.UP)
-	sun.light_color=Color("9ebaff").lerp(Color("fff1d7").lerp(Color("ff974f"),gold),day)
-	sun.light_energy=lerpf(.22+.13*cos(phase),1.56,day)*(.56+.44*smoothstep(.0,.26,absf(h)))
-	sun.directional_shadow_max_distance=35. if economy else 70.
-	env.ambient_light_color=Color("8aabff").lerp(Color("ffccba") if gold>.999 else Color("d6e7ff").lerp(Color("ffccba"),gold),day)
-	env.ambient_light_energy=lerpf(.32,.65,day)
-	env.fog_light_color=Color("48558b").lerp(Color("aedbff").lerp(Color("ffb779"),gold),day)
-	env.ssao_enabled=not economy
+	# Low sun turns amber, noon stays cream; shade takes the sky's blue so light
+	# and shadow differ in colour, not only in brightness.
+	sun.light_color=Color("8fb0ff").lerp(Color("fff0d2").lerp(Color("ff8f45"),gold),day)
+	sun.light_energy=lerpf(.26+.15*cos(phase),1.75,day)*(.56+.44*smoothstep(.0,.26,absf(h)))
+	sun.directional_shadow_max_distance=35. if economy else (90. if fine_shadows else 55.)
+	env.ambient_light_color=Color("6f8fe0").lerp(Color("b9d2ff").lerp(Color("d9a8b4"),gold*.8),day)
+	env.ambient_light_energy=lerpf(.34,.62,day)
+	env.fog_light_color=Color("35467f").lerp(Color("a9cdea").lerp(Color("f0a878"),gold*.85),day)
+	env.ssao_enabled=occlusion and not economy
+	env.ssil_enabled=bounce and not economy
 	env.glow_enabled=not economy
 	var warmth:=1.-smoothstep(-.1,.32,h)
-	glass.emission_energy_multiplier=.17+warmth*2.5
 	for lamp in lamps:
 		lamp.visible=not economy and warmth>.02
-		lamp.light_energy=warmth*3.4
+		lamp.light_energy=warmth*(lamp.get_meta("strength",1.)*3.4)
+	surroundings.night=1.-smoothstep(-.12,.1,h)
+	var rim:=Color(.088,.107,.235).lerp(Color(.76,.89,1.),day).lerp(Color(1.25,.55,.28),gold*.8)
+	var top:=Color(.012,.018,.07).lerp(Color(.06,.32,.74),day).lerp(Color(.16,.13,.36),gold*.75)
+	Looks.set_time(smoothstep(.05,.85,warmth),lerpf(.0,1.,day)*(1.-.35*gold),rim,top)
+	# Mist gathers over the lake at both ends of the day and burns off by noon.
+	var dawn:=gold*(1.25 if a<PI*.5 or a>PI*1.5 else .7)
+	env.volumetric_fog_enabled=volumetric and not economy and not (song and song.inside)
+	env.volumetric_fog_density=.0035+.009*dawn+.003*(1.-day)+(.035 if mist else 0.)
+	env.volumetric_fog_albedo=Color("8fa4d8").lerp(Color("eef4ff").lerp(Color("ffdcc0"),gold),day)
 	label.text=("Lighting preview • "+NAMES[preview]+"   F3 return" if preview>=0 else "")+("   F4 • Economy" if economy else "")
-	env.fog_density=.014 if mist else .0028
+	env.fog_density=.014 if mist else .0021+.0012*dawn
 	if mist:
 		label.text+="   F6 • Lake mist"
 		sun.light_energy*=.68

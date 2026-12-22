@@ -45,6 +45,7 @@ void vertex() {
 void fragment() {
 	vec4 tint = COLOR;
 	vec3 colour = texture(surface_colour, vec3(UV, float(layer))).rgb;
+	if (layer == 11) colour = mix(colour, vec3(.115, .075, .05), .38);  // soften bark's deep grooves
 	vec3 relief = texture(surface_relief, vec3(UV, float(layer))).rgb;
 
 	// Walls face sideways, so large variation is read on the wall's own plane.
@@ -92,6 +93,6 @@ void fragment() {
 		ALBEDO *= mix(vec3(.55, .62, .66), vec3(.5), glow);
 	} else if (kind == 2) {
 		float f = .72 + .28 * sin(TIME * 9. + world.x * 13.) * sin(TIME * 5.3 + world.y * 9.);
-		EMISSION = tint.rgb * tint.rgb * f * 3.;
+		EMISSION = tint.rgb * tint.rgb * f * mix(.9, 3., glow);
 	}
 }

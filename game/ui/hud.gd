@@ -17,6 +17,7 @@ var dialogue_panel := PanelContainer.new()
 var speaker := Label.new()
 var line := Label.new()
 var pause_panel := PanelContainer.new()
+var _pause_column: VBoxContainer
 
 var _lines: PackedStringArray = []
 var _line_index := 0
@@ -108,13 +109,21 @@ func _build_pause() -> void:
 	title.text = "Paused"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 30)
+	_pause_column = column
 	for entry in [["Resume", resume], ["Reset the market", _reset_from_pause], ["Quit to desktop", _quit]]:
-		var button := Button.new()
-		button.text = entry[0]
-		button.add_theme_font_size_override("font_size", 22)
-		button.pressed.connect(entry[1])
-		column.add_child(button)
+		add_pause_button(entry[0], entry[1])
 	pause_panel.hide()
+
+## Adds a button to the pause menu; after the first three it goes above "Quit".
+func add_pause_button(text: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.add_theme_font_size_override("font_size", 22)
+	button.pressed.connect(action)
+	_pause_column.add_child(button)
+	if _pause_column.get_child_count() > 4:
+		_pause_column.move_child(button, _pause_column.get_child_count() - 2)
+	return button
 
 func set_objective(text: String) -> void:
 	objective.text = text
