@@ -188,5 +188,8 @@ func _ready() -> void:
 	check(Array(air._levels).max() == 0.0, "M silences all of it")
 	market.get_node("Neighbors").mute = false
 
+	# The door bell may still be ringing; a sound cut off by quitting counts as a leak.
+	song.audio.stop()
+	await get_tree().create_timer(0.5).timeout
 	print("PASS env004" if failures == 0 else "FAILED %d check(s)" % failures)
 	get_tree().quit(1 if failures else 0)
