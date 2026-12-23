@@ -80,7 +80,7 @@ done
 for part in records pack loot trade wield shots panels finds loop; do
 	run "armory_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- armory "$part"
 done
-for part in homes herds alarm swarms giants count; do
+for part in homes herds alarm swarms giants count hunt cost; do
 	run "wild_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- wild "$part"
 done
 run assets 600 --headless --script tests/run.gd -- assets

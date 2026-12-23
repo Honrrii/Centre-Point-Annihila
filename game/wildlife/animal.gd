@@ -24,6 +24,7 @@ var _from := Vector3.ZERO  # of a flight
 var _along := 0.0
 var _climb := 0.0
 var _struck := 0.0
+var _tired := 0.0  # seconds of running in its legs
 var _lean := Basis.IDENTITY
 var _lean_in := 0.0
 var _way_in := 0.0
@@ -70,13 +71,14 @@ func _pace(which: String) -> float:
 ## `far`: metres from the viewer.
 func tend(delta: float, far: float) -> void:
 	_left -= delta
+	_tired = clampf(_tired + (delta if state == FLEE else -delta * 0.4), 0.0, 14.0)
 	if _struck > 0.0:
 		_struck = maxf(0.0, _struck - delta * 5.0)
 		model.tell(&"struck", _struck)
 	match state:
 		QUIET, WARY, CLOSED: _stay(delta)
 		WALK: _walk(delta, _pace("walk"))
-		FLEE: _walk(delta, _pace("run"))
+		FLEE: _walk(delta, _pace("run") * lerpf(1.0, 0.72, clampf((_tired - 5.0) / 5.0, 0.0, 1.0)))
 		FLY: _fly(delta)
 		DEAD: _lie(delta)
 	if state != FLY:
@@ -153,7 +155,9 @@ func _walk(delta: float, pace: float) -> void:
 	rotation.y = rotate_toward(rotation.y, yaw, delta * (7.0 if state == FLEE else 2.6))
 	var step := -global_basis.z
 	step.y = 0.0
-	global_position += step.normalized() * _speed * delta
+	var next := global_position + step.normalized() * _speed * delta
+	if herd.suits(next) or not herd.suits(global_position):  # else it turns on the spot
+		global_position = next
 	model.set_speed(_speed / maxf(pace, 0.01) if state == FLEE else 1.0)
 
 

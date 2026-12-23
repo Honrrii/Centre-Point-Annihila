@@ -339,7 +339,7 @@ class Rook(Bird):
     tail_l, tail_w = .14, .020
     leg = (.014, .0065)
     toe = .045
-    colours = dict(back=(.085, .085, .125), front=(.11, .11, .16), wing=(.075, .08, .125), tip=(.045, .045, .07), beak=(.42, .40, .38), leg=(.10, .09, .10), eye=(.04, .03, .03))
+    colours = dict(back=(.17, .175, .25), front=(.21, .21, .29), wing=(.15, .165, .26), tip=(.10, .10, .15), beak=(.42, .40, .38), leg=(.10, .09, .10), eye=(.04, .03, .03))
     detail = (.0066, 3200)
     flap_s, flap = .52, 46.
     walk_speed, run_speed, walk_s = .4, 9., .5
