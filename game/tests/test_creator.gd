@@ -377,6 +377,16 @@ func haste() -> void:
 				off.append(id)
 			fresh.queue_free()
 	check(off.is_empty(), "changes made in a hurry end in the same body as the finished record %s" % str(off))
+	# A slow machine delivers the next body in the middle of a jump.
+	room.move_as("jump")
+	room.set_process(false)
+	for i in 60:
+		room._process(1.0 / 60.0)
+	room.show_look(dressed("wolf"))
+	room.finish()
+	for i in 60:
+		room._process(1.0 / 60.0)
+	check(room.motion == "stand" and is_zero_approx(room.avatar.position.y), "a body that arrives during a jump does not start it again")
 	room.queue_free()
 	await frames(2)
 

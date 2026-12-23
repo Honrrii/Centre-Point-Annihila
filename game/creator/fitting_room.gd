@@ -71,8 +71,7 @@ func _take() -> void:
 		avatar.position = old.position
 		old.queue_free()
 	last_swap_ms = (Time.get_ticks_usec() - _asked) / 1000.0
-	if motion != "stand":
-		move_as(motion)
+	_perform()  # goes on where the last body was; a jump does not start again
 	arrived.emit(avatar)
 	if _wanted:
 		var next := _wanted
@@ -97,13 +96,18 @@ func move_as(id: String) -> void:
 	_spin = 0.0
 	if avatar == null:
 		return
-	avatar.perform("" if motion in ["stand", "walk", "run", "sprint", "jump", "reach", "turn"] else motion)
-	if motion == "turn":
-		avatar.perform("turn_left")
+	_perform()
 	if motion == "jump":
 		_up = RISE
 	if motion == "reach":
 		avatar.reach()
+
+
+func _perform() -> void:
+	if motion == "turn":
+		avatar.perform("turn_left")
+	else:
+		avatar.perform("" if motion in ["stand", "walk", "run", "sprint", "jump", "reach"] else motion)
 
 
 ## Degrees a second the body turns by itself, for the camera to follow.
