@@ -4,6 +4,10 @@ Each head is animal through and through: its own skull, muzzle or beak, eyes
 set where the animal has them. No fox, no celestial, no other new species.
 """
 import numpy as np
+from scipy.ndimage import map_coordinates
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 from numba import njit, prange
 
 import bones as skulls
@@ -544,7 +548,7 @@ def strixis():
     c.limb((0, 7.16, 0.86), (0, 6.98, 1.12), 0.135, 0.085, 0.06)
     c.limb((0, 6.98, 1.12), (0, 6.72, 1.10), 0.085, 0.022, 0.05)
     c.limb((0, 6.88, 0.86), (0, 6.80, 0.99), 0.085, 0.040, 0.04)
-    c.limb((0, 6.95, -0.10), (0, 5.2, -0.12), 0.80, 0.86, 0.35)
+    c.limb((0, 6.95, -0.10), (0, 5.3, 0.02), 0.80, 0.60, 0.35)
     h.sockets(0.98, 0.95, 0.95, 0)
     h.slit([(0, 6.86, 1.12), (0.06, 6.92, 1.02), (0.10, 6.96, 0.94)], 0.014, on_skin=False)
     rng = np.random.default_rng(3)
@@ -1060,11 +1064,24 @@ def write(pk, heads, builds, built, moves):
                 e = pk.game(warp(h.eye[None])[0] * [k, 1, 1] - c).tolist()
                 mine["eye"][s] = [*e, *rec["eye"][s][3:]]
                 mine["pivots"]["lid_" + s] = e
+            mine["under"] = {}
+            for on, wrap, worn in [(on, *w) for on in WEARERS.get(name, ()) for w in (("collar", ("collar",)), ("scarf", ("scarf", "shawl")))]:
+                room = _collar(built, builds, on.split(), rec["scale"], worn)
+                under = mine["under"][on + " " + wrap] = {}
+                for id_ in ("head", "fur", "light"):
+                    if f"{name}_{id_}" in pcs:
+                        rec_, P, T_ = pcs[f"{name}_{id_}"]
+                        Q = warp(P, id_) - c
+                        In = _tuck(Q, room, jaw) if id_ == "head" else _over(Q, np.asarray(T_), room)
+                        if np.abs(In - Q).max() > 0.01:
+                            under[f"{name}_{id_}"] = pk.shapes(rec_, In, vnormals(In, T_))
             heads[name + suffix] = mine
 
 
 # How big a head sits on its build, against a human's
 SIZES = {"mushroom": 1.16, "construct": 1.48, "bear": 1.46, "highland": 1.36, "deer": 1.28, "ram": 1.30, "strixis": 1.36, "wolf": 1.36}
+# Whose bodies carry each head: collars fit the neck on those (alike in one string)
+WEARERS = dict(lynx=["lithe lean"], wolf=["lithe lean"], otter=["sleek"], bear=["bear"], deer=["graceful"], highland=["ox"], ram=["graceful", "ox"], strixis=["plumed"], dragonborn=["scaled"], aquatic=["finned"])
 # Members of one species do not share a face: (width, height, muzzle, ears and horns)
 KIN = {"": (1, 1, 1, 1), "_b": (0.93, 1.02, 1.13, 0.86), "_c": (1.07, 0.97, 0.88, 1.14)}
 
@@ -1133,6 +1150,65 @@ def _lid(e, r, turn_, nu=9, nv=5):
     if (n * (P[q].mean(1) - e)).sum() < 0:
         F = [a[::-1] for a in F]
     return P, F, [[[0.5, a % nv / (nv - 1)] for a in q] for q in F]
+
+
+def _collar(built, builds, names, scale, worn, m=36):
+    """What one of the garments in `worn` leaves of the space round the neck, in a
+    head's units and from its root: for each direction how wide its opening is, how
+    high its roll stands, and how high its cloth lies at each distance outward."""
+    wide, top, out = np.full(m, 9.0), np.full(m, -9.0), np.linspace(0, 4, 41)
+    lies = np.full((m, len(out)), -9.0)
+    for bn in names:
+        fig, pcs = built[bn]
+        root, size = fig.J["head"][0], builds[bn]["head_scale"] * scale
+        z0 = (fig.J["neck_01"][0] - root)[2] / size
+        for id_ in worn:
+            P = (pcs[id_]["P"] - root) / size
+            r, a = np.hypot(P[:, 0], P[:, 2] - z0), np.arctan2(P[:, 0], P[:, 2] - z0)
+            for i in range(m):
+                near = np.abs((a - (i / m * 2 - 1) * np.pi + np.pi) % (2 * np.pi) - np.pi) < 0.2
+                wide[i] = min(wide[i], r[near].min())
+                top[i] = max(top[i], P[near & (r < r[near].min() + 0.25), 1].max())
+                for j, x in enumerate(out):
+                    lies[i, j] = max(lies[i, j], P[near & (r > x - 0.05), 1].max(initial=-9.0))
+    return wide - 0.05, top, z0, out, lies
+
+
+def _tuck(P, room, stays):
+    """The neck drawn in under what is worn round it; `stays` marks the jaw."""
+    wide, top, z0 = room[:3]
+    r, a = np.hypot(P[:, 0], P[:, 2] - z0), np.arctan2(P[:, 0], P[:, 2] - z0)
+    at = np.linspace(-np.pi, np.pi, len(wide), endpoint=False)
+    w, t = np.interp(a, at, wide, period=2 * np.pi), np.interp(a, at, top, period=2 * np.pi)
+    s = 1 - ss(t + 0.14, t - 0.03, P[:, 1]) * (1 - stays) * np.clip(1 - w / np.maximum(r, 1e-6), 0, 1)
+    return np.stack([P[:, 0] * s, P[:, 1], z0 + (P[:, 2] - z0) * s], 1)
+
+
+def _over(P, T, room):
+    """Fur that grows above a collar falls over it; what grows below goes inside."""
+    wide, top, z0, out, lies = room
+    m = len(wide)
+    _, lock = connected_components(coo_matrix((np.ones(3 * len(T)), (T.ravel(), np.roll(T, -1, 1).ravel())), (len(P),) * 2), directed=False)
+    r, a = np.hypot(P[:, 0], P[:, 2] - z0), np.arctan2(P[:, 0], P[:, 2] - z0)
+    i = (a / (2 * np.pi) + 0.5) * m
+    root = np.full(lock.max() + 1, -9.0)
+    np.maximum.at(root, lock, P[:, 1] - top[np.round(i).astype(int) % m])
+    cloth_ = lambda x: map_coordinates(lies, [i, x / out[1]], order=1, mode="grid-wrap")
+    up = np.zeros(len(P))
+    for _ in range(40):  # out and up together, until it lies on the cloth
+        up += 0.03 * (P[:, 1] + up < cloth_(np.minimum(r + up, out[-2])) + 0.05)
+    near = cKDTree(P).query_pairs(0.22, output_type="ndarray")
+    near = near[lock[near[:, 0]] == lock[near[:, 1]]]
+    near = np.concatenate([near, near[:, ::-1]])
+    for _ in range(2):  # a lock moves as one all round, or it would turn inside out
+        most = up.copy()
+        np.maximum.at(most, near[:, 0], up[near[:, 1]])
+        up = (most + np.bincount(near[:, 0], most[near[:, 1]], len(P))) / (1 + np.bincount(near[:, 0], minlength=len(P)))
+    s = (r + up) / np.maximum(r, 1e-6)
+    Q = np.stack([P[:, 0] * s, P[:, 1] + up, z0 + (P[:, 2] - z0) * s], 1)
+    inside = root[lock] < 0.05
+    Q[inside] = _tuck(P, (wide - 0.1, top, z0), 0)[inside]
+    return Q
 
 
 def _rest(h):

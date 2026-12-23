@@ -118,7 +118,7 @@ godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> [lineup|crowd <sp
 
 **Marks.** Freckles, moles, birthmark, three scars, three plain tattoos, years, eye paint and stubble for people; stripes, spots, an old wound and grey for animals. The approved lineages in the book add constellation freckles and mineral flecks (people) and star specks, layered scales and tinted scale edges (dragonborn). Tinted edges take the ink colour. `recipe.iris_ring` puts a second colour round the iris and `recipe.eye_right` gives odd eyes.
 
-**Hair and clothes.** All 12 hairstyles are laid on the real shape of the skull and fitted to each of the 28 human, elf, dwarf, orc and goblin faces. Painted roots carry the hairline from the forehead past the temples and sideburns to the nape. Braids tuck under a shawl or scarf. Shirts, breeches, boots, shawls and scarves were recut. Long-eared people have an ear shape from blade to leaf.
+**Hair and clothes.** All 12 hairstyles are laid on the real shape of the skull and fitted to each of the 28 human, elf, dwarf, orc and goblin faces. Painted roots carry the hairline from the forehead past the temples and sideburns to the nape. Braids tuck under a shawl or scarf. On the animal peoples the neck goes inside a collar, scarf or shawl, and the fur or feathers that grow above it fall over the cloth. Shirts, breeches, boots, shawls and scarves were recut. Long-eared people have an ear shape from blade to leaf.
 
 **Undead.** Each person has a skull drawn into their own face, and it follows the sliders. In pictures it stays out of sight on a living face; measured, 4 to 79 of its roughly 3,300 points per head still lie outside the nearest skin, probably inside the mouth.
 

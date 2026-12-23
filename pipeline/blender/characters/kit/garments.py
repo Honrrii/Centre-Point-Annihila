@@ -331,7 +331,7 @@ def collar_grid(f, us, ts, rise, spread, droop, off, front=0.0, reach=0.30):
 
 grid_piece("shawl", "drape", 8, 44, 13, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.050, 1.10, 40, 0.080, 20, 0.275))
 grid_piece("scarf", "drape", 8, 40, 10, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t * 0.93, 0.046, 1.06, 6, 0.066, 0, 0.225))
-grid_piece("collar", "drape", 0, 36, 7, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t * 0.75, 0.034, 0.98, 0, 0.022))
+grid_piece("collar", "drape", 0, 36, 8, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t * 0.97, 0.034, 0.98, 0, 0.022))
 
 
 def belt(over):

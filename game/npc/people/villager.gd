@@ -644,10 +644,17 @@ func _parts() -> Array:
 	_has_bones = decay > 0.0 and _head.kin not in BONELESS
 	if _has_bones:
 		out.append_array(_bones_inside(on_head))
+	# A neck goes inside a collar, a scarf or a shawl, and its fur falls over them.
+	var wrapped := "scarf" if recipe.outfit.has("scarf") or recipe.outfit.has("shawl") else "collar" if recipe.outfit.has("collar") else ""
+	var tucked := {}
+	for on: String in _head.get("under", {}):
+		var fits: PackedStringArray = on.split(" ")  # the bodies it is made for, then what is worn
+		if fits.has(recipe.build) and fits[-1] == wrapped:
+			tucked = _head.under[on]
 	for id: String in _head.pieces:
 		if id.ends_with("_skull") and not _has_bones:
 			continue
-		out.append([id, _head.pieces[id], on_head])
+		out.append([id, tucked.get(id, _head.pieces[id]), on_head])
 	for side in ["l", "r"]:
 		if _head.has("eye") and _head.eye.has(side):
 			out.append(["eye_%s_%s" % [_head.eye_kind, side], kit.eye, on_head * _eye_place(side)])

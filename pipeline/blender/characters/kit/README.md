@@ -37,4 +37,5 @@ it in `garments.py`, give it a cell in `CELL` and paint in `PAINT` in `pack.py`.
 
 - `shapes.py`: what each face slider moves, as sparse offsets per people. Add a slider there; one that moves less than `SEEN` is dropped.
 - `marks.py`: masks for freckles, scars, ink, years and lineage marks. Three to a layer; the sheet has room for 64 layers and 60 are used.
+- `beasts._tuck` and `beasts._over`: a second neck and ruff for each animal head, for wear under a collar and under a scarf or shawl, shaped to the bodies in `WEARERS`. A new animal people needs a line there. In the game `villager.gd` `_parts()` picks them.
 - `bones.fit_people`: the human skull drawn into each face, under its skin.

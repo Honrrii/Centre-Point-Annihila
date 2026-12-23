@@ -65,6 +65,12 @@ func _init() -> void:
 				data[k] = {}
 				for t in h[k]:
 					data[k][t] = _shapes(h[k][t])
+			elif k == "under":
+				data[k] = {}
+				for wrap in h[k]:
+					data[k][wrap] = {}
+					for t in h[k][wrap]:
+						data[k][wrap][t] = _shapes(h[k][wrap][t])
 			elif not k in ["pivots", "pieces"]:
 				data[k] = h[k]
 		_save_shape("heads", id, h, data)
