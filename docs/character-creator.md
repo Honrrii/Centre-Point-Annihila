@@ -86,7 +86,7 @@ In the cloud container (4 threads of a Xeon at 2.1 GHz), without a graphics card
 | Moving a face slider | 2.6 ms |
 | Colour, hair or a garment | 28 ms typical, 41 ms slowest |
 | Another face | 77 ms typical, 94 ms slowest |
-| Another people | 70 to 120 ms; the old body stays until the new one is whole |
+| Another people | 56 to 87 ms, 136 ms for the very first; the old body stays until the new one is whole; longest frame 7 ms |
 | Confirm to Bellhaven, with fades | 1.5 to 1.8 s |
 | Memory over 48 changes of people | 211.7 MB after the first round and after the last, same number of objects |
 
