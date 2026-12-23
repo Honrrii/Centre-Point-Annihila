@@ -104,11 +104,19 @@ func award(source: StringName) -> int:
 		return 0
 	if done.has(source):
 		return 0
-	done[source] = true
+	return pay(source, SOURCES[source].title, worth(source))
+
+
+## Pays for something that is not on the list above, such as one hostile foe.
+## `id` names that very thing and pays once, ever. The ways to earn that are
+## meant to come (exploring, training, crafting, discoveries, meetings) pay here.
+func pay(id: StringName, title: String, amount: int) -> int:
+	if done.has(id) or amount <= 0:
+		return 0
+	done[id] = true
 	var before := level()
-	var amount := worth(source)
 	xp += amount
-	gained.emit(SOURCES[source].title, amount)
+	gained.emit(title, amount)
 	if level() > before:
 		levelled.emit(level(), points_left())
 	changed.emit()

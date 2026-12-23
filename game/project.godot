@@ -22,6 +22,7 @@ Perf="*res://debug/perf_monitor.gd"
 Realms="*res://core/realms.gd"
 Progress="*res://progress/progress.gd"
 Traveler="*res://core/traveler.gd"
+Foes="*res://foes/foes.gd"
 
 [display]
 

@@ -103,10 +103,10 @@ func two_bones(a: String, b: String, c: String, goal: Vector3, hint: Vector3) ->
 
 
 ## Ankle where asked. Angles in degrees; pitch lifts the heel.
-func leg(side: String, ankle: Vector3, pitch: float, yaw: float, knee_out := 0.16) -> void:
+func leg(side: String, ankle: Vector3, pitch: float, yaw: float, knee_out := 0.16, knee_up := 0.0) -> void:
 	var out := 1.0 if side == "r" else -1.0
 	var toes := Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3.FORWARD
-	two_bones("thigh_" + side, "calf_" + side, "foot_" + side, ankle, toes + Vector3(out * knee_out, 0, -0.4))
+	two_bones("thigh_" + side, "calf_" + side, "foot_" + side, ankle, toes + Vector3(out * knee_out, knee_up, -0.4))
 	var foot := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, -deg_to_rad(pitch))
 	fixed["foot_" + side] = foot
 	# The ball of the foot stays flat while the heel is up.
