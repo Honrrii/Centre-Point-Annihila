@@ -12,7 +12,7 @@
 ##              wood, stone or air, which decides sound and what flies off
 ##   resist     kind of harm -> share that gets through
 ##   sturdy     true if light blows don't make it flinch
-##   weapon     a family in Moves; or attacks: a list of moves (see Fighter.use),
+##   weapon     a family in Moves, and items to pick from in the Armory; or attacks: a list of moves (see Fighter.use),
 ##              each also with: near, far (metres to the target's skin it suits),
 ##              weight, cool (seconds before the same again), warn (seconds)
 ##   senses     sight, cone (half angle), near (always noticed), hearing (1 is
@@ -22,7 +22,9 @@
 ##              (chances), warn, enough (blows taken before covering up), keep
 ##              (metres outside its reach between attacks), flee (share of health
 ##              left when it runs), yields (chance to give up instead), leash
-##              (metres from home), threat (seconds of warning before a fight)
+##              (metres from home), threat (seconds of warning before a fight),
+##              shoots (nearest and farthest it likes to shoot from, for bows),
+##              miss (metres it may miss by, for each metre away)
 ##   leads      true for one of a kind: never returns, and the others lose heart
 ##   turn       radians a second it can turn (9 if left out)
 ##
