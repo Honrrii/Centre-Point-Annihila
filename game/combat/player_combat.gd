@@ -206,7 +206,7 @@ func _on_belongings() -> void:
 			_let_go = true
 	_heft()
 	var board := shield()
-	if raised() and board != _shown_shield:
+	if raised() and not _let_go and board != _shown_shield:
 		_dress()
 	changed.emit()
 

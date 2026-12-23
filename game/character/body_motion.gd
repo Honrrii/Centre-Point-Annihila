@@ -224,7 +224,7 @@ func blow(clip: String, fade: float) -> void:
 	var next := graph.get_node("blow_" + slot) as AnimationNodeOneShot
 	next.fadein_time = fade
 	next.fadeout_time = 0.14
-	_fighting["blow_" + slot].animation = "fight/" + Moves.clip_name(weapon, clip, shielded)
+	_fighting["blow_" + slot].animation = "fight/" + Moves.clip_name(weapon if weapon else "fists", clip, shielded)
 	_stop(last)
 	tree["parameters/tempo_%s/scale" % slot] = 1.0
 	_fire("blow_" + slot)

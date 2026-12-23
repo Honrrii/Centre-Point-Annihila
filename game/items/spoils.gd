@@ -9,15 +9,15 @@ const LETS_GO := 75.0
 ## The great pieces lie at the places the region already hides. PROPOSED, like
 ## the pieces themselves.
 const FINDS := [
-	[&"old_tower", &"old_tower", "chest", -331.5, -52.5, 215.0],
+	[&"old_tower", &"old_tower", "chest", -338.0, -53.0, -60.0],
 	[&"hollow_tree", &"hidden", "satchel", -396.0, -117.6, 40.0],
-	[&"cave", &"cave", "chest", -474.0, -146.5, 60.0],
-	[&"cairn_ring", &"cairn_gift", "stone", -214.0, -44.0, 0.0],
+	[&"cave", &"cave", "chest", -475.6, -155.7, -30.0],
+	[&"cairn_ring", &"cairn_gift", "stone", -210.0, -41.2, 210.0],
 	[&"stone_sleeper", &"sleeper_gift", "stone", -452.0, 90.0, 20.0],
 	[&"still_pond", &"ferry_find", "satchel", -330.0, -110.0, 200.0],
 	[&"south_trail", &"wild_cache", "satchel", -262.0, 34.0, 120.0],
 	[&"far_mill", &"wild_cache", "chest", -404.0, 252.0, 300.0],
-	[&"orchard_wall", &"wild_cache", "satchel", -214.0, 382.0, 80.0],
+	[&"orchard_wall", &"wild_cache", "satchel", -222.6, 383.0, 180.0],
 	[&"rangers_woods", &"wild_cache", "stone", -296.0, -196.0, 0.0],
 	[&"west_ruin", &"hidden", "chest", -451.0, -20.0, 30.0],
 	[&"lake_shore", &"wild_cache", "satchel", -70.0, 176.0, 150.0],

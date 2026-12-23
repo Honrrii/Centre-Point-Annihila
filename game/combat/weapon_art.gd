@@ -20,6 +20,11 @@ const OAK := Color("7a5636")
 ## Metres along the weapon that a trail follows: from, to.
 const TRAIL := {"dagger": Vector2(0.10, 0.36), "longsword": Vector2(0.30, 1.00), "spear": Vector2(1.10, 1.46), "staff": Vector2(0.70, 1.15)}  # also: the ids drawn in this file
 
+## What to draw for a family when nobody says which weapon it is.
+const PLAIN := {"shortsword": "watch_shortsword", "sabre": "caravan_scimitar", "rapier": "council_rapier", "greatsword": "ploughshare", "axe": "shore_axe", "greataxe": "timber_greataxe",
+	"mace": "gate_mace", "club": "driftwood_club", "warhammer": "long_sledge", "halberd": "watch_halberd", "glaive": "river_glaive", "scythe": "harvest_scythe", "knuckles": "dockers_bands",
+	"catalyst": "willow_crook", "wand": "hazel_wand", "bow": "ash_shortbow", "crossbow": "hunting_crossbow", "shield": "board_shield"}
+
 static var _made := {}
 
 var _v := PackedVector3Array()
@@ -32,6 +37,7 @@ var _tips := PackedVector3Array()
 
 
 static func mesh(id: String) -> ArrayMesh:
+	id = PLAIN.get(id, id)
 	if not _made.has(id):
 		var art: WeaponArt = WeaponArt.new() if TRAIL.has(id) else WeaponShapes.new()
 		if not art.has_method("_" + id):

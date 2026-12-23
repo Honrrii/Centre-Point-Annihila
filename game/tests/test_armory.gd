@@ -176,6 +176,17 @@ func pack() -> void:
 	check(Belongings.shield != "" and not Belongings.belt.has(Belongings.shield), "a shield goes on the arm")
 	reload()
 	check(Belongings.belt[2] == uid and Belongings.is_broken(uid) and Belongings.count(&"iron_scrap") == 3 and Belongings.shield != "" and Belongings.gear.size() == 6, "all of it survives saving")
+	# The same through a real file, in a folder of its own.
+	DirAccess.make_dir_recursive_absolute("user://armory_test")
+	Traveler.folder = "user://armory_test/"
+	Belongings.keep()
+	var before := JSON.stringify(Belongings.to_dict())
+	Belongings.forget()
+	check(Belongings.restore() and JSON.stringify(Belongings.to_dict()) == before, "and through a file on disk")
+	DirAccess.remove_absolute("user://armory_test/belongings.json")
+	check(not Belongings.restore() and Belongings.gear.size() == 4, "with no file, a fresh pack")
+	Traveler.folder = ""
+	Belongings.from_dict(JSON.parse_string(before))
 	Belongings.coins = 7
 	check(Belongings.pay_up_to(12) == 7 and Belongings.coins == 0 and Belongings.pay_up_to(12) == 0, "a fee takes what there is and no more")
 	check(not Belongings.from_dict({"version": 1, "gear": [], "goods": 3}) and Belongings.gear.size() == 6, "a broken record changes nothing")
@@ -375,8 +386,10 @@ func wield() -> void:
 	check(combat.fighter.kind_of_harm() == "frost", "and its own harm")
 	await idle_out()
 	Belongings.wear_down(uid, 319.0)
-	combat._on_struck(player, "hit", player.global_position, Moves.LIGHT.greatsword[0])
+	var post := await bring(&"bone_walker", Vector2(-430, 40))
+	combat._on_struck(post, "hit", player.global_position, Moves.LIGHT.greatsword[0])
 	check(Belongings.is_broken(uid), "it gives out in the middle of things")
+	post.queue_free()
 	await idle_out()
 	combat.lower()
 	await ticks(4)
@@ -391,7 +404,7 @@ func wield() -> void:
 	await idle_out()
 	Belongings.hang(uid_of(&"crossing_kite"))
 	var behind := float(combat.fighter.arm.guard) * float(combat.fighter.handling().guard)
-	check(combat.shield() == &"crossing_kite" and player.avatar.arms().shield() != null and behind > bare + 0.1, "a shield goes up beside the sword: stops %.0f%% where the blade stopped %.0f%%" % [behind * 100, bare * 100])
+	check(combat.shield() == &"crossing_kite" and player.avatar.arms().shield() != null and behind > bare + 0.1, "a shield goes up beside the sword: stops %.0f%% where the blade stopped %.0f%%" % [minf(behind, 0.97) * 100, bare * 100])
 	await idle_out()
 	combat.reach_for(3)
 	check(combat.weapon == "spear" and combat.shield() == &"" and player.avatar.arms().shield() == null, "and comes down for a spear")
@@ -628,16 +641,20 @@ func finds() -> void:
 func loop() -> void:
 	await stand()
 	var spoils: Spoils = market.get_node("Spoils")
-	var f := await bring(&"toll_breaker", Vector2(-430, 42))
-	f.fighter.health = 4.0
+	var f := await bring(&"toll_breaker", Vector2(-430, 44.4))
 	combat.raise("longsword")
-	await idle_out()
-	for i in 200:
+	for i in 3000:
 		combat.fighter.fill()
 		if f.down:
 			break
-		combat.attack(false)
-		await ticks(4)
+		var to := f.global_position - player.global_position
+		to.y = 0
+		player.scripted_move = to.normalized() if to.length() > 1.8 else Vector3.ZERO
+		if to.length() < 2.2:
+			combat.attack(false)
+		await ticks(1)
+	player.scripted_move = Vector3.ZERO
+	await idle_out()
 	check(f.down, "a toll breaker falls")
 	check(Belongings.wear_of(Belongings.belt[1]) > 0.0, "and the sword is a little worn")
 	await ticks(3)
@@ -664,7 +681,7 @@ func loop() -> void:
 	await ticks(3)
 	check(not is_instance_valid(pile), "and the bundle is gone")
 	# To town: the pawn shop takes the tokens, the smith a chest's find.
-	Belongings.open("chest:loop", "captains" if Arsenal.loot().has("captains") else "guard")
+	Belongings.open("chest:loop", "guard")
 	reload()
 	var shops := region.people.shops
 	var bryn := Shop.new("Bryn", shops)
@@ -681,8 +698,9 @@ func loop() -> void:
 	Belongings.hang(uid_of(&"ranger_hatchet"), 0)
 	combat.reach_for(1)
 	check(combat.weapon == "axe", "which is on key 2 and in the hand")
+	reload()
 	var all := JSON.stringify(Belongings.to_dict())
 	reload()
-	check(JSON.stringify(Belongings.to_dict()).length() == all.length() and Belongings.count(&"ranger_hatchet") == 1, "everything is still so after loading")
+	check(JSON.stringify(Belongings.to_dict()) == all and Belongings.count(&"ranger_hatchet") == 1, "everything is still so after loading")
 	combat.calm()
 	f.queue_free()

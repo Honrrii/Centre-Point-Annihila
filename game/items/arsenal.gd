@@ -19,8 +19,8 @@ const RARITIES := ["Common", "Uncommon", "Rare", "Exceptional", "Legendary", "My
 const RARITY_COLOURS := {"Common": Color("d8cfbc"), "Uncommon": Color("9cc98a"), "Rare": Color("7fb4e0"), "Exceptional": Color("c59be8"), "Legendary": Color("f0b45a"), "Mythical": Color("ee7f6a"),
 	"Unique": Color("fff3c4")}
 ## What a shield stops before its own share is counted, and what each point adds.
-const SHIELD_STOPS := 0.78
-const SHIELD_POINT := 0.008
+const SHIELD_STOPS := 0.76
+const SHIELD_POINT := 0.003
 ## Extra things a few weapons do. All small, all written here.
 const GIFTS := {
 	"day": "Strikes a sixth harder while the sun is up", "night": "Strikes a sixth harder after dark",
