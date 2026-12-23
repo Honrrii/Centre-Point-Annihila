@@ -269,11 +269,11 @@ func _water() -> void:
 
 ## Going back and forth between districts must not pile anything up.
 func _giant() -> void:
-	var giant := region.colossus
+	var giant := region.colossus.giants[0]
 	var steep := 0.0
 	var last: Vector3 = giant.stance(0.0)[0]
 	var leap := 0.0
-	for i in range(1, 400):
+	for i in range(1, 1200):
 		var at: Vector3 = giant.stance(i * 0.5)[0]
 		leap = maxf(leap, at.distance_to(last))
 		steep = maxf(steep, absf(at.y - last.y))
@@ -281,12 +281,12 @@ func _giant() -> void:
 	check(leap < 1.1 and steep < 0.4, "the walking giant never jumps (%.2f m a step, %.2f up)" % [leap, steep])
 	var camera := Camera3D.new()
 	market.add_child(camera)
-	camera.global_position = last + Vector3(20, 3, 0)
+	camera.global_position = giant.stance(Game.minutes * Game.seconds_per_minute)[0] + Vector3(20, 3, 0)
 	giant.tend(camera, 0.1, true)
-	check(giant.body != null and giant.body.scale.y > 3.0, "it is there when you come near")
+	check(giant.model != null and float(giant.model.facts.height) > 8.0, "it is there when you come near")
 	camera.global_position = Vector3(0, 3, 0)
 	giant.tend(camera, 0.1)
-	check(giant.body == null, "and costs nothing from the village")
+	check(giant.model == null, "and costs nothing from the village")
 	camera.queue_free()
 
 
