@@ -2,6 +2,9 @@
 # Studio pictures of the townspeople kit. Needs a renderer; not a pass/fail test.
 #   crowd [species] [seed]      twelve varied people
 #   trades [species]                   one of each occupation at work
+#   portraits <species:preset,..> [turn,turn] [zoom]   the creator's own people side
+#                              by side, eyes level: front and three-quarter
+#   figures <species:preset,..> [turn,turn] [zoom]   the same, from head to foot
 #   heads <id,id>               portraits: front, three-quarter, side, rear
 #   face <head or recipe>      one face: open, blinking, talking
 #   recipes <id,id>            saved people from npc/recipes
@@ -179,6 +182,45 @@ func _ready() -> void:
 			await shot("face_blink")
 			v.skeleton.set_bone_pose_rotation(v._bones.jaw, Quaternion(Vector3.RIGHT, -float(v._head.get("jaw_turn", 0.085))))
 			await shot("face_talk")
+		"portraits", "figures", "hands":
+			var turns: PackedStringArray = args[4].split(",") if args.size() > 4 else PackedStringArray(["0", "35"])
+			var zoom := float(args[5]) if args.size() > 5 else 1.0
+			var who := extra.split(",")
+			var whole := what == "figures"
+			get_window().size = Vector2i(who.size() * (440 if whole else 480), 900 if whole else 540)
+			camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+			camera.size = (2.1 if whole else 0.50) / zoom
+			look(Vector3(0, 1 if whole else 0, -5), Vector3(0, 1 if whole else 0, 0))
+			var row: Array[Avatar] = []
+			for i in who.size():
+				var id := who[i].get_slice(":", 0)
+				var wear := CharacterLook.of(id)
+				for p: Dictionary in SpeciesLibrary.species(id).presets():
+					if p.id == who[i].get_slice(":", 1):
+						for c: String in p.values:
+							wear.set_value(c, p.values[c])
+				var a := Avatar.new()
+				add_child(a)
+				a.wear(wear)
+				if a.figure().has_method("finish"):
+					a.figure().finish()
+				a.position = Vector3((who.size() / 2.0 - 0.5 - i) * (1.027 if whole else 0.445) / zoom, 0.0 if whole else -a.figure_height() * 0.93, 0)
+				row.append(a)
+			for t in turns:
+				for a in row:
+					a.rotation_degrees.y = float(t)
+				await frames(8)
+				if what == "hands":  # one after the other, close to the right hand
+					camera.size = 0.34 / zoom
+					get_window().size = Vector2i(600, 600)
+					for i in row.size():
+						var v: Villager = row[i].figure().villager if row[i].figure() is PlayerBody else null
+						var skeleton: Skeleton3D = v.skeleton if v else row[i].figure().skeleton
+						var at := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("middle_01_r")).origin
+						look(at + Vector3(0, 0, -3), at)
+						await shot("hand_%s_%d" % [t, i])
+					continue
+				await shot(what + "_" + t)
 		"recipes":  # saved people, front and three-quarter: orren,nell,...
 			var i := 0
 			var names := extra.split(",")

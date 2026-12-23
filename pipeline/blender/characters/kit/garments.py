@@ -13,6 +13,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from scipy.sparse import coo_matrix
 
+import folds
 from bodies import ORDER, SKIN, shape
 from heads import G, joint, ss, v
 from rast import tris, vnormals
@@ -114,6 +115,8 @@ def from_tights(name, group, slot, keep, offset, relax=6, faces=None, **kw):
         n = vnormals(P, Ft)
         off = offset(ids, fig) if callable(offset) else offset
         P = P + n * (np.asarray(off) * fig.size).reshape(-1, 1)
+        if name in folds.CLOTH:
+            P = P + n * folds.height(P, fig, name)[:, None]
         if relax and fig.bent and v[ids][:, 1].min() < -4:
             # legs that stand bent: cloth spans the hollow of the knee, or it folds through itself
             t = np.exp(-(((v[ids][:, 1] + 3.75) / 0.85) ** 4)) * ss(0.45, 0.0, v[ids][:, 2])
@@ -212,8 +215,8 @@ def skirt(fig, us, ts, gap, top, bottom, flare, pleats, amp, off=0.020, back=0.0
             y = y0 + (y1 - y0) * t
             if y > fig.crotch - 0.30 * fig.size:
                 r = max(r, fig.ring(an, y))
-            rr = r + (off + flare * t) * fig.size
-            rr += amp * t * fig.size * np.sin(an * pleats + 1.5 * np.sin(an * 2))
+            rr = r + (off + 0.022 * ss(0.0, 0.10, t) + flare * t) * fig.size  # clear of what hangs below a belt
+            rr += amp * t * fig.size * 1.25 * folds.wave((an * pleats + 1.5 * np.sin(an * 2) + 0.5 * np.sin(an * 5 + 2 * t)) / (2 * np.pi))
             P[i, j] = [np.cos(an) * rr, y, fig.waist[2] + np.sin(an) * rr - back * t * max(-np.sin(an), 0)]
     return P
 
@@ -260,14 +263,16 @@ def _apron(f, us, ts):
         for i, u in enumerate(us):
             an = np.pi / 2 + (0.5 - u) * 2 * span
             r = f.ring(an, max(y, f.crotch))
-            if t > 0.4:
-                r = max(r, f.ring(an, wy), f.ring(an, lerp(wy, f.crotch, 0.6))) + 0.11 * ((t - 0.4) / 0.6) * f.size
+            if t > 0.4:  # as wide as a skirt is there, and a little over
+                down = (wy - y) / (wy - f.ankle[1] * 0.75)
+                r = max(f.ring(an, lerp(wy, max(y, f.crotch - 0.30 * f.size), k)) for k in (0, 0.25, 0.5, 0.75, 1))
+                r += (0.022 * ss(0.0, 0.10, down) + 0.205 * down) * f.size
             r += 0.046 * f.size
             P[i, j] = [np.cos(an) * r, y, f.waist[2] + np.sin(an) * r]
     return P
 
 
-@grid_piece("cloak", "skirts", 1, 26, 12, False, None, two=1)
+@grid_piece("cloak", "skirts", 1, 48, 14, False, None, two=1)
 def _cloak(f, us, ts):
     P = np.zeros((len(us), len(ts), 3))
     y0, y1 = f.neck[1] - 0.01 * f.size, lerp(f.knee[1], f.ankle[1], 0.35)
@@ -281,8 +286,19 @@ def _cloak(f, us, ts):
             r = max(r, min(q, 0.30 * f.size) + 0.036 * f.size)
             if t < 0.02:
                 r = 0.085 * f.size
-            rr = r + (0.13 * t + 0.016 * t * np.sin(an * 8)) * f.size
+            fold_ = folds.wave((an * 13 + 1.6 * np.sin(an * 2 + 1) + 0.8 * np.sin(an * 5 + 2 * t)) / (2 * np.pi))
+            rr = r + (0.13 * t + 0.030 * ss(0.05, 0.75, t) * fold_) * f.size
             P[i, j] = [np.cos(an) * rr, y, f.waist[2] * 0.6 + np.sin(an) * rr - 0.02 * f.size]
+            if y > f.waist[1]:  # over the shoulders and whatever is worn on them
+                q, m, _, _ = f.trunk.find_nearest(Vector(P[i, j]))
+                q, m = np.array(q), np.array(m)
+                P[i, j] += m * max((0.046 + 0.022 * ss(0, 0.15, t)) * f.size - (P[i, j] - q) @ m, 0)
+    top = ss(0.60, 0.25, ts)[None, :, None]
+    for _ in range(5):  # the push leaves the shoulders uneven
+        Q = P.copy()
+        Q[1:-1] = 0.5 * P[1:-1] + 0.25 * (P[:-2] + P[2:])
+        Q[:, 1:-1] = 0.5 * Q[:, 1:-1] + 0.25 * (Q[:, :-2] + Q[:, 2:])
+        P = P + (Q - P) * top
     return P
 
 
@@ -326,11 +342,25 @@ def collar_grid(f, us, ts, rise, spread, droop, off, front=0.0, reach=0.30):
     fold_ = np.sin(ts[None] * 13 + 1.1 * np.sin(us[:, None] * 2 * np.pi + 0.6) + 0.5 * np.sin(us[:, None] * 10))
     n = P - (c - [0, 0.12 * f.size, 0])
     n /= np.linalg.norm(n, axis=2, keepdims=True)
-    return P + n * (0.007 * f.size * fold_ * ss(0.1, 0.4, ts) * (1 - 0.6 * ss(0.85, 1, ts)))[..., None]
+    # and the free edge hangs in soft flutes, never two alike
+    a = us[:, None] * 2 * np.pi
+    flute = folds.wave((a * 8 + 1.4 * np.sin(a * 2 + 1) + 0.9 * np.sin(a * 3)) / (2 * np.pi) + 0.15 * np.sin(ts[None] * 5))
+    lift = 0.007 * fold_ * ss(0.1, 0.4, ts) * (1 - 0.6 * ss(0.85, 1, ts)) + (0.015 if droop else 0) * (flute + 0.5) * ss(0.40, 1.0, ts)
+    P = P + n * (f.size * lift)[..., None]
+    if droop:  # wherever the arm still comes through, over it
+        for i in range(len(us)):
+            for j in np.flatnonzero(ts > 0.40):
+                q, m, _, _ = f.tree.find_nearest(Vector(P[i, j]))
+                q, m = np.array(q), np.array(m)
+                over = (P[i, j] - q) @ m
+                P[i, j] += m * max((0.074 if droop > 20 else 0.058) * f.size - over, 0)
+        for _ in range(2):
+            P[:, 6:-1] = 0.6 * P[:, 6:-1] + 0.1 * (np.roll(P, 1, 0) + np.roll(P, -1, 0))[:, 6:-1] + 0.1 * (P[:, 5:-2] + P[:, 7:])
+    return P
 
 
-grid_piece("shawl", "drape", 8, 44, 13, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.050, 1.10, 40, 0.080, 20, 0.275))
-grid_piece("scarf", "drape", 8, 40, 10, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t * 0.93, 0.046, 1.06, 6, 0.066, 0, 0.225))
+grid_piece("shawl", "drape", 8, 72, 16, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.050, 1.10, 40, 0.090, 20, 0.275))
+grid_piece("scarf", "drape", 8, 40, 10, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t * 0.93, 0.046, 1.06, 20, 0.066, 14, 0.215))
 grid_piece("collar", "drape", 0, 36, 8, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t * 0.97, 0.034, 0.98, 0, 0.022))
 
 

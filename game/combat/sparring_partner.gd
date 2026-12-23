@@ -391,7 +391,7 @@ func _show(delta: float) -> void:
 	villager.feet.grip = 0.4 if fighter.state == Fighter.DODGE else 1.0
 	villager.animation.speed_scale = rate
 	villager.animation.advance(_saved)
-	if villager.detail == 0:
+	if villager.detail <= 0:
 		villager.look_toward(foe.global_position + Vector3.UP * 1.5 if foe else null)
 		villager._small_motions(_saved)
 	_saved = 0.0

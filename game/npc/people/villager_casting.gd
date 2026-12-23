@@ -111,7 +111,8 @@ const SPECIES := {
 		"inner": "c8b090", "eyes": ["f0c860", "8fe0c8", "e8a0c0"],
 		"horns": [["a04a34", "ecdcbc", "d8b894"], ["4a5a86", "d8d4e0", "b8a8b8"], ["8a6a34", "ead8a0", "c8a878"], ["6a3a5a", "e0c4c8", "c09aa0"]],
 	},
-	"construct": {
+	"construct": {  # stone all over, whatever their work
+		"outfit": ["stone_core", "stone_body", "stone_moss", "arms"],
 		"looks": [{builds = ["built"], heads = ["construct", "construct_b", "construct_c"]}],
 		"coats": [["8a887e", "a8a696", "5a6a40"], ["77706a", "a09488", "4e5c3a"], ["6a727a", "9aa0a4", "48604a"]],
 		"inner": "5e7a40", "fur": "566a38", "eyes": ["8fe08a", "78d8d0", "f0b850"],
@@ -171,6 +172,8 @@ static func varied(seed_value: int, occupation := "resident", species := "human"
 	r.stature = rng.randf_range(0.96, 1.04)
 	var trade: Dictionary = TRADES.get(occupation, TRADES.resident)
 	r.outfit = PackedStringArray(_pick(rng, trade.outfits))
+	if kin.has("outfit"):
+		r.outfit = PackedStringArray(kin.outfit)
 	dress(r, rng, kin, look.get("grey", false))
 	return r
 

@@ -1,5 +1,5 @@
 """What animal bodies wear by nature: fur on arms and legs, feathers, fins,
-ridges, stone, and claws. Laid on each build's own limbs, in the same order
+ridges and claws. Laid on each build's own limbs, in the same order
 every time, so one topology serves them all.
 
 Pieces come in places: `arm` shows below a short sleeve, `leg` below short
@@ -11,13 +11,12 @@ from mathutils.bvhtree import BVHTree
 
 import hairs
 from form import around
-from garments import boxes
 from heads import G
 from rast import tris, vnormals
 
 FUR, EAR, HORN = 9, 11, 12
-BUILDS = {"shaggy": ("lithe", "lean", "bear", "ox"), "short": ("sleek", "graceful"), "wool": ("graceful", "ox"), "feather": ("plumed",), "scale": ("scaled",), "fin": ("finned",), "stone": ("built",)}
-COAT = {"lynx": "shaggy", "wolf": "shaggy", "bear": "shaggy", "highland": "shaggy", "otter": "short", "deer": "short", "ram": "wool", "strixis": "feather", "dragonborn": "scale", "aquatic": "fin", "construct": "stone"}
+BUILDS = {"shaggy": ("lithe", "lean", "bear", "ox"), "short": ("sleek", "graceful"), "wool": ("graceful", "ox"), "feather": ("plumed",), "scale": ("scaled",), "fin": ("finned",)}
+COAT = {"lynx": "shaggy", "wolf": "shaggy", "bear": "shaggy", "highland": "shaggy", "otter": "short", "deer": "short", "ram": "wool", "strixis": "feather", "dragonborn": "scale", "aquatic": "fin"}
 CLAWED = ("lynx", "wolf", "bear", "otter", "strixis", "dragonborn", "aquatic")
 
 
@@ -49,13 +48,13 @@ class Limb:
         return c + d * (r + h * o.f.size)
 
 
-def locks(fig, bone, rows, n, spread, length, w, lift, seed, thick=0.5, jitter=1.0):
+def locks(fig, bone, rows, n, spread, length, w, lift, seed, thick=0.5, jitter=1.0, stop=1.2):
     """Rows of overlapping tufts pointing down the limb."""
     out = []
     for si, s in enumerate("lr"):
         rng = np.random.default_rng(seed)
         L = Limb(fig, bone, s)
-        H = hairs.Hair()
+        H = hairs.Hair(0.12, wild=False)
         ln = np.linalg.norm(L.b - L.a)
         for i, t in enumerate(rows):
             for j in range(n):
@@ -65,10 +64,12 @@ def locks(fig, bone, rows, n, spread, length, w, lift, seed, thick=0.5, jitter=1
                 q = length * e * rng.uniform(0.8, 1.2)
                 drift = rng.uniform(-9, 9) * jitter
                 root = L.at(t, a, -0.35 * w - 0.003)
-                mid = L.at(min(t + 0.5 * q / ln * fig.size, 1.12), a + drift * 0.5, lift * 0.8)
-                tip = L.at(min(t + q / ln * fig.size, 1.2), a + drift, lift * rng.uniform(0.5, 1.5))
+                far = lambda k: (min(t + k * q / ln * fig.size, stop), max(t * ln + k * q * fig.size - stop * ln, 0) * L.ax)
+                (at, on), (end, beyond) = far(0.5), far(1.0)
+                mid = L.at(at, a + drift * 0.5, lift * 0.8) + on
+                tip = L.at(end, a + drift, lift * rng.uniform(0.5, 1.5)) + beyond
                 H.lock([root, mid, tip], w * fig.size * (0.7 + 0.5 * e), th=w * fig.size * thick, n=4, seg=4, root=0.35, tip=0.04, peak=0.42, cen=L.a + (L.b - L.a) * t, strip=int(rng.integers(0, 6)))
-        d = H.done()
+        d = H.done(shade=False)
         out.append((d["P"], d["F"], d["uv"], f"{bone}_{s}"))
     return out
 
@@ -79,13 +80,13 @@ def fleece(fig, bone, rows, n, r, seed):
     for s in "lr":
         rng = np.random.default_rng(seed)
         L = Limb(fig, bone, s)
-        H = hairs.Hair()
+        H = hairs.Hair(0.12, wild=False)
         for i, t in enumerate(rows):
             for j in range(n):
                 a = 360 * (j + 0.5 * (i % 2)) / n + rng.uniform(-8, 8)
                 q = r * rng.uniform(0.78, 1.15) * (1 - 0.25 * i / len(rows))
                 H.ball(L.at(t + rng.uniform(-0.03, 0.03), a, -0.25 * q), q * fig.size * np.array([1, 0.92, 1]), 6, 4, int(rng.integers(0, 6)))
-        d = H.done()
+        d = H.done(shade=False)
         out.append((d["P"], d["F"], d["uv"], f"{bone}_{s}"))
     return out
 
@@ -105,21 +106,6 @@ def fins(fig, bone, rows, angle, height, width, seed=0, point=1.0):
             uv += u
             n += len(p)
         out.append((np.concatenate(P), F, uv, f"{bone}_{s}"))
-    return out
-
-
-def slabs(fig, bone, spots):
-    out = []
-    for s in "lr":
-        L = Limb(fig, bone, s)
-        parts = []
-        for t, a, (w, h, d), tilt in spots:
-            z = L.dir(a)
-            y = -L.ax * np.cos(tilt) + np.cross(z, L.ax) * np.sin(tilt)
-            parts.append((L.at(t, a, d * 0.25), np.array([w, h, d]) * fig.size, np.stack([np.cross(y, z), y, z], 1)))
-        P, F = boxes(parts)
-        uv = [[[0.12 + 0.76 * ((k % 8) in (2, 3, 4, 5)), 0.1 + 0.8 * ((k % 8) in (4, 5, 6, 7))] for k in q] for q in F]
-        out.append((P, F, uv, f"{bone}_{s}"))
     return out
 
 
@@ -147,8 +133,10 @@ MAKE = {
     "shaggy_leg": ("shaggy", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.54, 0.68), 5, (-180, 0), 0.115, 0.0180, 0.014, 23)),
     "shaggy_cuff": ("shaggy", "cuff", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.90,), 7, (-160, 160), 0.050, 0.0110, 0.010, 24)),
     "shaggy_hock": ("shaggy", "hock", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.84,), 9, (-180, 180), 0.075, 0.0135, 0.016, 25)),
+    "shaggy_foot": ("shaggy", "always", FUR, 0.85, (0.6,), lambda f: locks(f, "calf", (0.86, 0.95), 7, (-180, 128), 0.070, 0.0170, 0.010, 35, stop=1.0)),
     "short_arm": ("short", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.02, 0.24, 0.46), 4, (-150, -10), 0.050, 0.0095, 0.006, 26) + locks(f, "upperarm", (0.86,), 4, (-140, -40), 0.055, 0.010, 0.008, 27)),
     "short_leg": ("short", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.54, 0.70), 4, (-160, -20), 0.060, 0.0105, 0.007, 28)),
+    "short_foot": ("short", "always", FUR, 0.85, (0.6,), lambda f: locks(f, "calf", (0.93,), 8, (-180, 135), 0.050, 0.0135, 0.007, 36, stop=1.0)),
     "wool_arm": ("wool", "arm", FUR, 0.85, (1,), lambda f: fleece(f, "lowerarm", (0.03, 0.18, 0.33, 0.47), 7, 0.0235, 29) + fleece(f, "upperarm", (0.78, 0.92), 7, 0.0260, 30)),
     "wool_leg": ("wool", "leg", FUR, 0.85, (1,), lambda f: fleece(f, "calf", (0.54, 0.66), 8, 0.0285, 31)),
     "feather_arm": ("feather", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.0, 0.17, 0.34, 0.51, 0.68), 4, (-150, 10), 0.095, 0.0170, 0.016, 32, thick=0.16, jitter=0.4) + locks(f, "upperarm", (0.60, 0.84), 4, (-140, -10), 0.100, 0.0180, 0.018, 33, thick=0.16, jitter=0.4)),
@@ -157,7 +145,6 @@ MAKE = {
     "scale_leg": ("scale", "leg", HORN, 0.0, (1,), lambda f: fins(f, "calf", ((0.54, 0.9), (0.70, 0.7)), -88, 0.032, 0.0125, point=1.5)),
     "fin_arm": ("fin", "arm", EAR, 0.95, (1,), lambda f: fins(f, "lowerarm", ((0.10, 1.0), (0.32, 1.15), (0.54, 0.9)), -80, 0.062, 0.030, point=0.6)),
     "fin_leg": ("fin", "leg", EAR, 0.95, (1,), lambda f: fins(f, "calf", ((0.54, 1.1), (0.70, 0.9)), -88, 0.058, 0.030, point=0.6)),
-    "stone_arm": ("stone", "arm", 4, 0.0, (1,), lambda f: slabs(f, "lowerarm", ((0.22, -20, (0.030, 0.040, 0.013), 0.15), (0.30, 75, (0.024, 0.034, 0.011), -0.2), (0.26, -110, (0.026, 0.038, 0.012), 0.1), (0.62, 10, (0.026, 0.034, 0.012), -0.1), (0.66, -90, (0.022, 0.030, 0.010), 0.2), (0.60, 120, (0.020, 0.030, 0.010), 0.0)))),
 }
 
 
@@ -167,24 +154,31 @@ def write(pk, heads, builds, built):
     cell = {EAR: (H + 3, 3, H - 6), HORN: (3, H + 3, H - 6)}
 
     def add(name, slot, organic, lods, make, names):
-        first = make(built[names[0]][0])
-        F, uv, n = [], [], 0
-        for P, f, u, _ in first:
-            F += [[a + n for a in q] for q in f]
-            uv += u
-            n += len(P)
-        W = np.concatenate([pk.one(len(P), **{b: 1}) for P, _, _, b in first])
-        base = np.concatenate([p[0] for p in first])
+        def both(fig):
+            """Every part on one body; fur once more as bundles, on points of its own."""
+            return make(fig), hairs.fine(lambda: make(fig)) if slot == FUR else []
+
+        first = both(built[names[0]][0])
+        F, uv, n = ([], []), ([], []), 0
+        for k, parts_ in enumerate(first):
+            for P, f, u, _ in parts_:
+                F[k].extend([a + n for a in q] for q in f)
+                uv[k].extend(u)
+                n += len(P)
+        every = tris(F[0] + F[1])
+        W = np.concatenate([pk.one(len(P), **{b: 1}) for P, _, _, b in first[0] + first[1]])
+        base = np.concatenate([p[0] for p in first[0] + first[1]])
+        ao = None
         if slot == FUR:
             lay, rect = hair, (0, 0, S)
-        elif slot == 4:  # stone takes a plain corner of the construct's own paint
-            lay, rect = pk.layer("limbs_stone"), (S * 0.08, S * 0.08, S * 0.30)
+            half = sum(len(p[0]) for p in first[0])
+            ao = np.concatenate([hairs.openness(base, F[k], 0.1)[on] for k, on in ((0, slice(half)), (1, slice(half, None)))])
         else:
             lay, rect = parts, cell[slot]
-        rec = pk.add_piece(name, base, F, uv, W, "body", lay, rect, slot, lods, two=1 if slot == EAR else 0, organic=organic)
+        rec = pk.add_piece(name, base, F[0], uv[0], W, "body", lay, rect, slot, lods, two=1 if slot == EAR else 0, organic=organic, ao=ao, fine=(F[1], uv[1], pk.most(F[1], 4200)) if slot == FUR else None)
         for bn in names:
-            P = np.concatenate([p[0] for p in make(built[bn][0])])
-            builds[bn]["pieces"][name] = pk.shapes(rec, P, vnormals(P, tris(F)))
+            P = np.concatenate([p[0] for part in both(built[bn][0]) for p in part])
+            builds[bn]["pieces"][name] = pk.shapes(rec, P, vnormals(P, every))
 
     for name, (coat, _, slot, organic, lods, make) in MAKE.items():
         add(name, slot, organic, lods, make, BUILDS[coat])

@@ -10,10 +10,13 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 
 from heads import BODY, canonical, ss
+from rast import tris, vnormals
 
 C0 = np.array([0, 7.55, 0.16])
 R0 = np.array([0.93, 0.93, 1.13])
 rng = np.random.default_rng(11)
+own = np.random.default_rng(7)
+FINE = False  # locks as bundles, for people seen from very near
 
 
 def around(az, el, h=0.0):
@@ -119,19 +122,26 @@ def spline(p, n):
 
 
 class Hair:
-    def __init__(o):
+    def __init__(o, unit=1.0, wild=True):
+        """`unit` is a decimetre in the lengths used; without `wild` no hair lies loose,
+        so the same locks on another body have the same points."""
         o.P, o.F, o.uv, o.hang, o.n = [], [], [], [], 0
+        o.unit, o.wild = unit, wild
+        o.parting = False
         o.plaits = []  # of each: its middle line, and which points are its own
 
-    def lock(o, pts, w, th=None, n=8, seg=6, root=0.5, tip=0.08, peak=0.4, cen=C0, strip=None, hang=0.0):
-        """A tapered tube flattened against the head. `hang` marks how loose it is."""
+    def lock(o, pts, w, th=None, n=8, seg=6, root=0.5, tip=0.08, peak=0.4, cen=C0, strip=None, hang=0.0, sharp=0.8):
+        """A tapered tube flattened against the head. `hang` marks how loose it is; above 1,
+        `sharp` draws the end out into a point."""
+        if FINE and not o.parting:
+            return o.bundle(pts, w, th, n, seg, root, tip, peak, cen, strip, hang, sharp)
         C = spline(pts, n)
         s = np.linspace(0, 1, n)
         th = w * 0.62 if th is None else th
         prof = np.where(
             s < peak,
             root + (1 - root) * np.sin(s / peak * np.pi / 2),
-            tip + (1 - tip) * np.cos((s - peak) / (1 - peak) * np.pi / 2).clip(0) ** 0.8,
+            tip + (1 - tip) * np.cos((s - peak) / (1 - peak) * np.pi / 2).clip(0) ** sharp,
         )
         T = np.gradient(C, axis=0)
         T /= np.linalg.norm(T, axis=1, keepdims=True)
@@ -155,6 +165,38 @@ class Hair:
         o.P.append(P.reshape(-1, 3))
         o.hang.append(np.repeat(hang * s, seg))
         o.n += n * seg
+
+    def bundle(o, pts, w, th, n, seg, root, tip, peak, cen, strip, hang, sharp):
+        """One lock as a lock really is: smaller ones side by side that part toward
+        their ends, and now and then a hair or two that lies as it likes."""
+        n = int(round(n * 1.35)) + 1
+        C = spline(pts, n)
+        s = np.linspace(0, 1, n)
+        th = w * 0.62 if th is None else th
+        T = np.gradient(C, axis=0)
+        T /= np.linalg.norm(T, axis=1, keepdims=True)
+        S = np.cross(T, C - cen)
+        S /= np.linalg.norm(S, axis=1, keepdims=True) + 1e-9
+        up = np.cross(S, T)
+        far = np.linalg.norm(np.diff(C, axis=0), axis=1).sum()
+        m = 1 if w < 0.075 * o.unit else (3 if w < 0.15 * o.unit else 4)
+        o.parting = True
+        for j in range(m):
+            at = (j - (m - 1) / 2) / max(m - 1, 1) * 2  # -1 to 1 across
+            r = own.uniform(-1, 1, 5)
+            across = at * w * 0.62 * (0.62 + 0.38 * np.sin(np.pi * np.clip(s / 0.9, 0, 1))) + w * 0.13 * r[0] * np.sin(s * 5.5 + 3 * r[1]) * s
+            high = -abs(at) * th * 0.45 + th * (0.16 * r[2] + 0.20 * r[3] * s) * ss(0.0, 0.25, s)
+            end = 1 - 0.13 * (0.5 + 0.5 * r[4]) * (tip < 0.3)  # not all are as long
+            u = s * end
+            P = np.stack([np.interp(u, s, (C + S * across[:, None] + up * high[:, None])[:, k]) for k in range(3)], 1)
+            k = 1.0 if m == 1 else (0.60 if m == 3 else 0.50)
+            o.lock(P, w * k, th * (0.72 if m > 1 else 1), n=n, seg=5 if o.unit == 1 else 3, root=root, tip=tip if tip >= 0.3 else 0.03, peak=peak, cen=cen, strip=strip, hang=hang, sharp=sharp)
+        if o.wild and m > 1 and own.random() < 0.25 and far > 0.5:
+            r = own.uniform(-1, 1, 3)
+            lift = (0.35 + 0.35 * r[0]) * th * np.sin(np.pi * s) + 0.10 * s**2 * (1 + r[1])
+            P = C + up * (th * 0.5 + lift)[:, None] + S * (r[2] * w * (0.4 + 0.7 * s))[:, None]
+            o.lock(P[1:], 0.012, 0.010, n=n - 1, seg=3, root=0.6, tip=0.15, peak=0.4, cen=cen, hang=hang)
+        o.parting = False
 
     def ball(o, c, r, nu=12, nv=7, strip=6):
         """A closed mass."""
@@ -188,8 +230,27 @@ class Hair:
                 P[i, j] = on(a, 90 + (lo - 90) * t, h * (1 - t**6) - 0.012 * t**6)
         o.shell(P)
 
-    def done(o):
-        return dict(P=np.concatenate(o.P), F=o.F, uv=o.uv, hang=np.concatenate(o.hang), plaits=o.plaits)
+    def done(o, shade=True):
+        P = np.concatenate(o.P)
+        return dict(P=P, ao=openness(P, o.F, o.unit) if shade else None, F=o.F, uv=o.uv, hang=np.concatenate(o.hang), plaits=o.plaits)
+
+
+def openness(P, F, unit=1.0):
+    """How open each point lies: hair under hair is dark, which is what tells one
+    lock from the next."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    T = tris(F)
+    tree = BVHTree.FromPolygons([Vector(p) for p in P], T.tolist())
+    n = vnormals(P, T)
+    turn = np.random.default_rng(3).normal(size=(14, 3))
+    turn /= np.linalg.norm(turn, axis=1, keepdims=True)
+    out = np.ones(len(P))
+    for i, p in enumerate(P):
+        hits = sum(tree.ray_cast(Vector(p + n[i] * 0.012 * unit), Vector(k), 0.35 * unit)[0] is not None for k in n[i] * 1.1 + turn)
+        out[i] = 1 - hits / len(turn)
+    return 0.22 + 0.78 * out
 
 
 STYLES = {}
@@ -198,6 +259,26 @@ STYLES = {}
 def style(fn):
     STYLES[fn.__name__] = fn
     return fn
+
+
+def fine(fn):
+    """A style with its locks as bundles."""
+    global FINE, own
+    FINE, own = True, np.random.default_rng(7)
+    try:
+        return fn()
+    finally:
+        FINE = False
+
+
+def twice(fn):
+    """A style as one list of points with two surfaces, whole locks and bundles, the
+    second as (faces, UVs) for add_piece."""
+    d, f = fn(), fine(fn)
+    n = len(d["P"])
+    F = [[a + n for a in q] for q in f["F"]]
+    both = {k: np.concatenate([d[k], f[k]]) for k in ("P", "hang", "ao")}
+    return dict(d, **both, plaits=d["plaits"] + [(c, slice(o.start + n, o.stop + n)) for c, o in f["plaits"]], all=d["F"] + F), (F, f["uv"])
 
 
 FRONT, EAR = 0.40, 0.56  # shares of the contour: sideburn's tip, top of the ear
@@ -545,9 +626,9 @@ def beard_short():
             t = k / 6
             x = s * (0.05 + 0.62 * t)
             y0 = 6.40 + 0.50 * t**1.4
-            z = [chin(x, y0, 0.03), chin(x * 0.97, y0 - 0.16, 0.10)]
-            z.append([x * 0.80, 6.12 + 0.24 * t, z[1][2] - 0.03 - 0.12 * t])
-            h.lock(z, 0.14, 0.09, n=5, seg=5, tip=0.15, cen=np.array([0, 6.7, 0.3]))
+            z = [chin(x, y0, -0.02), chin(x, y0 - 0.09, 0.035), chin(x * 0.97, y0 - 0.20, 0.07)]
+            z.append([x * 0.80, 6.12 + 0.24 * t, z[2][2] - 0.02 - 0.12 * t])
+            h.lock(z, 0.14, 0.09, n=5, seg=5, root=0.14, tip=0.15, peak=0.5, cen=np.array([0, 6.7, 0.3]))
         h.lock([chin(s * 0.03, 6.70, 0.04), chin(s * 0.18, 6.655, 0.06), chin(s * 0.31, 6.53, 0.05)], 0.06, 0.045, n=6, seg=5, root=0.7, tip=0.1, cen=np.array([0, 6.6, 0.3]))
     return h.done()
 
@@ -558,13 +639,13 @@ def big_beard(h, bottom, width=1.0, forks=0):
         for s in (1, -1):
             for k in range(m):
                 t = (k + 0.4 * (row % 2)) / max(m - 1, 1)
-                x = s * (0.04 + 0.66 * t)
+                x = s * (0.04 + 0.60 * t)
                 y0 = 6.42 + 0.60 * t**1.3 - 0.05 * row
-                a = chin(x, y0, 0.03 + 0.05 * row)
+                a = chin(x, y0, -0.02 + 0.05 * row)
                 yb = bottom + 0.55 * t + 0.16 * row
                 h.lock(
-                    [a, chin(x * 1.04, y0 - 0.20, 0.16 + 0.05 * row), [x * 0.95 * width, (y0 + yb) / 2 - 0.05, 1.18 - 0.22 * t + 0.05 * row], [x * 0.40 * width, yb, 1.10 + 0.04 * row]],
-                    0.19, 0.12, n=8, seg=6, tip=0.08, peak=0.5, cen=np.array([0, 6.5, 0.0]), hang=0.35,
+                    [a, chin(x * 1.01, y0 - 0.12, 0.035 + 0.05 * row), chin(x * 1.01, y0 - 0.30, 0.09 + 0.05 * row), [x * 0.95 * width, (y0 + yb) / 2 - 0.05, 1.18 - 0.55 * t**2 + 0.05 * row], [x * 0.40 * width, yb, 1.10 + 0.04 * row]],
+                    0.19, 0.12, n=8, seg=6, root=0.12, tip=0.08, peak=0.5, cen=np.array([0, 6.5, 0.0]), hang=0.35,
                 )
     for s in (1, -1):
         h.lock([chin(s * 0.03, 6.71, 0.05), chin(s * 0.20, 6.67, 0.09), chin(s * 0.38, 6.46, 0.12), [s * 0.50, 6.16, 1.18]], 0.085, 0.07, n=8, root=0.7, tip=0.06, cen=np.array([0, 6.6, 0.3]))

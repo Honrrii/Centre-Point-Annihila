@@ -12,9 +12,11 @@ from numba import njit, prange
 
 import bones as skulls
 import coats
+import hairs
 import form
 import cloth
 import marks
+import pelts
 import shapes
 from cloth import noise
 from hairs import Hair, spline
@@ -34,7 +36,9 @@ blob = lambda P, c, r: np.exp(-(((np.abs(P[..., 0]) - c[0]) / r[0]) ** 2) - ((P[
 
 
 def fur(b, nose=(0, 6.9, 1.4), length=1.0, seed=3, depth=1.0):
-    """Short strokes flowing back from the nose."""
+    """Short strokes flowing back from the nose, or the tufts of pelts.py if it has them."""
+    if "tuft" in b:
+        return 0.50 + 0.10 * b["nr"][..., 1] + 0.42 * (b["open"] - 0.80) + 0.62 * b["tuft"], 0.35 * b["tone"]
     P = b["pos"]
     d = P - np.array(nose)
     r = np.linalg.norm(d, axis=-1)
@@ -78,7 +82,9 @@ def _plates(P):
 
 
 def scales(b, size=0.13):
-    """Overlapping plates: the nearest seed of a jittered grid on the surface."""
+    """Overlapping plates: the nearest seed of a jittered grid on the surface, or those of pelts.py."""
+    if "tuft" in b:
+        return 0.48 + 0.10 * b["nr"][..., 1] + 0.45 * (b["open"] - 0.80) + 0.72 * b["tuft"], 0.6 * (1 - b["rim"])
     P = b["pos"].reshape(-1, 3).astype("f8") / size
     best, second, cell = np.moveaxis(_plates(P).reshape(*b["pos"].shape[:2], 3), -1, 0)
     edge = second - best
@@ -93,7 +99,7 @@ class Head:
         o.clay = Clay()
         o.eye, o.r, o.turn, o.kind = np.array(eye, float), r, turn_, kind
         o.mouth, o.hinge, o.neck = mouth, hinge, neck
-        o.ears, o.horns, o.fur, o.light = [], [], Hair(), Hair()
+        o.ears, o.horns, o.fur, o.light = [], [], Hair(wild=False), Hair(wild=False)
         o.tail, o.feet, o.limbs, o.scale = None, "paw", "fur", 1.0
         o.almond, o.lips, o.tufted = None, [], 0.0  # the last: above this height, fur belongs to the ears
         o.lo, o.hi = (-1.5, 5.15, -1.35), (1.5, 9.2, 2.6)
@@ -129,6 +135,7 @@ class Head:
         kw.setdefault("tip", 0.05)
         kw.setdefault("n", 6)
         kw.setdefault("seg", 5)
+        kw.setdefault("sharp", 1.5)
         (o.light if light else o.fur).lock(pts, w, **kw)
 
     def both(o, pts, w, **kw):
@@ -268,14 +275,14 @@ def lynx():
     c.ball((0, 6.99, 1.285), (0.130, 0.075, 0.08), 0.05)
     c.limb((0.13, 7.44, 0.94), (0.60, 7.54, 0.52), 0.07, 0.10, 0.16)
     c.limb((0, 6.95, -0.10), (0, 5.2, -0.12), 0.52, 0.56, 0.3)
-    h.sockets(1.0, 0.62, 0.58, 11)
+    h.sockets(1.0, 0.50, 0.52, 12)
     c.limb((0, 6.94, 1.36), (0, 6.79, 1.36), 0.018, 0.018, 0.03, cut=True)
     h.slit([(0, 6.78, 1.40), (0.13, 6.69, 1.36), (0.27, 6.68, 1.18), (0.36, 6.71, 1.02)], 0.024)
     c.ball((0.055, 6.975, 1.35), (0.028, 0.02, 0.05), 0.02, cut=True)
     h.ears = [ear((0.54, 7.80, 0.05), (0.80, 8.90, -0.02), 0.37, (0.06, 0.05, 0.02), point=1.4)]
     h.both([[0.78, 8.80, -0.02], [0.84, 9.12, -0.03], [0.93, 9.36, -0.10]], 0.05, light=False, strip=7)
     h.tufted = 8.6
-    h.cheeks((0.84, 7.30, 0.22), (0.40, 6.56, 0.70), 9, 0.52, 0.088, lift=0.24, light=lambda t, row: (row + int(t * 9)) % 3 == 0 or t > 0.8)
+    h.cheeks((0.84, 7.30, 0.22), (0.40, 6.56, 0.70), 9, 0.52, 0.088, lift=0.20, light=lambda t, row: t > 0.60)
     for s in (1, -1):  # whiskers
         for k in range(3):
             h.tuft([[s * 0.24, 6.84 - 0.05 * k, 1.24], [s * 0.62, 6.88 - 0.10 * k, 1.22], [s * 1.02, 6.80 - 0.17 * k, 1.05]], 0.010, light=True, n=5, seg=3)
@@ -435,7 +442,7 @@ def deer():
     for row in range(3):  # a soft forelock between the antlers
         for k in range(4):
             x = 0.09 * (k - 1.5) + 0.05 * (row % 2) + rng.uniform(-0.02, 0.02)
-            h.lay((x, 8.05, 0.42 + 0.13 * row), (x * 0.9 + rng.normal() * 0.15, -0.7, 0.7), 0.44 * rng.uniform(0.8, 1.2), 0.10, 0.05, light=row == 2, both=False)
+            h.lay((x, 8.05, 0.42 + 0.13 * row), (x * 0.9 + rng.normal() * 0.15, -0.7, 0.7), 0.44 * rng.uniform(0.8, 1.2), 0.10, 0.05, both=False)
     h.ruff(5.95, 0.47, 0.60, 0.16, 13, lambda a: abs(a) < 1.0 or a > 5.3, out=0.06, z=-0.12)
     h.tail = ([0.05, 0.07, 0.07, 0.05, 0.02], 1.0, "under")
     h.feet = "hoof"
@@ -444,7 +451,7 @@ def deer():
         P = b["pos"]
         ax, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
         val, st = fur(b, (0, 6.85, 1.6), 0.8, depth=0.7)
-        light = np.clip(ss(6.86, 6.74, y + 0.08 * st) * ss(-0.1, 0.3, z) + ss(0.32, 0.18, ax) * ss(6.6, 6.4, y) * (z > 0) + 1.1 * blob(P, (0.47, 7.30, 0.7), (0.20, 0.30, 0.34)), 0, 1)
+        light = np.clip(ss(6.86, 6.74, y + 0.08 * st) * ss(-0.1, 0.3, z) + ss(0.32, 0.18, ax) * ss(6.6, 6.4, y) * (z > 0) + 0.65 * blob(P, (0.47, 7.28, 0.7), (0.17, 0.25, 0.30)), 0, 1)
         speck = ss(0.33, 0.38, noise(P, 13, 4)) * blob(P, (0, 7.8, 0.6), (0.3, 0.3, 0.5))
         dark = 0.6 * ss(0.13, 0.04, ax) * ss(7.0, 7.3, y) * ss(0.5, 0.9, z) * ss(7.8, 7.5, y) + 0.8 * blob(P, (0, 6.82, 1.64), (0.2, 0.12, 0.12))
         return val, np.clip(light + speck, 0, 1), np.clip(dark, 0, 1), blob(P, (0, 6.92, 1.70), (0.18, 0.10, 0.12))
@@ -520,8 +527,8 @@ def ram():
         t2 = np.cross(n, t1)
         h.tuft([p + (t1 * np.cos(q) + t2 * np.sin(q)) * 0.13 * (1 - q / 9) + n * 0.03 * q / 2 for q in np.linspace(0, 5, 5)], 0.13, th=0.11, root=0.5, tip=0.3, cen=p - n * 0.4)
     for k in range(9):  # beard
-        x = 0.10 * (k - 4)
-        h.tuft([[x, 6.66, 0.95 + 0.1 * (k % 2)], [x * 1.2, 6.20, 1.06], [x * 0.9, 5.55 + 0.6 * abs(x), 0.92]], 0.14, light=True, n=7)
+        x = 0.062 * (k - 4)
+        h.tuft([[x * 0.8, 6.60, 0.98 + 0.12 * (k % 2)], [x * 1.3, 6.20, 1.08], [x * 0.9, 5.62 + 0.9 * abs(x), 0.98]], 0.10, light=True, n=7)
     h.ruff(6.50, 0.70, 0.85, 0.24, 15, out=0.18, z=-0.15, rows=2)
     h.tail = ([0.07, 0.10, 0.10, 0.08, 0.03], 1.2, "plain")
     h.feet = "hoof"
@@ -576,7 +583,7 @@ def strixis():
         disc = ss(0.62, 0.50, r) * ss(0.35, 0.55, z)
         val = val + 0.05 * np.sin(np.arctan2(y - 7.24, ax - 0.40) * 26) * disc
         rim = np.exp(-(((r - 0.60) / 0.05) ** 2)) * ss(0.3, 0.5, z)
-        bars = ss(0.30, 0.36, noise(P, 9, 8, (1, 0.6, 1))) * ss(0.4, 0.1, z) * 0.7
+        bars = ss(0.14, 0.22, noise(P, 9, 8, (1, 0.6, 1))) * ss(0.4, 0.1, z) * 0.7
         beak = ss(0.17, 0.12, ax) * ss(7.18, 7.08, y) * ss(0.83, 0.90, z) * ss(6.6, 6.7, y)
         ring = np.exp(-(((r - 0.02 - 0.24) / 0.05) ** 2)) * disc * 0.5
         return val, 0.9 * disc, np.clip(0.55 * rim + bars + ring, 0, 1), beak
@@ -819,7 +826,7 @@ def write(pk, heads, builds, built, moves):
     v = 1 - v
     grain_ = cloth.vn(np.stack([u * 40, v * 9, 0 * u], -1) + 9, 4) - 0.5
     inner = ss(0.03, 0.07, u) * ss(0.47, 0.43, u)
-    img[:H, :H] = np.stack([0.52 + 0.30 * grain_ - 0.22 * inner * np.sin(u * 2 * np.pi) * (1 - v), inner * ss(0.97, 0.80, v), ss(0.72, 0.95, v + 0.3 * grain_) * (1 - inner)], -1)
+    img[:H, :H] = np.stack([0.52 + 0.30 * grain_ - 0.34 * inner * np.sin(u * 2 * np.pi) * (1.15 - v), 0.72 * inner * ss(0.97, 0.80, v), ss(0.72, 0.95, v + 0.3 * grain_) * (1 - inner)], -1)
     ray = np.abs(np.sin(u * 2 * np.pi * 7))
     img[:H, H:] = np.stack([0.40 + 0.25 * ray + 0.12 * v, ss(0.35, 0.95, v), 0.8 * ss(0.12, 0.0, ray)], -1)
     ring = np.sin(v * 2 * np.pi * 14 + 1.5 * grain_)
@@ -907,17 +914,34 @@ def write(pk, heads, builds, built, moves):
         rect = (0, 0, S)
         b = cloth.bake(V, F, uv, S, rect)
         b["open"] = h.clay.shade(b["pos"].reshape(-1, 3), b["nr"].reshape(-1, 3)).reshape(S, S).astype("f4")
+        coat = pelts.Pelt(name, h, V, F) if name in pelts.COATS else None
+        plain = b
+        if coat:
+            b = coat.paint(b)
         pk.LAYERS[L][1][:] = face_paint(h, b)
         if name not in ("mushroom", "construct"):
             pk.LAYERS[pk.layer("marks_" + name)][1][:] = marks.beast(h, b, S) * b["cell"][..., None]
         if name == "dragonborn":
-            pk.LAYERS[pk.layer("marks_dragonborn_more")][1][:] = marks.dragon(h, b, scales) * b["cell"][..., None]
+            pk.LAYERS[pk.layer("marks_dragonborn_more")][1][:] = marks.dragon(h, dict(b, plain=plain), scales) * b["cell"][..., None]
         c = np.array([0, 6.98, 0.10])
-        W = np.zeros((len(V), len(pk.BONES)), "f4")
-        neck = ss(h.neck + 0.15, h.neck - 0.45, V[:, 1])
-        jaw = _jaw(h, V) * (1 - neck)
-        W[:, BI["neck_01"]], W[:, BI["jaw"]] = neck, jaw
-        W[:, BI["head"]] = 1 - neck - jaw
+
+        def follow(P):
+            W = np.zeros((len(P), len(pk.BONES)), "f4")
+            neck = ss(h.neck + 0.15, h.neck - 0.45, P[:, 1])
+            jaw = _jaw(h, P) * (1 - neck)
+            W[:, BI["neck_01"]], W[:, BI["jaw"]] = neck, jaw
+            W[:, BI["head"]] = 1 - neck - jaw
+            return W
+
+        W = follow(V)
+        jaw = W[:, BI["jaw"]]
+        soft = 0.0
+
+        def facing(P, T_, id_):
+            """Normals; those of a coat stay as soft as the skin it grows on."""
+            n_ = vnormals(P, T_) + (soft if id_ == "pelt" else 0)
+            return n_ / np.maximum(np.linalg.norm(n_, axis=1, keepdims=True), 1e-9)
+
         pcs = {}
 
         def piece(id_, P, F_, uv_, W_, lay, rect_, slot, lods, **kw):
@@ -926,40 +950,61 @@ def write(pk, heads, builds, built, moves):
 
         piece("head", V, F, uv, W, L, rect, 4, (1, 0.065), organic=1.0)
 
+        def furred(items):
+            """The ears with hair in them, for the finest level only."""
+            out = []
+            for leaf in items:
+                P_, F_, uv_ = pelts.ear_hair(leaf)
+                out.append((np.concatenate([leaf[0], P_]), leaf[1], leaf[2], [[a + len(leaf[0]) for a in q] for q in F_], uv_))
+            return out
+
         def pair(items, bones):
-            P_, F_, uv_, W_, n = [], [], [], [], 0
-            for P, Fq, u_ in items:
+            P_, F_, uv_, W_, n, more = [], [], [], [], 0, ([], [])
+            for P, Fq, u_, *hair_ in items:
                 sides = (1, -1) if np.abs(P[:, 0]).mean() > 0.12 else (1,)
                 for s in sides:
                     P_.append(P * [s, 1, 1])
                     F_ += [[a + n for a in (q if s > 0 else q[::-1])] for q in Fq]
                     uv_ += [(q if s > 0 else q[::-1]) for q in u_]
+                    if hair_:
+                        more[0].extend([a + n for a in (q if s > 0 else q[::-1])] for q in hair_[0])
+                        more[1].extend((q if s > 0 else q[::-1]) for q in hair_[1])
                     w = np.zeros((len(P), len(pk.BONES)), "f4")
                     w[:, BI[bones[0] if s > 0 else bones[1]]] = 1
                     W_.append(w)
                     n += len(P)
-            return np.concatenate(P_), F_, uv_, np.concatenate(W_)
+            return np.concatenate(P_), F_, uv_, np.concatenate(W_), more
 
         if h.ears:
             finny = name in ("aquatic", "dragonborn")
-            piece("ears", *pair(h.ears, ("ear_l", "ear_r")), parts, cell["fin" if finny else "ear"], EAR, (1, 0.25), two=1, organic=0.95)
+            *ears_, more = pair(h.ears if finny else furred(h.ears), ("ear_l", "ear_r"))
+            piece("ears", *ears_, parts, cell["fin" if finny else "ear"], EAR, (1, 0.25), two=1, organic=0.95, fine=(ears_[1] + more[0], ears_[2] + more[1]) if more[0] else None)
+            pcs[f"{name}_ears"] = (*pcs[f"{name}_ears"][:2], tris(ears_[1] + more[0]))
         if getattr(h, "fins", None):
-            piece("fins", *pair(h.fins, ("head", "head")), parts, cell["fin"], EAR, (1, 0.25), two=1, organic=0.95)
+            piece("fins", *pair(h.fins, ("head", "head"))[:4], parts, cell["fin"], EAR, (1, 0.25), two=1, organic=0.95)
         if h.horns:
-            piece("horns", *pair(h.horns, ("head", "head")), parts, cell["horn"], EAR if name == "aquatic" else HORN, (1, 0.14))
+            piece("horns", *pair(h.horns, ("head", "head"))[:4], parts, cell["horn"], EAR if name == "aquatic" else HORN, (1, 0.14))
         if hasattr(h, "cap"):
             CL = pk.layer("cap")
             pk.LAYERS[CL][1][:] = _cap(S)
             P, Fq, u_ = h.cap
             piece("cap", P, Fq, u_, pk.one(len(P), head=1), CL, (0, 0, S), HORN, (1, 0.3), organic=1.0)
+        if coat:
+            d = coat.blades(V, F, uv, plain["pos"])
+            jaw_ = _jaw(h, d["P"]) * (1 - ss(h.neck + 0.15, h.neck - 0.45, d["P"][:, 1]))
+            piece("pelt", d["P"], d["F"], d["uv"], follow(d["P"]), L, rect, 4, (), organic=1.0, fine=(d["F"], d["uv"]), ao=d["ao"], n=d["N"])
+            soft = d["N"] - vnormals(d["P"], tris(d["F"]))
+        again = []  # the animal once more, its locks as bundles
         for id_, H_, slot in (("fur", h.fur, FUR), ("light", h.light, LIGHT)):
             if H_.n:
-                d = H_.done()
+                again = again or [hairs.fine(make)]
+                d, bundles = hairs.twice(lambda: (getattr(again[0], id_) if hairs.FINE else H_).done())
                 P = d["P"]
                 k = ss(h.neck + 0.45, h.neck - 0.25, P[:, 1])
                 Wf = np.zeros((len(P), len(pk.BONES)), "f4")
                 Wf[:, BI["neck_01"]], Wf[:, BI["head"]] = 0.8 * k, 1 - 0.8 * k
-                piece(id_, P, d["F"], d["uv"], Wf, hair, (0, 0, S), slot, (1, 0.045), organic=0.85)
+                piece(id_, P, d["F"], d["uv"], Wf, hair, (0, 0, S), slot, (1, 0.045), organic=0.85, fine=(*bundles, pk.most(bundles[0], 11000 if id_ == "fur" else 5500)), ao=d["ao"])
+                pcs[f"{name}_{id_}"] = (*pcs[f"{name}_{id_}"][:2], tris(d["all"]))
         if name in skulls.NOSES:
             s_ = skulls.beast(name, h)
             rec_, Vs, Ts = skulls.piece(pk, name + "_skull", s_, h.lo, h.hi, lambda Q: _jaw(h, Q) * (Q[:, 1] < 7.05), (V, tris(F)))
@@ -990,15 +1035,18 @@ def write(pk, heads, builds, built, moves):
         if h.tail:
             radii, bones, style = h.tail
             P, Fq, u_ = tube([np.array([0, -0.05, -0.12]) * t for t in np.linspace(-0.35, bones, 7)], np.array([0.75 * radii[0], *radii]) * 0.55, 16, 9, up=(1, 0, 0))
-            K = Hair()
             base = lambda t: np.array([0, -0.05, -0.12]) * t
             r_at = lambda t: np.interp(t, np.linspace(0, bones, 5), radii) * 0.55
-            if style in ("bushy", "tassel"):
+
+            def tuft_():
+                K = Hair(0.1)
                 for t in np.arange(0.5 if style == "bushy" else bones * 0.80, bones + 0.1, 0.50 if style == "bushy" else 0.16):
                     for q in range(8 if style == "bushy" else 7):
                         a = q / (8 if style == "bushy" else 7) * 2 * np.pi + t * 2.3 + 0.5 * np.sin(q * 5.1 + t * 9)
                         o = np.array([np.cos(a), np.sin(a) * 0.92, np.sin(a) * -0.38])
                         K.lock([base(t) + o * r_at(t) * 0.75, base(t + 0.55) + o * r_at(t) * 1.30, base(t + 1.25) + o * r_at(t) * 0.8], 0.043 if style == "bushy" else 0.030, n=4, seg=4, tip=0.05, cen=base(t) - o)
+                return K.done()
+
             extra = []
             if style == "fin":
                 extra = [ear(base(3.2) * 1, base(5.9) + [0, 0.10, 0], 0.125, point=0.6, cup=0.02, depth=0.08, face=(1, 0, 0)), ear(base(0.6) + [0, 0.05, 0], base(3.4) + [0, 0.13, -0.02], 0.05, point=0.8, cup=0.02, depth=0.1, face=(1, 0, 0))]
@@ -1024,9 +1072,10 @@ def write(pk, heads, builds, built, moves):
 
             if style != "fan":
                 tail_piece("tail", P, Fq, u_, tl, rc, 4, (1, 0.25), organic=1.0)
-            if K.n:
-                d = K.done()
-                tail_piece("tail_fur", d["P"], d["F"], d["uv"], hair, (0, 0, S), FUR, (1, 0.05), organic=0.85)
+            if style in ("bushy", "tassel"):
+                d, bundles = hairs.twice(tuft_)
+                tail_piece("tail_fur", d["P"], d["F"], d["uv"], hair, (0, 0, S), FUR, (1, 0.05), organic=0.85, fine=(*bundles, pk.most(bundles[0], 5000)), ao=d["ao"])
+                tp[name + "_tail_fur"] = pk.shapes(pk.PIECES[name + "_tail_fur"], d["P"], vnormals(d["P"], tris(d["all"])))
             if extra:
                 n, P_, F_, uv_ = 0, [], [], []
                 for q in extra:
@@ -1059,7 +1108,7 @@ def write(pk, heads, builds, built, moves):
                 if key.endswith("lids"):  # lids keep their curve and travel with the eye
                     n = len(P) // 2
                     Q = np.concatenate([P[:n] + warp(h.eye[None])[0] - h.eye, P[n:] + (warp(h.eye[None])[0] - h.eye) * [-1, 1, 1]])
-                mine["pieces"][key] = pk.shapes(rec_, Q - c, vnormals(Q, T_))
+                mine["pieces"][key] = pk.shapes(rec_, Q - c, facing(Q, T_, key[len(name) + 1 :]))
             for s, k in (("l", 1), ("r", -1)):
                 e = pk.game(warp(h.eye[None])[0] * [k, 1, 1] - c).tolist()
                 mine["eye"][s] = [*e, *rec["eye"][s][3:]]
@@ -1068,13 +1117,13 @@ def write(pk, heads, builds, built, moves):
             for on, wrap, worn in [(on, *w) for on in WEARERS.get(name, ()) for w in (("collar", ("collar",)), ("scarf", ("scarf", "shawl")))]:
                 room = _collar(built, builds, on.split(), rec["scale"], worn)
                 under = mine["under"][on + " " + wrap] = {}
-                for id_ in ("head", "fur", "light"):
+                for id_ in ("head", "pelt", "fur", "light"):
                     if f"{name}_{id_}" in pcs:
                         rec_, P, T_ = pcs[f"{name}_{id_}"]
                         Q = warp(P, id_) - c
-                        In = _tuck(Q, room, jaw) if id_ == "head" else _over(Q, np.asarray(T_), room)
+                        In = _tuck(Q, room, dict(head=jaw, pelt=jaw_)[id_]) if id_ in ("head", "pelt") else _over(Q, np.asarray(T_), room)
                         if np.abs(In - Q).max() > 0.01:
-                            under[f"{name}_{id_}"] = pk.shapes(rec_, In, vnormals(In, T_))
+                            under[f"{name}_{id_}"] = pk.shapes(rec_, In, facing(In, T_, id_))
             heads[name + suffix] = mine
 
 
@@ -1089,8 +1138,10 @@ KIN = {"": (1, 1, 1, 1), "_b": (0.93, 1.02, 1.13, 0.86), "_c": (1.07, 0.97, 0.88
 def face_paint(h, b):
     """The painted head: the species' own coat, then mouth, rims of the eyes and nose."""
     val, light, dark, nose = h.paint(b)
+    if "tuft" in b:  # the nose is bare
+        nose = h.paint(dict(b, pos=b["true"]))[3]
     nose = ss(0.22, 0.50, nose)
-    P = b["pos"]
+    P = b.get("true", b["pos"])
     # the throat takes the colour of the coat where it meets the shoulders
     base = ss(5.95, 6.45, P[..., 1])
     light, dark = light * base, dark * base
@@ -1098,9 +1149,9 @@ def face_paint(h, b):
     deep = ss(0.42, 0.22, b["open"])
     val, light, dark = _mouth(h, P.reshape(-1, 3), val, light, dark)
     d_eye = np.linalg.norm(np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1) - h.eye, axis=-1)
-    rim = ss(h.r + 0.062, h.r + 0.024, d_eye) * (h.almond is not None)
+    rim = ss(h.r + 0.050, h.r + 0.018, d_eye) * (h.almond is not None)
     val = val * (1 - 0.65 * deep) * (1 - 0.55 * rim)
-    dark = np.clip(np.maximum(np.maximum(dark, nose), 0.8 * rim), 0, 1)
+    dark = np.clip(np.maximum(np.maximum(dark, nose), 0.62 * rim), 0, 1)
     val = val * (1 - nose) + nose * (0.05 + 0.20 * ss(0.45, 0.95, b["nr"][..., 1]))
     return np.clip(np.stack([val, light * (1 - nose), dark], -1), 0, 1)
 

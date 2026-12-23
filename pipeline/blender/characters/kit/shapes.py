@@ -12,6 +12,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 import faces
+import lashes
 from heads import G as MH, canonical, ss
 from rast import tris, vnormals
 
@@ -303,7 +304,7 @@ def beast_shapes(pk, name, h, V, pcs):
         for s, k in (("l", 1), ("r", -1)):
             eye[s] = [*(d * [k, 1, 1]), grow]
         for key, (rec, P, T) in pcs.items():
-            q = key[len(name) + 1 :]
+            q = key[len(name) + 1 :].replace("pelt", "head")  # a coat goes with its skin
             if q == "lids":
                 n = len(P) // 2
                 D = np.concatenate([(P[:n] - h.eye) * grow / h.r + d, (P[n:] - h.eye * [-1, 1, 1]) * grow / h.r + d * [-1, 1, 1]])
@@ -343,6 +344,8 @@ def write(pk):
         for id_, (D, eye) in moved.items():
             Dn = (vnormals(base + D, Tb) - n0)[ids]
             pcs = {"human_head": offsets(pk, rec, D[ids], Dn)}
+            d = lashes.carried(D)
+            pcs["lashes"] = offsets(pk, pk.PIECES["lashes"], d, np.zeros_like(d))
             skull = pk.SKULL_IN[name]
             d = carried(skull, D[ids], cKDTree(base[ids]), 12, 1.0, 2.0)
             pcs["human_skull"] = offsets(pk, pk.PIECES["human_skull"], d, np.zeros_like(d))
