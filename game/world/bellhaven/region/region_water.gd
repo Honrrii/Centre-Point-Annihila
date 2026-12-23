@@ -49,27 +49,31 @@ func setup(bank: RegionBank) -> void:
 ## A river from its source down: calm reaches and rapids, and between them falls.
 func _river(id: String, points: Array, half: float) -> void:
 	var from := 0
+	var churn := 0.0  # metres of white water still to come from the last fall
 	for i in range(1, points.size() + 1):
 		var last := i == points.size()
 		if not last and points[i][3] == points[from][3] and (i - from < 40 or points[from][3] == 1.0):
 			continue
 		var falling: bool = points[from][3] == 1.0
-		var part: Array = points.slice(maxi(from - 1, 0), i + (1 if falling and not last else 0)).map(func(p: Array) -> Vector3: return Vector3(p[0], p[1], p[2]))
+		var part: Array = points.slice(maxi(from - 1, 0), i).map(func(p: Array) -> Vector3: return Vector3(p[0], p[1], p[2]))
 		if falling:
 			var foot: Array = points[i - 1]
 			var size := minf(half * 0.75 + (part[0].y - foot[1]) * 0.05, 4.5)
 			_ribbon(id + "Fall", part, half * 0.94, 1.0, 750.0, half * 1.15)
 			_landing(Vector3(foot[0], foot[1], foot[2]), size)
+			churn = 6.0 + (part[0].y - foot[1]) * 0.7
 			falls.append([part[0].lerp(Vector3(foot[0], foot[1], foot[2]), 0.7), part[0].y - foot[1]])
 		elif part.size() > 1:
 			# Wider than its bed, so the land draws the shoreline; it fades in from the lake.
-			_ribbon(id, part, half * 1.3 + 0.5, 0.0, 420.0, 0.0, 30.0 if id == "Outflow" and from == 0 else 0.0)
+			_ribbon(id, part, half * 1.3 + 0.5, 0.0, 420.0, 0.0, 30.0 if id == "Outflow" and from == 0 else 0.0, churn)
+			churn = 0.0
 		from = i
 
 
 ## Water along points, `half` metres to each side; white 1 is a free fall. It
-## widens to `half_end` when that is given, and fades in over `dawn` metres.
-func _ribbon(id: String, points: Array, half: float, white: float, reach: float, half_end := 0.0, dawn := 0.0) -> void:
+## widens to `half_end` when that is given, and fades in over `dawn` metres;
+## `churn` is how far below a fall it still runs white.
+func _ribbon(id: String, points: Array, half: float, white: float, reach: float, half_end := 0.0, dawn := 0.0, churn := 0.0) -> void:
 	points = _smooth(points)
 	var rows: Array = []
 	var run := 0.0
@@ -83,6 +87,8 @@ func _ribbon(id: String, points: Array, half: float, white: float, reach: float,
 		if up.y < 0.0:
 			up = -up
 		var rapid := smoothstep(0.06, 0.5, -ahead.y)
+		if churn > 0.0:
+			rapid = maxf(rapid, 0.9 * (1.0 - smoothstep(0.0, churn, run)))
 		var here := half if half_end == 0.0 else lerpf(half, half_end, i / float(points.size() - 1))
 		var row: Array = []
 		for k in ACROSS + 1:
