@@ -161,6 +161,7 @@ def dragon(h, b, scales):
     for c in stars:
         r = rng.choice([0.013, 0.018, 0.028], p=[0.5, 0.35, 0.15])
         specks = np.maximum(specks, rng.uniform(0.55, 1) * ss(1.4, 0.6, np.linalg.norm(P - c, axis=-1) / r))
-    big, _ = scales(b, 0.21)
+    _, rim = scales(b, 0.23)  # great plates over the small ones, light in the middle and dark where they lap
+    big = 0.22 + 0.58 * ss(0.0, 0.42, rim)
     _, edge = scales(b, 0.105)
     return np.stack([np.clip(k * off, 0, 1) for k in (specks, big, ss(0.26, 0.06, edge))], -1).astype("f4")

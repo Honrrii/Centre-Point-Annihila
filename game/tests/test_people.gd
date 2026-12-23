@@ -398,7 +398,7 @@ func _ready() -> void:
 				y += 1
 	get_tree().quit()
 
-## Somebody who could have this head, in plain clothes.
+## Somebody who could have this head, in plain clothes. HAIR=bun shows ears and nape.
 func wearer(head_id: String) -> VillagerRecipe:
 	for s in 200:
 		for kin: String in VillagerCasting.SPECIES:
@@ -406,6 +406,8 @@ func wearer(head_id: String) -> VillagerRecipe:
 			if c.head == head_id:
 				c.outfit = PackedStringArray(["shirt", "trousers", "arms", "boots"])
 				c.hat = ""
+				if OS.has_environment("HAIR"):
+					c.hair = OS.get_environment("HAIR")
 				return c
 	return VillagerRecipe.new()
 
