@@ -31,8 +31,7 @@ W, D = int((plan.X1 - X0) / CELL), int((plan.Z1 - Z0) / CELL)
 TARGET = {"human": 24, "elf": 14, "dwarf": 12, "lynx": 10, "otter": 9, "strixis": 8, "wolf": 8, "deer": 7, "cattle": 6, "bear": 5,
           "dragonborn": 5, "estuary": 6, "less common": 6}
 VILLAGE = 5                   # Mina, Jo, Nell, Iva and Orren, all human, keep their own code
-DOORS = {"house_a": (-1.2, 3.3), "house_b": (1.4, 3.2), "house_c": (1.2, 4.0), "house_d": (0, 3.4), "house_e": (-.9, 3.1), "house_g": (2.4, 3.6),
-         "up_house_a": (0, 4.7), "up_house_b": (-2.6, 4.9), "up_house_d": (0, 4.5), "city_gate": (7.5, 3.0), "stilt_home_a": (-.8, 2.1), "stilt_home_b": (-.8, 2.1)}
+ROOMS = json.load(open(os.path.join(ROOT, "assets/bellhaven/region/interiors.json")))  # one furnished room per address
 PLATFORMS = ("grand_bridge", "pier", "footbridge", "stair_", "stilt_home", "quay")
 
 
@@ -230,6 +229,19 @@ class Ways:
         return self.index[a["key"], b["key"]]
 
     def _find(self, a, b):
+        """Rooms have their own fine paths from the front door (rooms.py); the
+        coarse map takes over at the step outside."""
+        A, B = a.get("lead"), b.get("lead")
+        if A and B and a["inside"] == b["inside"]:
+            k = 0
+            while k < min(len(A), len(B)) and A[k] == B[k]:
+                k += 1
+            return thin(A[:k - 1:-1] + A[k - 1:k] + B[k:])
+        if A or B:
+            a2 = {"at": A[0], "foot": A[0][1]} if A else a
+            b2 = {"at": B[0], "foot": B[0][1]} if B else b
+            line = self._find(a2, b2)
+            return line and (A[:0:-1] if A else []) + line + (B[1:] if B else [])
         s, t = (self.cell(p["at"][0], p["at"][2], p["foot"]) for p in (a, b))
         if s is None or t is None:
             return None
@@ -279,8 +291,9 @@ def thin(line, slack=.07):
 # --- Places -----------------------------------------------------------------------------------
 
 LISTS = {"wf": plan.WATERFRONT_BUILDINGS, "aq": plan.QUARTER_BUILDINGS, "up": plan.UPPER_BUILDINGS, "fm": plan.FARM_BUILDINGS, "wd": plan.WILDS_BUILDINGS}
-WORK_SPOTS = ("work_counter", "work_hammer", "work_forge", "work_oven")
-ACTS = {"work_forge": "work_hammer", "work_oven": "work_counter", "desk": "read", "ring": "idle", "look": "idle", "customer": "talk", "warm": "idle",
+SIZES = {**dict.fromkeys(("dwarf", "otter", "goblin", "mushroom"), "small"), **dict.fromkeys(("bear", "cattle", "deer", "dragonborn", "orc", "ram", "construct"), "broad")}
+WORK_SPOTS = ("work_counter", "work_hammer", "work_forge", "work_oven", "cook")
+ACTS = {"work_forge": "work_hammer", "work_oven": "work_counter", "desk": "read", "ring": "idle", "look": "idle", "customer": "talk", "warm": "idle", "cook": "work_counter", "loft": "home",
         "play": "work_counter", "perform": "talk", "sit_mid": "sit", "sit_broad": "sit", "sit_small": "sit", "customer_": "talk"}
 HEIGHTS = {(b["piece"], b["at"][0], b["at"][2]): b["at"][1] for b in json.load(open(os.path.join(WORK, "places.json")))["buildings"]}
 
@@ -292,7 +305,7 @@ def building(ref):
 
 class Places:
     def __init__(self, ways):
-        self.ways, self.known = ways, {}
+        self.ways, self.known, self.beds = ways, {}, set()
 
     def put(self, key, x, y, z, yaw, act, inside="", foot=None):
         if key not in self.known:
@@ -300,33 +313,82 @@ class Places:
             self.known[key] = {"key": key, "at": [x, y if act == "sit" else foot, z], "foot": foot, "yaw": yaw % 360, "act": act, "inside": inside}
         return self.known[key]
 
+    def rows(self, ref):
+        """Every spot of an address: its own room's first, then the building's."""
+        info = KIT[building(ref)[0]]
+        return ROOMS.get(ref, {}).get("spots", []) + info.get("in_spots", []) + info.get("spots", [])
+
     def spot(self, ref, kinds, n=0):
+        i, s = [(i, s) for i, s in enumerate(self.rows(ref)) if s[0] in kinds][n]
+        return self.nth(ref, i, s)
+
+    def nth(self, ref, i, s):
         piece, x, y, z, yaw = building(ref)
-        info = KIT[piece]
-        rows = [(i, s) for i, s in enumerate(info.get("in_spots", []) + info.get("spots", [])) if s[0] in kinds]
-        i, s = rows[n]
         dx, dz = turn(s[1], s[3], yaw)
-        inside = ref if i < len(info.get("in_spots", [])) else ""
+        room = ROOMS.get(ref, {})
+        own = len(room.get("spots", []))
+        act = ACTS.get(s[0], "sleep" if s[0].startswith("sleep") else s[0])
+        if i < own:
+            floor = y + room["bounds"][1] + .12
+            place = self.put(f"{ref}#{i}", x + dx, y + s[2], z + dz, yaw + s[4], act, ref, floor)
+            place["lead"] = self.lead(ref, room["ways"][i])
+            if act == "sleep":  # beds keep their height: people lie on them
+                place["at"][1] = y + s[2]
+            return place
+        inside = ref if i < own + len(KIT[piece].get("in_spots", [])) else ""
         floor = y + (.12 if inside else s[2] if s[2] > 1 else 0)
         c = self.ways.cell(x + dx, z + dz, floor)
         foot = float(self.ways.floor.flat[c]) if c is not None else floor
-        return self.put(f"{ref}#{i}", x + dx, y + s[2], z + dz, yaw + s[4], ACTS.get(s[0], s[0]), inside, foot)
+        place = self.put(f"{ref}#{i}", x + dx, y + s[2], z + dz, yaw + s[4], act, inside, foot)
+        if act == "sleep":
+            place["at"][1] = y + s[2]
+        return place
+
+    def lead(self, ref, way):
+        """World points from the step outside the front door to a spot."""
+        piece, x, y, z, yaw = building(ref)
+        d = KIT[piece]["doors"][0]
+        out = math.radians(d[3])
+        floor = y + ROOMS[ref]["bounds"][1] + .12
+        pts = [[d[0] + math.sin(out) * k, d[2] + math.cos(out) * k] for k in (1.15, .3, -.5)] + way
+        line = []
+        for k, (lx, lz) in enumerate(pts):
+            dx, dz = turn(lx, lz, yaw)
+            line.append([x + dx, floor, z + dz])
+        c = self.ways.cell(line[0][0], line[0][2], floor)
+        if c is not None:
+            line[0][1] = float(self.ways.floor.flat[c])
+        return line
 
     def count(self, ref, kinds):
-        info = KIT[building(ref)[0]]
-        return sum(s[0] in kinds for s in info.get("in_spots", []) + info.get("spots", []))
+        return sum(s[0] in kinds for s in self.rows(ref))
 
-    def door(self, ref):
-        """Where someone goes in and is home. Open houses: just inside the door."""
-        piece, x, y, z, yaw = building(ref)
-        if piece in DOORS:
-            lx, lz = DOORS[piece]
-        else:
-            return self.spot(ref, ("sleep_mid", "sleep_broad", "sleep_round", "sleep_small", "warm", "sit_broad", "work_counter")) | {"act": "home"}
-        dx, dz = turn(lx, lz + .55, yaw)
-        c = self.ways.cell(x + dx, z + dz, y + (1.2 if piece.startswith("stilt") else 0))
-        foot = float(self.ways.floor.flat[c]) if c is not None else y
-        return self.put(ref + "#door", x + dx, foot, z + dz, yaw + 180, "home", "", foot)
+    def bed(self, p):
+        """Where someone sleeps: a bed of their size, else up the ladder and out of
+        sight, else (nowhere to lie at all) just inside the door."""
+        ref = p["home"]
+        size = SIZES.get(p["species"], "mid") if p["age"] >= 14 else "small"
+        order = {"small": ("small", "mid", "broad", "round"), "mid": ("mid", "broad", "round"), "broad": ("broad", "round")}[size]
+        if p["species"] == "dragonborn":
+            order = ("round", "broad")
+        if any(k in ("spouse",) for k in p["ties"].values()):
+            order = ("broad",) + order
+        for s in order:
+            for k, row in enumerate(self.rows(ref)):
+                if row[0] == "sleep_" + s and f"{ref}#{k}" not in self.beds:
+                    self.beds.add(f"{ref}#{k}")
+                    return self.nth(ref, k, row)
+        if self.count(ref, ("loft",)):
+            return self.spot(ref, ("loft",))
+        if ref in ROOMS and "ways" in ROOMS[ref]:
+            q = building(ref)
+            room = ROOMS[ref]
+            dx, dz = turn(room["door"][0], room["door"][2], q[4])
+            place = self.put(ref + "#door", q[1] + dx, 0, q[3] + dz, q[4], "home", ref, q[2] + room["bounds"][1] + .12)
+            place["lead"] = self.lead(ref, [[room["door"][0], room["door"][2]]])
+            return place
+        by = self.spot(ref, ("warm", "sit_broad", "sit_mid", "work_counter"))
+        return self.put(ref + "#bed", *by["at"], by["yaw"], "home", ref, by["foot"])  # upstairs, by way of the hearth
 
     def parse(self, ref):
         if ref.startswith("p:"):
@@ -422,7 +484,8 @@ PASTIMES = {
 
 # --- Days ---------------------------------------------------------------------------------------
 
-EVENING = {"wf": ("wf2",), "aq": ("aq2", "aq1"), "up": ("up11", "up11", "up22"), "fm": ("fm1", "fm3", "fm4", "fm8"), "wd": ("wd0",)}
+MORNING = ("warm", "cook", "sit_mid", "sit_broad", "sit_small", "desk", "play")
+EVENING = {"wf": ("wf2",), "aq": ("aq2", "aq1"), "up": ("up3", "up3", "up11", "up22"), "fm": ("fm1", "fm3", "fm4", "fm8"), "wd": ("wd0",)}
 
 
 class Diary:
@@ -481,10 +544,12 @@ def plan_days(people, ways, places):
     diary = Diary()
     late = []
     # Work first: it is what everyone else plans around.
+    for p in sorted(people, key=lambda p: "spouse" not in p["ties"].values()):  # couples choose first
+        p["home_at"] = places.bed(p)
     for p in people:
         rng = random.Random(p["name"])
         p["pace"] = round(rng.uniform(1.15, 1.45) * (.82 if p["age"] > 62 and p["species"] in ("human", "wolf", "otter", "estuary", "strixis") else 1), 2)
-        p["home_at"], p["work_at"] = places.door(p["home"]), places.parse(p["work"])
+        p["work_at"] = places.parse(p["work"])
         diary.hold(p["work_at"]["key"], p["from"], p["to"])
     for p in people:
         rng = random.Random(p["name"] + "day")
@@ -500,6 +565,17 @@ def plan_days(people, ways, places):
         stays.append((leave, work))
         near = (work["at"][0], work["at"][2])
         noon = min(p["to"] - 70, 12 * 60 + rng.uniform(-50, 40))
+        # Up before leaving: something hot, a seat, the first look at the day's work.
+        if places.count(p["home"], MORNING) and "ways" in ROOMS.get(p["home"], {}):
+            rows = [(k, s) for k, s in enumerate(places.rows(p["home"])) if s[0] in MORNING]
+            rng.shuffle(rows)
+            up = max(150, leave - rng.uniform(35, 70))
+            for k, s in rows:
+                c = places.nth(p["home"], k, s)
+                if diary.free(c["key"], up, leave) and c["key"] != work["key"]:
+                    diary.hold(c["key"], up, leave)
+                    stays.insert(1, (up, c))
+                    break
         # Midday: an errand, a bench, or a friend's counter.
         shops = places.customers(near, 62) + places.benches(near, 55)
         rng.shuffle(shops)

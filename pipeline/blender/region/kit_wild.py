@@ -42,22 +42,31 @@ def farms():
     simple_shop("barn_o", 601, 13, 14, (BOARDS, (.62, .3, .24)), None, M, {"f": [("open", 0, 3.6, 3.6, (.7, .62, .5))], "b": [("open", 0, 3.6, 3.6, (.7, .62, .5))], "l": w1(CREAM, -3, 3), "r": w1(CREAM, -3, 3)}, {}, barn_in,
                 hs=(4.8, 4.8), rise=4.6, along="z", chim=(), floor=SOIL, ftint=DRY, wall_in=(BOARDS, PLANK), extra=barn_out)
     home("farmhouse_o", 602, 11.6, 8.0, (STONE, HONEY), (PLASTER, (.88, .74, .54)), T, {"f": [("open", 0, DOOR_W, DOOR_H, (.74, .4, .24)), *w1((.74, .4, .24), -3.8, 3.8)], "b": w1((.74, .4, .24), -3), "l": w1((.74, .4, .24), 1)},
-         {"f": [("win", x, 4.3, .95, 1.0, {"shutters": (.74, .4, .24)}) for x in (-3.8, 0, 3.8)], "b": [("win", 0, 4.3, .95, 1.0, {})], "l": [("win", 0, 4.3, .95, 1.0, {})]}, hs=(3.5, 5.8), rise=3.6, porch=True, chim=((.5, .1),), inside=cottage_room(("broad", "mid")))
+         {"f": [("win", x, 4.3, .95, 1.0, {"shutters": (.74, .4, .24)}) for x in (-3.8, 0, 3.8)], "b": [("win", 0, 4.3, .95, 1.0, {})], "l": [("win", 0, 4.3, .95, 1.0, {})]}, hs=(3.5, 5.8), rise=3.6, porch=True, chim=((.5, .1),))
 
     def granary(p):
         for x in (-2.4, 0, 2.4):
             for z in (-1.8, 1.8):
                 p.lathe([(.26, 0), (.18, .8), (.42, .85), (.42, .98)], ROCK, PLAIN, 6 if p.far else 9, (x, 0, z), caps=False)
         with p.at(0, 1.0, 0):
-            storey(p, 6.2, 5.0, 0, 2.8, BOARDS, (.72, .54, .36), {"f": [("door", 0, PLANK)]})
-            frame(p, 6.2, 5.0, 0, 2.8, gaps={"f": [(0, 1.4)]}, studs=2)
-            crown(p, 6.2, 5.0, 2.8, 2.6, "x", (BOARDS, (.72, .54, .36)), **T)
-        p.box((0, .5, 3.3), (1.6, .1, 1.7), TIMBER, OLD_OAK)
-        p.solid((0, 2.6, 0), (6.2, 5.2, 5.0))
+            ways = storey(p, 6.2, 5.0, 0, 2.9, BOARDS, (.72, .54, .36), op)
+            frame(p, 6.2, 5.0, 0, 2.9, gaps={"f": [(0, HOME_W)]}, studs=2)
+            crown(p, 6.2, 5.0, 2.9, 2.6, "x", (BOARDS, (.72, .54, .36)), **T)
+            shell_solids(p, 6.2, 5.0, 2.8, ways)
+            p.solid((0, 3.7, 0), (6.2, 1.6, 5.0))
+        with p.at(0, 0, 5.1):  # a proper flight up to the door
+            stairs(p, 1.8, 1.02, 1.7, BOARDS, PLANK)
+        p.box((0, .95, 2.95), (1.8, .14, .9), BOARDS, PLANK, along=0)
+        p.solid((0, .87, 2.95), (1.8, .3, .9))
         if not p.far:
             for i in range(5):
                 sack(p, 2.0 + (i % 3) * .5, 3.0 + (i % 2) * .4, 0, 30 * i)
+    op = {"f": [("door", 0, PLANK)]}
     pair("granary", 603, granary)
+    q = Piece("granary__in", 1103)
+    with q.at(0, 1.0):
+        room(q, 5.6, 4.4, 2.78, holes_of(op, 2.9), wall_layer=BOARDS, wall_tint=PLANK)
+    SHELLS["granary"] = dict(X=2.8, Z=2.2, h=2.78, holes=holes_of(op, 2.9), at=(0, 1.0, 0), hearth=None, fine=False)
 
     # Windmill: eight-sided tower you can enter; sails are their own piece and turn in the wind.
     for far in (False, True):
@@ -93,6 +102,7 @@ def farms():
         p.lathe([(r1 + .4, H - .1), (r1 + .5, H + .2)], TIMBER, OLD_OAK, 8, caps=False)
         p.beam((0, H + .9, 0), (0, H + .9, 4.6), .42, tint=OLD_OAK)
         p.info["sails"] = [0, H + .9, 4.5]
+        p.solid((0, FLOOR / 2 - .1, 4.66), (DOOR_W, .2, .74), math.degrees(math.atan2(FLOOR, .7)))  # the sill, eased
         p.solid((0, FLOOR / 2 - .2, 0), (8.6, FLOOR + .4, 8.6))
     q = Piece("mill_tower_o__in", 1104)
     room(q, 6.6, 6.6, 4.4, {"f": [(0, DOOR_W, FLOOR, FLOOR + DOOR_H, "door")]}, wall_layer=PLASTER, wall_tint=WHITEWASH)
@@ -430,7 +440,7 @@ def harbor():
 def wilds():
     T = dict(layer=THATCH, moss=.6)
     home("ranger_hut_o", 660, 8.4, 7.4, (BOARDS, (.5, .4, .3)), None, dict(layer=SHINGLE, tint=(.5, .56, .4), moss=.8), {"f": [("open", 0, DOOR_W, DOOR_H, SAGE), ("win", 2.8, 1.2, 1.0, 1.1, {})], "l": [("win", 0, 1.2, 1.0, 1.1, {})]}, {},
-         hs=(3.5, 3.5), rise=3.0, chim=((.5, 0),), inside=cottage_room(("mid",)))
+         hs=(3.5, 3.5), rise=3.0, chim=((.5, 0),))
     OLD = (.62, .64, .58)
 
     def moss(p, pts, s=.4):

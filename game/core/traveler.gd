@@ -12,7 +12,7 @@ const PATH := "user://character.json"
 ## anything. To add one, name its file here, keep it with write() and read(), and
 ## put the node in the group "journey" with forget() (start clean, write nothing)
 ## and restore() (take in what is on disk).
-const FILES := ["character.json", "progress.json", "greater_bellhaven.json", "lake_song.cfg", "foes.json", "belongings.json", "wildlife.json"]
+const FILES := ["character.json", "progress.json", "greater_bellhaven.json", "lake_song.cfg", "foes.json", "belongings.json", "wildlife.json", "homes.json"]
 
 ## null until someone has been made: older saves walk on as they were.
 var look: CharacterLook

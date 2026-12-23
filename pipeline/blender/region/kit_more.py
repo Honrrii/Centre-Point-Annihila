@@ -97,7 +97,7 @@ def waterfront_more():
         p.spot("work_counter", (2.2, .18, .2), -90)
     pair("harbor_crane", 701, crane)
 
-    def light(p):  # harbor light, stone and white, its door shut
+    def light(p):  # harbor light, stone and white
         p.lathe([(3.3, -.6), (3.3, .5), (3.0, .55), (3.0, .8)], ASHLAR, PLAIN, 12 if p.far else 20, grime=.5)
         s = 10 if p.far else 18
         rows = [(2.35, .8), (2.2, 3.2), (2.0, 5.6), (1.84, 8.0), (1.72, 10.2)]
@@ -114,20 +114,26 @@ def waterfront_more():
             a = (i + .5) * math.tau / 8 + math.pi / 8
             p.beam((math.sin(a) * 1.17, 11.3, math.cos(a) * 1.17), (math.sin(a) * 1.17, 13.0, math.cos(a) * 1.17), .08, layer=METAL, tint=IRON)
         p.lathe([(1.6, 12.95), (1.5, 13.15), (.9, 13.9), (.2, 14.4), (.1, 14.9), (0, 15.4)], GLAZED, SLATE, 12, caps=False)
-        with p.at(0, .8, 2.26):
-            if p.far:
-                p.box((0, 1.1, .02), (1.1, 2.2, .12), BOARDS, RED)
-            else:
-                door(p, 0, 0, 1.1, 2.1, tint=RED, stone=True)
+        with p.at(0, .8, 0):  # the keeper's room at the foot of the stair
+            if not p.far:
+                p.cut(-.9, .9, .02, FLOOR + 2.3, .8, 3.2)
+            deep_door(p, 1.5, 2.3, 1.5, 2.42, ASHLAR, PALE, RED)
+            shell_solids(p, 4.4, 4.4, 3.1, {"f": [(0, 1.5, FLOOR + 2.3)]}, .7)
         for y, a in ((4.2, 0), (7.0, 180), (4.2, 180), (7.0, 0)):
             with p.at(0, 0, 0, a):
                 with p.at(0, 0, 2.12 - (y - 4.2) * .1):
                     win(p, 0, y, .6, .9)
-        steps(p, 0, 3.75, 1.8, 4, .2, .3)
+        with p.at(0, 0, 4.3):
+            stairs(p, 1.9, .81, 1.4, ASHLAR, PLAIN)
         p.light((0, 12.2, 0), 2.6, 26)
-        p.solid((0, .1, 0), (5.2, 1.4, 5.2))
-        p.solid((0, 5.5, 0), (4.0, 11, 4.0))
+        p.solid((0, .1, 0), (5.2, 1.4, 5.8))
+        p.solid((0, 7.6, 0), (4.0, 7, 4.0))
     pair("harbor_light", 702, light)
+    q = Piece("harbor_light__in", 1202)
+    hole = {"f": [(0, 1.5, FLOOR, FLOOR + 2.3, "door")]}
+    with q.at(0, .8, 0):
+        room(q, 3.0, 3.0, 3.0, hole, wall_layer=STONE, wall_tint=PLAIN)
+    SHELLS["harbor_light"] = dict(X=1.5, Z=1.5, h=3.0, holes=hole, at=(0, .8, 0), hearth=None, fine=False)
 
     def hull_(p):  # a boat being planked on the slip
         for i in range(5):
@@ -393,10 +399,24 @@ def upper_more():
         p.spot("look", (0, 0, 3.4), 180)
     pair("armillary", 721, sphere)
 
-    def glass(p):  # glasshouse, seen through but kept shut for the warmth
+    def glass(p):  # glasshouse: planted beds either side of a paved aisle
         w, d, h = 9.0, 6.0, 2.8
-        p.box((0, .15, 0), (w, 1.3, d), ASHLAR, PALE, along=0, vary=.02, skip="t")
-        p.flat([(-w / 2, .5, -d / 2), (w / 2, .5, -d / 2), (w / 2, .5, d / 2), (-w / 2, .5, d / 2)], SOIL, PLAIN)
+        gap = {"f": [(0, HOME_W, FLOOR + 2.4)]}
+        for k, (x, z, yaw, W) in sides(w, d).items():
+            with p.at(x, 0, z, yaw):
+                for a, b in spans(W, [(g[0], g[1]) for g in gap.get(k, [])]):
+                    p.box(((a + b) / 2, .15, -.12), (b - a, 1.3, .24), ASHLAR, PALE, along=0, vary=.02)
+                    p.solid(((a + b) / 2, 1.5, -.12), (b - a, 3.4, .24))
+        p.box((0, -.2, 0), (w - .4, .2 + FLOOR * 2, d - .4), FLAG, PALE, along=0)
+        p.flat([(-w / 2, FLOOR, -d / 2), (w / 2, FLOOR, -d / 2), (w / 2, FLOOR, d / 2), (-w / 2, FLOOR, d / 2)], FLAG, PALE)
+        beds = [(0, -2.05, w - .7, 1.4), (-2.75, 2.05, 3.1, 1.4), (2.75, 2.05, 3.1, 1.4)]
+        for x, z, a, b in beds:
+            p.box((x, .3, z), (a, .5, b), ASHLAR, IVORY, along=0, vary=.02, skip="t")
+            p.flat([(x - a / 2, .5, z - b / 2), (x + a / 2, .5, z - b / 2), (x + a / 2, .5, z + b / 2), (x - a / 2, .5, z + b / 2)], SOIL, PLAIN)
+            p.solid((x, .8, z), (a, 1.6, b))
+        p.solid((0, FLOOR / 2 - .2, 0), (w, FLOOR + .4, d))
+        p.solid((0, FLOOR / 2 - .1, d / 2 + .36), (HOME_W, .2, .74), math.degrees(math.atan2(FLOOR, .7)))
+        p.solid((0, 4.2, 0), (w, .4, d * .6))
         iron = dict(layer=METAL, tint=(.62, .72, .68))
         k = 3 if p.far else 9
         arch = lambda t: (d / 2 * math.cos(t), h + 1.9 * math.sin(t))
@@ -415,7 +435,8 @@ def upper_more():
                 p.beam((s * w / 2, .8, j * d / 4.0 * .99), (s * w / 2, arch(math.acos(max(-1, min(1, j / 2))))[1], j * d / 4.0 * .99), .06, **iron)
             p.beam((s * w / 2, h, -d / 2), (s * w / 2, h, d / 2), .08, **iron)
         for i in range(10 if p.far else 46):  # what grows inside
-            x, z = p.R.uniform(-w / 2 + .5, w / 2 - .5), p.R.choice([-1, 1]) * p.R.uniform(.9, d / 2 - .5)
+            bx, bz, ba, bb = p.R.choice(beds)
+            x, z = bx + p.R.uniform(-.5, .5) * (ba - .3), bz + p.R.uniform(-.5, .5) * (bb - .4)
             g = p.R.uniform(.5, 1.7)
             p.beam((x, .5, z), (x, .5 + g, z), .05, layer=GRASS, tint=(.4, .56, .3))
             for k in range(1 if p.far else 4):  # leaves in tiers up the stem
@@ -427,10 +448,17 @@ def upper_more():
             lantern(p, x, 3.5, 0, True) if not p.far else None
         p.light((0, 2.6, 0), 1.4, 9)
         with p.at(0, 0, d / 2 + .04):
-            p.box((0, 1.6, 0), (1.3, 2.4, .1), BOARDS, (.3, .46, .4), along=1)
-            p.box((0, .3, .2), (1.8, .2, .6), ASHLAR, PALE, along=0)
-        p.solid((0, 2.0, 0), (w, 4.2, d))
-        p.spot("water_plants", (-3, 0, d / 2 + 1), 180)
+            for s in (-1, 1):
+                p.beam((s * .86, 0, -.04), (s * .86, FLOOR + 2.45, -.04), .12, **iron)
+            p.beam((-.9, FLOOR + 2.45, -.04), (.9, FLOOR + 2.45, -.04), .12, **iron)
+            p.box((0, FLOOR / 2, .35), (2.0, FLOOR, .75), FLAG, PALE, along=0)
+            if p.far:
+                p.box((0, 1.3, 0), (1.5, 2.4, .06), BOARDS, (.3, .46, .4), along=1)
+            else:
+                p.way(0, HOME_W, 2.4, (.3, .46, .4), FLOOR)
+        p.spot("water_plants", (-3, FLOOR, .75), 0)
+        p.info.setdefault("uses", []).append([-3, 1.0, 1.2, "Smell the flowers", "flowers"])
+        p.info.setdefault("uses", []).append([3, 1.0, -1.2, "Smell the flowers", "flowers"])
         p.info["glass"] = True
     pair("glasshouse", 722, glass)
 
