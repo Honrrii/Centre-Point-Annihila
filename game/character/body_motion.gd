@@ -14,6 +14,8 @@ var tree := AnimationTree.new()
 ## Leg length against the figure the clips were drawn for.
 var leg := 1.0
 var weapon := ""
+## A shield is on the other arm.
+var shielded := false
 var can_fight := false
 var _player: AnimationPlayer
 var _speed := 0.0
@@ -202,11 +204,12 @@ func _stop(id: String) -> void:
 
 # --- Fighting -------------------------------------------------------------------------------
 
-func arm(id: String) -> void:
+func arm(id: String, with_shield := false) -> void:
 	weapon = id
+	shielded = with_shield
 	if id != "" and can_fight:
 		for clip: String in ["stance", "guard", "step_f", "step_b", "step_l", "step_r"]:
-			_fighting[clip].animation = "fight/%s_%s" % [id, clip]
+			_fighting[clip].animation = "fight/" + Moves.clip_name(id, clip, shielded)
 
 
 ## Two slots take turns, so one blow melts into the next.
@@ -221,7 +224,7 @@ func blow(clip: String, fade: float) -> void:
 	var next := graph.get_node("blow_" + slot) as AnimationNodeOneShot
 	next.fadein_time = fade
 	next.fadeout_time = 0.14
-	_fighting["blow_" + slot].animation = "fight/%s_%s" % [weapon, clip]
+	_fighting["blow_" + slot].animation = "fight/" + Moves.clip_name(weapon if weapon else "fists", clip, shielded)
 	_stop(last)
 	tree["parameters/tempo_%s/scale" % slot] = 1.0
 	_fire("blow_" + slot)

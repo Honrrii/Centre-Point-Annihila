@@ -56,4 +56,4 @@ Each system keeps one file, named in `Traveler.FILES`, written the moment someth
 
 ## Tests
 
-`godot --headless --fixed-fps 60 --script tests/run.gd -- foes [rows|senses|fight|record|world]` checks every row in the bestiary, including new ones: a scripted traveler must beat each kind, and each kind must be able to hurt them.
+`godot --headless --fixed-fps 60 --script tests/run.gd -- foes [part]` checks every row in the bestiary, including new ones: a scripted traveler must beat each kind, and each kind must be able to hurt them.

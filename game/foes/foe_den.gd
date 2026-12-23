@@ -77,20 +77,20 @@ func _furnish() -> void:
 		at.y = region.height(at.x, at.z)
 		it.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])).scaled(Vector3.ONE * float(p[4])), to_local(at))
 		add_child(it)
-		var box := it.mesh.get_aabb()
 		var solid := StaticBody3D.new()
-		var shape := CollisionShape3D.new()
-		var form := BoxShape3D.new()
-		form.size = Vector3(box.size.x * 0.8, minf(box.size.y, 2.0), box.size.z * 0.8) * float(p[4])
-		shape.shape = form
-		shape.position = Vector3(box.get_center().x, form.size.y * 0.5 / float(p[4]), box.get_center().z) * float(p[4])
 		solid.transform = Transform3D(it.basis.orthonormalized(), it.position)
-		solid.add_child(shape)
+		for b: Array in region.bank.kit[p[0]].get("solids", []):
+			var shape := CollisionShape3D.new()
+			var form := BoxShape3D.new()
+			form.size = Vector3(b[3], b[4], b[5]) * float(p[4])
+			shape.shape = form
+			shape.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(b[6])) * Basis(Vector3.RIGHT, deg_to_rad(b[7])), Vector3(b[0], b[1], b[2]) * float(p[4]))
+			solid.add_child(shape)
 		add_child(solid)
-	if row.has("fire"):
-		var fire := CampFire.new()
-		fire.position = to_local(Vector3(row.x + row.fire[0], region.height(row.x + row.fire[0], row.z + row.fire[1]), row.z + row.fire[1]))
-		add_child(fire)
+		if p[0] == "ranger_camp":  # its hearth stones are part of it; this lights them
+			var fire := CampFire.new()
+			fire.transform = Transform3D(solid.basis, it.transform * Vector3(0, 0, 1.8))
+			add_child(fire)
 
 var _furnished := false
 

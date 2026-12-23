@@ -42,7 +42,7 @@ func _save(lib: AnimationLibrary, path: String) -> void:
 
 func _library(rig: Rig, skeleton: Skeleton3D, path: String, turn: Basis, travels: bool, scale_: float) -> AnimationLibrary:
 	var lib := AnimationLibrary.new()
-	for weapon in Moves.WEAPONS:
+	for weapon: String in Array(Moves.WEAPONS) + ["shield"]:
 		var wanted := Moves.clips(weapon)
 		for clip: String in wanted:
 			lib.add_animation("%s_%s" % [weapon, clip], _clip(rig, skeleton, path, turn, travels, scale_, weapon, clip, wanted[clip]))

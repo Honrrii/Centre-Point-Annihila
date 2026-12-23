@@ -39,6 +39,16 @@ func held() -> MeshInstance3D:
 	return null
 
 
+## Each frame, for what moves in the hands of itself: a bowstring.
+func work_weapon(_fighter: Fighter) -> void:
+	pass
+
+
+## Its name in the Armory; "" for the plain weapon of the family.
+func held_item() -> String:
+	return ""
+
+
 ## 0 near, 1 middling, 2 far.
 func set_detail(_level: int) -> void:
 	pass

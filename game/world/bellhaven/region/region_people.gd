@@ -210,7 +210,7 @@ func _embody(r: Resident, at_once := false) -> void:
 	r.solid = solid
 	r.talk = Interactable.new()
 	r.talk.name = "Talk"
-	r.talk.prompt = "Talk to %s  •  %s" % [r.data.name, r.data.job]
+	r.talk.prompt = _prompt(r)
 	r.talk.rank = -1
 	r.talk.add_child(_capsule(0.75, 2.0))
 	r.talk.interacted.connect(_talk.bind(r))
@@ -219,6 +219,34 @@ func _embody(r: Resident, at_once := false) -> void:
 	r.settled = -1
 	if at_once:
 		r.body.finish()
+
+
+func _prompt(r: Resident) -> String:
+	var out := "Talk to %s  •  %s" % [r.data.name, r.data.job]
+	return out + "    [T]  Trade" if Shop.serves(r.data.name) and shops.open(r.data.name) else out
+
+
+## T trades with whoever is in front, while they are at work.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("trade") or event.is_echo() or not level.player.input_enabled or level.hud.in_dialogue() or level.hud.is_paused():
+		return
+	for r in people:
+		if r.talk and r.talk == level.player.sensor.focus and Shop.serves(r.data.name):
+			get_viewport().set_input_as_handled()
+			trade(r.data.name)
+			return
+
+
+## Opens one keeper's trade. Returns false, and says why, if they are not at work.
+func trade(who: String) -> bool:
+	var r: Resident = by_name[who]
+	if not shops.open(who):
+		Game.say("%s trades at work, from %d until %d." % [who, int(r.data.hours[0] / 60), int(r.data.hours[1] / 60)])
+		return false
+	if r.body:
+		level.player.face_towards(r.body.global_position)
+	(level.hud.get_node("TradePanel") as TradePanel).open(Shop.new(who, shops))
+	return true
 
 
 static func _capsule(radius: float, height: float) -> CollisionShape3D:
@@ -262,6 +290,8 @@ func gather(eye: Vector3, all := false) -> void:
 				_disembody(r)
 	_made = 0
 	for r: Resident in chosen:
+		if r.talk:
+			r.talk.prompt = _prompt(r)
 		if r.body == null and (all or _made < 1):
 			_embody(r, all)
 			_made += 1

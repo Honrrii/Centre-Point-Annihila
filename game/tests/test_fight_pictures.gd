@@ -1,4 +1,4 @@
-# xvfb-run godot --fixed-fps 30 --script tests/run.gd -- fight_pictures <out_dir> <weapon,..> <clip,..> [liora|<recipe build>] [side|front]
+# xvfb-run godot --fixed-fps 30 --script tests/run.gd -- fight_pictures <out_dir> <family[:item[:shield]],..> <clip,..> [liora|<recipe build>] [side|front]
 # One strip per move, eight moments each, from the clips themselves. Needs a
 # renderer. Not a pass/fail test.
 extends Node3D
@@ -45,23 +45,26 @@ func _ready() -> void:
 		player = v.animation
 		player.add_animation_library("fight", load(PeopleKit.PATH + "combat/%s.res" % v._build.family))
 		skeleton = v.skeleton
-	var hand := BoneAttachment3D.new()
-	hand.bone_name = "hand_r"
-	skeleton.add_child(hand)
-	var item := MeshInstance3D.new()
-	hand.add_child(item)
-	item.transform = WeaponArt.grip(skeleton, "r", to_figure)
+	var arms := HeldArms.new()
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for weapon in args[2].split(","):
-		item.mesh = null if weapon == "fists" else WeaponArt.mesh(weapon)
+	for what in args[2].split(","):  # family, family:item or family:item:shield
+		var asked := what.split(":")
+		var weapon := asked[0]
+		var shield := asked[2] if asked.size() > 2 else ""
+		arms.show_on(skeleton, to_figure, weapon, StringName(asked[1] if asked.size() > 1 else ""), StringName(shield))
 		var sheet := Image.create(size.x * SHOTS, size.y * clips.size(), false, Image.FORMAT_RGB8)
 		for row in clips.size():
-			var id := "fight/%s_%s" % [weapon, clips[row]]
+			var id := "fight/" + Moves.clip_name(weapon, clips[row], shield != "")
+			if not player.has_animation(id):
+				continue
 			player.play(id)
 			var length := player.get_animation(id).length
 			for i in SHOTS:
 				player.seek(length * i / (SHOTS - 1.0) * 0.999, true)
 				await get_tree().process_frame
+				if weapon == "bow":
+					var u := i / (SHOTS - 1.0)
+					arms.draw_string(clampf(u * length / float(Moves.HEAVY.bow.from if clips[row] == "heavy" else Moves.LIGHT.bow[0].from) * 1.4 - 0.4, 0, 1) if clips[row] in Moves.BLOWS and u * length < 0.56 * length else 0.0, true)
 				await RenderingServer.frame_post_draw
 				var shot := get_viewport().get_texture().get_image()
 				shot.convert(Image.FORMAT_RGB8)

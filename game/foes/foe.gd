@@ -69,12 +69,15 @@ func _ready() -> void:
 	fighter.poise_most = kind.poise
 	if kind.has("weapon"):
 		fighter.weapon = kind.weapon
+		if Arsenal.is_gear(figure.held_item()):
+			Arsenal.equip(fighter, figure.held_item())
 	else:
 		fighter.moveset = {reach = 1.0, guard = 0.0, guard_cost = 1.0, kind = kind.get("harm_kind", "blunt")}
 	fighter.fill()
 	add_child(fighter)
 	add_child(effects)
 	fighter.moved.connect(_on_moved)
+	fighter.loosed.connect(_on_loosed)
 	fighter.hurt.connect(mind.on_hurt)
 	fighter.struck.connect(_on_struck)
 	fighter.beaten.connect(fall)
@@ -115,6 +118,8 @@ func _physics_process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var off := global_position.distance_to(player.global_position) if player else 0.0
 	if down:
+		if _since_down < 0.6 and _since_down + delta >= 0.6 and kind.get("matter") != "air" and mind.mode != FoeMind.GIVEN_UP:
+			_dust()
 		_since_down += delta
 		if mind.mode != FoeMind.GIVEN_UP and _since_down > LIES and not _going:
 			_going = true
@@ -153,8 +158,9 @@ func _show(delta: float, off: float) -> void:
 	if fighter.state == Fighter.DOWN and fighter.since > (Moves.FALL if down and mind.mode != FoeMind.GIVEN_UP else Moves.YIELD) - 0.2:
 		tempo = 0.0
 	figure.show_motion(delta, figure.global_basis.inverse() * velocity, mood, fighter.guarding, fighter.busy(), tempo)
+	figure.work_weapon(fighter)
 	if fighter.state == Fighter.STRIKE and fighter.since > float(fighter.move.from) - 0.08 and fighter.since < float(fighter.move.to) + 0.06:
-		effects.trail(figure.held(), fighter.weapon)
+		effects.trail(figure.held(), fighter.weapon, figure.held_item())
 
 
 # --- What happens ---------------------------------------------------------------------------------
@@ -163,6 +169,22 @@ func _on_moved(clip: String, fade: float) -> void:
 	figure.play(clip, fade)
 	if fighter.state == Fighter.STRIKE:
 		effects.sound(fighter.move.get("sound", "swing_heavy" if Fighter.is_big(fighter.move) else "swing"), global_position + Vector3.UP * 1.2, kind.get("voice", 0.92))
+
+
+## Dust where something heavy comes down.
+func _dust() -> void:
+	effects.bits(global_position + Vector3.UP * 0.08, Color(0.42, 0.34, 0.24), 14, 1.5, 0.6)
+	effects.sound("thud", global_position, 0.62)
+
+
+## Archers aim at where you are, not at where you will be, and never perfectly.
+func _on_loosed(move: Dictionary) -> void:
+	if not is_instance_valid(mind.target):
+		return
+	var at: Vector3 = mind.target.global_position + Vector3.UP * 1.15
+	var off := global_position.distance_to(at) * float(kind.temper.get("miss", 0.0))
+	at += Vector3(mind.rng.randf_range(-off, off), mind.rng.randf_range(-off, off) * 0.5, mind.rng.randf_range(-off, off))
+	Shot.loose(fighter, move, figure.held(), at)
 
 
 func _on_struck(t: Node3D, result: String, at: Vector3, move: Dictionary) -> void:

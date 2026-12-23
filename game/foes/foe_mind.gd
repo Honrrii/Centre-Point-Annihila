@@ -43,6 +43,7 @@ var _guard_left := 0.0
 var _sharp := false
 var _answered := -1.0
 var _taken := 0
+var _yielded := 0.0
 var _taken_left := 0.0
 var _cover := false
 var _circle := 1.0
@@ -93,6 +94,9 @@ func _turn_to(next: int) -> void:
 		_unseen = 0.0
 		if target is PlayerCombat:
 			Foes.hunters.append(foe)
+			var over := foe.global_position + Vector3.UP * (float(foe.kind.height) + 0.35)
+			foe.effects.burst(over, Color(1.0, 0.36, 0.20), 0.42, 0.55)
+			foe.effects.sound("cue_heavy", over, float(foe.kind.get("voice", 0.92)) * 1.25)
 		Foes.roused.emit(foe, target)
 
 
@@ -337,6 +341,10 @@ func _far(t: Node3D) -> float:
 	return to.length()
 
 
+func _shoots() -> bool:
+	return temper.has("shoots")
+
+
 ## To the target's skin, for a move of its own or the weapon in hand.
 func _reach(m := {}) -> float:
 	return float(m.get("reach", foe.fighter.reach() if m.is_empty() or foe.kind.has("weapon") else 1.0))
@@ -410,7 +418,22 @@ func _fight(delta: float) -> void:
 
 ## Between attacks: just outside its reach, circling. A band and a pack spread
 ## round the target; a mindless thing just keeps coming.
-func _place(ahead: Vector3, skin: float, _delta: float) -> void:
+func _place(ahead: Vector3, skin: float, delta: float) -> void:
+	if _shoots():
+		# Far enough to draw, near enough to hit. Gives ground when crowded, but only
+		# for so long: nobody wants to chase an archer across the hills.
+		var room: Vector2 = temper.shoots
+		var drift := ahead.cross(Vector3.UP) * _circle * 0.35
+		var closing := clampf((skin - room.y * 0.75) * 0.5, 0.0, 1.0)
+		if skin < room.x and _yielded < 2.5:
+			_yielded += delta
+			closing = -1.0
+		else:
+			_yielded = maxf(0.0, _yielded - delta * 0.25)
+		if _unseen > 0.3:
+			closing = 1.0
+		way = _steer((drift + ahead * closing).limit_length(1.0)) * lerpf(foe.kind.walk, foe.kind.run, 0.6 if absf(closing) > 0.3 else 0.0)
+		return
 	var want: float = _reach() + float(temper.get("keep", 0.75))
 	var plan: String = temper.plan
 	if plan == "mindless":
@@ -427,12 +450,16 @@ func _place(ahead: Vector3, skin: float, _delta: float) -> void:
 
 
 func _suits(picked: Dictionary) -> float:
+	if _shoots():
+		return temper.shoots.y
 	var m: Dictionary = picked.move
 	return m.get("far", _reach(m) + float(m.get("step", 0.0)) * 0.6 + 0.12)
 
 
 ## Which blow from here: {move, heavy, warn}, or nothing if none would arrive.
 func _choose(skin: float) -> Dictionary:
+	if _shoots() and _unseen > 0.3:
+		return {}
 	if foe.kind.has("weapon"):
 		var heavy := rng.randf() < float(temper.get("heavy", 0.0))
 		var m := foe.fighter.next_move(heavy)
@@ -456,7 +483,7 @@ func _strike() -> void:
 	var gap: Vector2 = temper.gap
 	var ok: bool
 	if foe.kind.has("weapon"):
-		_follow = 0 if _picked.heavy else (int(rng.randf() < temper.get("follow", 0.0)) + int(rng.randf() < temper.get("follow", 0.0) * 0.6))
+		_follow = 0 if _picked.heavy or _shoots() else (int(rng.randf() < temper.get("follow", 0.0)) + int(rng.randf() < temper.get("follow", 0.0) * 0.6))
 		foe.fighter.chain = 0
 		ok = foe.fighter.attack(_picked.heavy)
 	else:

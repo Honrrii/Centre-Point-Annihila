@@ -6,7 +6,7 @@ extends Control
 const HEALTH := Color("c8483c")
 const BREATH := Color("6fae6a")
 const GOLD := Color("e9b75a")
-const FIGHT_KEYS := "Left mouse strike  ·  Q heavy  ·  Right mouse guard (just in time turns a blow aside)  ·  Ctrl dodge  ·  Tab slow time  ·  1-5 weapons  ·  F lower  ·  Shift run"
+const FIGHT_KEYS := "Left mouse strike  ·  Q heavy  ·  Right mouse guard (just in time turns a blow aside)  ·  Ctrl dodge  ·  Tab slow time  ·  1-5 belt  ·  F lower  ·  Shift run"
 
 var combat: PlayerCombat
 var _own := {}
@@ -45,6 +45,8 @@ func _ready() -> void:
 	combat.changed.connect(_refresh)
 	Progress.changed.connect(_refresh)
 	Progress.gained.connect(func(title: String, amount: int) -> void: _queue.append("%s  +%d XP" % [title, amount]))
+	Belongings.got.connect(func(text: String) -> void: _queue.append(text))
+	Belongings.broke.connect(func(id: StringName) -> void: _queue.append("%s is broken" % Arsenal.title(id)))
 	Progress.levelled.connect(_on_level)
 	add_child(_banner)
 	_refresh()
@@ -134,7 +136,22 @@ func _refresh() -> void:
 	_level.text = "Level %d  ·  %d / %d XP" % [Progress.level(), into.x, into.y]
 	if points > 0:
 		_level.text += "  ·  %d points (K)" % points
-	(_own.title as Label).text = Moves.LABELS[combat.weapon]
+	(_own.title as Label).text = _in_hand()
+
+
+## What is in the hand, how it holds up, and what is left to shoot.
+func _in_hand() -> String:
+	var id := Belongings.id_of(combat.holding)
+	if id == &"":
+		return Moves.LABELS[combat.weapon]
+	var out := Arsenal.title(id)
+	if combat.shield():
+		out += " and " + Arsenal.title(combat.shield())
+	if Arsenal.soundness(id, Belongings.wear_of(combat.holding)) < 0.5:
+		out += "  ·  " + Arsenal.condition(id, Belongings.wear_of(combat.holding)).to_lower()
+	if Arsenal.AMMO.has(combat.weapon):
+		out += "  ·  %d %ss" % [Belongings.count(Arsenal.AMMO[combat.weapon]), Arsenal.AMMO[combat.weapon]]
+	return out
 
 
 ## Whose health to show: the partner in a bout, or the foe being faced, for a
@@ -156,7 +173,8 @@ var _was: Node3D
 func _process(delta: float) -> void:
 	delta /= maxf(Engine.time_scale, 0.05)
 	var quiet := _hud().in_dialogue() or _hud().is_paused()
-	var own := combat.raised() and not quiet
+	# With the weapon away it still shows while something hunts you or you hurt.
+	var own := (combat.raised() or Foes.hunted() or combat.fighter.health < combat.fighter.health_most - 0.5) and not quiet
 	_show_bars(_own, own)
 	if own:
 		_fill(_own, combat.fighter, delta)
@@ -177,5 +195,5 @@ func _process(delta: float) -> void:
 		_toast.text = ""
 		if not _queue.is_empty():
 			_toast.text = _queue.pop_front()
-			_toast_left = 4.0
+			_toast_left = 4.0 if _queue.is_empty() else 1.4
 	_toast.modulate.a = clampf(_toast_left / 0.6, 0.0, 1.0)
