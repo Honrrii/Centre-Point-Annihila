@@ -149,6 +149,9 @@ from_tights("bust", "limbs", 4, lambda c, q: 4.2 < c[1] < 6.1 and np.linalg.norm
 from_tights("shins", "limbs", 4, lambda c, q: c[1] < -4.6 and abs(c[0]) < 3.2, 0.0, 0, faces=BODY, organic=1.0)
 
 
+from_tights("shanks", "limbs", 4, lambda c, q: -7.55 < c[1] < -4.6 and abs(c[0]) < 3.2, -0.004, 0, faces=BODY, organic=1.0)
+
+
 def weights_from(fig, P, only=None, k=6):
     from scipy.spatial import cKDTree
 

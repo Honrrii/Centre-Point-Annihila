@@ -5,6 +5,9 @@ colours per garment. So one painted coat serves any palette. Value 0.5 is the
 flat colour, below it shade, above it light.
 """
 import cv2
+import hashlib
+import os
+
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 from scipy.spatial import cKDTree
@@ -50,6 +53,16 @@ def borders(P, F):
 
 def bake(P, F, uv, S, rect):
     """Position, normal, cavity, seam distance per texel, inside a cell of the layer."""
+    key = "uv/bake_" + hashlib.sha1(P.astype("f4").tobytes() + repr((F, uv, S, rect)).encode()).hexdigest() + ".npz"
+    if os.path.exists(key):
+        return dict(np.load(key))
+    out = _bake(P, F, uv, S, rect)
+    os.makedirs("uv", exist_ok=True)
+    np.savez(key, **out)
+    return out
+
+
+def _bake(P, F, uv, S, rect):
     x0, y0, w = rect
     T = tris(F)
     n = vnormals(P, T)
@@ -221,11 +234,18 @@ def eyes(S):
             p = ss(1.1, 0.9, (dx / 0.20) ** 2 + (dy / 0.075) ** 2)
         else:
             p = ss(R0 * 0.50, R0 * 0.42, r)
-        val, iris = val * (1 - p) + 0.02 * p, iris * (1 - p)
+        val, iris, ink = val * (1 - p) + 0.30 * p, iris * (1 - p), p
         rim = ss(R0 * 0.93, R0 * 1.02, r) if not white else 0
         val = val * (1 - 0.85 * rim)
         for cx, cy, ra, rb, a in ((-0.05, 0.065, 0.040, 0.034, 1.0), (0.075, -0.05, 0.022, 0.050, 0.6)):
             h = ss(1.15, 0.75, ((dx - cx) / ra) ** 2 + ((dy - cy) / rb) ** 2) * a
-            val, iris = val * (1 - h) + h, iris * (1 - h)
-        out[y : y + w, x : x + w] = np.stack([val, iris, 0 * val], -1)
+            val, iris, ink = val * (1 - h) + h, iris * (1 - h), ink * (1 - h)
+        out[y : y + w, x : x + w] = np.stack([val, iris, ink], -1)
     return out
+
+
+def lamp(S):
+    """An eye that is only light: a warm core and a dim rim."""
+    yy, xx = np.mgrid[0:S, 0:S].astype("f4") / S - 0.5
+    r = np.hypot(xx, yy)
+    return np.stack([0.30 + 0.70 * ss(0.42, 0.10, r), 0 * r + 1, 0 * r], -1)

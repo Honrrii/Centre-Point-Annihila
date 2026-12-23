@@ -5,7 +5,7 @@ extends Node3D
 
 const NEEDED := ["idle", "talk", "sit", "sit_talk", "work_hammer", "work_counter", "sweep", "fish", "carry", "carry_walk", "eat", "farm", "read", "walk", "run"]
 const FULL := 25000  # the codex's ceiling for standard residents
-const FAR := 2000
+const FAR := 2500  # the codex allows 3000 for the very distant
 var failures := 0
 
 func check(ok: bool, what: String) -> void:

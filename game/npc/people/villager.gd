@@ -135,7 +135,7 @@ func animate(delta: float, speed := 0.0) -> void:
 		rate = g[1] * pow(_speed / (g[0] * _leg), 0.62)
 	elif talking:
 		clip = "sit_talk" if activity in SITTING else ("talk_both" if recipe.seed % 2 else "talk")
-	elif activity == "idle" and fmod(_clock + recipe.seed * 3.1, 23.0) > 15.0:
+	elif activity == "idle" and _build.family != "large" and fmod(_clock + recipe.seed * 3.1, 23.0) > 15.0:
 		clip = "idle_hands"
 	if animation.current_animation != clip:
 		animation.play(clip, CLIP_BLEND)
@@ -151,7 +151,10 @@ func _small_motions(delta: float) -> void:
 		_blink = 2.0 + fmod(_clock * 7.7, 3.5)
 	var shut := sin(clampf(-_blink / 0.14, 0.0, 1.0) * PI)
 	for lid in ["lid_l", "lid_r"]:
-		_turn(lid, Quaternion(Vector3.RIGHT, -shut * _head.get("lid_turn", 0.62)))
+		var hinge := Vector3.RIGHT
+		if _head.has("lid_rest"):  # eyes that look to the side close to the side
+			hinge = hinge.rotated(Vector3.UP, _head.eye[lid.right(1)][4])
+		_turn(lid, Quaternion(hinge, -maxf(shut, _head.get("lid_rest", 0.0)) * _head.get("lid_turn", 0.62)))
 	var open := 0.0
 	if talking:
 		open = maxf(0.0, sin(_clock * 11.0) * 0.6 + sin(_clock * 17.3) * 0.4) * (0.6 + 0.4 * sin(_clock * 2.1))
@@ -241,13 +244,14 @@ func _parts() -> Array:
 	var head_at: Vector3 = _build.joints[kit.bones.find("head")]
 	var hs: float = _build.head_scale * _head.get("scale", 1.0)
 	var on_head := Transform3D(Basis.from_scale(Vector3.ONE * hs), head_at)
-	for id in recipe.outfit:
+	for id in _worn():
 		if _build.pieces.has(id):
 			out.append([id, _build.pieces[id], Transform3D.IDENTITY])
 		else:
 			push_warning("Villager: no garment '%s'" % id)
-	if _head.has("fits"):  # the neck and collarbones, for heads of bare skin
-		out.append(["bust", _build.pieces.bust, Transform3D.IDENTITY])
+	var tail: Dictionary = _head.get("tail_pieces", {})
+	for id: String in tail:
+		out.append([id, tail[id], Transform3D(Basis.from_scale(Vector3.ONE * float(_build.size)), _build.tail)])
 	for id: String in _head.pieces:
 		out.append([id, _head.pieces[id], on_head])
 	for side in ["l", "r"]:
@@ -261,6 +265,25 @@ func _parts() -> Array:
 			var xf := Transform3D(Basis.from_scale(Vector3(f[0], f[1], f[2])), Vector3(f[3], f[4], f[5]))
 			out.append([pair[0], kit.pieces[pair[0]].shape, on_head * xf])
 	return out
+
+## The outfit on this body: paws, hooves and talons go bare instead of booted.
+func _worn() -> PackedStringArray:
+	var out := PackedStringArray(["bust"])
+	for id in recipe.outfit:
+		if _head.has("feet") and id in ["boots", "shoes", "shins"]:
+			continue
+		out.append(id)
+	if _head.has("feet"):
+		out.append_array(["shanks", "feet_" + str(_head.feet)])
+	return out
+
+## Which painted layer a piece takes when this head's people differ from the kit's own.
+func _paint_for(id: String, piece: Dictionary) -> String:
+	if id == "human_head":
+		return recipe.face
+	if PeopleKit.shared().layers[piece.layer] == "limbs" and _head.get("limbs", "skin") != "skin":
+		return "limbs_" + str(_head.limbs)
+	return ""
 
 func _merge_all() -> void:
 	var parts := _parts()
@@ -288,9 +311,10 @@ func _merge(parts: Array, level: int) -> Array:
 		normals.append_array(Transform3D(xf.basis.orthonormalized(), Vector3.ZERO) * (shape[1] as PackedVector3Array))
 		uvs.append_array(lod.uv)
 		var tint: PackedColorArray = lod.color
-		if part[0] == "human_head" and recipe.face:
+		var other := _paint_for(part[0], piece)
+		if other:
 			tint = tint.duplicate()
-			var a := (kit.layers.find(recipe.face) + 0.5) / 64.0
+			var a := (kit.layers.find(other) + 0.5) / 64.0
 			for i in tint.size():
 				tint[i].a = a
 		colors.append_array(tint)

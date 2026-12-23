@@ -18,6 +18,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+import beasts
 import clips as C
 import cloth
 import face
@@ -97,7 +98,7 @@ def unwrap(P, F, margin=0.006):
     return out
 
 
-def reduce(P, F, uv, ratio):
+def reduce(P, F, uv, ratio, blend=True):
     """Fewer triangles. Returns triangles, their UVs, and each new vertex as a
     blend of three old ones, so the result can follow any other build."""
     me = bpy.data.meshes.new("r")
@@ -122,6 +123,8 @@ def reduce(P, F, uv, ratio):
             Fv.append([vi[0], vi[i], vi[i + 1]])
             Fu.append([U[li[0]], U[li[i]], U[li[i + 1]]])
     bpy.data.objects.remove(ob)
+    if not blend:
+        return np.array(Fv), None, V, None
     T = tris(F)
     if ratio >= 1:
         idx = np.repeat(np.arange(len(P))[:, None], 3, 1)
@@ -144,7 +147,14 @@ def split(Fv, Fu):
     return key[:, 0], key[:, 1:] / 8192.0, inv.reshape(-1, 3)
 
 
+def simplify(P, F, target):
+    """A clean mesh of about `target` triangles from raw clay."""
+    Fv, _, idx, bary = reduce(P, [list(map(int, q)) for q in F], [[[0, 0]] * 3] * len(F), target / len(F), blend=False)
+    return idx, Fv
+
+
 PIECES = {}
+BAKES = {}  # the bare limbs, to be painted again in fur, scales and stone
 
 
 def add_piece(name, P, F, uv, W, kind, lay, rect, slot, lods, two=0, metal=0.0, organic=0.0, ao=None, extra=None):
@@ -210,7 +220,7 @@ def one(n, **b):
 # ------------------------------------------------------------------- clothes
 CELL = {  # piece: (layer, column, row, cells per side)
     "boots": ("feet", 0, 0, 2), "shoes": ("feet", 1, 0, 2), "bracers": ("feet", 0, 1, 2),
-    "arms": ("limbs", 0, 0, 2), "shins": ("limbs", 1, 0, 2), "bust": ("limbs", 0, 1, 2),
+    "arms": ("limbs", 0, 0, 2), "shins": ("limbs", 1, 0, 2), "bust": ("limbs", 0, 1, 2), "shanks": ("limbs", 1, 1, 2),
     "skirt_short": ("skirts", 0, 0, 2), "coat_tail": ("skirts", 1, 0, 2), "apron": ("skirts", 0, 1, 2), "cloak": ("skirts", 1, 1, 2),
     "shawl": ("drape", 0, 0, 2), "scarf": ("drape", 1, 0, 2), "collar": ("drape", 0, 2, 4), "belt": ("drape", 1, 2, 4), "sash": ("drape", 2, 2, 4),
     "strap": ("drape", 3, 2, 4), "buckle": ("drape", 0, 3, 4), "pouch": ("drape", 1, 3, 4), "satchel": ("drape", 2, 3, 4),
@@ -230,6 +240,7 @@ PAINT = {
     "arms": cloth.skin,
     "shins": cloth.skin,
     "bust": cloth.skin,
+    "shanks": cloth.skin,
     "skirt_short": lambda b: cloth.cloth(b, 0.7, 0.032, "wave", gradient=(0.6, 1.0), seed=8),
     "skirt_long": lambda b: cloth.cloth(b, 0.8, 0.040, "leaf", gradient=(0.05, 0.6), worn=1.0, seed=9),
     "coat_tail": lambda b: cloth.cloth(b, 0.7, 0.036, "diamond", gradient=(0.3, 0.8), worn=0.8, seed=5),
@@ -240,7 +251,7 @@ PAINT = {
     "belt": cloth.leather, "strap": cloth.leather, "pouch": cloth.leather, "satchel": cloth.leather,
     "buckle": cloth.metal,
 }
-FAR = {"skirt_long": 0.22, "skirt_short": 0.2, "coat_tail": 0.2, "cloak": 0.2, "apron": 0.2, "shawl": 0.15, "scarf": 0.12, "arms": 0.022, "shins": 0.02, "bust": 0.0}
+FAR = {"skirt_long": 0.22, "skirt_short": 0.2, "coat_tail": 0.2, "cloak": 0.2, "apron": 0.2, "shawl": 0.15, "scarf": 0.12, "arms": 0.022, "shins": 0.02, "bust": 0.0, "shanks": 0.10}
 NEAR = {"arms": 0.20, "shins": 0.16, "coat": 0.55, "shirt": 0.5, "shirt_rolled": 0.5, "robe_top": 0.55, "vest": 0.65, "jerkin": 0.6, "breeches": 0.7, "boots": 0.6, "trousers": 0.5, "shawl": 0.8}
 
 
@@ -256,6 +267,8 @@ def write_clothes():
             uv = unwrap(P, [[int(a) for a in q] for q in F])
         L = layer(lay)
         b = cloth.bake(P, F, uv, S, rect)
+        if lay == "limbs":
+            BAKES[name] = b
         if name in ("shawl", "scarf"):
             b["d"] = np.where(b["pos"][..., 1] < fig.neck[1] - 0.01, b["d"], 9)
         img = np.stack([np.clip(c, 0, 1) for c in PAINT[name](b)], -1)
@@ -366,11 +379,12 @@ def write_heads():
     p = N[ids]
     rec = add_piece("human_head", p, F, uv, head_weights(N, ids), "head", layer("face_woman"), full, 4, (0.60, 0.045), organic=1.0)
     L = layer("eyes", cloth.eyes(S))
+    layer("lamp", cloth.lamp(S))
     Pe, Fe, ue = eye_mesh(np.zeros(3), 1.0)
-    for i, n in enumerate(("round", "slit", "beast", "level")):
-        r = (i % 2 * S / 2, i // 2 * S / 2, S / 2)
+    for i, n in enumerate(("round", "slit", "beast", "level", "lamp")):
+        r = (i % 2 * S / 2, i // 2 * S / 2, S / 2) if n != "lamp" else (0, 0, S)
         for s in "lr":
-            add_piece(f"eye_{n}_{s}", Pe, Fe, ue, one(len(Pe), head=1), "eye", L, r, 7, (1, 0.25) if n == "round" else (1, 0.25), organic=0.5)
+            add_piece(f"eye_{n}_{s}", Pe, Fe, ue, one(len(Pe), head=1), "eye", L if n != "lamp" else layer("lamp"), r, 7, (1, 0.25), organic=0.5 if n != "lamp" else 1.0, metal=float(n == "lamp"))
     er = shapes(PIECES["eye_round_l"], Pe, vnormals(Pe, tris(Fe)))
     H = layer("hair", cloth.hair_strips(S))
     for n, fn in hairs.STYLES.items():
@@ -435,6 +449,12 @@ def write_clips(built):
     out = {}
     for fam, n in FAMILY.items():
         fig = built[n][0]
+        joints = np.array([fig.J[b] for b in ORDER], "f8")
+        key = "uv/clips_" + hashlib.sha1(open(C.__file__, "rb").read() + joints.round(6).tobytes()).hexdigest() + ".npz"
+        if os.path.exists(key):
+            z_ = np.load(key, allow_pickle=True)["d"].item()
+            out[fam] = {k: dict(c, rot=blob(c["rot"]), pos=blob(c["pos"])) for k, c in z_.items()}
+            continue
         H = {b: z(fig.J[b][0]) for b in ORDER}
         T = {b: z(fig.J[b][1]) for b in ORDER}
         par = {b: PARENT[b] or "Root" for b in ORDER}
@@ -461,8 +481,9 @@ def write_clips(built):
             Q /= np.linalg.norm(Q, axis=2, keepdims=True)
             # Blender (x, y, z) -> game (-x, z, y)
             q = np.stack([-Q[..., 1], Q[..., 3], Q[..., 2], Q[..., 0]], -1)
-            d[name] = dict(length=frames / 30, loop=loops, keys=len(ts), step=step / 30, rot=blob(grain(q, 16384)), pos=blob(np.stack([-L[:, 0], L[:, 2], L[:, 1]], 1) / fig.size))
-        out[fam] = d
+            d[name] = dict(length=frames / 30, loop=loops, keys=len(ts), step=step / 30, rot=grain(q, 16384), pos=np.stack([-L[:, 0], L[:, 2], L[:, 1]], 1) / fig.size)
+        np.savez(key, d=np.array(d, dtype=object))
+        out[fam] = {k: dict(c, rot=blob(c["rot"]), pos=blob(c["pos"])) for k, c in d.items()}
     return out
 
 
@@ -474,12 +495,8 @@ def main(out):
     builds = write_builds(built)
     heads, eye = write_heads()
     print("heads", len(heads), time.time() - T0, flush=True)
-    try:
-        import beasts
-
-        beasts.write(sys.modules[__name__], heads, builds)
-    except ImportError:
-        pass
+    beasts.write(sys.modules[__name__], heads, builds, built)
+    print("beasts", time.time() - T0, flush=True)
     cl = write_clips(built)
     print("clips", time.time() - T0, flush=True)
     for i, (n, im) in enumerate(LAYERS):

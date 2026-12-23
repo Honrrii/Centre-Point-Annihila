@@ -61,7 +61,11 @@ func _init() -> void:
 			pivots[k] = _vec(h.pivots[k])
 		var data := {pivots = pivots}
 		for k in h:
-			if not k in ["pivots", "pieces"]:
+			if k == "tail_pieces":
+				data[k] = {}
+				for t in h[k]:
+					data[k][t] = _shapes(h[k][t])
+			elif not k in ["pivots", "pieces"]:
 				data[k] = h[k]
 		_save_shape("heads", id, h, data)
 	for family: String in src.clips:
