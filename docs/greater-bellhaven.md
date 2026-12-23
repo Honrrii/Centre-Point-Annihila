@@ -75,7 +75,7 @@ Headless, in a cloud container, Godot 4.8:
 - **The original game:** market, song, interaction, neighbors, characters, villagers, regions, outskirts, hours, ENV-004, route plan, leaks, scenes, imports, asset budgets and first steps all pass.
 - **The region** (`tests/test_greater.gd`): species counts, nobody sharing a place, nobody jumping or sinking, talking, shops, weather, saving and loading, residents followed through real doors to their counters, and a player walking to the south, the north gate and up through the city.
 - **The benchmark walks:** all six finish with no point skipped. The first runs found a tree growing through the bridge deck, a doorway cut too close and residents who could block the way. All three are fixed.
-- **Combined with the character work** (`5a98195`): all 31 checks were run again on the merged version and pass.
+- **Combined with the character work** (`a4d82a3`): all 31 checks were run again on the merged version and pass.
 - **Changed tests:** the ENV-004 lake check now accepts the region's lake. The leak test waits for the region to load, then compares counts exactly as before.
 - **An older fault, fixed:** closing the game while the harbor was still streaming in left one object behind.
 
@@ -104,6 +104,8 @@ Headless, in a cloud container, Godot 4.8:
 Measured on a software renderer, which gives the same counts as a real card but not the same speed. Triangle counts leave out some instanced plants, so judge plants by GPU time.
 
 The region takes about 0.3 to 0.5 s to build at start. A close resident has at most 23,400 triangles and a distant one 2,330. After walking away and back, object and memory counts return to the same numbers.
+
+**Where the time goes.** Tree shadows are the heaviest part outdoors. In the late afternoon at Low on the software renderer, they take 6.0 of 6.5 s a frame on a wooded path in the wilds. The original village lane costs more in the same test (7.5 of 8.1 s), so the woods add no new worst case there. These times only compare places with each other; they say nothing about FPS.
 
 **To measure:** play, press **Ctrl+F7**, and leave it for twelve minutes. **F8** opens the folder; send the `route_benchmark_*.txt` files. If the frame time is over 16.67 ms, the first things to turn are `BODIES` in `region_people.gd`, `REACH` in `region_land.gd` and `reach` in `quality.gd`.
 
@@ -152,4 +154,4 @@ The region takes about 0.3 to 0.5 s to build at start. A close resident has at m
 
 Pictures were taken at Medium, except the golden-hour waterfront, which is at High. Those of the wilds, the supper, the cloth stall and the quay include the final character work; the others were taken shortly before it.
 
-Style rules: [golden-horizon-style-guide.md](golden-horizon-style-guide.md). Assets and licences: [golden-horizon-assets.md](golden-horizon-assets.md).
+Style rules: [golden-horizon-style-guide.md](golden-horizon-style-guide.md). People, their limits and licences: [people-of-bellhaven.md](people-of-bellhaven.md). Assets and licences: [golden-horizon-assets.md](golden-horizon-assets.md).
