@@ -525,6 +525,7 @@ def waterfront():
     for far in (False, True):
         p = Piece("netloft", 315, far)  # open ground floor with nets, closed loft
         w, d = 9, 7
+        p.box((0, -1.62, 0), (w + .3, 3.2, d + .3), ASHLAR, (.62, .6, .54), along=0, vary=.03, grime=.6)  # footing out into the water
         for x in (-4.2, -1.4, 1.4, 4.2):
             for z in (-3.2, 3.2):
                 p.box((x, 1.7, z), (.34, 3.4, .34), TIMBER, OLD_OAK, along=1)
@@ -559,8 +560,10 @@ def waterfront():
         logs(p, X - 1.2, -Z + 1.0, 1.6, 3)
         lamp_hang(p, X * .5, Z * .3, h)
         lamp_hang(p, -X * .6, -Z * .3, h)
+    def boat_base(p, w, d, e):  # footing out into the water
+        p.box((0, -1.62, 0), (w + .3, 3.2, d + .3), ASHLAR, (.62, .6, .54), along=0, vary=.03, grime=.6)
     simple_shop("boatshed_o", 316, 11, 10, (BOARDS, (.5, .6, .58)), None, S, {"f": [("open", 0, 3.6, 3.5, RED)], "b": [("open", 0, 3.6, 3.5, RED)], "l": w1(CREAM, -2, 2), "r": w1(CREAM, -2, 2)}, {}, boat_in,
-                hs=(4.5, 4.5), rise=3.8, along="z", chim=(), wall_in=(BOARDS, PLANK), floor=BOARDS)
+                hs=(4.5, 4.5), rise=3.8, along="z", chim=(), wall_in=(BOARDS, PLANK), floor=BOARDS, extra=boat_base)
     for nm, seed, c, rr in (("stilt_home_a", 317, TEAL, T_ROOF), ("stilt_home_b", 318, OCHRE, dict(layer=SHINGLE, tint=(.6, .66, .6)))):
         stilt(nm, seed, c, rr)
 

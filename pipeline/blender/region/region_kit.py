@@ -16,6 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import kit_wild  # noqa: E402
+import kit_more  # noqa: E402
 from modules import pieces  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
@@ -25,6 +26,7 @@ OUT = os.path.join(ROOT, "game", "assets", "bellhaven", "region")
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     kit_wild.all_()
+    kit_more.more()
     mat = bpy.data.materials.new("bellhaven_painted")
     info, total = {}, 0
     for p in pieces:

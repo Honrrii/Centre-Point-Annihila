@@ -99,6 +99,8 @@ WATERFRONT_BUILDINGS = [
     ("stilt_home_a", 32, 186, 90), ("stilt_home_b", 45, 201, 90), ("stilt_home_a", 58, 213, 80), ("stilt_home_b", 15.5, 54, 96),
     ("house_g", -52, 60, 172), ("house_a", -36, 58, 184), ("house_h_o", -70, 60, 172), ("house_e", -90, 58, 176),
     ("house_c", -58, 182, 60), ("house_b", -84, 92, 0), ("house_d", -102, 92, -6),
+    # Second pass: working places between the buildings (kit_more.py).
+    ("harbor_light", -44, 207.5, 60), ("wash_house", -38.5, 150, 90), ("slip_hull", 3, 183.7, 20),
 ]
 QUARTER_BUILDINGS = [
     # Around the square, fronts to the middle, arcades continuous.
@@ -108,6 +110,8 @@ QUARTER_BUILDINGS = [
     ("house_f_o", -128, 26, 180), ("house_g", -146, 22, 184), ("house_b", -164, 22, 176), ("house_d", -182, 28, 150),
     ("house_c", -134, 124, 0), ("house_e", -178, 122, 10), ("house_a", -118, 122, -12), ("house_g", -196, 104, 70),
     ("house_d", -204, 46, 100),
+    # Second pass: working places between the buildings (kit_more.py).
+    ("dye_yard", -207.7, 78, 70), ("bottle_kiln", -204, 122, 40), ("timber_store", -142, 32, 0),
 ]
 UPPER_BUILDINGS = [
     ("city_gate", -46.5, -401, 24),
@@ -120,17 +124,31 @@ UPPER_BUILDINGS = [
     ("academy_o", -108, -590, 0), ("council_o", -12, -590, 0), ("up_house_d", -84, -548, 180), ("up_house_a", -104, -548, 180),
     ("up_house_b", -128, -546, 180), ("up_house_a", -36, -548, 180), ("up_house_c_o", -16, -546, 180),
     ("bell_tower_o", -62, -650, 0),
+    # Second pass: working places between the buildings (kit_more.py).
+    ("glasshouse", -141.5, -553.4, 0), ("glasshouse", 29, -576.7, 90), ("garden_walk", -104, -434, 0), ("garden_walk", 9.4, -538.4, 0),
+    ("mirror_pool", -22.5, -434, 0), ("mirror_pool", -101, -533.9, 0),
 ]
 FARM_BUILDINGS = [
     ("barn_o", -272, 300, 170), ("farmhouse_o", -232, 296, 190), ("barn_o", -368, 344, 150), ("farmhouse_o", -330, 338, 200),
     ("farmhouse_o", -176, 340, 80), ("granary", -286, 322, 0), ("mill_tower_o", -330, 204, 150), ("mill_tower_o", -412, 262, 100),
     ("house_f_o", -140, 330, -80), ("house_e", -180, 286, 160), ("house_b", -118, 246, 40), ("house_c", -172, 394, 40),
     ("house_g", -132, 384, -70), ("barn_o", -100, 316, 90), ("granary", -196, 354, 20),
+    # Second pass: working places between the buildings (kit_more.py).
+    ("field_shelter", -252.3, 337.9, 10), ("field_shelter", -350.6, 332.4, 160), ("field_shelter", -152.3, 267, 40),
 ]
 WILDS_BUILDINGS = [
     ("ranger_hut_o", -274, -178, 20), ("ruin_arch", -318, -44, 20), ("ruin_wall", -330, -34, 80), ("ruin_wall", -306, -50, -10),
     ("ruin_tower", -334, -56, 30), ("ruin_wall", -300, -30, 110), ("hollow_tree_o", -398, -120, 40),
     ("cave_mouth", -478, -150, 90), ("cairn_ring", -214, -44, 0), ("resting_giant", -462, 82, 60), ("house_c", -112, -170, 150),
+    # Second pass: working places between the buildings (kit_more.py).
+    ("ranger_camp", -252, -186, 20), ("ranger_camp", -420, -60, 60), ("ranger_camp", -180, -200, 0),
+    ("lookout", -290, -190, 0), ("lookout", -380, 40, 40), ("lookout", -190, -90, 0),
+    ("stone_arch", -420, -168, 80), ("stone_arch", -241.5, 17.4, 60),
+    ("rock_spires", -498, -110, 0), ("rock_spires", -360, -230, 0), ("rock_spires", -500, 20, 0), ("rock_spires", -180, -250, 0),
+    ("fallen_oak", -291, -109, 20), ("fallen_oak", -399.5, -87, 100), ("fallen_oak", -200, -1.5, 140),
+    ("ruin_hall", -289, -6.7, -70), ("ruin_hall", -441, -16, 30),
+    ("glow_caps", -379, -106.3, 0), ("glow_caps", -302, -115, 0), ("glow_caps", -440, -200, 0),
+    ("charcoal_mound", -230, -190, 0), ("charcoal_mound", -150, -140, 0), ("cairn_ring", -499.5, -60, 0), ("ruin_arch", -431, -35, 30),
 ]
 
 
@@ -150,9 +168,9 @@ STALLS = [
 ]
 PIECES = [
     ("fountain_small", -152, 72, 0), ("caravan", -136, 73, 60), ("cart", -166, 72, 20), ("cargo_a", -120, 60, 10), ("cargo_b", -178, 92, -30),
-    ("fish_rack", 3.5, 95, 60), ("fish_rack", 1, 88, 40), ("net_rack", -8, 90, 100), ("net_rack", -10, 170, 80), ("cargo_a", -1, 91, 15), ("cargo_b", 1.6, 143, 70),
+    ("fish_rack", -2.5, 95.5, 60), ("fish_rack", -5.5, 88.5, 40), ("net_rack", -8, 90, 100), ("net_rack", -13.5, 169, 80), ("cargo_a", -3.4, 91.6, 15), ("cargo_b", -1.2, 143, 70),
     ("cargo_a", -15, 149.6, 80), ("cargo_b", -23.5, 137, 90), ("rope_spool", -3, 146, 0), ("rope_spool", -9.5, 86, 0), ("cart", -23.6, 99, 5), ("cart", -14, 88, 100),
-    ("caravan", -47, 68, 82), ("signpost", -23.8, 69.5, 20), ("signpost", -69.5, 82, 60), ("signpost", -118, 66, 0), ("signpost", -156, 302, 30), ("signpost", -68.5, -189, 0),
+    ("signpost", -23.8, 69.5, 20), ("signpost", -69.5, 82, 60), ("signpost", -118, 66, 0), ("signpost", -156, 302, 30), ("signpost", -68.5, -189, 0),
     ("signpost", -264, -156, 60), ("signpost", -315, -20, 100), ("signpost", -46, -272, 0),
     ("well", -66, 66, 0), ("well", -150, 116, 0), ("well", -224, 284, 0), ("bench_broad", -66, 70.6, 0),
     ("bench_broad", 5.6, 111, 90), ("bench_broad", 6.2, 123, 90), ("bench_broad", 5, 130, 90), ("bench_broad", -143, 72, -90), ("bench_broad", -161, 72, 90),
@@ -162,10 +180,19 @@ PIECES = [
     ("cart", -240, 308, 95), ("cart", -184, 328, 60), ("caravan", -160, 292, 170),
     # Upper Bellhaven
     ("fountain_grand", -62, -482, 0), ("statue", -62, -566, 0), ("gazebo", 22, -432, 0), ("gazebo", -150, -392, 0), ("pergola", -84, -590, 0), ("pergola", -36, -590, 0),
-    ("pergola", 34, -424, 90), ("gazebo", -142, -526, 0), ("fountain_small", -92, -626, 0), ("fountain_small", -32, -626, 0), ("fountain_small", -10, -424, 0),
+    ("pergola", 34, -424, 90), ("gazebo", -142, -531, 0), ("fountain_small", -92, -626, 0), ("fountain_small", -32, -626, 0), ("fountain_small", -10, -424, 0),
     ("bench_broad", -62, -470, 180), ("bench_broad", -62, -494, 0), ("bench_broad", -50, -482, -90), ("bench_broad", -74, -482, 90),
     ("bench_broad", -70, -558, 135), ("bench_broad", -54, -558, -135), ("bench_broad", -40, -634, -90), ("bench_broad", -84, -634, 90), ("bench_broad", -50, -616, 180), ("bench_broad", -74, -616, 180),
     ("caravan", -30, -396, 40), ("caravan", -46, -300 + 14, 176), ("cart", -78, -412, 70),
+    # Second pass: working places between the buildings (kit_more.py).
+    ("skiff_rack", -14.5, 180, 70), ("notice_board", -36.1, 96.9, 90), ("notice_board", -22.4, 67, 160), ("kitchen_garden", -55.5, 160, 0),
+    ("quarter_gate", -110, 72.5, 90), ("round_stage", -152, 81, 0), ("notice_board", -130, 66, -90), ("kitchen_garden", -150, 134, 0), ("kitchen_garden", -166.5, 11, 0),
+    ("cider_press", -128, 134, 0), ("wayside_rest", -87.5, 82, 0), ("hen_house", -112, 132, 40),
+    ("armillary", -62, -582, 0), ("sundial", -25, -520.3, 0), ("sundial", -126, -400, 0), ("sundial", -84, -660, 0),
+    ("rose_arch", -85.5, -400, 0), ("rose_arch", 18, -424, 90), ("rose_arch", -98, -606, 0), ("rose_arch", -24, -606, 0),
+    ("dovecote", -229, 283, 0), ("dovecote", -137, 344, 0), ("dovecote", -166, 384, 0), ("cider_press", -212.5, 382.8, 0),
+    ("kitchen_garden", -244, 288, 10), ("kitchen_garden", -326, 326, 20), ("hen_house", -241.7, 302.9, 30), ("hen_house", -338.5, 345, 30), ("hen_house", -166, 336, 0),
+    ("wayside_rest", -93.5, 194, -60), ("wayside_rest", -134.3, 423, -100), ("wayside_rest", -254.6, 59.9, 140),
 ]
 FAR_TOWNS = [(760, 40, 250, 1.6), (980, 26, -420, 2.0), (-1150, 120, 760, 2.2), (240, 24, 1050, 1.8), (640, 60, -1100, 2.0)]  # x, y, z, scale
 SKY_RING = (120, 560, -2300, 2.6)  # a landmark to look at; what it means is Honri's to say
