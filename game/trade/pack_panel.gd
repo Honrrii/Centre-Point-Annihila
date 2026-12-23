@@ -54,7 +54,7 @@ func _doings(row: Dictionary) -> Array:
 		return [["Take off the arm" if Belongings.shield == uid else "Strap to the arm", Belongings.hang.bind(uid), true]]
 	var out := []
 	for i in Belongings.BELT:
-		out.append(["Key %d" % (i + 2), Belongings.hang.bind(uid, i), Belongings.belt[i] != uid])
+		out.append([("Hang on key %d" if i == 0 else "Key %d") % (i + 2), Belongings.hang.bind(uid, i), Belongings.belt[i] != uid])
 	if uid in Belongings.belt:
 		out.append(["Off the belt", Belongings.unhang.bind(uid), true])
 	return out

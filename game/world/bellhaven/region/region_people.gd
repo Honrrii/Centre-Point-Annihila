@@ -223,10 +223,10 @@ func _embody(r: Resident, at_once := false) -> void:
 
 func _prompt(r: Resident) -> String:
 	var out := "Talk to %s  •  %s" % [r.data.name, r.data.job]
-	return out + "    [T]  Trade" if Shop.serves(r.data.name) and shops.open(r.data.name) else out
+	return out + "    [B]  Trade" if Shop.serves(r.data.name) and shops.open(r.data.name) else out
 
 
-## T trades with whoever is in front, while they are at work.
+## B trades with whoever is in front, while they are at work.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("trade") or event.is_echo() or not level.player.input_enabled or level.hud.in_dialogue() or level.hud.is_paused():
 		return

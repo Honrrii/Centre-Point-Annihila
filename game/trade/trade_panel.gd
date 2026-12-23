@@ -1,4 +1,4 @@
-## Across a counter (T beside a keeper at work): buy, sell and, with those who do
+## Across a counter (B beside a keeper at work): buy, sell and, with those who do
 ## that work, mend.
 class_name TradePanel
 extends ItemsPanel
@@ -22,7 +22,7 @@ func open(with: Shop) -> void:
 		tabs.append("Mend")
 	var buys: Array = shop.row.get("buys", [])
 	_hint.text = ("Buys %s.  " % ", ".join(buys.map(func(k: String) -> String: return {"ammo": "arrows", "hide": "hides", "gem": "gems", "curio": "curios", "weapon": "weapons", "remedy": "remedies", "material": "materials", "construct": "construct parts"}.get(k, k))) if buys else "") \
-		+ "Prices are for one. T or Esc leaves."
+		+ "Prices are for one. B or Esc leaves."
 	appear()
 
 

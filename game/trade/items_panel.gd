@@ -27,6 +27,7 @@ var _view := SubViewportContainer.new()
 var _port := SubViewport.new()
 var _stand := Node3D.new()
 var _shown := MeshInstance3D.new()
+var _beside := HouseStyle.text("", 16)
 var _figures := GridContainer.new()
 var _about := HouseStyle.text("", 18, HouseStyle.INK, true)
 var _needs := HouseStyle.text("", 17, HouseStyle.WARN, true)
@@ -43,7 +44,8 @@ func _ready() -> void:
 	visible = false
 	theme = HouseStyle.theme()
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	custom_minimum_size = Vector2(1220, 760)
+	custom_minimum_size = Vector2(1220, 880)
+	add_theme_stylebox_override("panel", HouseStyle.box(Color(HouseStyle.NIGHT, 0.965), Color(HouseStyle.BRONZE, 0.6), 1, 22, 4))
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
 	var column := VBoxContainer.new()
@@ -81,6 +83,7 @@ func _ready() -> void:
 	_figures.columns = 3
 	_figures.add_theme_constant_override("h_separation", 26)
 	_figures.add_theme_constant_override("v_separation", 0)
+	right.add_child(_beside)
 	right.add_child(_figures)
 	right.add_child(_needs)
 	right.add_child(_about)
@@ -221,6 +224,13 @@ func _line(i: int) -> Button:
 	return b
 
 
+func _light_up(line: Button, on: bool) -> void:
+	if on:
+		line.add_theme_stylebox_override("normal", HouseStyle.box(Color(HouseStyle.GOLD, 0.16), HouseStyle.GOLD, 1))
+	else:
+		line.remove_theme_stylebox_override("normal")
+
+
 func show_tab(i: int) -> void:
 	tab = i
 	picked = 0
@@ -240,6 +250,9 @@ func _detail() -> void:
 	for c in _figures.get_children() + _actions.get_children():
 		c.free()
 	var there := picked >= 0
+	_beside.hide()
+	for i in rows.size():
+		_light_up(_list.get_child(i), i == picked)
 	for c: Control in [_name, _kind, _view, _figures, _needs, _about]:
 		c.visible = there
 	if not there:
@@ -300,10 +313,8 @@ func _compare(row: Dictionary) -> void:
 		var tells := absf(off) > maxf(0.02 * absf(a), 0.04) and theirs.has(f[0])
 		var better := off > 0.0 if f[3] else off < 0.0
 		_figures.add_child(HouseStyle.text((("+" if off > 0.0 else "−") + f[2] % absf(off)) if tells else "", 16, GOOD if better else POOR))
-	if theirs:
-		_figures.add_child(HouseStyle.text("beside", 15))
-		_figures.add_child(HouseStyle.text(Arsenal.title(Belongings.id_of(other)), 15))
-		_figures.add_child(Control.new())
+	_beside.text = "Compared with your %s" % Arsenal.title(Belongings.id_of(other)) if theirs else ""
+	_beside.visible = not theirs.is_empty()
 
 
 ## Runs a button and says what came of it: a string is a reason it did not work.
