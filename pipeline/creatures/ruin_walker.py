@@ -7,7 +7,7 @@ the only warning.
 from giants import *  # noqa: F403
 from solid import *  # noqa: F403
 
-PALE, WARM, GREY = (.86, .82, .74), (.82, .72, .58), (.60, .60, .60)
+PALE, WARM, GREY = (.68, .66, .59), (.65, .57, .46), (.49, .50, .49)
 
 
 class RuinWalker(Giant):
@@ -31,7 +31,7 @@ class RuinWalker(Giant):
         # The deck: what is left of a floor, in courses, with a broken edge.
         for x in (-1.35, 0, 1.35):
             for z in (-1.5, -.1, 1.35):
-                b.box("deck", (x + R.uniform(-.06, .06), 5.05 + R.uniform(-.05, .05), z), (1.5, .72, 1.6), (R.uniform(-2, 2), R.uniform(-3, 3), R.uniform(-2, 2)), np.array(PALE) * R.uniform(.85, 1.1), ASHLAR, .5)
+                b.box("deck", (x + R.uniform(-.06, .06), 5.05 + R.uniform(-.05, .05), z), (1.5, .72, 1.6), (R.uniform(-2, 2), R.uniform(-3, 3), R.uniform(-2, 2)), np.array(PALE) * R.uniform(.85, 1.1), ASHLAR, .72)
         for x, z, w, d in [(-1.7, 0, .7, 4.2), (1.7, .2, .7, 3.8), (0, -2.15, 3.4, .6), (.1, 2.05, 3.5, .6)]:
             b.box("deck", (x, 5.55, z), (w, .45, d), (0, R.uniform(-2, 2), 0), np.array(WARM) * R.uniform(.9, 1.1), CARVED if abs(x) > 1 else ASHLAR, .6)
         # Below, a ring of cut stone with light in the letters.
@@ -50,7 +50,7 @@ class RuinWalker(Giant):
         b.lathe("deck", (-.2, 5.95, -.9), [(.28, 0), (.30, .2), (.27, 1.2), (0, 1.22)], 14, (0, 20, 90), PALE, ASHLAR, .8)  # and one that fell
         # The neck: two beams and a lump of keystone; then the arch, low in front.
         for x in (-.75, .75):
-            b.box("neck", (x, 5.72, 2.4), (.50, .55, 2.0), (4, x * 5, 0), WARM, ASHLAR, .5)
+            b.box("neck", (x, 5.72, 2.4), (.50, .55, 2.0), (4, x * 5, 0), WARM, ASHLAR, .72)
         b.box("neck", (0, 5.95, 2.1), (1.3, .5, .9), (0, 4, 0), PALE, CARVED, .5)
         n = 9
         for i in range(n):  # voussoirs hang from the neck, open side down
@@ -59,7 +59,7 @@ class RuinWalker(Giant):
             b.box("arch", c, (.62, .86 if i != 4 else 1.15, .95), (0, 0, -np.degrees(a)), np.array(WARM if i % 2 else PALE) * R.uniform(.88, 1.08), ASHLAR if i != 4 else CARVED, .5)
         for s in (-1, 1):
             for j in range(3):
-                b.box("arch", (s * 1.62, 3.62 - j * .62, 3.45), (.80, .62, .98), (0, R.uniform(-4, 4), 0), np.array(PALE) * R.uniform(.85, 1.1), ASHLAR, .4)
+                b.box("arch", (s * 1.62, 3.62 - j * .62, 3.45), (.80, .62, .98), (0, R.uniform(-4, 4), 0), np.array(PALE) * R.uniform(.85, 1.1), ASHLAR, .62)
             b.box("arch", (s * 1.62, 1.72, 3.45), (1.05, .42, 1.2), (0, 0, s * 3), GREY, ROCK, .2)
         b.lathe("arch", (0, 5.05, 3.98), [(0, 0), (.20, .02), (.26, .08), (.20, .14), (0, .10)], 14, (90, 0, 0), (.9, 1., .8), CRYSTAL, 0, 1.)
         b.engrave("arch", [(np.sin(q) * 1.55, 3.95 + np.cos(q) * 1.62, 6) for q in np.linspace(-1.35, 1.35, 30)], [(np.sin(q) * 1.55, 3.95 + np.cos(q) * 1.62, 3) for q in np.linspace(-1.35, 1.35, 30)], .03)
@@ -77,7 +77,7 @@ class RuinWalker(Giant):
                         at = p0 + d * (j + .5) / m + np.array([R.uniform(-.05, .05), 0, R.uniform(-.05, .05)])
                         h = L / m * .5
                         w = r * R.uniform(.96, 1.08)
-                        b.lathe(bone, at, [(0, -h), (w * .93, -h), (w, -h * .86), (w * .985, 0), (w, h * .86), (w * .93, h), (0, h)], 18, tilt, np.array(PALE) * R.uniform(.8, 1.1), ASHLAR, .5)
+                        b.lathe(bone, at, [(0, -h), (w * .93, -h), (w, -h * .86), (w * .985, 0), (w, h * .86), (w * .93, h), (0, h)], 18, tilt, np.array(PALE) * R.uniform(.8, 1.1), ASHLAR, .72)
                 b.box("knee_" + k, knee, (1.05, .42, 1.05), (0, R.uniform(-20, 20), 0), GREY, ROCK, .7)
                 b.box("foot_" + k, foot + (0, .0, 0), (1.25, .50, 1.25), (0, R.uniform(-8, 8), 0), WARM, CARVED, .4)
                 b.box("foot_" + k, foot + (0, -.22, 0), (1.5, .36, 1.5), (0, R.uniform(-8, 8), 0), PALE, ASHLAR, .6)

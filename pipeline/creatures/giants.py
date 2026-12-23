@@ -114,7 +114,8 @@ class Giant:
         o.wake(p, v * o.wake_s, v)
 
     def facts(o):
-        return {"walk": {"speed": o.stride / (o.duty * o.period), "seconds": o.period}, "turn": {"degrees_a_second": o.turn_by / (o.duty * o.period * .8), "seconds": o.period * .8}, "strikes": o.strikes, "ember": o.ember}
+        return {"walk": {"speed": o.stride / (o.duty * o.period), "seconds": o.period}, "turn": {"degrees_a_second": o.turn_by / (o.duty * o.period * .8), "seconds": o.period * .8}, "strikes": o.strikes, "ember": o.ember,
+                "legs": [[l[1], l[2]] for l in o.limbs], "falls": [round((1 - l[4]) % 1., 3) for l in o.limbs]}
 
 
 def shiver(t, at, much=1., fall=5., beat=30.):

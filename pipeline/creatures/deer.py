@@ -2,7 +2,7 @@
 these woods that used to be a stag."""
 from quad import *  # noqa: F403
 
-RED, DARK, CREAM = (.46, .25, .12), (.22, .13, .08), (.74, .62, .46)
+RED, DARK, CREAM = (.42, .27, .16), (.22, .13, .08), (.74, .62, .46)
 
 
 class Hind(Quad):
@@ -68,7 +68,7 @@ class Fawn(Hind):
     walk_speed, run_speed, walk_s, run_s = .9, 6.0, .74, .42
     detail = (.0085, 7500)
     young = 1.
-    red = (.52, .29, .14)
+    red = (.47, .31, .18)
 
 
 def antlers(b, o, size=1., tint=(.42, .32, .22), broken=False, glow=0.):
@@ -101,7 +101,7 @@ class Stag(Hind):
     tail = ((-.05, .16), .028)
     walk_speed, run_speed, walk_s, run_s = 1.25, 8.4, 1.2, .62
     detail = (.016, 10500)
-    red = (.38, .20, .10)
+    red = (.34, .21, .13)
 
     def paint(o, P, N, on):
         c = super().paint(P, N, on)

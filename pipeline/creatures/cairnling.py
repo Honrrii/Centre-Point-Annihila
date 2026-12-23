@@ -119,8 +119,6 @@ class Cairnling(Giant):
 
     def fall(o, p, t, u):
         """Remembers it is a pile of stones."""
-        for i, (n, at, y) in enumerate([("base", .30, .21), ("belly", .22, .27), ("mid", .15, .50), ("head", .08, .66), ("tip", 0., .84)]):
-            pass
         k = float(hit(t, (0, 0), (.15, .05), (.60, 1, "in"), (1.8, 1)))
         b = abs(np.sin((t - .6) * 9)) * np.exp(-(t - .6) * 5) * .08 if t > .6 else 0
         p.m("base", y=-.21 * k)
@@ -130,4 +128,5 @@ class Cairnling(Giant):
             p.m(n, x * k, y * k + b * .5, z * k)
         p.r("belly", y=40 * k).r("head", y=60 * k)
         for s, q in ((1, "l"), (-1, "r")):
-            p.m("fist_" + q, y=-.10 * k + b, x=s * .14 * k, z=-.2 * k)
+            at = p.world("fist_" + q)[1]
+            p.put("fist_" + q, at * (1 - k) + np.array([s * .46, .10, .16 - .3 * (s < 0)]) * k + (0, b, 0))

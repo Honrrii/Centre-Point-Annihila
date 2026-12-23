@@ -440,3 +440,44 @@ class Thornback(Quad):
         else:
             o.stance(p)
         p.r("neck", x=10 * k).r("head", x=12 * k - 20 * float(np.exp(-((t - 1.25) / .1) ** 2)))
+
+
+class Hedgehog(Quad):
+    name = "hedgehog"
+    H, Hh, L = .10, .10, .115
+    wf, wh = .035, .035
+    chest, belly, rump = (.052, .050), (.062, .058), (.054, .052)
+    neck = ((0, .70, .010), (0, .68, .030), (0, .66, .048))
+    neck_r = (.042, .036, .028)
+    skull, muzzle, nose_down = .025, (.030, .015, .006), .15
+    legs = (.014, .011, .009, .008, .010)
+    thigh = .016
+    tail = ((-.004, .01), .005)
+    foot = "paw"
+    claw = .5
+    toe_tint = (.30, .22, .18)
+    walk_speed, run_speed, walk_s, run_s = .22, .9, .55, .28
+    run_style = "trot"
+    detail = (.0040, 3200)
+    lift = .18
+    soft = .016
+    lying = (.15, 20., -9.)
+
+    def paint(o, P, N, on):
+        c = mix((.30, .22, .16), (.46, .36, .27), sm(-.3, .6, fractal(P * 40, 3)))
+        c = mix(c, (.62, .52, .40), on("head", "jaw") * .7)
+        return mix(c, (.05, .04, .04), sm(.010, .007, np.linalg.norm(P - o.nose, axis=1)))
+
+    def extra(o, b):
+        c, s = o.c, o.skull
+        b.eye(tuple(c + o.face * s * .7 + o.up * s * .35 + (s * .62, 0, 0)), .0042)
+        e = o.rig.head[o.rig.at["ear_l"]]
+        b.leaf("ear_l", e - (0, .006, 0), e + (.010, .012, 0), .008, .5, (.2, 0, 1), (.36, .27, .21))
+        spines = b.spots(330, lambda P, N: (N[:, 1] > -.15) & (P[:, 1] > .052) & (P[:, 2] < .078))
+        for bone, places in by_bone(spines).items():
+            b.tuft(bone, [(a, n + T((0, .1, -.55))) for a, n in places], .030, .0014, (.20, .14, .10), (.80, .70, .54), droop=0., count=3, spread=.5, code=HORN, fluff=0)
+
+    def alert(o, p, t, u):
+        """A ball, more or less."""
+        p.m("hips", y=-.030, z=.030).r("chest", x=34).r("neck", x=52).r("head", x=40)
+        o.stance(p, {"ffoot_l": (0, 0, -.05), "ffoot_r": (0, 0, -.05), "hfoot_l": (0, 0, .03), "hfoot_r": (0, 0, .03)})

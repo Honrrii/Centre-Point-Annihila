@@ -6,9 +6,9 @@
 		"gore": 1.3,
 		"graze": 5.0,
 		"idle": 6.0,
+		"lie": 6.0,
 		"look": 5.0,
 		"rear": 1.7,
-		"rest": 6.0,
 		"run": 0.62,
 		"stagger": 1.35,
 		"threaten": 2.0,
@@ -47,6 +47,6 @@
 			"time": 1.7
 		}
 	},
-	"triangles": 16426,
+	"triangles": 16420,
 	"walk": 1.2
 }

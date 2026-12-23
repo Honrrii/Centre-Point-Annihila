@@ -87,6 +87,8 @@ class Beast(Body):
         W = np.take_along_axis(w, J, 1)
         W /= W.sum(1, keepdims=True)
         J = np.where(W > 0, J, 0)
+        if J.shape[1] < 4:
+            J, W = (np.c_[q, np.zeros((len(q), 4 - q.shape[1]), q.dtype)] for q in (J, W))
         open_ = np.zeros(len(V))
         size = np.ptp(V[:, 1])
         for d, k in ((.03, .3), (.08, .35), (.18, .35)):
@@ -127,7 +129,7 @@ class Beast(Body):
             V, F, C = [], [], []
             for i in range(rows):
                 u = i / (rows - 1)
-                w = width * (np.sin(np.pi * min(u ** .75 * .94 + .06, 1.)) ** .8 if point < 2 else np.sin(np.pi * u ** .5)) * (1 if u < 1 else 0) + width * .03
+                w = width * np.sqrt(max(1 - u ** 5, 0)) * min(.4 + u * 2, 1) + width * .02 if point == 0 else width * (np.sin(np.pi * min(u ** .75 * .94 + .06, 1.)) ** .8 if point < 2 else np.sin(np.pi * u ** .5)) * (1 if u < 1 else 0) + width * .03
                 for j in range(5):
                     v = j / 2 - 1
                     V.append(a + d * u + x * v * w - out * (cup * w * (1 - v * v)) + out * curl * L * u * u)
