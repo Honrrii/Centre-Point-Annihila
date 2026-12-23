@@ -373,10 +373,51 @@ class Places:
                     out.append(self.put(f"b{i}s{k}", x + dx, foot + .46, z + dz, yaw + s[4], "sit", "", foot))
         return out
 
+    def pastimes(self, near, reach):
+        """What there is to do at the built things out of doors: see PASTIMES."""
+        out = []
+        rows = plan.PIECES + [b for rows in LISTS.values() for b in rows]
+        for i, (piece, x, z, yaw) in enumerate(rows):
+            if math.dist((x, z), near) >= reach:
+                continue
+            for k, (lx, lz, turned, act, seat) in enumerate(PASTIMES.get(piece, ())):
+                dx, dz = turn(lx, lz, yaw)
+                c = self.ways.cell(x + dx, z + dz)
+                if c is None:
+                    continue
+                cx, cz = X0 + (c % W + .5) * CELL, Z0 + (c // W + .5) * CELL
+                if math.dist((cx, cz), (x + dx, z + dz)) > (1.3 if seat else .6):
+                    continue  # something else stands there
+                foot = float(self.ways.floor.flat[c])
+                out.append(self.put(f"d{i}s{k}", x + dx, foot + seat, z + dz, yaw + turned, act, "", foot))
+        return out
+
     def seats(self, ref, body):
         want = {"bear": ("sit_broad",), "cattle": ("sit_broad",), "dwarf": ("sit_small", "sit_mid"), "goblin": ("sit_small", "sit_mid"),
                 "mushroom": ("sit_small", "sit_mid")}.get(body, ("sit_mid", "sit_broad"))
         return [self.spot(ref, (w,), k) for w in want for k in range(self.count(ref, (w,)))]
+
+
+# At a built thing: (x, z and yaw from its middle, activity from docs/people-of-bellhaven.md, seat height).
+PASTIMES = {
+    "wash_house": [(-1.75, 1.35, 180, "wash", 0), (1.75, -1.35, 0, "wash", 0), (-2.2, 3.6, 0, "wash", 0)],
+    "dye_yard": [(-1.3, .9, 0, "work_counter", 0), (-3.0, 3.8, 180, "stir", 0)],
+    "cider_press": [(-3.0, 1.2, -90, "stir", 0), (0, 3.2, 180, "drink", 0)],
+    "lookout": [(0, 3.4, 0, "look_out", 0), (3.2, 0, 90, "look_out", 0)],
+    "kitchen_garden": [(0, 0, 90, "water_plants", 0), (-2.4, 3.1, 180, "pick", 0)],
+    "wayside_rest": [(-.8, -.75, 0, "sit", .47), (2.0, 3.2, 20, "sit_ground", 0)],
+    "round_stage": [(1.6, 4.4, 10, "play_music", 0), (-2.2, 6.6, 160, "dance", 0), (2.2, 6.6, 200, "dance", 0), (4.4, 6.0, 215, "clap", 0)],
+    "ranger_camp": [(-2.3, 1.8, 90, "sit", .46), (2.3, 1.8, -90, "sit", .46), (3.9, .2, 60, "chop", 0)],
+    "glasshouse": [(-3.0, 4.2, 180, "water_plants", 0), (2.4, 4.2, 180, "pick", 0)],
+    "mirror_pool": [(-3, 3.4, 180, "look_out", 0), (4, 3.6, 0, "sit_ground", 0)],
+    "hen_house": [(0, 3.0, 180, "feed", 0)],
+    "sundial": [(0, 1.9, 180, "inspect", 0)],
+    "armillary": [(0, 3.4, 180, "inspect", 0), (-3.4, 0, 90, "point", 0)],
+    "notice_board": [(0, 1.3, 180, "read", 0), (1.0, 2.0, 200, "write", 0)],
+    "timber_store": [(0, 3.7, 180, "stack", 0), (-3.6, 3.7, 0, "chop", 0)],
+    "dovecote": [(0, 2.6, 180, "feed", 0)],
+    "bottle_kiln": [(-1.4, 2.7, 160, "inspect", 0)],
+}
 
 
 # --- Days ---------------------------------------------------------------------------------------
@@ -462,13 +503,20 @@ def plan_days(people, ways, places):
         # Midday: an errand, a bench, or a friend's counter.
         shops = places.customers(near, 62) + places.benches(near, 55)
         rng.shuffle(shops)
+        fun = [s for s in places.pastimes(near, 75) if s["act"] != "chop" or p["age"] >= 16]  # no axes for children
+        rng.shuffle(fun)
+        if rng.random() < .55:
+            shops = fun + shops
+        else:
+            shops += fun
+        fun = {s["key"] for s in fun}
         if p["to"] - p["from"] > 200:
             for s in shops:
                 t = minutes(work, s)
                 if t > 45:
                     continue
                 stay = rng.uniform(22, 48)
-                if diary.free(s["key"], noon, noon + 2 * t + stay + 6) and s["inside"] != work["inside"] or (s["act"] == "sit" and diary.free(s["key"], noon, noon + t + stay)):
+                if diary.free(s["key"], noon, noon + 2 * t + stay + 6) and s["inside"] != work["inside"] or ((s["act"] == "sit" or s["key"] in fun) and diary.free(s["key"], noon, noon + t + stay)):
                     diary.hold(s["key"], noon, noon + t + stay)
                     stays += [(noon, s), (noon + t + stay, work)]
                     break
@@ -478,6 +526,8 @@ def plan_days(people, ways, places):
         rounds = 3 if p["age"] < 18 else 1 + (rng.random() < .5)
         for _ in range(rounds):
             rng.shuffle(shops)
+            if rng.random() < .55:
+                shops.sort(key=lambda s: s["key"] not in fun)
             for s in shops:
                 t = minutes(here, s)
                 stay = rng.uniform(18, 55)

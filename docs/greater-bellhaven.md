@@ -16,6 +16,7 @@ Honri played commit `35294e8`, the version before this round, and saw over 100 F
 - **Solid ground.** Every tree, bush, boulder and prop is seated on the land's real surface: rocks lean with a slope and sink into it, trunks go deeper, and buildings have level pads. Distant pines were redrawn because their branches looked like plates hung in the air.
 - **Moving water.** The stream now runs down a real valley instead of a flat trench. It has rapids, foam, spray and light on its bed. Fountains spill from tier to tier, and the mill race, pond and lake shore move too.
 - **New places.** 33 new kinds of structure, including a harbor crane and light, wash house, dye yard, bottle kiln, round stage, glasshouses, armillary, cider press, hen house and dovecotes. In the wilds: ranger camps, lookouts, a ruined hall, stone arches, rock spires and glowing caps, with five new footpaths.
+- **Livelier residents.** The newer bodies and 28 activities from the character work are in, and residents now stop at the new places to wash, dye, make cider, play music, dance, chop wood, tend beds or look out. `PASTIMES` in `people_plan.py` says who can do what where.
 
 ![Stairs and ground](images/golden-horizon/round-two-stairs-and-ground.jpg)
 
