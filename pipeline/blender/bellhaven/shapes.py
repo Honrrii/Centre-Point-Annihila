@@ -214,6 +214,38 @@ class Part:
                         continue
                     self.flat(tri, layer, t, sum(tri, V()) / 3 - c, smooth=smooth, **kw)
 
+    def cut(self, x0, x1, y0, y1, z0, z1):
+        """Takes everything inside a box in pen space out of what is drawn so far,
+        so a wall painted whole can be given a doorway."""
+        back = self.stack[-1].inverted()
+        planes = [(i, s, v) for i, a, b in ((0, x0, x1), (1, y0, y1), (2, z0, z1)) for s, v in ((1, a), (-1, b))]
+        lo, hi = (x0, y0, z0), (x1, y1, z1)
+        faces, self.faces = self.faces, []
+        for face in faces:
+            ids, uvs, layer, tint, kind, g, smooth = face
+            q = [back @ self.v[i] for i in ids]
+            if any(max(p[i] for p in q) <= lo[i] + 1e-5 or min(p[i] for p in q) >= hi[i] - 1e-5 for i in range(3)):
+                self.faces.append(face)
+                continue
+            left = [(p, V(uv), a) for p, uv, a in zip(q, uvs, g)]
+            for i, s, v in planes:  # what lies past each side stays, the rest goes on to the next
+                past, within = [], []
+                for a, b in zip(left, left[1:] + left[:1]):
+                    da, db = s * (a[0][i] - v), s * (b[0][i] - v)
+                    (within if da >= 0 else past).append(a)
+                    if da * db < 0:
+                        t = da / (da - db)
+                        m = tuple(j + (k - j) * t for j, k in zip(a, b))
+                        within.append(m)
+                        past.append(m)
+                if len(past) > 2:
+                    k = len(self.v)
+                    self.v.extend(self.stack[-1] @ p[0] for p in past)
+                    self.faces.append((tuple(range(k, k + len(past))), [tuple(p[1]) for p in past], layer, tint, kind, [p[2] for p in past], smooth))
+                left = within
+                if len(left) < 3:
+                    break
+
     # --- finish
     def triangles(self):
         return sum(len(f[0]) - 2 for f in self.faces)

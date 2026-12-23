@@ -9,7 +9,7 @@ signal changed
 
 const PATH := "user://character.json"
 ## Everything that belongs to one journey.
-const FILES := ["character.json", "progress.json", "greater_bellhaven.json", "lake_song.cfg"]
+const FILES := ["character.json", "progress.json", "greater_bellhaven.json", "lake_song.cfg", "homes.json"]
 
 ## null until someone has been made: older saves walk on as they were.
 var look: CharacterLook

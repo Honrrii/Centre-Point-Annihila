@@ -57,6 +57,10 @@ run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd --
 for part in residents talk shops weather saving doors south north city water giant grounded steady; do
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
 done
+# Every door and room: the rules, what is remembered, and a walk through each.
+for part in census rules keep handle folk walks_wf walks_aq walks_up walks_fm walks_ov; do
+	run "interiors_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- interiors "$part"
+done
 # The character creator, and the town again as somebody made in it.
 for part in record controls screen haste bodies journey; do
 	run "creator_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- creator "$part"

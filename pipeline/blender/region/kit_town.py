@@ -2,32 +2,37 @@
 from furnish import *  # noqa: F403
 
 INNER = .3  # wall thickness
+SHELLS = {}  # home -> what rooms.py needs to know of the space inside
 
 
-def open_door(p, x, w, h, stone=False, tint=TEAL, lamp=True, y=0):
-    """A doorway you can walk through. Its leaves stand folded back: that is the
-    sign, all over the region, that a building is open to visitors."""
+def open_door(p, x, w, h, stone=False, tint=TEAL, lamp=True, y=0, double=True):
+    """A doorway you can walk through. The game hangs its leaves: folded back
+    against the wall they are the sign, all over the region, that a place is open."""
     y1 = FLOOR + h
     if p.far:
-        p.flat([(x - w / 2, 0, .02), (x + w / 2, 0, .02), (x + w / 2, y1, .02), (x - w / 2, y1, .02)], TIMBER, (.16, .12, .1), (0, 0, 1))
-    else:
-        reveal(p, x, w, 0, y1, INNER, ASHLAR if stone else TIMBER, PLAIN if stone else OLD_OAK, True)
-    for s in (-1, 1):  # leaves
-        p.box((x + s * (w / 2 + w * .24 + .1), FLOOR + h / 2 - .02, .1), (w * .47, h - .06, .07), BOARDS, tint, along=1, vary=.02)
-        if not p.far:
-            for k in (.18, .5, .82):
-                p.box((x + s * (w / 2 + w * .24 + .1), FLOOR + h * k, .15), (w * .45, .07, .03), METAL, IRON)
-            p.lathe([(0, -.05), (.05, -.02), (.05, .02), (0, .05)], METAL, BRONZE, 6, (x + s * (w / 2 + w * .4), FLOOR + h * .46, .18))
-    if p.far:
+        p.flat([(x - w / 2, 0, .02), (x + w / 2, 0, .02), (x + w / 2, y1, .02), (x - w / 2, y1, .02)], BOARDS, tuple(c * .62 for c in tint), (0, 0, 1))
         return
+    p.way(x, w, h, tint, FLOOR, double)
+    reveal(p, x, w, 0, y1, INNER, ASHLAR if stone else TIMBER, PLAIN if stone else OLD_OAK, True)
     for s in (-1, 1):
         p.box((x + s * (w / 2 + .05), y1 / 2, .05), (.2, y1, .2), ASHLAR if stone else TIMBER, PLAIN if stone else OLD_OAK, along=1, grime=.2)
     p.box((x, y1 + .12, .06), (w + .6, .24, .26), ASHLAR if stone else TIMBER, PLAIN if stone else OLD_OAK, along=0, jitter=.01)
     p.box((x, FLOOR / 2, .35), (w + .7, FLOOR, .75), FLAG, PLAIN, along=0, grime=.4)
     if lamp:
+        for s in (-1, 1) if double else (1,):
+            lantern(p, x + s * (w + .28 if double else w / 2 + .42), y1 - .55, .05)
+        p.light((x, y1 - .4, .9), .9 if double else .6, 6.5 if double else 5)
+
+
+def deep_door(p, w, h, z0, z1, layer, tint, leaf):
+    """A doorway through a tower's thick wall: a short passage from z0 out to z1."""
+    if not p.far:
         for s in (-1, 1):
-            lantern(p, x + s * (w + .28), y1 - .55, .05)
-        p.light((x, y1 - .4, .9), .9, 6.5)
+            p.box((s * (w / 2 + .15), (FLOOR + h) / 2, (z0 + z1) / 2), (.3, FLOOR + h, z1 - z0), layer, tint, along=0)
+        p.box((0, FLOOR + h + .15, (z0 + z1) / 2), (w + .6, .3, z1 - z0), layer, tint, along=0)
+        p.flat([(-w / 2, FLOOR, z0), (w / 2, FLOOR, z0), (w / 2, FLOOR, z1), (-w / 2, FLOOR, z1)], FLAG, tint)
+    with p.at(0, 0, z1):
+        open_door(p, 0, w, h, True, leaf, double=False)
 
 
 def storey(p, w, d, y0, y1, layer, tint, op, cz=0, dressed=False):
@@ -45,16 +50,21 @@ def storey(p, w, d, y0, y1, layer, tint, op, cz=0, dressed=False):
                     holes.append((a, dw, 0, FLOOR + dh))
                     ways.setdefault(k, []).append((a, dw, FLOOR + dh))
                 elif kind == "door":
-                    if p.far:
-                        p.flat([(a - .55, 0, .04), (a + .55, 0, .04), (a + .55, 2.2, .04), (a - .55, 2.2, .04)], BOARDS, it[2] if len(it) > 2 else PLANK, (0, 0, 1))
-                    else:
-                        door(p, a, y0, 1.25, 2.4, tint=it[2] if len(it) > 2 else PLANK, stone=len(it) > 3)
+                    dw, dh = HOME_W, home_height(y1)
+                    open_door(p, a, dw, dh, len(it) > 3, it[2] if len(it) > 2 else PLANK, double=False)
+                    holes.append((a, dw, 0, FLOOR + dh))
+                    ways.setdefault(k, []).append((a, dw, FLOOR + dh))
                 elif kind == "win":
                     win(p, a, *it[2:5], **(it[5] if len(it) > 5 else {}))
                 elif kind == "arch":
                     arch_window(p, a, *it[2:5], **(it[5] if len(it) > 5 else {}))
             wall(p, W, y0, y1, layer, tint, holes)
     return ways
+
+
+def home_height(h):
+    """A front door as tall as its storey allows: antlers live here too."""
+    return min(HOME_H, h - .45)
 
 
 def holes_of(op, h):
@@ -64,6 +74,8 @@ def holes_of(op, h):
             if it[0] == "open":
                 dw, dh = (it[2], it[3]) if len(it) > 2 else (DOOR_W, DOOR_H)
                 out.setdefault(k, []).append((it[1], dw, FLOOR, FLOOR + dh, "door"))
+            elif it[0] == "door":
+                out.setdefault(k, []).append((it[1], HOME_W, FLOOR, FLOOR + home_height(h), "door"))
             elif it[0] in ("win", "arch") and it[2] + it[4] < h:
                 out.setdefault(k, []).append((it[1], it[3], it[2], it[2] + it[4]))
     return out
@@ -126,7 +138,7 @@ def garden(p, w, d, spots=5):
 SHUT = lambda c: {"shutters": c}
 
 
-def home(name, seed, w, d, base, up, roof_, op, up_op, hs=(3.5, 6.1), rise=3.0, along="x", jut=.3, wood=OLD_OAK, porch=False, chim=((.36, 0),), dorm=(), boxes=True, cz=0, inside=None):
+def home(name, seed, w, d, base, up, roof_, op, up_op, hs=(3.5, 6.1), rise=3.0, along="x", jut=.3, wood=OLD_OAK, porch=False, chim=((.36, 0),), dorm=(), boxes=True, cz=0):
     for far in (False, True):
         p = Piece(name, seed, far)
         one = up is None
@@ -136,7 +148,7 @@ def home(name, seed, w, d, base, up, roof_, op, up_op, hs=(3.5, 6.1), rise=3.0, 
             corner_stones(p, w, d, 0, y1)
         else:
             corner_stones(p, w, d, 0, .5)
-            frame(p, w, d, .4, y1, gaps={k: [(i[1], (i[2] if i[0] == "open" and len(i) > 2 else DOOR_W if i[0] == "open" else 1.5 if i[0] == "door" else i[3])) for i in v] for k, v in op.items()}, wood=wood)
+            frame(p, w, d, .4, y1, gaps={k: [(i[1], (i[2] if i[0] == "open" and len(i) > 2 else DOOR_W if i[0] == "open" else HOME_W if i[0] == "door" else i[3])) for i in v] for k, v in op.items()}, wood=wood)
         ro = dict(roof_)
         if one:
             crown(p, w, d, y1, rise, along, base if base[0] == PLASTER else (PLASTER, CREAM), wood, **ro)
@@ -169,29 +181,11 @@ def home(name, seed, w, d, base, up, roof_, op, up_op, hs=(3.5, 6.1), rise=3.0, 
             p.solid((0, (y1 + eaves + rise * .6) / 2, 0), (W, eaves + rise * .6 - y1, D))
         else:
             p.solid((0, (eaves + rise * .5) / 2, 0), (w, eaves + rise * .5, d))
-    if inside:
-        q = Piece(name + "__in", seed + 500)
-        room(q, w - INNER * 2, d - INNER * 2, y1 - .12, holes_of(op, y1), floor=BOARDS)
-        inside(q, w / 2 - INNER, d / 2 - INNER, y1 - .12)
-
-
-def cottage_room(beds=("mid", "mid"), wide=False):
-    def f(p, X, Z, h):
-        hearth(p, X - .02, -Z * .2, -90, 1.9, h)
-        rug(p, X * .35, -Z * .15, 2.2, 1.5)
-        seat(p, X * .52, -Z * .2 + 1.35, 140, "broad")
-        dining(p, -X * .2, -Z * .52, 0, 1.7)
-        for i, s in enumerate(beds):
-            bed(p, -X + (.75 if s != "broad" else 1.1), Z - 1.4 - i * (0 if i == 0 else 2.6), 180 if i == 0 else 0, s, [TEAL, ROSE, OCHRE][i % 3])
-        shelves(p, X * .45, -Z + .22, 1.5, 2.0, 0, fill=pots)
-        shelves(p, -X * .85, -Z + .22, 1.0, 2.2, 0, fill=books)
-        counter(p, X - .5, Z - 1.5, 1.8, -90, low=True)
-        p.info["spots"] = [s for s in p.info["spots"] if s[0] != "customer"]
-        lamp_hang(p, -X * .1, -Z * .2, h)
-        for i in range(4):  # herbs drying on the beam
-            p.rock((X * .2 + i * .22, h - .55, -Z * .45), (.07, .2, .07), GRASS, (.6, .7, .4), 5, 3, .3)
-        crate(p, X - .4, Z - .5 - 2.4, .5, FLOOR, 8)
-    return f
+    q = Piece(name + "__in", seed + 500)
+    room(q, w - INNER * 2, d - INNER * 2, y1 - .12, holes_of(op, y1), floor=BOARDS)
+    outer = next(((x, z) for x, z in chim if max(abs(x), abs(z)) >= .5), None)  # a stack on an outer wall has its hearth inside
+    SHELLS[name] = dict(X=w / 2 - INNER, Z=d / 2 - INNER, h=y1 - .12, holes=holes_of(op, y1), fine=False,
+                        hearth=outer and (("r" if outer[0] > 0 else "l", outer[1] * d) if abs(outer[0]) >= .5 else ("f" if outer[1] > 0 else "b", outer[0] * w)))
 
 
 def homes():
@@ -213,9 +207,9 @@ def homes():
     home("house_g", 107, 9.0, 7.2, (STONE, ROSE), (PLASTER, (.86, .72, .56)), C, {"f": [("door", 2.4, TEAL), *w1(TEAL, -2.4, 0)], "r": w1(TEAL, 0), "b": w1(TEAL, 0)},
          {"f": u1(TEAL, -2.6, 0, 2.6), "l": u1(TEAL, 0), "r": u1(TEAL, 0)}, hs=(3.5, 6.3), rise=2.8, chim=((0, -.5),))
     home("house_f_o", 106, 9.2, 7.4, (STONE, PLAIN), (PLASTER, CREAM), M, {"f": [("open", 0, DOOR_W, DOOR_H, OCHRE), *w1(OCHRE, -3.1, 3.1)], "b": w1(OCHRE, -2.6), "l": w1(OCHRE, -.6)},
-         {"f": u1(OCHRE, -2.8, 0, 2.8), "b": u1(OCHRE, 0), "l": u1(OCHRE, 0), "r": u1(OCHRE, 1.6)}, rise=3.1, chim=((.5, .12),), inside=cottage_room())
+         {"f": u1(OCHRE, -2.8, 0, 2.8), "b": u1(OCHRE, 0), "l": u1(OCHRE, 0), "r": u1(OCHRE, 1.6)}, rise=3.1, chim=((.5, .12),))
     home("house_h_o", 108, 10.6, 8.2, (PLASTER, CREAM), None, T, {"f": [("open", 0, DOOR_W, DOOR_H, SAGE), *w1(SAGE, -3.7, 3.7)], "b": w1(SAGE, -3, 1), "l": w1(SAGE, .8)}, {},
-         hs=(3.5, 3.5), rise=4.0, dorm=(-2.8, 2.8), chim=((.5, .12),), inside=cottage_room(("broad", "small")))
+         hs=(3.5, 3.5), rise=4.0, dorm=(-2.8, 2.8), chim=((.5, .12),))
 
 
 # --- Trade goods for outside --------------------------------------------------------
@@ -582,11 +576,12 @@ def stilt(name, seed, c, rr):
                 p.lathe([(.17, -4), (.15, Y)], BARK, PLAIN, 5 if far else 8, (x, 0, z), caps=False)
         p.box((0, Y, .8), (9.6, .18, 9.6), BOARDS, PLANK, along=0, grime=.2)
         with p.at(0, Y + .09):
-            storey(p, w, d, 0, 2.9, BOARDS, (.62, .66, .6), {"f": [("door", -.8, c), ("win", 1.9, 1.1, 1.1, 1.1, {"shutters": c})], "l": [("win", 0, 1.1, 1.0, 1.1, {"shutters": c})], "r": [("win", 0, 1.1, 1.0, 1.1, {"shutters": c})], "b": [("win", 0, 1.1, 1.0, 1.1, {"shutters": c})]})
-            frame(p, w, d, 0, 2.9, gaps={"f": [(-.8, 1.5), (1.9, 1.1)]}, studs=2)
+            ways = storey(p, w, d, 0, 2.9, BOARDS, (.62, .66, .6), op := {"f": [("door", -.8, c), ("win", 1.9, 1.1, 1.1, 1.1, {"shutters": c})], "l": [("win", 0, 1.1, 1.0, 1.1, {"shutters": c})], "r": [("win", 0, 1.1, 1.0, 1.1, {"shutters": c})], "b": [("win", 0, 1.1, 1.0, 1.1, {"shutters": c})]})
+            frame(p, w, d, 0, 2.9, gaps={"f": [(-.8, HOME_W), (1.9, 1.1)]}, studs=2)
             crown(p, w, d, 2.9, 2.6, "x", (BOARDS, (.62, .66, .6)), **rr)
             stack(p, w * .3, -1, 2.9, 6.2)
-            p.solid((0, 2, 0), (w, 4, d))
+            shell_solids(p, w, d, 2.8, ways)
+            p.solid((0, 3.6, 0), (w, 1.4, d))
             if not p.far:
                 fence(p, [(-4.7, 5.5), (-4.7, -3.8)], .95)
                 net(p, 2.4, 4.6, .3, 1.7, 5.4)
@@ -604,6 +599,10 @@ def stilt(name, seed, c, rr):
                 p.box((0, Y - .25 - i * .28, .2 + i * .3), (1.5, .08, .34), TIMBER, OLD_OAK)
             p.solid((0, .15, 1.0), (1.5, .3, 2.6), 42)
         p.info["float"] = True
+    q = Piece(name + "__in", seed + 500)
+    with q.at(0, Y + .09):
+        room(q, w - INNER * 2, d - INNER * 2, 2.78, holes_of(op, 2.9), floor=BOARDS)
+    SHELLS[name] = dict(X=w / 2 - INNER, Z=d / 2 - INNER, h=2.78, holes=holes_of(op, 2.9), at=(0, Y + .09, 0), hearth=None, fine=False)
 
 
 # --- Artisan Quarter -------------------------------------------------------------------

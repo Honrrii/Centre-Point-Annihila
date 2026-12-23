@@ -84,7 +84,7 @@ func _residents() -> void:
 	check(out > 95, "at eleven %d residents are up and about" % out)
 	Game.minutes = 1440 + 180.0
 	people.look_up()
-	var asleep := people.people.filter(func(r: RegionPeople.Resident) -> bool: return r.hidden).size()
+	var asleep := people.people.filter(func(r: RegionPeople.Resident) -> bool: return people.home_of(r) != "").size()
 	check(asleep >= 112, "at three in the morning %d are home" % asleep)
 	Game.minutes = 11 * 60.0
 

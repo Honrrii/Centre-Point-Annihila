@@ -18,6 +18,8 @@ uniform float sway = 0.045;
 
 const float ROUGH[24] = {.92, .95, .82, .9, .85, 1., .42, .18, .95, .97, .93, .97, 1., .98, .86, .98,
 	.84, .8, .34, .5, .8, .86, 1., .92};  // 16-23: ashlar, flagstone, gold, glazed, claytile, carved, furrow, brick
+/** 1 indoors: boards keep their paint. */
+uniform float kept = 0.;
 /** Colour wash for one building: walls (plaster, boards) and roof (shingle, thatch, tiles). */
 instance uniform vec3 wall_wash : source_color = vec3(1.);
 instance uniform vec3 roof_wash : source_color = vec3(1.);
@@ -55,6 +57,8 @@ void vertex() {
 void fragment() {
 	vec4 tint = COLOR;
 	vec3 colour = texture(surface_colour, vec3(UV, float(layer))).rgb;
+	// Indoors nothing has weathered: chipped paint closes, the seams between boards stay.
+	if (layer == 4) colour = mix(colour, max(colour, vec3(.44, .41, .36)), kept * smoothstep(.02, .06, colour.g));
 	if (layer == 11) colour = mix(colour, vec3(.115, .075, .05), .38);  // soften bark's deep grooves
 	vec3 relief = texture(surface_relief, vec3(UV, float(layer))).rgb;
 

@@ -227,10 +227,31 @@ func _build_houses() -> void:
 			"bridge":
 				for side in [-1.95, 1.95]:
 					_box(it.position + Vector3(side, 1.3, 0), Vector3(0.16, 1.0, 9.6))
+	if not GreaterBellhaven.wanted():
+		_shut_doors()
 	for at: Vector3 in LAMPS:
 		var lamp := place("post_lamp", at.x, ground(at.x, at.z), at.z, 0.0 if at.x < 0 else 180.0)
 		lamp.visibility_range_end = 90.0
 		_box(lamp.position + Vector3.UP, Vector3(0.18, 2.0, 0.18))
+
+
+## Without the region nobody hangs doors or furnishes rooms: every doorway the
+## kit leaves open gets a plain shut one.
+func _shut_doors() -> void:
+	var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(RegionInteriors.FILE))
+	for id: String in rows:
+		if not rows[id].has("place"):
+			continue
+		var p: Array = rows[id].place
+		var house := Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])), Vector3(p[0], ground(p[0], p[2]) if p[1] == null else p[1], p[2]))
+		for d: Array in rows[id].doors:
+			var leaf := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(d[4], d[5], 0.08)
+			leaf.mesh = box
+			leaf.material_override = Looks.tinted(4, Color("8a5a38"), 0.8)
+			leaf.transform = house * Transform3D(Basis(Vector3.UP, deg_to_rad(d[3])), Vector3(d[0], d[1], d[2])) * Transform3D(Basis.IDENTITY, Vector3(0, d[5] * 0.5, -0.06))
+			add_child(leaf)
 
 
 func _build_props() -> void:

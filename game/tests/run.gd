@@ -2,7 +2,7 @@
 # Loads a test node after the autoloads (Game, Perf) exist, so test scripts
 # can use typed game classes. Test names: market, characters, regions,
 # outskirts, env004, hours, assets, route_plan, interaction, scenes, leaks,
-# villagers, greater [part], progress, horizon, combat [part], creator [part],
+# villagers, greater [part], interiors [part], progress, horizon, combat [part], creator [part],
 # creator_speed; and with a renderer tour, fight_pictures, fight_scene,
 # horizon_pictures and creator_pictures.
 extends SceneTree
