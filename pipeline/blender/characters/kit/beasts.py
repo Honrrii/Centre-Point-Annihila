@@ -10,6 +10,8 @@ import bones as skulls
 import coats
 import form
 import cloth
+import marks
+import shapes
 from cloth import noise
 from hairs import Hair, spline
 from heads import ss
@@ -735,8 +737,8 @@ def _foot(b, claw, scaly=False, second=0.0):
     return val, second * ss(0.55, 0.40, b["pos"][..., 1]), claw
 
 
-def write(pk, heads, builds, built):
-    """Adds every species to the kit being packed."""
+def write(pk, heads, builds, built, moves):
+    """Adds every species to the kit being packed, and to `moves` what its face sliders do."""
     import garments as GA
     from bodies import ORDER
 
@@ -849,8 +851,9 @@ def write(pk, heads, builds, built):
         dark = np.clip(np.maximum(np.maximum(dark, nose), 0.8 * rim), 0, 1)
         val = val * (1 - nose) + nose * (0.14 + 0.24 * ss(0.3, 0.95, b["nr"][..., 1]))
         pk.LAYERS[L][1][:] = np.clip(np.stack([val, light * (1 - nose), dark], -1), 0, 1)
+        if name not in ("mushroom", "construct"):
+            pk.LAYERS[pk.layer("marks_" + name)][1][:] = marks.beast(h, b, S) * b["cell"][..., None]
         c = np.array([0, 6.98, 0.10])
-        kin = {}
         W = np.zeros((len(V), len(pk.BONES)), "f4")
         neck = ss(h.neck + 0.15, h.neck - 0.45, V[:, 1])
         jaw = _jaw(h, V) * (1 - neck)
@@ -968,6 +971,7 @@ def write(pk, heads, builds, built):
                     n += len(q[0])
                 tail_piece("tail_fin", np.concatenate(P_), F_, uv_, parts, cell["ear" if style == "fan" else "fin"], EAR, (1, 0.25), two=1, organic=0.95)
             rec["tail_pieces"] = tp
+        moves[name] = shapes.beast_shapes(pk, name, h, V, pcs)
         for suffix, (wide, tall, muzzle, crown) in KIN.items():
             top = np.array([0, 7.7, 0.0])
 

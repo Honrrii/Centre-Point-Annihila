@@ -228,9 +228,9 @@ def eyes(S):
     yy, xx = np.mgrid[0:w, 0:w].astype("f4")
     dx, dy = (xx + 0.5) / w - 0.5, 0.5 - (yy + 0.5) / w
     r, an = np.hypot(dx, dy), np.arctan2(dy, dx)
-    for i, (R0, slit, white) in enumerate(((0.200, 0, 1), (0.36, 1, 0), (0.36, 0, 0), (0.30, 2, 0))):
+    for i, (R0, slit, white) in enumerate(((0.215, 0, 1), (0.36, 1, 0), (0.36, 0, 0), (0.30, 2, 0))):
         x, y = (i % 2) * w, (i // 2) * w
-        val = (0.50 if white else 0.62) - 0.20 * ss(0.0, 0.24, dy) - 0.25 * ss(0.22, 0.40, r)
+        val = (0.44 if white else 0.62) - 0.20 * ss(0.0, 0.24, dy) - 0.25 * ss(0.22, 0.40, r)
         iris = ss(R0 * 1.03, R0 * 0.97, r)
         sp = 0.6 * (0.5 + 0.5 * np.sin(an * 23 + 3 * np.sin(an * 5))) + 0.4 * (0.5 + 0.5 * np.sin(an * 41 + 1))
         t = r / R0
@@ -242,11 +242,13 @@ def eyes(S):
         elif slit == 2:  # the level pupil of grazers
             p = ss(1.1, 0.9, (dx / 0.20) ** 2 + (dy / 0.075) ** 2)
         else:
-            p = ss(R0 * 0.52, R0 * 0.44, r)
+            p = ss(R0 * 0.56, R0 * 0.48, r)
         val, iris, ink = val * (1 - p) + 0.30 * p, iris * (1 - p), p
-        rim = ss(R0 * 0.93, R0 * 1.02, r) if not white else 0
+        # a dark ring holds the iris together from across a street
+        rim = 0.7 * ss(R0 * 0.84, R0 * 0.98, r) * ss(R0 * 1.12, R0 * 1.0, r) if white else ss(R0 * 0.93, R0 * 1.02, r)
         val = val * (1 - 0.85 * rim)
-        for cx, cy, ra, rb, a in ((-0.05, 0.065, 0.040, 0.034, 1.0), (0.075, -0.05, 0.022, 0.050, 0.6)):
+        k = 0.62 if white else 1.0  # small enough to leave the pupil dark
+        for cx, cy, ra, rb, a in ((-0.05, 0.065, 0.040 * k, 0.034 * k, 1.0), (0.075, -0.05, 0.022 * k, 0.050 * k, 0.6 * k)):
             h = ss(1.15, 0.75, ((dx - cx) / ra) ** 2 + ((dy - cy) / rb) ** 2) * a
             val, iris, ink = val * (1 - h) + h, iris * (1 - h), ink * (1 - h)
         out[y : y + w, x : x + w] = np.stack([val, iris, ink], -1)

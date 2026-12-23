@@ -64,12 +64,22 @@ func wear(to: CharacterLook) -> bool:
 		now.decay = next.decay
 		now.stature = next.stature
 		now.physique = next.physique
+		var moved := {}
+		for id: String in next.shapes:
+			if not is_equal_approx(next.shapes[id], now.shapes.get(id, 0.0)):
+				moved[id] = next.shapes[id]
+		if moved:
+			villager.set_shapes(moved)
+		if next.marks != now.marks or next.ink != now.ink:
+			now.marks = next.marks
+			now.ink = next.ink
+			villager.show_marks()
 	return true
 
 
 ## Everything the merged mesh depends on.
 static func _mesh_key(r: VillagerRecipe) -> String:
-	return var_to_str([r.hair, r.beard, r.hat, r.face, r.outfit, r.colors, r.undead.bone, r.undead.socket_light, r.undead.flesh_tint])
+	return var_to_str([r.hair, r.beard, r.hat, r.face, r.outfit, r.colors, r.eye_right, r.undead.bone, r.undead.socket_light, r.undead.flesh_tint])
 
 
 func finish() -> void:

@@ -27,7 +27,9 @@ import face
 import faces
 import garments as GA
 import hairs
+import marks
 import props
+import shapes as face_shapes
 from bodies import BUILDS, K, ORDER, RIG
 from heads import G as MH, canonical, corner_uv, huv, joint, ss
 from rast import raster, tris, vnormals
@@ -163,6 +165,8 @@ def simplify(P, F, target):
 
 
 PIECES = {}
+ON_HEAD = {}  # what sits on a person's head by its fit: (points, triangles)
+TUSK = 48
 BAKES = {}  # the bare limbs, to be painted again in fur, scales and stone
 
 
@@ -394,6 +398,8 @@ def write_heads():
     full = (0, 0, S)
     for n, st in FACES.items():
         layer(n, face.paint(S, masks=True, **st).astype("f4") / 255)
+    for n, img in marks.people(S).items():
+        layer(n, img)
     p = N[ids]
     rec = add_piece("human_head", p, F, uv, head_weights(N, ids), "head", layer("face_woman"), full, 4, (0.60, 0.045), organic=1.0)
     L = layer("eyes", cloth.eyes(S))
@@ -414,6 +420,7 @@ def write_heads():
         far = 0.08
         r = add_piece("hair_" + n, d["P"], d["F"], d["uv"], W, "hair", H, full, 5, (1, far))
         r["shape"] = shapes(r, d["P"], vnormals(d["P"], tris(d["F"])))
+        ON_HEAD["hair_" + n] = d["P"], tris(d["F"])
     tk = [tooth(np.array([s * 0.19, 0, 0]), 0.17, 0.036) for s in (1, -1)]
     Pt = np.concatenate([t[0] for t in tk])
     Ft = tk[0][1] + [[a + len(tk[0][0]) for a in q] for q in tk[1][1]]
@@ -525,10 +532,13 @@ def main(out):
     heads, eye = write_heads()
     print("heads", len(heads), time.time() - T0, flush=True)
     bones.write(sys.modules[__name__])
-    beasts.write(sys.modules[__name__], heads, builds, built)
+    moves = {}
+    beasts.write(sys.modules[__name__], heads, builds, built, moves)
     coats.write(sys.modules[__name__], heads, builds, built)
     props.write(sys.modules[__name__])
     print("beasts", time.time() - T0, flush=True)
+    moves = face_shapes.to_game({**moves, **face_shapes.write(sys.modules[__name__])}, sys.modules[__name__])
+    print("shapes", time.time() - T0, flush=True)
     cl = write_clips(built)
     print("clips", time.time() - T0, flush=True)
     for i, (n, im) in enumerate(LAYERS):
@@ -537,7 +547,7 @@ def main(out):
         r.pop("_")
     open(out + "/kit.bin", "wb").write(b"".join(blob.data))
     json.dump(
-        dict(bones=BONES, parents=[BI.get(PARENT[b], -1) for b in BONES], moving=[BI[b] for b in MOVING], layers=[n for n, _ in LAYERS], pieces=PIECES, eye=eye, builds=builds, heads=heads, clips=cl),
+        dict(bones=BONES, parents=[BI.get(PARENT[b], -1) for b in BONES], moving=[BI[b] for b in MOVING], layers=[n for n, _ in LAYERS], pieces=PIECES, eye=eye, builds=builds, heads=heads, shapes=moves, clips=cl),
         open(out + "/kit.json", "w"),
     )
     print("bytes", blob.at)

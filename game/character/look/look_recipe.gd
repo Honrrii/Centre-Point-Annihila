@@ -32,6 +32,7 @@ static func from(look: CharacterLook) -> VillagerRecipe:
 			"shape": r.shapes[drives[1]] = v
 			"mark": r.marks[drives[1]] = v
 			"decay": r.decay = v
+			"ink": r.ink = Color(v as String)
 			"piece": r.set(drives[1], v)
 			"color": paint[drives[1]] = v
 			"cloth": cloth[drives[1]] = Color(v as String)

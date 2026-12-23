@@ -93,14 +93,13 @@ func _shapes(model: String) -> Dictionary:
 		return out
 	var heads: Array = data.controls.face.options
 	for i in heads.size():
-		var has: Variant = PeopleKit.shape("heads", heads[i].id).get("shapes", {})
-		var names: Array = has.keys() if has is Dictionary else has
+		var names := PeopleKit.shape_ids(heads[i].id)
 		if i == 0:
-			for s: Variant in names:
-				out[str(s)] = true
+			for s in names:
+				out[s] = true
 		else:
 			for s: String in out.keys():
-				if not names.has(s) and not names.has(StringName(s)):
+				if not names.has(s):
 					out.erase(s)
 	return out
 

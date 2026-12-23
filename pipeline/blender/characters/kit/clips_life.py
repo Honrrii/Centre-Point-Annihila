@@ -40,7 +40,7 @@ def clips(g, breathe, seated):
 
     def rest(o, s, t=0.0, **k):
         k = dict(dict(swing=-5, flex=4, curl=26), **k)
-        return o.arm(s, 36, **k)
+        return o.arm(s, 29, **k)
 
     def kneel(o, lean=10, down="r"):
         """One knee on the ground, the other foot flat."""

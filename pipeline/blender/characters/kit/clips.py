@@ -176,14 +176,15 @@ class Pose:
             o.L[b] = axrot(np.cross(T[b] - H[b], pn), rad(curl * thumb))
         return o
 
-    def arm(o, s, down=33, swing=0.0, flex=15, out=0.0, twist=0.0, curl=22, wrist=0.0, pron=26):
-        """An arm by joint angles, as in walking and resting."""
+    def arm(o, s, down=33, swing=0.0, flex=15, out=0.0, twist=0.0, curl=22, wrist=0.0, pron=26, tuck=0.0):
+        """An arm by joint angles, as in walking and resting. `out` opens it at the
+        shoulder, `tuck` brings the hand back in below the elbow."""
         H, sg = o.rig.H, SIDE[s]
         du, df = H["lowerarm_" + s] - H["upperarm_" + s], H["hand_" + s] - H["lowerarm_" + s]
         o.W.pop("hand_" + s, None)
         o.L["upperarm_" + s] = R3("X", -rad(swing)) @ R3("Z", sg * rad(twist)) @ R3("Y", sg * rad(down - out))
         turn = axrot(df, sg * rad(pron) * 0.5)  # forearm and wrist share the turn of the palm
-        o.L["lowerarm_" + s] = axrot(np.cross(du, df), rad(flex)) @ turn
+        o.L["lowerarm_" + s] = R3("Y", sg * rad(tuck)) @ axrot(np.cross(du, df), rad(flex)) @ turn
         o.L["hand_" + s] = axrot(np.cross(df, o.rig.palm[s]), rad(wrist + 6)) @ turn
         return o.fingers(s, curl)
 
@@ -278,8 +279,8 @@ def clips(rig):
         sl, br = sin(2 * pi * t), sin(4 * pi * t)
         o.turn("pelvis", y=1.6 + 0.7 * sl, z=3).turn("spine_01", y=-1.2 - 0.5 * sl).turn("spine_02", z=-1.5)
         breathe(o, t).stand(0.012, sway=0.018 + 0.006 * sl)
-        o.arm("l", 37 + 0.6 * br, swing=-7 + 1.5 * sl, flex=-9, curl=24)
-        return o.arm("r", 38 + 0.6 * br, swing=-5 - 1.5 * sl, flex=-6, curl=28)
+        o.arm("l", 29 + 0.6 * br, swing=-7 + 1.5 * sl, flex=-9, curl=24)
+        return o.arm("r", 29 + 0.6 * br, swing=-5 - 1.5 * sl, flex=-6, curl=28)
 
     def idle_hands(t):
         """Weight on the other leg, hands folded in front."""
@@ -336,8 +337,10 @@ def clips(rig):
             w = cos(ph + (pi if s == "l" else 0))
             o.arm(
                 s,
-                33 + (3 if fast else 0),
-                swing=arm_sw * w + (4 if fast else 2),
+                30,
+                swing=arm_sw * w + (10 if fast else 5),
+                out=(9 if fast else 4) + 8 * (1 - w) / 2,  # elbows pass outside the clothes
+                tuck=10,
                 flex=elbow + (14 if fast else 7) * w,
                 curl=30 if fast else 20,
                 twist=8 if fast else 0,
@@ -357,7 +360,7 @@ def clips(rig):
         o.loc = np.array([0, 0.05 * k, 0]) * g.r
         o.stand(0.03 + 0.17 * k)
         for s in "lr":
-            o.arm(s, 26, swing=-34 * k, flex=22)
+            o.arm(s, 19, swing=-34 * k, flex=22)
         return o
 
     def rise():
@@ -392,7 +395,7 @@ def clips(rig):
         o.loc = np.array([0, 0.03, 0]) * g.r
         o.stand(0.055, lead=0.07)
         o.hand("r", o.at(-0.12, 0.98, -0.22), (0.05, -1, 0.05), (0.75, 0, -0.66), curl=14)
-        return o.arm("l", 34, swing=-14, flex=18)
+        return o.arm("l", 26, swing=-14, flex=18)
 
     RE = reached()
 
@@ -417,7 +420,7 @@ def clips(rig):
                     yaw=SIDE[s] * rad(7) + yaw,
                     knee_out=0.1,
                 )
-                o.arm(s, 35, swing=SIDE[s] * sg * 6, flex=2, curl=24)
+                o.arm(s, 28, swing=SIDE[s] * sg * 6, flex=2, curl=24)
             return o.sway_tail(t)
 
         return fn
@@ -436,7 +439,7 @@ def clips(rig):
             (0.45, 0.10, 0.85),
             curl=16,
         )
-        return o.arm("l", 37, swing=-4 + 2 * a, flex=2, curl=26)
+        return o.arm("l", 29, swing=-4 + 2 * a, flex=2, curl=26)
 
     def talk_both(t):
         """Both hands, wider and livelier."""
@@ -600,7 +603,7 @@ def clips(rig):
         k = smooth(min(t / 0.2, 1)) * (1 - smooth(max(0, (t - 0.78) / 0.22)))
         w = sin(2 * pi * t * 4)
         o.turn("pelvis", y=1.5).look(0, 3, 0).stand(0.012, sway=0.018)
-        o.arm("l", 37, swing=-7, flex=-9, curl=24)
+        o.arm("l", 29, swing=-7, flex=-9, curl=24)
         o.hand("r", o.at(-0.62 - 0.08 * w, 0.28, 0.28), (-0.15 * w - 0.1, -0.15, 1), (0.1, -1, 0), (0.9, 0.2, -0.6), curl=8)
         return mix(I0, o, k)
 

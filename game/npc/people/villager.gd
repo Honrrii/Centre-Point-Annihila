@@ -53,6 +53,15 @@ var _bones: Dictionary[String, int] = {}
 var _far: MeshInstance3D
 var _task := -1
 var _merged := []
+## The body before any face slider, kept once somebody has started to move them:
+## per level {verts, normals, spans}, so a slider only redraws what it touches.
+var _unshaped := []
+var _face := {}  # what this head's sliders do: PeopleKit.shape("shapes", kin)
+var _on_hair := {}
+var _wanted := {}  # the slider values the worker is drawing
+var _molding := false
+var _marked := false
+var _again := ""  # work asked for while the worker was busy: "", "shapes" or "all"
 var _leg := 1.0
 var _held := 0.0
 var _clock := 0.0
@@ -96,7 +105,7 @@ func _ready() -> void:
 	_clock = float(recipe.seed % 97) * 0.37
 	_blink = 1.0 + fmod(_clock, 3.0)
 	# Assembly is plain array work, so it runs beside the game.
-	_task = WorkerThreadPool.add_task(_merge_all)
+	_start(_merge_all)
 
 func _exit_tree() -> void:
 	if _task >= 0:
@@ -114,6 +123,16 @@ func finish() -> void:
 		var to := _next
 		_next = null
 		change(to)
+	elif _again != "":
+		var what := _merge_all if _again == "all" else _merge_shapes
+		_again = ""
+		_start(what)
+
+func _start(what: Callable) -> void:
+	_wanted = recipe.shapes.duplicate()
+	_load_shapes()  # here, not on the worker: files loaded there leak at exit
+	_task = WorkerThreadPool.add_task(what)
+	set_process(true)
 
 func _process(_delta: float) -> void:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
@@ -128,8 +147,9 @@ func change(to: VillagerRecipe) -> void:
 		_next = to
 		return
 	recipe = to
-	_task = WorkerThreadPool.add_task(_merge_all)
-	set_process(true)
+	_again = ""
+	_molding = true
+	_start(_merge_all)
 
 ## Proportions only, at once: moves joints and skin binds and leaves the mesh be.
 func set_physique(values: Dictionary) -> void:
@@ -141,6 +161,83 @@ func set_physique(values: Dictionary) -> void:
 			m.skin = _skin()
 	carriage.set_from(_figure)
 	feet.measure()
+
+# --------------------------------------------------------------- face and head
+
+## The face and head sliders this person's head really has.
+func shape_ids() -> PackedStringArray:
+	return PeopleKit.shape_ids(recipe.head)
+
+## -1 to 1, where 0 is the head as it was modelled. Cheap enough to call on
+## every step of a dragged slider: the newest value always wins.
+func set_shape(id: String, value: float) -> void:
+	set_shapes({id: value})
+
+func set_shapes(values: Dictionary) -> void:
+	var who := _next if _next else recipe
+	for id: String in values:
+		if not id in PeopleKit.shape_ids(who.head):
+			if not _warned.has(id):
+				push_warning("Villager: a %s head has no '%s' to shape" % [who.species, id])
+				_warned[id] = true
+			continue
+		var value := clampf(values[id], -1.0, 1.0)
+		if absf(value) < 0.001:
+			who.shapes.erase(id)
+		else:
+			who.shapes[id] = value
+	if not is_inside_tree():
+		return
+	_molding = true
+	_redo("shapes" if _unshaped.size() == 2 and not _has_bones else "all")
+
+## Freckles, scars, tattoos, age, stripes...: what this head can carry.
+func mark_ids() -> PackedStringArray:
+	return PeopleKit.mark_ids(recipe.head)
+
+## 0 to 1, shown at once.
+func set_mark(id: String, value: float) -> void:
+	if not id in mark_ids():
+		push_warning("Villager: a %s head carries no '%s'" % [recipe.species, id])
+		return
+	recipe.marks[id] = clampf(value, 0.0, 1.0)
+	show_marks()
+
+## Call after changing recipe.marks or recipe.ink by hand.
+func show_marks() -> void:
+	var known := PeopleKit.marks(recipe.head)
+	var any := recipe.marks.values().any(func(v: float) -> bool: return v > 0.0)
+	if not is_built or known.is_empty() or not (any or _marked):
+		return
+	_marked = true
+	var head_layer := recipe.face if _head.has("fits") else "head_" + str(_head.kin)
+	if head_layer.is_empty():
+		head_layer = "face_woman"
+	var age: float = recipe.marks.get("age", 0.0)
+	var on := Vector4(PeopleKit.shared().layers.find(head_layer), known[0], known[1], age)
+	var amounts := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	for i: int in known[2].size():
+		amounts[i / 3][i % 3] = recipe.marks.get(known[2][i], 0.0)
+	for m: MeshInstance3D in [body, _far]:
+		m.set_instance_shader_parameter("marks_on", on)
+		for i in int(known[1]):
+			m.set_instance_shader_parameter("marks_" + "abcd"[i], amounts[i])
+		m.set_instance_shader_parameter("marks_ink", recipe.ink)
+
+func _redo(what: String) -> void:
+	if _task >= 0:
+		if _again != "all":
+			_again = what
+	else:
+		_start(_merge_all if what == "all" else _merge_shapes)
+
+func _load_shapes() -> void:
+	_face = {}
+	if recipe.shapes.is_empty() and not _molding:
+		return
+	_face = PeopleKit.face_shapes(recipe.head)
+	if _head.has("fits"):
+		_on_hair = PeopleKit.shape("shapes", "hair")
 
 # ------------------------------------------------------------------- movement
 
@@ -440,8 +537,7 @@ func set_decay(value: float) -> void:
 	if not is_inside_tree() or _task >= 0:
 		return  # the mesh being made will pick it up
 	if value > 0.0 and not _has_bones and is_built:
-		_task = WorkerThreadPool.add_task(_merge_all)
-		set_process(true)
+		_start(_merge_all)
 	_show_decay()
 
 func _show_decay() -> void:
@@ -469,23 +565,40 @@ func _bones_inside(on_head: Transform3D) -> Array:
 			out.append(["socket_light", kit.pieces.socket_light.shape, on_head * fit * UndeadBones.human_light(side)])
 		return out
 	for side in ["l", "r"]:
-		var e: Array = _head.eye[side]
+		var e := _eye(side)
 		var at := Vector3(e[0], e[1], e[2])
 		at += Vector3(0, 0, 0.5 * e[3]).rotated(Vector3.UP, e[4])
 		out.append(["socket_light", kit.pieces.socket_light.shape, on_head * Transform3D(Basis.from_scale(Vector3.ONE * e[3] * 0.42), at)])
 	return out
 
+## One eye as [x, y, z, radius, turn], where the sliders have put it.
+func _eye(side: String) -> Array:
+	var e: Array = _head.eye[side].duplicate()
+	for id: String in _wanted:
+		var move: Dictionary = _face.get(id, {}).get("eye", {})
+		if move.has(side):
+			for k in 4:
+				e[k] += move[side][k] * _wanted[id]
+	return e
+
+func _eye_place(side: String) -> Transform3D:
+	var e := _eye(side)
+	return Transform3D(Basis(Vector3.UP, e[4]).scaled(Vector3.ONE * e[3]), Vector3(e[0], e[1], e[2]))
+
+## From the head's own units to the body at rest.
+func _on_head() -> Transform3D:
+	var hs: float = _build.head_scale * _head.get("scale", 1.0)
+	return Transform3D(Basis.from_scale(Vector3.ONE * hs), _build.joints[PeopleKit.shared().bones.find("head")])
+
 ## How far the eyes sit above the root of the head, standing at rest.
 func eye_height() -> float:
-	return _head.eye.l[1] * _build.head_scale * _head.get("scale", 1.0) if _head.has("eye") else 0.1
+	return _eye("l")[1] * _build.head_scale * _head.get("scale", 1.0) if _head.has("eye") else 0.1
 
 ## Every piece this person wears: [topology, shapes per level, transform].
 func _parts() -> Array:
 	var kit := PeopleKit.shared()
 	var out := []
-	var head_at: Vector3 = _build.joints[kit.bones.find("head")]
-	var hs: float = _build.head_scale * _head.get("scale", 1.0)
-	var on_head := Transform3D(Basis.from_scale(Vector3.ONE * hs), head_at)
+	var on_head := _on_head()
 	for id in _worn():
 		if _build.pieces.has(id):
 			out.append([id, _build.pieces[id], Transform3D.IDENTITY])
@@ -503,9 +616,7 @@ func _parts() -> Array:
 		out.append([id, _head.pieces[id], on_head])
 	for side in ["l", "r"]:
 		if _head.has("eye") and _head.eye.has(side):
-			var e: Array = _head.eye[side]
-			var xf := Transform3D(Basis(Vector3.UP, e[4]).scaled(Vector3.ONE * e[3]), Vector3(e[0], e[1], e[2]))
-			out.append(["eye_%s_%s" % [_head.eye_kind, side], kit.eye, on_head * xf])
+			out.append(["eye_%s_%s" % [_head.eye_kind, side], kit.eye, on_head * _eye_place(side)])
 	for pair in [["hair_" + recipe.hair, "hair"], ["hair_" + recipe.beard, "beard"], ["hat_" + recipe.hat, "hair"]]:
 		if _head.has("fits") and kit.pieces.has(pair[0]):
 			var f: Array = _head.fits[pair[1]]
@@ -555,7 +666,49 @@ func _paint_for(id: String, piece: Dictionary) -> String:
 
 func _merge_all() -> void:
 	var parts := _parts()
+	_unshaped = []
 	_merged = [_merge(parts, 0), _merge(parts, 1)]
+
+## The sliders alone have moved: only the head is drawn again.
+func _merge_shapes() -> void:
+	_merged = [_mold(0), _mold(1)]
+
+func _mold(level: int) -> Array:
+	var kept: Dictionary = _unshaped[level]
+	var arrays: Array = kept.arrays.duplicate()  # shares everything but what is replaced here
+	var verts: PackedVector3Array = kept.arrays[Mesh.ARRAY_VERTEX].duplicate()
+	var normals: PackedVector3Array = kept.arrays[Mesh.ARRAY_NORMAL].duplicate()
+	for span: Array in kept.spans:
+		var id: String = span[0]
+		var base: int = span[1]
+		var xf: Transform3D = span[2]
+		if id.begins_with("eye_"):
+			var side := id.right(1)
+			var eye: PackedVector3Array = kept.on_head * _eye_place(side) * (PeopleKit.shared().eye[level][0] as PackedVector3Array)
+			for i in eye.size():
+				verts[base + i] = eye[i]
+			continue
+		var upright := Transform3D(xf.basis.orthonormalized(), Vector3.ZERO)
+		var touched := PackedInt32Array()
+		var from: Dictionary = _face if _head.pieces.has(id) else _on_hair
+		for shape: String in _wanted:
+			var moves: Array = from.get(shape, {}).get("pieces", {}).get(id, [])
+			if level >= moves.size():
+				continue
+			var amount: float = _wanted[shape]
+			var at: PackedInt32Array = moves[level][0]
+			var by := Transform3D(xf.basis * amount, Vector3.ZERO) * (moves[level][1] as PackedVector3Array)
+			var tilt := Transform3D(upright.basis * amount, Vector3.ZERO) * (moves[level][2] as PackedVector3Array)
+			for k in at.size():
+				var i := base + at[k]
+				verts[i] += by[k]
+				normals[i] += tilt[k]
+			touched.append_array(at)
+		for i in touched:
+			normals[base + i] = normals[base + i].normalized()
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	return arrays
 
 func _merge(parts: Array, level: int) -> Array:
 	var kit := PeopleKit.shared()
@@ -567,6 +720,8 @@ func _merge(parts: Array, level: int) -> Array:
 	var weights := PackedFloat32Array()
 	var index := PackedInt32Array()
 	var custom := [PackedByteArray(), PackedByteArray(), PackedByteArray()]
+	var spans := []
+	var shaped := not _face.is_empty()
 	for part in parts:
 		var piece: Dictionary = kit.pieces[part[0]]
 		if level >= piece.lods.size():
@@ -575,6 +730,8 @@ func _merge(parts: Array, level: int) -> Array:
 		var shape: Array = part[1][level]
 		var xf: Transform3D = part[2]
 		var base := verts.size()
+		if shaped and (_head.pieces.has(part[0]) or piece.kind == "hair" or piece.kind == "eye" or part[0] == "human_skull"):
+			spans.append([part[0], base, xf])
 		verts.append_array(xf * (shape[0] as PackedVector3Array))
 		normals.append_array(Transform3D(xf.basis.orthonormalized(), Vector3.ZERO) * (shape[1] as PackedVector3Array))
 		uvs.append_array(lod.uv)
@@ -605,6 +762,8 @@ func _merge(parts: Array, level: int) -> Array:
 		for i in from.size():
 			index[at + i] = from[i] + base
 		var three := recipe.palette(piece.slot)
+		if piece.kind == "eye" and recipe.eye_right.size() == 3 and (part[0] as String).ends_with("_r"):
+			three = recipe.eye_right
 		if piece.slot == VillagerRecipe.Slot.BONE and recipe.undead:
 			three = recipe.undead.bone
 		if piece.slot == VillagerRecipe.Slot.HAT and not recipe.colors.has(piece.slot):
@@ -623,9 +782,28 @@ func _merge(parts: Array, level: int) -> Array:
 	arrays[Mesh.ARRAY_CUSTOM0] = custom[0]
 	arrays[Mesh.ARRAY_CUSTOM1] = custom[1]
 	arrays[Mesh.ARRAY_CUSTOM2] = custom[2]
-	return arrays
+	if not shaped:
+		return arrays
+	_unshaped.append({arrays = arrays, spans = spans, on_head = _on_head()})
+	var out := _mold(level)
+	if level == 1 and not _molding:
+		_unshaped = []  # a passer-by whose face stays as it is
+	return out
+
+## Eyelids turn about the eye, wherever the sliders have put it.
+func _place_lids() -> void:
+	if _face.is_empty():
+		return
+	var kit := PeopleKit.shared()
+	for side in ["l", "r"]:
+		if _head.eye.has(side):
+			var e := _eye(side)
+			_plain[kit.bones.find("lid_" + side)] = _on_head() * Vector3(e[0], e[1], e[2])
+	_figure = Physique.solve(kit.bones, kit.parents, _plain, recipe.physique)
+	_pose_rests()
 
 func _show_mesh() -> void:
+	_place_lids()
 	var skin := _skin()
 	var nodes := [body, _far]
 	for i in 2:
@@ -637,6 +815,7 @@ func _show_mesh() -> void:
 	_merged = []
 	is_built = true
 	_show_decay()
+	show_marks()
 	body.visible = detail < 2
 	_far.visible = detail >= 2
 	built.emit()
