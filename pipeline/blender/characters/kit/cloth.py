@@ -222,18 +222,19 @@ def eyes(S):
     r, an = np.hypot(dx, dy), np.arctan2(dy, dx)
     for i, (R0, slit, white) in enumerate(((0.200, 0, 1), (0.36, 1, 0), (0.36, 0, 0), (0.30, 2, 0))):
         x, y = (i % 2) * w, (i // 2) * w
-        val = 0.62 - 0.20 * ss(0.0, 0.24, dy) - 0.25 * ss(0.22, 0.40, r)
+        val = (0.50 if white else 0.62) - 0.20 * ss(0.0, 0.24, dy) - 0.25 * ss(0.22, 0.40, r)
         iris = ss(R0 * 1.03, R0 * 0.97, r)
         sp = 0.6 * (0.5 + 0.5 * np.sin(an * 23 + 3 * np.sin(an * 5))) + 0.4 * (0.5 + 0.5 * np.sin(an * 41 + 1))
         t = r / R0
         iv = 0.40 + 0.24 * sp + 0.24 * ss(0.05, -0.16, dy) - 0.22 * ss(0, 0.14, dy) - 0.40 * ss(0.78, 1.0, t)
+        iv = iv - 0.16 * white
         val = val * (1 - iris) + iv * iris
         if slit == 1:
             p = ss(1.1, 0.9, (dx / 0.055) ** 2 + (dy / 0.27) ** 2)
         elif slit == 2:  # the level pupil of grazers
             p = ss(1.1, 0.9, (dx / 0.20) ** 2 + (dy / 0.075) ** 2)
         else:
-            p = ss(R0 * 0.50, R0 * 0.42, r)
+            p = ss(R0 * 0.52, R0 * 0.44, r)
         val, iris, ink = val * (1 - p) + 0.30 * p, iris * (1 - p), p
         rim = ss(R0 * 0.93, R0 * 1.02, r) if not white else 0
         val = val * (1 - 0.85 * rim)

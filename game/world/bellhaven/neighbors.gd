@@ -25,25 +25,39 @@ var caption:=Label.new()
 var until:=0.
 var purr:=AudioStreamPlayer.new()
 
+## Orren, Nell and Iva live here; Jo and Mina are Npcs and move themselves.
+var bodies:={}
+var speaker:=""
+var last_at:=Vector3.ZERO
+
 func _ready():
 	var art:=preload("res://assets/bellhaven/neighbors.glb").instantiate()
 	add_child(art)
 	for id in ["Orren","Nell","Iva","Jo","Mina","Miso"]:
+		if id in ["Mina","Jo"]:
+			var local:Npc=level.get_node(id)
+			local.wear(load("res://npc/recipes/%s.tres"%id.to_lower()))
+			people[id]=local.body
+			continue
 		var actor:=Node3D.new()
 		actor.name=id
 		add_child(actor)
 		people[id]=actor
-		for piece in art.get_children():
-			if piece.name.begins_with(id) or (id=="Miso" and piece.name.begins_with("Paw")):
-				piece.reparent(actor,false)
-		if id in ["Mina","Jo"]:
-			var local:Npc=level.get_node(id)
-			for mesh in local._model.get_children():mesh.hide()
-			actor.reparent(local._model,false)
-			actor.scale=Vector3.ONE*(local.height/1.99)
+		if id=="Miso":
+			for piece in art.get_children():
+				if piece.name.begins_with(id) or piece.name.begins_with("Paw"):
+					piece.reparent(actor,false)
+		else:
+			var body:=Villager.new()
+			body.recipe=load("res://npc/recipes/%s.tres"%id.to_lower())
+			body.rotation.y=PI  # routes here face +Z, bodies -Z
+			actor.add_child(body)
+			bodies[id]=body
+	bodies.Nell.play("work_counter")
 	fish=art.get_node("Minnow")
 	fish.reparent(people.Miso.get_node("MisoHead"),false)
 	fish.position=Vector3(0,-.041,.241)
+	art.queue_free()  # the old bodies stay in the file, unused
 	song.spot("baker",Vector3(-9.5,1,-39.35),"Talk to Nell")
 	song.spot("florist",Vector3(2.5,1,-39.85),"Talk to Iva")
 	var ui:=CanvasLayer.new()
@@ -98,14 +112,16 @@ func at(route:Array,m:float)->Vector3:
 			return a.lerp(b,(m-route[i-1][0])/(route[i][0]-route[i-1][0]))
 	return route[0][1]
 
-func animate_actor(id:String,walking:bool):
-	var body:Node3D=people[id]
-	var swing:=sin(clock*7.)*.42 if walking else .034*sin(clock*2.)
-	body.get_node(id+"ArmL").rotation.x=swing
-	body.get_node(id+"ArmR").rotation.x=-swing
-	body.get_node(id+"LegL").rotation.x=-swing if walking else 0.
-	body.get_node(id+"LegR").rotation.x=swing if walking else 0.
-	body.get_node(id).position.y=.009*sin(clock*2.3)
+func animate_actor(id:String,dt:float,speed:=0.):
+	var body:Villager=bodies[id]
+	if not people[id].visible:return
+	var camera:=get_viewport().get_camera_3d()
+	if camera:body.set_detail(Villager.detail_for(camera.global_position.distance_to(body.global_position)))
+	var close:bool=level.player.global_position.distance_to(body.global_position)<3.2
+	body.look_toward(level.player.global_position+Vector3.UP*1.5 if close else null)
+	# LakeSong speaks for Orren itself, so he is known by who stands with him.
+	body.talking=level.hud.in_dialogue() and (speaker==id or (id=="Orren" and speaker.is_empty() and close))
+	body.animate(dt,speed)
 
 func update_day(dt:float):
 	var m:=fmod(Game.minutes,1440.)
@@ -135,24 +151,27 @@ func update_day(dt:float):
 			for j in 4:body.get_node("Paw%d"%j).rotation.x=.5*sin(clock*11.)*([1,-1,-1,1][j]) if walk else 0.
 			fish.visible=m>=730 and m<738
 		else:
-			animate_actor(id,walk)
-			if body.position==MOOR:body.get_node("OrrenArmR").rotation.x=-.53+.09*sin(clock*1.6)
-	for id in ["Jo","Mina"]:
-		var npc:Npc=level.get_node(id)
-		animate_actor(id,npc.velocity.length_squared()>.02)
+			bodies.Orren.play("fish" if body.position==MOOR else "idle")
+			var gone:=Vector2(body.position.x-last_at.x,body.position.z-last_at.z).length()
+			animate_actor(id,dt,gone/dt if walk and dt>0. and gone<3. else 0.)
+			last_at=body.position
 	for id in ["Nell","Iva"]:
 		var baker:bool=id=="Nell"
 		var open:bool=(m>=360 and m<1080) if baker else (m>=480 and m<1140)
 		var actor:Node3D=people[id]
 		actor.visible=open
 		actor.position=Vector3(-9.5,.08,-40.84) if baker else Vector3(2.5,.08,-41.34)
-		actor.rotation.y=.22*sin(clock*.67)
-		animate_actor(id,false)
+		var to:=level.player.position-actor.position
+		var facing:=clampf(atan2(to.x,to.z),-.8,.8) if to.length()<3.5 else .22*sin(clock*.67)
+		actor.rotation.y=lerp_angle(actor.rotation.y,facing,clampf(dt*5.,0.,1.)) if dt>0. else facing
+		bodies[id].play("work_counter" if baker and to.length()>3.5 else "idle")
+		animate_actor(id,dt)
 		var target:Interactable=song.targets["baker" if baker else "florist"]
 		target.enabled=open
 		target.unavailable_prompt="Bakery  •  06:00–18:00" if baker else "Flowers  •  08:00–19:00"
 
 func chat(id:String):
+	speaker={"baker":"Nell","florist":"Iva"}.get(id,"")
 	match id:
 		"cat":
 			if not mute:purr.play()
@@ -175,7 +194,11 @@ func chat(id:String):
 func _process(dt):
 	clock+=dt
 	var talking:=level.hud.in_dialogue()
-	if not talking:update_day(dt)
+	if not talking:
+		speaker=""
+		update_day(dt)
+	else:
+		for id in bodies:animate_actor(id,dt)
 	caption.visible=not talking and clock<until
 	var p:=level.player
 	if p.position.distance_to(COUNTER)<10 and not talking and clock>=next_line and people.Nell.visible and people.Iva.visible:

@@ -6,6 +6,7 @@ set where the animal has them. No fox, no celestial, no other new species.
 import numpy as np
 from numba import njit, prange
 
+import bones as skulls
 import cloth
 from cloth import noise
 from hairs import Hair, spline
@@ -801,7 +802,7 @@ def write(pk, heads, builds, built):
         for k, s in enumerate("lr"):
             t = ss(0.35, 0.6, V[:, 2]) * ss(0.45, 0.25, V[:, 1])
             W[k * n : (k + 1) * n, BI["ball_" + s]], W[k * n : (k + 1) * n, BI["foot_" + s]] = t, 1 - t
-        rec = pk.add_piece("feet_" + kind, P2, F2, uv2, W, "body", fl, rect, 4, (1, 0.12), organic=1.0)
+        rec = pk.add_piece("feet_" + kind, P2, F2, uv2, W, "body", fl, rect, 4, (1, 0.12), organic=0.7)
         for bn, (fig, _) in built.items():
             sz, J = fig.size, fig.J
             up = J["foot_l"][0][1] > 0.13 * sz  # stands on its toes
@@ -874,9 +875,9 @@ def write(pk, heads, builds, built):
 
         if h.ears:
             finny = name in ("aquatic", "dragonborn")
-            piece("ears", *pair(h.ears, ("ear_l", "ear_r")), parts, cell["fin" if finny else "ear"], EAR, (1, 0.25), two=1, organic=1.0)
+            piece("ears", *pair(h.ears, ("ear_l", "ear_r")), parts, cell["fin" if finny else "ear"], EAR, (1, 0.25), two=1, organic=0.95)
         if getattr(h, "fins", None):
-            piece("fins", *pair(h.fins, ("head", "head")), parts, cell["fin"], EAR, (1, 0.25), two=1, organic=1.0)
+            piece("fins", *pair(h.fins, ("head", "head")), parts, cell["fin"], EAR, (1, 0.25), two=1, organic=0.95)
         if h.horns:
             piece("horns", *pair(h.horns, ("head", "head")), parts, cell["horn"], HORN, (1, 0.14))
         if hasattr(h, "cap"):
@@ -891,7 +892,11 @@ def write(pk, heads, builds, built):
                 k = ss(h.neck + 0.45, h.neck - 0.25, P[:, 1])
                 Wf = np.zeros((len(P), len(pk.BONES)), "f4")
                 Wf[:, BI["neck_01"]], Wf[:, BI["head"]] = 0.8 * k, 1 - 0.8 * k
-                piece(id_, P, d["F"], d["uv"], Wf, hair, (0, 0, S), slot, (1, 0.045))
+                piece(id_, P, d["F"], d["uv"], Wf, hair, (0, 0, S), slot, (1, 0.045), organic=0.85)
+        if name in skulls.NOSES:
+            s_ = skulls.beast(name, h)
+            rec_, Vs, Ts = skulls.piece(pk, name + "_skull", s_, h.lo, h.hi, lambda Q: _jaw(h, Q) * (Q[:, 1] < 7.05))
+            pcs[name + "_skull"] = (rec_, Vs, Ts)
         # eyelids: half shells that wait above the eye
         eye, lid = {}, []
         for s, k in (("l", 1), ("r", -1)):
@@ -948,7 +953,7 @@ def write(pk, heads, builds, built):
                 tail_piece("tail", P, Fq, u_, tl, rc, 4, (1, 0.25), organic=1.0)
             if K.n:
                 d = K.done()
-                tail_piece("tail_fur", d["P"], d["F"], d["uv"], hair, (0, 0, S), FUR, (1, 0.05))
+                tail_piece("tail_fur", d["P"], d["F"], d["uv"], hair, (0, 0, S), FUR, (1, 0.05), organic=0.85)
             if extra:
                 n, P_, F_, uv_ = 0, [], [], []
                 for q in extra:
@@ -956,7 +961,7 @@ def write(pk, heads, builds, built):
                     F_ += [[a + n for a in f] for f in q[1]]
                     uv_ += q[2]
                     n += len(q[0])
-                tail_piece("tail_fin", np.concatenate(P_), F_, uv_, parts, cell["ear" if style == "fan" else "fin"], EAR, (1, 0.25), two=1, organic=1.0)
+                tail_piece("tail_fin", np.concatenate(P_), F_, uv_, parts, cell["ear" if style == "fan" else "fin"], EAR, (1, 0.25), two=1, organic=0.95)
             rec["tail_pieces"] = tp
         for suffix, (wide, tall, muzzle, crown) in KIN.items():
             top = np.array([0, 7.7, 0.0])

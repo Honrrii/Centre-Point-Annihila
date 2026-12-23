@@ -19,12 +19,14 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 import beasts
+import bones
 import clips as C
 import cloth
 import face
 import faces
 import garments as GA
 import hairs
+import props
 from bodies import BUILDS, K, ORDER, RIG
 from heads import G as MH, canonical, corner_uv, huv, joint, ss
 from rast import raster, tris, vnormals
@@ -495,7 +497,9 @@ def main(out):
     builds = write_builds(built)
     heads, eye = write_heads()
     print("heads", len(heads), time.time() - T0, flush=True)
+    bones.write(sys.modules[__name__])
     beasts.write(sys.modules[__name__], heads, builds, built)
+    props.write(sys.modules[__name__])
     print("beasts", time.time() - T0, flush=True)
     cl = write_clips(built)
     print("clips", time.time() - T0, flush=True)

@@ -140,8 +140,9 @@ func _ready() -> void:
 	if what in ["decay", "all"]:
 		get_window().size = Vector2i(560, 640)
 		await frames(4)
-		look(10.0, 1.55, 1.9, 19.0)
-		for v in [0.0, 0.3, 0.55, 0.75, 1.0]:
-			avatar.decay = v
-			await shot("decay_%03d" % int(v * 100))
+		for view in [["decay", 1.55, 1.9, 19.0], ["decay_full", 1.05, 5.4, 22.0]]:
+			look(14.0, view[1], view[2], view[3])
+			for i in DecayProfile.STAGES.size():
+				avatar.decay = DecayProfile.STAGES[i].decay
+				await shot("%s_%d" % [view[0], i + 1])
 	get_tree().quit()

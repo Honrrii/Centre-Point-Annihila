@@ -5,6 +5,7 @@ extends Node3D
 
 const NEEDED := ["idle", "talk", "sit", "sit_talk", "work_hammer", "work_counter", "sweep", "fish", "carry", "carry_walk", "eat", "farm", "read", "walk", "run"]
 const FULL := 25000  # the codex's ceiling for standard residents
+const UNDEAD_FULL := 40000  # detailed characters may go to 40000
 const FAR := 2500  # the codex allows 3000 for the very distant
 var failures := 0
 
@@ -56,6 +57,9 @@ func _ready() -> void:
 	times.sort()
 	print("adding one to the scene: median %.1f ms on the main thread, worst %.1f" % [times[times.size() / 2], times[-1]])
 	await _facing()
+	_tools_and_hats()
+	_named()
+	_undead()
 	await get_tree().process_frame
 	print("villagers: ", "all passed" if failures == 0 else "%d failed" % failures)
 	get_tree().quit(1 if failures else 0)
@@ -83,3 +87,47 @@ func _facing() -> void:
 	v.set_detail(0)
 	check(v.body.visible, "and back")
 	v.queue_free()
+
+func _build(r: VillagerRecipe) -> Villager:
+	var v := Villager.new()
+	v.recipe = r
+	add_child(v)
+	v.finish()
+	return v
+
+func _tools_and_hats() -> void:
+	var kit := PeopleKit.shared()
+	for activity: String in Villager.TOOLS:
+		check(kit.pieces.has("prop_" + Villager.TOOLS[activity]), "%s has its tool" % activity)
+	for hat in ["straw", "baker", "bonnet", "cap", "headscarf"]:
+		check(kit.pieces.has("hat_" + hat), "hat %s exists" % hat)
+
+func _named() -> void:
+	for id in ["orren", "nell", "iva", "jo", "mina"]:
+		var r := load("res://npc/recipes/%s.tres" % id) as VillagerRecipe
+		check(r != null, "%s has a recipe" % id)
+		if r:
+			var v := _build(r)
+			check(v.triangles(0) > 5000 and v.triangles(0) <= FULL, "%s is built (%d triangles)" % [id, v.triangles(0)])
+			v.queue_free()
+
+## Every species can be taken through the six stages and back.
+func _undead() -> void:
+	var most := 0
+	for species: String in VillagerCasting.SPECIES:
+		var v := _build(VillagerCasting.varied(11, "farmer", species))
+		var living := v.triangles(0)
+		for stage: Dictionary in DecayProfile.STAGES:
+			v.set_decay(stage.decay)
+			v.finish()
+			check(v.is_built, "%s stands at %s" % [species, stage.name])
+		most = maxi(most, v.triangles(0))
+		var fleshless: bool = v._head.kin in Villager.BONELESS
+		check((v.triangles(0) > living) != fleshless, "%s has bones inside, or is of a kind without any" % species)
+		v.set_decay(0.0)
+		v.finish()
+		# The bones stay in the mesh; the shader hides them while decay is 0.
+		check(is_zero_approx(float(v.body.get_instance_shader_parameter("decay") if v.body.get_instance_shader_parameter("decay") != null else 0.0)), "%s comes back to life" % species)
+		v.queue_free()
+	print("most triangles undead: %d near" % most)
+	check(most <= UNDEAD_FULL, "%d triangles for the largest undead" % most)

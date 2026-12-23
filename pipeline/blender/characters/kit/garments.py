@@ -231,7 +231,7 @@ grid_piece("coat_tail", "skirts", 1, 52, 10, False, skirt_weights, two=1)(
 )
 
 
-@grid_piece("apron", "skirts", 1, 13, 14, False, None, two=1)
+@grid_piece("apron", "skirts", 8, 13, 14, False, None, two=1)
 def _apron(f, us, ts):
     """Bib over the chest, wide below the waist."""
     P = np.zeros((len(us), len(ts), 3))
@@ -294,8 +294,8 @@ def collar_grid(f, us, ts, rise, spread, droop, off, front=0.0):
     return P + n * (0.007 * f.size * fold_ * ss(0.1, 0.4, ts) * (1 - 0.6 * ss(0.85, 1, ts)))[..., None]
 
 
-grid_piece("shawl", "drape", 5, 44, 13, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.050, 1.10, 40, 0.066, 20))
-grid_piece("scarf", "drape", 5, 40, 10, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.052, 1.08, 4, 0.050))
+grid_piece("shawl", "drape", 8, 44, 13, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.050, 1.10, 40, 0.086, 20))
+grid_piece("scarf", "drape", 8, 40, 10, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t, 0.052, 1.08, 4, 0.074))
 grid_piece("collar", "drape", 0, 36, 7, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t * 0.75, 0.034, 0.98, 0, 0.022))
 
 

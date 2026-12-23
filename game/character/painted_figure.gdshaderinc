@@ -19,6 +19,8 @@ uniform float decay : hint_range(0.0, 1.0) = 0.0;
 // How much of the light is even. High for the face, whose shading is painted.
 uniform float evenness : hint_range(0.0, 1.0) = 0.0;
 uniform bool is_eye = false;
+// There are real bones under this mesh: open skin is cut away instead of painted.
+uniform bool bones_inside = false;
 uniform vec3 gaunt_color : source_color = vec3(0.40, 0.43, 0.40);
 uniform vec3 bone_color : source_color = vec3(0.80, 0.74, 0.60);
 
@@ -85,7 +87,10 @@ void fragment() {
 			float r = length(UV - 0.5);
 			vec3 clouded = mix(vec3(dot(col, vec3(0.33))), vec3(0.62, 0.72, 0.68), 0.5);
 			col = mix(col, clouded, smoothstep(0.1, 0.55, decay) * 0.8);
-			float gone = smoothstep(0.62, 0.8, decay);
+			if (bones_inside && decay > 0.62) {
+				discard;
+			}
+			float gone = bones_inside ? 0.0 : smoothstep(0.62, 0.8, decay);
 			col = mix(col, vec3(0.012, 0.008, 0.014), gone);
 			EMISSION = vec3(0.10, 0.85, 0.78) * gone * smoothstep(0.10, 0.0, r) * 1.6;
 		} else {
@@ -95,13 +100,17 @@ void fragment() {
 			// Cloth, leather and hair fade and gather dust.
 			float worn = smoothstep(0.2, 1.0, decay) * (1.0 - organic) * (1.0 - metal);
 			col = mix(col, vec3(grey) * vec3(0.92, 0.90, 0.84), worn * 0.55);
-			float front = (decay - 0.45) / 0.55 * 1.12;
+			float t = clamp((decay - 0.45) / 0.55, 0.0, 1.0);
+			float front = 0.86 * t + 0.30 * pow(t, 6.0);
 			float b = organic * smoothstep(order - 0.05, order + 0.05, front) * step(0.001, front);
 			vec3 bone = has_bone_paint ? texture(bone_paint, UV).rgb : bone_color * (0.72 + 0.4 * brush);
 			float edge = organic * smoothstep(order - 0.18, order - 0.06, front) * (1.0 - b) * step(0.001, front);
 			col = mix(col, vec3(0.16, 0.05, 0.05), edge * 0.75);
 			col = mix(col, bone, b);
 			bone_amount = b;
+			if (bones_inside && b > 0.5) {
+				discard;
+			}
 		}
 	}
 
