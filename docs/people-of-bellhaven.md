@@ -122,6 +122,8 @@ godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> [lineup|crowd <sp
 
 **Undead.** Each person has a skull drawn into their own face, and it follows the sliders. In pictures it stays out of sight on a living face; measured, 4 to 79 of its roughly 3,300 points per head still lie outside the nearest skin, probably inside the mouth.
 
+**Animal faces.** Eyes sit in an almond opening with a dark edge, tilted as each animal's is; the upper lid shows a little when open and meets the lower edge in a blink. The mouth is one line cut along the skin, noses are dark whatever the coat, and cheeks and crowns carry layers of short locks laid along the skin. Wolf and lynx heads are newly modelled after the approved pictures. Tufts on a lynx's ears follow the ears.
+
 **Standing still.** People shift their weight, breathe, blink and glance around. Animals turn and flick each ear on its own and lay them back at a run. Strixis cock their heads.
 
 **Not there yet.** Lamia. Iridescent scales. Scale patterns and star specks are on the head only. Expressions other than blinking and talking. Frame rate on a graphics card has not been measured.

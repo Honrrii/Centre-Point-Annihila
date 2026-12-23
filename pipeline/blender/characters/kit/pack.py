@@ -17,6 +17,10 @@ import cv2
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from scipy.ndimage import distance_transform_edt
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 
 import beasts
 import bones
@@ -101,6 +105,65 @@ def unwrap(P, F, margin=0.006):
     bpy.data.objects.remove(ob)
     json.dump(out, open(f"uv/{key}.json", "w"))
     return out
+
+
+def islands(T, U):
+    """Which pieces of a layout hang together: one number for each triangle."""
+    a, b = T, np.roll(T, -1, 1)
+    ends = np.concatenate([np.round(U, 5), np.round(np.roll(U, -1, 1), 5)], 2)
+    edge = {}
+    links = []
+    for t in range(len(T)):
+        for k in range(3):
+            e = ends[t, k]
+            key = tuple(sorted([(a[t, k], e[0], e[1]), (b[t, k], e[2], e[3])]))
+            links.append((t, edge.setdefault(key, t)))
+    i, j = np.array(links).T
+    return connected_components(coo_matrix((np.ones(len(i)), (i, j)), (len(T), len(T))), directed=False)[1]
+
+
+def mend(P, F, uv, S=1024, crumb=12):
+    """Crumbs of a few faces, and slivers that land on another face's paint, would
+    show as chips. They give up their place and borrow the paint beside them."""
+    P, uv = np.asarray(P, float), [np.array(q, float) for q in uv]
+    T, U = np.array(F), np.array(uv)
+    assert T.shape[1] == 3, "mend() wants triangles"
+    size = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1)
+    grid = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)]) / 6.0
+    grid = grid * 0.94 + 0.02
+    part = islands(T, U)
+    gone = np.bincount(part)[part] <= crumb
+    if gone.all():
+        return U.tolist()
+    U[gone] = 0
+    real = np.einsum("gk,tkc->tgc", grid, P[T])
+    for _ in range(6):
+        X = np.concatenate([U * S, np.zeros((len(T), 3, 1))], 2).reshape(-1, 3)
+        _, pos, ID = raster(X, np.arange(len(X)).reshape(-1, 3), P[T], S, S)
+        i = distance_transform_edt(ID < 0, return_distances=False, return_indices=True)
+        bled, near = pos[i[0], i[1]], ID[i[0], i[1]]  # as the paint runs past its islands
+        at = np.einsum("gk,tkc->tgc", grid, U) * S
+        x, y = np.clip(at[..., 0].astype(int), 0, S - 1), np.clip(at[..., 1].astype(int), 0, S - 1)
+        t, g = np.nonzero((np.linalg.norm(bled[y, x] - real, axis=2) > 0.05 * np.ptp(P, 0).max() / 3) & ~gone[:, None])
+        if not len(t):
+            break
+        w = near[y, x][t, g]
+        lose = np.unique(np.where(size[t] < size[w], t, w))
+        gone[lose] = True
+        U[lose] = 0
+    if gone.any():
+        m = np.flatnonzero(ID.ravel() >= 0)
+        spot, own = np.stack([m % S + 0.5, m // S + 0.5], 1) / S, part[ID.ravel()[m]]
+        host = own[cKDTree(pos.reshape(-1, 3)[m]).query(P[T[gone]].mean(1))[1]]
+        lost = np.flatnonzero(gone)
+        for h in np.unique(host):  # every corner goes to the nearest paint of one island
+            k = np.flatnonzero(own == h)
+            tree = cKDTree(pos.reshape(-1, 3)[m[k]])
+            for t in lost[host == h]:
+                q = spot[k[tree.query(P[T[t]])[1]]]
+                U[t] = q if np.ptp(q, 0).max() < 24 / S else q[:1] + np.array([[0, 0], [0.3, 0], [0, 0.3]]) / S
+    print(f"mended {gone.sum()} of {len(T)} faces, {100 * size[gone].sum() / size.sum():.2f} % of the skin")
+    return U.tolist()
 
 
 def reduce(P, F, uv, ratio, blend=True, keep=None):

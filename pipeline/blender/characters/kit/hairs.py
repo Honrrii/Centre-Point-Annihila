@@ -140,7 +140,7 @@ class Hair:
         S /= np.linalg.norm(S, axis=1, keepdims=True) + 1e-9
         up = np.cross(S, T)
         strip = rng.integers(0, 6) if strip is None else strip
-        a = np.arange(seg) / seg * 2 * np.pi + np.pi / seg
+        a = np.arange(seg) / seg * 2 * np.pi + (np.pi / 2 if seg == 3 else np.pi / seg)  # three sides: a ridge, flat below
         P = C[:, None] + S[:, None] * (np.cos(a)[None, :, None] * (w * prof)[:, None, None])
         P = P + up[:, None] * (np.sin(a)[None, :, None] * (th * (0.35 + 0.65 * prof))[:, None, None])
         for i in range(n - 1):

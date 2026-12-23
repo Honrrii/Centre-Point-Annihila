@@ -91,20 +91,34 @@ class Head:
         o.mouth, o.hinge, o.neck = mouth, hinge, neck
         o.ears, o.horns, o.fur, o.light = [], [], Hair(), Hair()
         o.tail, o.feet, o.limbs, o.scale = None, "paw", "fur", 1.0
+        o.almond, o.lips, o.tufted = None, [], 0.0  # the last: above this height, fur belongs to the ears
         o.lo, o.hi = (-1.5, 5.15, -1.35), (1.5, 9.2, 2.6)
 
-    def sockets(o, brow=0.07, k=0.10):
-        """Room for the eye, with a rim of lid around it."""
+    def sockets(o, wide=0.95, up=0.55, down=0.50, tilt=4.0, k=0.10):
+        """Room for the eye, and an almond of an opening in front of it. Its
+        half sizes are tangents of angles seen from the middle of the eye; a
+        tilt lifts the outer corner. The lid's edge is a piece of its own."""
         e, r = o.eye, o.r
+        o.almond = (wide, up, down, np.radians(tilt))
         out = np.array([np.sin(o.turn), 0, np.cos(o.turn)])
         o.clay.ball(e - out * 0.02, r * 1.16, k)
-        o.clay.ball(e + out * r * 0.62 + [0, -0.01, 0], (r * 0.80, r * 0.66, r * 0.80), 0.05, cut=True)
+        half = [1.12 * a / np.hypot(1, a) + 0.05 for a in (wide * 1.10, max(up, down) * 1.15)]
+        o.clay.ball(e + out * r, (r * half[0], r * half[1], r * 1.3), 0.03, turn(0, np.degrees(o.turn), 0) @ turn(0, 0, tilt), cut=True)
         o.clay.ball(e, r * 1.0, 0.03, cut=True)
 
-    def slit(o, pts, w=0.028):
-        """The line of the mouth, cut into the muzzle."""
-        for a, b in zip(pts[:-1], pts[1:]):
-            o.clay.limb(a, b, w, w, 0.03, cut=True, both=True)
+    def slit(o, pts, w=0.028, on_skin=True):
+        """The line of the mouth, cut into the muzzle wherever its skin is."""
+        o.lips = [np.array(p, float) for p in pts]
+        C = spline(pts, 5 * len(pts))
+        C[:, 0] = np.maximum(C[:, 0], 0)
+        if on_skin:
+            for _ in range(8):
+                C = C - o.clay.normal(C) * o.clay.at(C)[:, None] * [1, 0.35, 1]
+                C[0, 0] = 0
+            C = C - o.clay.normal(C) * w * 0.25
+        W = w * np.linspace(1.0, 0.45, len(C))
+        for a, b, wa, wb in zip(C[:-1], C[1:], W[:-1], W[1:]):
+            o.clay.limb(a, b, wa, wb, 0.03, cut=True, both=True)
 
     def tuft(o, pts, w, light=False, **kw):
         kw.setdefault("cen", np.array([0, 6.9, 0.0]))
@@ -116,6 +130,46 @@ class Head:
     def both(o, pts, w, **kw):
         for s in (1, -1):
             o.tuft([[p[0] * s, p[1], p[2]] for p in pts], w, **kw)
+
+    def skin(o, p, over=0.0):
+        """The nearest point of the head's surface, or a little above it."""
+        p = np.array(p, float)[None]
+        for _ in range(4):
+            p = p - o.clay.normal(p) * (o.clay.at(p)[:, None] - over)
+        return p[0], o.clay.normal(p)[0]
+
+    def lay(o, p, d, length, w, lift=0.08, light=False, both=True):
+        """One pointed lock lying on the skin from p towards d; its tip stands off by `lift`."""
+        a, n = o.skin(p, -0.07)
+        d = np.array(d, float)
+        d = d - n * (d @ n)
+        d /= np.linalg.norm(d) + 1e-9
+        b, m = o.skin(a + d * length * 0.5, 0.030 + 0.35 * lift)
+        d2 = d - m * (d @ m)
+        c = b + d2 * length * 0.5 + m * 0.65 * lift
+        for s in (1, -1) if both else (1,):
+            o.tuft([q * [s, 1, 1] for q in (a, b, c)], w, light=light, n=4, seg=3, th=w * 0.55, root=0.25, peak=0.34, cen=(a - n * 0.6) * [s, 1, 1])
+
+    def cheeks(o, top, low, m, length, w, rows=3, lift=0.16, light=lambda t, row: False, seed=4, flow=(0.25, -0.8, -0.45)):
+        """Layers of short locks from below the ear round to the jaw."""
+        rng = np.random.default_rng(seed)
+        top, low = np.array(top, float), np.array(low, float)
+        C = spline([top, (top + low) / 2 + [0.10, -0.02, 0.06], low], 40)
+        for row in range(rows)[::-1]:
+            for i in range(m):
+                t = np.clip((i + 0.5 * (row % 2) + rng.uniform(0.0, 0.7)) / (m + 0.5), 0, 1)
+                p = C[int(t * 39)] + [0, rng.uniform(-0.05, 0.05), -0.17 * row + rng.uniform(-0.04, 0.04)]
+                o.lay(p, np.array(flow) + rng.normal(size=3) * 0.16, length * rng.uniform(0.7, 1.3), w * rng.uniform(0.75, 1.2), lift * rng.uniform(0.5, 1.4), light(t, row))
+
+    def crown(o, front, back, wide, rows, m, length, w, lift=0.05, seed=5):
+        """Locks laid back over the top of the head, between two heights in z."""
+        rng = np.random.default_rng(seed)
+        for row in range(rows)[::-1]:
+            z = front + (back - front) * row / max(rows - 1, 1)
+            for i in range(m):
+                x = wide * ((i + 0.5 * (row % 2) + rng.uniform(-0.3, 0.3)) / (m - 0.5) * 2 - 1)
+                q = np.array([x, 8.4 - 0.8 * abs(x), z + rng.uniform(-0.06, 0.06) - 0.25 * abs(x)])
+                o.lay(q, (x * 0.35 + rng.normal() * 0.12, 0, -1), length * rng.uniform(0.7, 1.25), w, lift, both=False)
 
     def ruff(o, y, r, drop, w, m=16, light=None, out=0.14, z=0.0, squash=1.0, front=1.0, rows=2):
         """Rings of fur about the neck; they hide where head and collar meet."""
@@ -200,24 +254,24 @@ def tube(pts, radii, n=14, m=9, squash=1.0, up=(0, 1, 0), ridge=0.0, ridges=0):
 @species
 def lynx():
     """Feline skull, short muzzle with whisker pads, cheek ruff, tufted ears."""
-    h = Head((0.40, 7.22, 0.80), 0.225, 0.36, "slit", hinge=(6.90, 0.45))
+    h = Head((0.39, 7.23, 0.82), 0.205, 0.36, "slit", hinge=(6.90, 0.45))
     c = h.clay
-    c.ball((0, 7.34, 0.10), (0.88, 0.76, 0.92))
+    c.ball((0, 7.32, 0.08), (0.84, 0.72, 0.90))
     c.ball((0.50, 6.92, 0.40), (0.44, 0.40, 0.44))
     c.limb((0, 7.45, 0.72), (0, 7.02, 1.16), 0.22, 0.15, 0.22)
     c.ball((0.155, 6.80, 1.10), (0.215, 0.175, 0.23), 0.12)
     c.ball((0, 6.62, 0.98), (0.20, 0.13, 0.22), 0.10)
-    c.ball((0, 6.99, 1.285), (0.115, 0.070, 0.07), 0.05)
-    c.ball((0.34, 7.50, 0.80), (0.26, 0.10, 0.16), 0.14, turn(0, 20, -14))
+    c.ball((0, 6.99, 1.285), (0.130, 0.075, 0.08), 0.05)
+    c.limb((0.13, 7.44, 0.94), (0.60, 7.54, 0.52), 0.07, 0.10, 0.16)
     c.limb((0, 6.95, -0.10), (0, 5.2, -0.12), 0.52, 0.56, 0.3)
-    h.sockets()
+    h.sockets(1.0, 0.62, 0.58, 11)
     c.limb((0, 6.94, 1.36), (0, 6.79, 1.36), 0.018, 0.018, 0.03, cut=True)
-    h.slit([(0, 6.78, 1.40), (0.13, 6.69, 1.36), (0.34, 6.72, 1.05), (0.46, 6.80, 0.80)], 0.024)
+    h.slit([(0, 6.78, 1.40), (0.13, 6.69, 1.36), (0.27, 6.68, 1.18), (0.36, 6.71, 1.02)], 0.024)
     c.ball((0.055, 6.975, 1.35), (0.028, 0.02, 0.05), 0.02, cut=True)
-    h.ears = [ear((0.54, 7.80, 0.05), (0.80, 8.98, -0.02), 0.36, (0.06, 0.05, 0.02), point=1.4)]
-    h.both([[0.78, 8.90, -0.02], [0.84, 9.15, -0.03], [0.93, 9.36, -0.10]], 0.05, light=False, strip=7)
-    for k, (x, y, z, d) in enumerate(((0.80, 7.10, 0.30, 0.50), (0.78, 6.88, 0.36, 0.62), (0.70, 6.66, 0.42, 0.66), (0.56, 6.50, 0.52, 0.56), (0.88, 7.02, 0.05, 0.5), (0.84, 6.78, 0.05, 0.62), (0.72, 6.56, 0.10, 0.62))):
-        h.both([[x * 0.92, y + 0.12, z], [x * 1.16, y - d * 0.35, z - 0.05], [x * (1.18 - 0.03 * k), y - d, z - 0.12]], 0.15, light=k % 2 == 1)
+    h.ears = [ear((0.54, 7.80, 0.05), (0.80, 8.90, -0.02), 0.37, (0.06, 0.05, 0.02), point=1.4)]
+    h.both([[0.78, 8.80, -0.02], [0.84, 9.12, -0.03], [0.93, 9.36, -0.10]], 0.05, light=False, strip=7)
+    h.tufted = 8.6
+    h.cheeks((0.84, 7.30, 0.22), (0.40, 6.56, 0.70), 9, 0.52, 0.088, lift=0.24, light=lambda t, row: (row + int(t * 9)) % 3 == 0 or t > 0.8)
     for s in (1, -1):  # whiskers
         for k in range(3):
             h.tuft([[s * 0.24, 6.84 - 0.05 * k, 1.24], [s * 0.62, 6.88 - 0.10 * k, 1.22], [s * 1.02, 6.80 - 0.17 * k, 1.05]], 0.010, light=True, n=5, seg=3)
@@ -227,14 +281,18 @@ def lynx():
     def paint(b):
         P = b["pos"]
         ax, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
-        val, st = fur(b, (0, 6.95, 1.3))
-        light = np.clip(1.2 * blob(P, (0.15, 6.72, 1.10), (0.26, 0.22, 0.4)) + 0.9 * blob(P, (0.36, 7.02, 0.95), (0.16, 0.09, 0.3)) + 0.9 * blob(P, (0.34, 7.45, 0.9), (0.18, 0.06, 0.3)) + ss(6.7, 6.4, y) * ss(0.2, 0.6, z), 0, 1)
-        j = 0.5 * st
-        stripe = ss(0.55, 0.9, np.sin((ax * 13 + 0.6 * np.sin(y * 7)) + j)) * ss(7.50, 7.62, y) * ss(0.75, 0.55, ax)
-        side = ss(0.45, 0.85, np.sin((y * 15 - ax * 5) + 2 * j)) * ss(0.60, 0.72, ax) * ss(7.7, 7.5, y) * ss(6.6, 6.8, y) * (z > -0.2)
-        spots = ss(0.24, 0.32, noise(P, 7, 9)) * ss(0.3, -0.1, z) * 0.8
-        tear = blob(P, (0.20, 7.06, 1.0), (0.035, 0.17, 0.4))
-        return val, light, np.clip(stripe + 0.9 * side + spots + tear, 0, 1) * 0.85, blob(P, (0, 6.99, 1.30), (0.12, 0.07, 0.12))
+        val, st = fur(b, (0, 6.95, 1.3), depth=1.3)
+        light = np.clip(1.2 * blob(P, (0.15, 6.72, 1.10), (0.26, 0.22, 0.4)) + 0.9 * blob(P, (0.36, 7.00, 0.95), (0.18, 0.07, 0.3)) + 0.9 * blob(P, (0.36, 7.49, 0.9), (0.20, 0.06, 0.3)) + 0.5 * blob(P, (0.09, 7.15, 1.15), (0.05, 0.25, 0.4)) + ss(6.7, 6.4, y) * ss(0.2, 0.6, z), 0, 1)
+        g = noise(P, 5, 8)
+        bar = lambda a, lo, hi: ss(lo, hi, np.sin(a) + 0.9 * st + 0.5 * g)
+        crown = bar(ax * 21 + 0.9 * np.sin(y * 7) + 1.2, 0.35, 0.75) * ss(7.46, 7.60, y) * ss(0.62, 0.42, ax)
+        # bars sweep back from the corner of the eye and round the cheek
+        q = np.arctan2(y - 7.18, ax - 0.30 + 0.45 * ss(0.8, 0.0, z)) * 9.5
+        side = bar(q + 0.8, 0.45, 0.80) * ss(0.56, 0.72, np.hypot(ax, 0.55 * (z - 0.95))) * ss(7.62, 7.45, y) * ss(6.5, 6.7, y) * ss(-0.35, -0.1, z)
+        spots = ss(0.20, 0.30, noise(P, 7, 9) + 0.2 * st) * ss(0.2, -0.2, z) * 0.8
+        tear = blob(P, (0.20, 7.05, 1.0), (0.025, 0.13, 0.4))
+        dots = sum(ss(0.022, 0.012, np.hypot(ax - a, y - e_)) for a, e_ in ((0.17, 6.86), (0.24, 6.84), (0.20, 6.79), (0.27, 6.77))) * (z > 1.0)
+        return val, light, np.clip(crown + 0.9 * side + spots + tear + 0.6 * dots, 0, 1) * 0.85, blob(P, (0, 6.99, 1.30), (0.135, 0.075, 0.12))
 
     h.paint = paint
     return h
@@ -252,9 +310,9 @@ def otter():
     c.limb((0, 7.32, 0.70), (0, 7.12, 1.22), 0.26, 0.17, 0.2)
     c.ball((0, 7.10, 1.38), (0.19, 0.105, 0.09), 0.05)
     c.limb((0, 6.95, -0.05), (0, 5.2, -0.10), 0.68, 0.80, 0.35)
-    h.sockets()
+    h.sockets(0.90, 0.68, 0.60, 2)
     c.limb((0, 7.02, 1.45), (0, 6.90, 1.42), 0.016, 0.016, 0.03, cut=True)
-    h.slit([(0, 6.90, 1.44), (0.16, 6.78, 1.36), (0.38, 6.78, 1.08), (0.50, 6.86, 0.84)], 0.022)
+    h.slit([(0, 6.90, 1.44), (0.16, 6.78, 1.36), (0.31, 6.76, 1.20), (0.42, 6.79, 1.02)], 0.022)
     c.ball((0.085, 7.085, 1.45), (0.035, 0.028, 0.05), 0.02, cut=True)
     h.ears = [ear((0.74, 7.40, -0.10), (0.98, 7.62, -0.16), 0.15, point=0.1, cup=0.35)]
     for s in (1, -1):
@@ -279,35 +337,37 @@ def otter():
 @species
 def wolf():
     """Long muzzle, sloped brow, tall ears, heavy ruff."""
-    h = Head((0.33, 7.28, 0.82), 0.155, 0.42, "beast", hinge=(6.92, 0.42))
+    h = Head((0.33, 7.28, 0.80), 0.155, 0.42, "beast", hinge=(6.92, 0.42))
     c = h.clay
-    c.ball((0, 7.38, 0.05), (0.78, 0.70, 0.88))
-    c.ball((0.42, 7.02, 0.32), (0.34, 0.38, 0.44))
-    c.limb((0, 7.36, 0.68), (0, 7.03, 1.66), 0.33, 0.165, 0.25)
-    c.limb((0.12, 6.94, 0.95), (0.075, 6.90, 1.66), 0.20, 0.125, 0.12)
-    c.limb((0, 6.78, 0.55), (0, 6.72, 1.50), 0.22, 0.105, 0.10)
-    c.ball((0, 7.06, 1.86), (0.125, 0.095, 0.09), 0.05)
-    c.ball((0.30, 7.52, 0.76), (0.24, 0.10, 0.18), 0.14, turn(0, 20, -20))
+    c.ball((0, 7.34, 0.02), (0.75, 0.64, 0.86))
+    c.ball((0.44, 7.02, 0.34), (0.34, 0.40, 0.44))
+    c.ball((0.15, 7.66, 0.52), (0.20, 0.17, 0.32), 0.16, turn(-25, 0, 0))
+    c.limb((0, 7.32, 0.70), (0, 7.05, 1.48), 0.30, 0.165, 0.22)
+    c.limb((0.13, 6.96, 0.90), (0.085, 6.91, 1.48), 0.21, 0.130, 0.12)
+    c.limb((0, 6.78, 0.55), (0, 6.73, 1.32), 0.23, 0.115, 0.10)
+    c.ball((0, 7.075, 1.67), (0.130, 0.095, 0.09), 0.05)
+    c.limb((0.12, 7.42, 0.90), (0.50, 7.56, 0.56), 0.080, 0.120, 0.16)
     c.limb((0, 6.95, -0.12), (0, 5.2, -0.12), 0.55, 0.66, 0.3)
-    h.sockets()
-    h.slit([(0, 6.86, 1.90), (0.10, 6.83, 1.78), (0.21, 6.82, 1.35), (0.36, 6.88, 0.86)], 0.026)
-    c.ball((0.06, 7.05, 1.93), (0.03, 0.025, 0.05), 0.02, cut=True)
-    h.ears = [ear((0.50, 7.82, -0.02), (0.70, 8.78, -0.06), 0.30, (0.05, 0.03, 0.03), point=1.1)]
-    for k, (x, y, z, d) in enumerate(((0.76, 7.28, 0.20, 0.5), (0.80, 7.02, 0.28, 0.6), (0.72, 6.76, 0.34, 0.66), (0.54, 6.58, 0.42, 0.6), (0.84, 7.15, -0.1, 0.6), (0.82, 6.85, -0.05, 0.7))):
-        h.both([[x * 0.92, y + 0.10, z], [x * 1.18, y - d * 0.30, z - 0.10], [x * 1.22, y - d, z - 0.24]], 0.17, light=k in (2, 3))
-    for k in range(5):
-        h.tuft([[0.15 * (k - 2), 7.98 - 0.03 * abs(k - 2), 0.35], [0.17 * (k - 2), 8.09 - 0.03 * abs(k - 2), 0.0], [0.19 * (k - 2), 7.92, -0.60]], 0.13, th=0.06)
+    h.sockets(1.0, 0.48, 0.46, 13)
+    c.limb((0, 7.00, 1.76), (0, 6.88, 1.68), 0.014, 0.014, 0.03, cut=True)
+    h.slit([(0, 6.87, 1.70), (0.10, 6.83, 1.60), (0.22, 6.80, 1.22), (0.38, 6.83, 0.86)], 0.024)
+    c.ball((0.065, 7.06, 1.74), (0.032, 0.026, 0.05), 0.02, cut=True)
+    h.ears = [ear((0.46, 7.76, 0.02), (0.68, 8.60, -0.04), 0.35, (0.06, 0.03, 0.03), point=1.0)]
+    h.cheeks((0.76, 7.40, 0.20), (0.36, 6.62, 0.62), 8, 0.46, 0.096, lift=0.20, light=lambda t, row: t > 0.62 or (row == 0 and t > 0.2))
+    h.crown(0.55, -0.40, 0.42, 4, 5, 0.46, 0.12, lift=0.06)
     h.ruff(6.55, 0.60, 0.80, 0.21, 15, lambda a: abs(a) < 0.95 or a > 5.35, out=0.17, z=-0.08, rows=3)
     h.tail = ([0.07, 0.16, 0.19, 0.17, 0.03], 4.8, "bushy")
 
     def paint(b):
         P = b["pos"]
         ax, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
-        val, st = fur(b, (0, 7.0, 1.7), 1.2)
-        line = 6.99 + 0.10 * ss(1.0, 0.4, z) + 0.10 * st
-        light = np.clip(ss(line + 0.05, line - 0.05, y) * ss(-0.15, 0.25, z) + blob(P, (0.30, 7.47, 0.9), (0.14, 0.05, 0.3)) + 0.8 * blob(P, (0, 7.78, 0.7), (0.07, 0.14, 0.4)), 0, 1)
-        dark = 0.55 * ss(0.22, 0.05, ax) * ss(7.05, 7.2, y) * ss(0.4, 0.8, z) + 0.5 * blob(P, (0.33, 7.28, 0.9), (0.22, 0.13, 0.3))
-        return val, light, np.clip(dark, 0, 1), blob(P, (0, 7.06, 1.88), (0.13, 0.10, 0.12))
+        val, st = fur(b, (0, 7.0, 1.6), 1.2, depth=1.35)
+        line = 7.02 - 0.06 * ss(0.9, 1.4, z) + 0.14 * ss(0.9, 0.4, z) + 0.12 * st
+        gem = lambda x0, y0, w, t: ss(1.15, 0.85, np.abs(ax - x0) / w + np.abs(y - y0) / t + 0.5 * st) * (z > 0.2)
+        brow = ss(1.2, 0.8, np.hypot((ax - 0.31) / 0.15, (y - 7.50 - 0.35 * (ax - 0.31)) / 0.055) + 0.4 * st) * (z > 0.3)
+        light = np.clip(ss(line + 0.05, line - 0.05, y) * ss(-0.20, 0.20, z) + brow + gem(0, 7.66, 0.065, 0.17) + 0.9 * gem(0.17, 7.72, 0.045, 0.10), 0, 1)
+        dark = 0.60 * ss(0.20, 0.06, ax + 0.08 * st) * ss(7.02, 7.15, y) * ss(0.7, 1.0, z) + 0.55 * blob(P, (0.36, 7.27, 0.8), (0.26, 0.12, 0.3)) + 0.5 * ss(7.75, 7.95, y + 0.1 * st) * ss(0.3, 0.0, z)
+        return val, light, np.clip(dark, 0, 1), blob(P, (0, 7.075, 1.70), (0.135, 0.10, 0.12))
 
     h.paint = paint
     return h
@@ -325,12 +385,11 @@ def bear():
     c.ball((0, 7.10, 1.70), (0.17, 0.11, 0.10), 0.06)
     c.ball((0.32, 7.52, 0.80), (0.30, 0.13, 0.20), 0.18)
     c.limb((0, 6.95, -0.15), (0, 5.2, -0.15), 0.80, 0.95, 0.35)
-    h.sockets()
+    h.sockets(0.92, 0.56, 0.55, 5)
     h.slit([(0, 6.86, 1.72), (0.13, 6.82, 1.58), (0.27, 6.80, 1.22), (0.42, 6.86, 0.92)], 0.026)
     c.ball((0.075, 7.09, 1.78), (0.035, 0.03, 0.05), 0.02, cut=True)
     h.ears = [ear((0.70, 7.98, -0.02), (0.98, 8.36, -0.06), 0.25, point=0.0, cup=0.45)]
-    for k, (x, y, z, d) in enumerate(((0.92, 7.25, 0.15, 0.55), (0.94, 6.95, 0.25, 0.62), (0.80, 6.70, 0.38, 0.6), (0.96, 7.1, -0.2, 0.6))):
-        h.both([[x * 0.94, y + 0.10, z], [x * 1.12, y - d * 0.35, z - 0.08], [x * 1.12, y - d, z - 0.16]], 0.20)
+    h.cheeks((0.94, 7.45, 0.15), (0.55, 6.62, 0.60), 8, 0.50, 0.12, lift=0.14)
     h.ruff(6.50, 0.84, 0.66, 0.25, 17, out=0.13, z=-0.10, rows=2)
     h.tail = ([0.07, 0.09, 0.09, 0.07, 0.03], 1.1, "plain")
 
@@ -352,13 +411,13 @@ def deer():
     c.ball((0, 7.42, 0.05), (0.62, 0.62, 0.78))
     c.ball((0.36, 7.08, 0.42), (0.27, 0.34, 0.46))
     c.limb((0, 7.34, 0.62), (0, 6.88, 1.52), 0.34, 0.180, 0.25)
-    c.limb((0, 6.80, 0.55), (0, 6.62, 1.38), 0.20, 0.115, 0.12)
+    c.limb((0, 6.80, 0.55), (0, 6.66, 1.46), 0.20, 0.115, 0.12)
     c.ball((0, 6.90, 1.68), (0.17, 0.115, 0.10), 0.07)
     c.ball((0.10, 6.80, 1.56), (0.11, 0.10, 0.12), 0.08)
     c.ball((0.38, 7.55, 0.52), (0.18, 0.09, 0.22), 0.12, turn(0, 40, 0))
     c.limb((0, 6.90, -0.18), (0, 5.2, -0.14), 0.40, 0.50, 0.3)
-    h.sockets()
-    h.slit([(0, 6.72, 1.72), (0.10, 6.69, 1.58), (0.20, 6.74, 1.25), (0.27, 6.82, 0.98)], 0.022)
+    h.sockets(1.05, 0.66, 0.55, -6)
+    h.slit([(0, 6.76, 1.68), (0.09, 6.73, 1.56), (0.19, 6.74, 1.25), (0.27, 6.79, 1.00)], 0.022)
     c.ball((0.10, 6.92, 1.74), (0.04, 0.028, 0.05), 0.02, cut=True)
     h.ears = [ear((0.60, 7.70, -0.12), (1.62, 8.18, -0.20), 0.27, (0.0, 0.10, 0.02), point=1.0, face=(0.1, -0.25, 1))]
     R = [[0.27, 7.98, 0.02], [0.44, 8.55, -0.16], [0.86, 9.15, -0.22], [0.92, 9.90, 0.02]]
@@ -368,8 +427,11 @@ def deer():
         tube([[0.60, 8.80, -0.20], [0.66, 9.12, 0.10], [0.62, 9.45, 0.24]], [0.05, 0.042, 0.010], 7, 6),
         tube([[0.88, 9.28, -0.20], [1.16, 9.50, -0.24], [1.28, 9.82, -0.16]], [0.048, 0.04, 0.010], 7, 6),
     ]
-    for k in range(5):  # a soft fringe
-        h.tuft([[0.10 * (k - 2), 8.02, 0.10], [0.13 * (k - 2) + 0.06, 8.02, 0.52], [0.14 * (k - 2) + 0.12, 7.66, 0.78]], 0.12, light=True)
+    rng = np.random.default_rng(8)
+    for row in range(3):  # a soft forelock between the antlers
+        for k in range(4):
+            x = 0.09 * (k - 1.5) + 0.05 * (row % 2) + rng.uniform(-0.02, 0.02)
+            h.lay((x, 8.05, 0.42 + 0.13 * row), (x * 0.9 + rng.normal() * 0.15, -0.7, 0.7), 0.44 * rng.uniform(0.8, 1.2), 0.10, 0.05, light=row == 2, both=False)
     h.ruff(5.95, 0.47, 0.60, 0.16, 13, lambda a: abs(a) < 1.0 or a > 5.3, out=0.06, z=-0.12)
     h.tail = ([0.05, 0.07, 0.07, 0.05, 0.02], 1.0, "under")
     h.feet = "hoof"
@@ -399,7 +461,7 @@ def highland():
     c.ball((0, 6.74, 1.56), (0.40, 0.235, 0.20), 0.12)
     c.ball((0.50, 7.52, 0.52), (0.22, 0.12, 0.24), 0.14, turn(0, 40, 0))
     c.limb((0, 6.95, -0.20), (0, 5.2, -0.20), 0.76, 0.92, 0.35)
-    h.sockets()
+    h.sockets(1.0, 0.60, 0.50, -4)
     h.slit([(0, 6.54, 1.78), (0.20, 6.52, 1.64), (0.36, 6.56, 1.30), (0.42, 6.66, 1.02)], 0.026)
     c.ball((0.21, 6.80, 1.72), (0.085, 0.060, 0.09), 0.04, cut=True)
     h.ears = [ear((0.80, 7.48, -0.10), (1.62, 7.30, -0.10), 0.25, (0, 0.06, 0), point=0.7, face=(0.1, -0.2, 1))]
@@ -407,8 +469,7 @@ def highland():
     for k in range(9):  # the fringe
         x = 0.13 * (k - 4)
         h.tuft([[x * 0.7, 8.12, 0.02], [x * 1.1, 8.10, 0.52], [x * 1.25, 7.62, 0.84 - 0.10 * abs(x)], [x * 1.3 + 0.04, 7.10 + 0.25 * abs(x), 1.00 - 0.12 * abs(x)]], 0.14, n=8)
-    for k, (x, y, z, d) in enumerate(((0.80, 7.35, 0.05, 0.8), (0.82, 7.05, 0.20, 0.8), (0.70, 6.75, 0.32, 0.8), (0.84, 7.2, -0.25, 0.9))):
-        h.both([[x * 0.94, y + 0.10, z], [x * 1.15, y - d * 0.35, z - 0.03], [x * 1.08, y - d, z - 0.05]], 0.19)
+    h.cheeks((0.84, 7.40, 0.12), (0.50, 6.62, 0.62), 7, 0.78, 0.15, lift=0.12)
     h.ruff(6.45, 0.80, 0.95, 0.24, 17, out=0.12, z=-0.15, rows=2)
     h.tail = ([0.045, 0.04, 0.035, 0.10, 0.03], 4.2, "tassel")
     h.feet = "hoof"
@@ -435,7 +496,7 @@ def ram():
     c.ball((0, 6.76, 1.56), (0.21, 0.14, 0.12), 0.08)
     c.ball((0.44, 7.50, 0.52), (0.20, 0.10, 0.22), 0.14, turn(0, 40, 0))
     c.limb((0, 6.95, -0.18), (0, 5.2, -0.18), 0.62, 0.76, 0.35)
-    h.sockets()
+    h.sockets(1.0, 0.56, 0.50, 0)
     h.slit([(0, 6.60, 1.68), (0.12, 6.57, 1.52), (0.24, 6.62, 1.20), (0.30, 6.70, 0.96)], 0.022)
     c.ball((0.10, 6.79, 1.65), (0.045, 0.026, 0.05), 0.02, cut=True)
     h.ears = [ear((0.74, 7.20, 0.02), (1.30, 6.86, 0.10), 0.17, point=0.7, face=(0.1, 0, 1))]
@@ -484,8 +545,8 @@ def strixis():
     c.limb((0, 6.98, 1.12), (0, 6.72, 1.10), 0.085, 0.022, 0.05)
     c.limb((0, 6.88, 0.86), (0, 6.80, 0.99), 0.085, 0.040, 0.04)
     c.limb((0, 6.95, -0.10), (0, 5.2, -0.12), 0.80, 0.86, 0.35)
-    h.sockets()
-    h.slit([(0, 6.86, 1.12), (0.07, 6.93, 1.00), (0.13, 7.00, 0.84)], 0.014)
+    h.sockets(0.98, 0.95, 0.95, 0)
+    h.slit([(0, 6.86, 1.12), (0.06, 6.92, 1.02), (0.10, 6.96, 0.94)], 0.014, on_skin=False)
     rng = np.random.default_rng(3)
     for ring, (r, m) in enumerate(((0.60, 15), (0.74, 17))):
         for i in range(m):  # feathers framing the disc
@@ -536,8 +597,8 @@ def dragonborn():
         c.ball((0, 7.33 + 0.25 * min(i, 3) - 0.10 * max(i - 3, 0), z), (0.055, 0.12, 0.17), 0.10, turn(-30))
     c.ball((0.52, 6.74, 0.30), (0.10, 0.10, 0.20), 0.08)
     c.limb((0, 6.95, -0.15), (0, 5.2, -0.12), 0.60, 0.70, 0.3)
-    h.sockets()
-    h.slit([(0, 6.86, 1.98), (0.18, 6.84, 1.74), (0.30, 6.84, 1.25), (0.45, 6.94, 0.72)], 0.028)
+    h.sockets(1.0, 0.50, 0.45, 14)
+    h.slit([(0, 6.86, 1.98), (0.18, 6.84, 1.74), (0.30, 6.83, 1.25), (0.41, 6.88, 0.88)], 0.028)
     c.ball((0.15, 7.14, 1.86), (0.05, 0.035, 0.06), 0.03, cut=True)
     h.ears = [ear((0.74, 7.34, -0.05), (1.42, 7.62, -0.55), 0.24, point=1.6, cup=0.12, depth=0.2, face=(0.5, 0, 1))]
     h.horns = [
@@ -574,7 +635,7 @@ def aquatic():
     c.ball((0.07, 7.08, 1.72), (0.12, 0.07, 0.14), 0.08)
     c.ball((0.48, 7.60, 0.46), (0.20, 0.14, 0.26), 0.12)
     c.limb((0, 6.90, -0.15), (0, 5.2, -0.15), 0.72, 0.80, 0.35)
-    h.sockets()
+    h.sockets(0.95, 0.92, 0.92, 0)
     h.slit([(0, 7.00, 1.92), (0.14, 6.985, 1.70), (0.32, 6.90, 1.15), (0.52, 6.78, 0.62)], 0.030)
     for i in range(3):  # gills
         c.limb((0.78 - 0.02 * i, 7.00, 0.02 - 0.15 * i), (0.66, 6.40, 0.12 - 0.15 * i), 0.030, 0.030, 0.05, cut=True)
@@ -604,7 +665,7 @@ def mushroom():
     c = h.clay
     c.ball((0, 7.10, 0.0), (0.72, 0.66, 0.68))
     c.limb((0, 6.9, -0.05), (0, 5.2, -0.05), 0.52, 0.66, 0.3)
-    h.sockets()
+    h.sockets(0.80, 0.80, 0.80, 0)
     N = 30
     prof = [(0.02, 7.80), (0.60, 7.74), (1.25, 7.62), (1.85, 7.44), (2.02, 7.52), (1.96, 7.74), (1.58, 8.16), (0.98, 8.50), (0.42, 8.64), (0.02, 8.66)]
     P, F, uv = [], [], []
@@ -645,7 +706,8 @@ def construct():
     c.ball((0, 6.72, 0.80), (0.24, 0.05, 0.10), 0.05)
     c.ball((0, 6.60, 0.80), (0.20, 0.05, 0.10), 0.05)
     c.limb((0, 6.9, -0.05), (0, 5.4, -0.05), 0.62, 1.10, 0.10)
-    h.sockets(k=0.04)
+    h.sockets(0.80, 0.80, 0.80, 0, k=0.04)
+    h.lips = [np.array(p) for p in ((0, 6.66, 0.96), (0.42, 6.68, 0.74), (0.30, 6.55, 0.80))]
     for a, b_ in (((0, 6.66, 0.96), (0.42, 6.68, 0.74)), ((0, 8.4, 0.5), (0, 7.62, 0.95)), ((0.20, 7.72, 0.86), (0.86, 7.95, 0.0)), ((0.9, 7.2, 0.0), (0.30, 6.55, 0.80))):
         c.limb(a, b_, 0.022, 0.022, 0.02, cut=True, both=True)
     rng = np.random.default_rng(6)
@@ -758,7 +820,8 @@ def write(pk, heads, builds, built, moves):
     img[:H, H:] = np.stack([0.40 + 0.25 * ray + 0.12 * v, ss(0.35, 0.95, v), 0.8 * ss(0.12, 0.0, ray)], -1)
     ring = np.sin(v * 2 * np.pi * 14 + 1.5 * grain_)
     img[H:, :H] = np.stack([0.46 + 0.10 * ring + 0.35 * grain_, ss(0.55, 0.95, v), 0.5 * ss(0.3, 0.9, -ring) * ss(0.8, 0.4, v)], -1)
-    img[H:, H:] = [0.40, 0, 0.35]  # eyelids
+    line = ss(0.30, 0.14, v)[..., None]  # eyelids: a dark edge below, then the coat in shadow
+    img[H:, H:] = np.array([0.38, 0, 0.45]) * (1 - line) + np.array([0.10, 0, 1.0]) * line
     cell = {"ear": (3, 3, H - 6), "fin": (H + 3, 3, H - 6), "horn": (3, H + 3, H - 6)}
     # ---------------- bare limbs in fur, scales, feathers and stone
     for kind in ("fur", "scale", "feather", "stone"):
@@ -832,28 +895,15 @@ def write(pk, heads, builds, built, moves):
     tl = pk.layer("tails")
     for i, (name, make) in enumerate(SPECIES.items()):
         h = make()
-        V, F = h.clay.mesh(h.lo, h.hi)
-        V, F = pk.simplify(V, F, 5200)
+        V, F = h.clay.mesh(h.lo, h.hi, 0.022)
+        V, F = pk.simplify(V, F, 4900)
         F = [list(map(int, q)) for q in F]
-        uv = pk.unwrap(V, F)
+        uv = pk.mend(V, F, pk.unwrap(V, F))
         L = pk.layer("head_" + name)
         rect = (0, 0, S)
         b = cloth.bake(V, F, uv, S, rect)
-        flat = b["pos"].reshape(-1, 3)
-        b["open"] = h.clay.shade(flat, b["nr"].reshape(-1, 3)).reshape(S, S).astype("f4")
-        val, light, dark, nose = h.paint(b)
-        # the throat takes the colour of the coat where it meets the shoulders
-        base = ss(5.95, 6.45, b["pos"][..., 1])
-        light, dark = light * base, dark * base
-        # the inside of the mouth and the rims of the eyes go dark
-        deep = ss(0.42, 0.22, b["open"])
-        d_eye = np.linalg.norm(np.stack([np.abs(b["pos"][..., 0]), b["pos"][..., 1], b["pos"][..., 2]], -1) - h.eye, axis=-1)
-        val, light, dark = _mouth(h, flat, val, light, dark)
-        rim = ss(h.r * 1.42, h.r * 1.08, d_eye)
-        val = val * (1 - 0.65 * deep) * (1 - 0.55 * rim)
-        dark = np.clip(np.maximum(np.maximum(dark, nose), 0.8 * rim), 0, 1)
-        val = val * (1 - nose) + nose * (0.14 + 0.24 * ss(0.3, 0.95, b["nr"][..., 1]))
-        pk.LAYERS[L][1][:] = np.clip(np.stack([val, light * (1 - nose), dark], -1), 0, 1)
+        b["open"] = h.clay.shade(b["pos"].reshape(-1, 3), b["nr"].reshape(-1, 3)).reshape(S, S).astype("f4")
+        pk.LAYERS[L][1][:] = face_paint(h, b)
         if name not in ("mushroom", "construct"):
             pk.LAYERS[pk.layer("marks_" + name)][1][:] = marks.beast(h, b, S) * b["cell"][..., None]
         if name == "dragonborn":
@@ -915,13 +965,19 @@ def write(pk, heads, builds, built, moves):
         for s, k in (("l", 1), ("r", -1)):
             e = h.eye * [k, 1, 1]
             eye[s] = [*pk.game(e - c).tolist(), h.r, h.turn * k]
-            lid.append(_lid(e, h.r * 1.07, h.turn * k))
+            lid.append((_lid(e, h.r * 1.05, h.turn * k), _rim(h, k)))
         if h.kind != "lamp":
-            n = len(lid[0][0])
-            Wl = np.concatenate([pk.one(n, lid_l=1), pk.one(n, lid_r=1)])
-            piece("lids", np.concatenate([lid[0][0], lid[1][0]]), lid[0][1] + [[a + n for a in q] for q in lid[1][1]], [[[0.5, 0.5]] * len(q) for q in lid[0][1] * 2], Wl, parts, (H + 3, H + 3, H - 6), 4, (1,), organic=1.0)
+            P_, F_, uv_, Wl, n = [], [], [], [], 0
+            for s, two in zip("lr", lid):
+                for (P, Fq, u_), w in zip(two, ({"lid_" + s: 1}, {"head": 1})):
+                    P_.append(P)
+                    F_ += [[a + n for a in q] for q in Fq]
+                    uv_ += u_
+                    Wl.append(pk.one(len(P), **w))
+                    n += len(P)
+            piece("lids", np.concatenate(P_), F_, uv_, np.concatenate(Wl), parts, (H + 3, H + 3, H - 6), 4, (1,), organic=1.0)
         kind = {"round_big": "beast", "fish": "beast"}.get(h.kind, h.kind)
-        rec = dict(kin=name, eye=eye, eye_kind=kind, pieces=pcs, limbs=h.limbs, feet=h.feet, scale=SIZES.get(name, 1.34), lid_turn=1.42, lid_rest=LIDS.get(name, 0.30), jaw_turn=0.11, ear_turn=0.35, tail="",
+        rec = dict(kin=name, eye=eye, eye_kind=kind, pieces=pcs, limbs=h.limbs, feet=h.feet, scale=SIZES.get(name, 1.34), lid_turn=_rest(h)[1], lid_rest=_rest(h)[0], jaw_turn=0.11, ear_turn=0.35, tail="",
                    pivots={"jaw": pk.game(np.array([0, *h.hinge]) - c).tolist(), "lid_l": eye["l"][:3], "lid_r": eye["r"][:3]})
         if h.ears:
             root = h.ears[0][0][:12].mean(0)
@@ -988,6 +1044,9 @@ def write(pk, heads, builds, built, moves):
                     k = np.where(P[:, :1] < 0, -1, 1) if id_ == "ears" else 0
                     o = np.concatenate([root[0] * k + np.zeros((len(P), 1)), np.full((len(P), 1), root[1]), np.full((len(P), 1), root[2])], 1)
                     Q += (P - o) * (crown - 1)
+                if id_ == "fur" and h.tufted:  # what grows on the tip of an ear goes with the ear
+                    o = h.ears[0][0][:12].mean(0) * np.where(P[:, :1] < 0, [[-1, 1, 1]], [[1, 1, 1]])
+                    Q += (P - o) * (crown - 1) * (P[:, 1:2] > h.tufted)
                 return Q
 
             mine = dict(rec, pivots=dict(rec["pivots"]), eye={}, pieces={})
@@ -1006,9 +1065,27 @@ def write(pk, heads, builds, built, moves):
 
 # How big a head sits on its build, against a human's
 SIZES = {"mushroom": 1.16, "construct": 1.48, "bear": 1.46, "highland": 1.36, "deer": 1.28, "ram": 1.30, "strixis": 1.36, "wolf": 1.36}
-LIDS = {"strixis": 0.16, "lynx": 0.40, "dragonborn": 0.42, "wolf": 0.40, "aquatic": 0.12, "mushroom": 0.25}
 # Members of one species do not share a face: (width, height, muzzle, ears and horns)
 KIN = {"": (1, 1, 1, 1), "_b": (0.93, 1.02, 1.13, 0.86), "_c": (1.07, 0.97, 0.88, 1.14)}
+
+
+def face_paint(h, b):
+    """The painted head: the species' own coat, then mouth, rims of the eyes and nose."""
+    val, light, dark, nose = h.paint(b)
+    nose = ss(0.22, 0.50, nose)
+    P = b["pos"]
+    # the throat takes the colour of the coat where it meets the shoulders
+    base = ss(5.95, 6.45, P[..., 1])
+    light, dark = light * base, dark * base
+    # the inside of the mouth and the rims of the eyes go dark
+    deep = ss(0.42, 0.22, b["open"])
+    val, light, dark = _mouth(h, P.reshape(-1, 3), val, light, dark)
+    d_eye = np.linalg.norm(np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1) - h.eye, axis=-1)
+    rim = ss(h.r + 0.062, h.r + 0.024, d_eye) * (h.almond is not None)
+    val = val * (1 - 0.65 * deep) * (1 - 0.55 * rim)
+    dark = np.clip(np.maximum(np.maximum(dark, nose), 0.8 * rim), 0, 1)
+    val = val * (1 - nose) + nose * (0.05 + 0.20 * ss(0.45, 0.95, b["nr"][..., 1]))
+    return np.clip(np.stack([val, light * (1 - nose), dark], -1), 0, 1)
 
 
 def _mouth(h, P, val, light, dark):
@@ -1020,7 +1097,7 @@ def _mouth(h, P, val, light, dark):
         a, b = r[4:7], r[7:10]
         t = np.clip(((A - a[0]) * (b - a)[0] + (P[:, 1:] - a[1:]) @ (b - a)[1:]) / ((b - a) @ (b - a)), 0, 1)
         d = np.minimum(d, np.sqrt((A - a[0] - t * (b - a)[0]) ** 2 + ((P[:, 1:] - a[1:] - t[:, None] * (b - a)[1:]) ** 2).sum(1)) - r[10])
-    m = ss(0.016, 0.006, d).reshape(val.shape)
+    m = ss(0.022, 0.008, d).reshape(val.shape)
     return val * (1 - m) + 0.10 * m, light * (1 - m), np.maximum(dark, m)
 
 
@@ -1030,9 +1107,8 @@ def _jaw(h, V):
         return np.zeros(len(V))
     d = np.array(h.hinge)
     y, z = V[:, 1], V[:, 2]
-    # the mouth climbs from the chin to the hinge; read it off the cut itself
-    cuts = np.array([r for r in h.clay.r if r[0] == 1 and r[1] == 1 and r[4] < 0.6 and r[10] < 0.04])
-    pts = np.concatenate([cuts[:, 4:7], cuts[:, 7:10]]) if len(cuts) else np.array([[0, 6.8, 1.2]])
+    # the mouth climbs from the chin to the hinge
+    pts = np.array(h.lips) if h.lips else np.array([[0, 6.8, 1.2]])
     pts = pts[pts[:, 1] < d[0] + 0.15]
     o = np.argsort(pts[:, 2])
     my = np.interp(z, pts[o][:, 2], pts[o][:, 1], left=d[0])
@@ -1040,6 +1116,7 @@ def _jaw(h, V):
 
 
 def _lid(e, r, turn_, nu=9, nv=5):
+    """The upper lid: a shell that turns down over the eye. Its low edge is dark."""
     P, F = [], []
     ct, st = np.cos(turn_), np.sin(turn_)
     for i in range(nu):
@@ -1055,7 +1132,45 @@ def _lid(e, r, turn_, nu=9, nv=5):
     n = np.cross(P[q[:, 1]] - P[q[:, 0]], P[q[:, 2]] - P[q[:, 0]])
     if (n * (P[q].mean(1) - e)).sum() < 0:
         F = [a[::-1] for a in F]
-    return P, F
+    return P, F, [[[0.5, a % nv / (nv - 1)] for a in q] for q in F]
+
+
+def _rest(h):
+    """How far the upper lid is down on an open eye, where a sliver of it shows,
+    and how far it turns to shut, where its dark edge meets the lower one."""
+    turn_ = np.radians(38 + 2) + np.arctan(h.almond[2]) + 0.3 * abs(h.almond[3])
+    return float(max(0.0, np.radians(38 + 4) - np.arctan(h.almond[1])) / turn_), float(turn_)
+
+
+def _rim(h, side, m=16):
+    """The edge both lids share: an almond round the eye, sunk into the skin outside."""
+    wide, up, down, tilt = h.almond
+    e, t = h.eye * [side, 1, 1], h.turn * side
+    out, X = np.array([np.sin(t), 0, np.cos(t)]), np.array([np.cos(t), 0, -np.sin(t)]) * side
+    pointed = 0.55 * ss(0.85, 0.65, (up + down) / 2 / wide)
+    P = []
+    for grow, far in ((1.0, 1.075), (1.03, 1.13), (1.14, 1.15), (1.30, 1.12)):
+        for i in range(m):
+            a = i / m * 2 * np.pi
+            x, y = np.cos(a), np.sin(a)
+            y = (up if y > 0 else down) * np.sign(y) * abs(y) ** (1 + pointed) + (grow - 1) * 0.55 * y
+            x = wide * x * (1.10 if x < 0 else 1.0) - 0.0 + (grow - 1) * 0.55 * x
+            y -= pointed * 0.35 * ss(0.70, 1.1, -x / wide)  # the corner by the nose runs down
+            x, y = x * np.cos(tilt) - y * np.sin(tilt), x * np.sin(tilt) + y * np.cos(tilt)
+            d = out + X * x + np.array([0, 1, 0]) * y
+            P.append(e + d / np.linalg.norm(d) * h.r * far)
+    P = np.array(P)
+    Q = P[3 * m :].copy()
+    for _ in range(4):  # the outer edge lies just under the skin
+        Q -= h.clay.normal(Q) * (h.clay.at(Q)[:, None] + 0.012)
+    P[3 * m :] = Q
+    P[2 * m : 3 * m] = 0.5 * P[2 * m : 3 * m] + 0.5 * (0.5 * (P[m : 2 * m] + Q) + h.clay.normal(Q) * 0.012)
+    F = [[r * m + i, r * m + (i + 1) % m, (r + 1) * m + (i + 1) % m, (r + 1) * m + i] for r in range(3) for i in range(m)]
+    q = tris(F)
+    n = np.cross(P[q[:, 1]] - P[q[:, 0]], P[q[:, 2]] - P[q[:, 0]])
+    if (n @ out).sum() < 0:
+        F = [a[::-1] for a in F]
+    return P, F, [[[0.5, (0.0, 0.04, 0.10, 0.20)[a // m]] for a in q] for q in F]
 
 
 def _tail(w, name, style):
