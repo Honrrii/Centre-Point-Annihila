@@ -93,6 +93,7 @@
 			"face",
 			"complexion",
 			"eye_color",
+			"eye_other",
 			"eye_white",
 			"hair",
 			"beard",
@@ -101,15 +102,33 @@
 			"hair_light",
 			"brow_color",
 			"skin_color",
-			"blush"
+			"blush",
+			"ink",
+			"freckles",
+			"moles",
+			"birthmark",
+			"age",
+			"stubble",
+			"scar_brow",
+			"scar_cheek",
+			"scar_lip",
+			"tattoo_lines",
+			"tattoo_brow",
+			"tattoo_cheek",
+			"eye_paint"
 		],
 		"animal": [
 			"face",
 			"eye_color",
+			"eye_other",
 			"eye_white",
 			"coat_color",
 			"coat_light",
-			"coat_mark"
+			"coat_mark",
+			"stripes",
+			"spots",
+			"scar_face",
+			"age"
 		],
 		"ears": [
 			"ear_inner"
@@ -700,6 +719,196 @@
 			"low": "Slim",
 			"high": "Thick"
 		},
+		"head_height": {
+			"name": "Head height",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:head_height",
+			"view": "portrait",
+			"low": "Low",
+			"high": "High"
+		},
+		"head_shape": {
+			"name": "Head shape",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:head_shape",
+			"view": "portrait",
+			"low": "Round",
+			"high": "Square"
+		},
+		"forehead_curve": {
+			"name": "Forehead curve",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:forehead_curve",
+			"view": "portrait",
+			"low": "Flat",
+			"high": "Rounded"
+		},
+		"temple_width": {
+			"name": "Temples",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:temple_width",
+			"view": "portrait",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"jaw_angle": {
+			"name": "Jaw angle",
+			"category": "face",
+			"group": "Jaw",
+			"kind": "slider",
+			"drives": "shape:jaw_angle",
+			"view": "portrait",
+			"low": "Soft",
+			"high": "Square"
+		},
+		"underbite": {
+			"name": "Bite",
+			"category": "face",
+			"group": "Jaw",
+			"kind": "slider",
+			"drives": "shape:underbite",
+			"view": "portrait",
+			"low": "Upper teeth forward",
+			"high": "Lower teeth forward"
+		},
+		"nose_hump": {
+			"name": "Hump",
+			"category": "face",
+			"group": "Nose",
+			"kind": "slider",
+			"drives": "shape:nose_hump",
+			"view": "portrait",
+			"low": "Hollow",
+			"high": "Arched"
+		},
+		"nose_forward": {
+			"name": "Reach",
+			"category": "face",
+			"group": "Nose",
+			"kind": "slider",
+			"drives": "shape:nose_forward",
+			"view": "portrait",
+			"low": "Flat",
+			"high": "Forward"
+		},
+		"nostril_width": {
+			"name": "Nostrils",
+			"category": "face",
+			"group": "Nose",
+			"kind": "slider",
+			"drives": "shape:nostril_width",
+			"view": "portrait",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"mouth_corners": {
+			"name": "Mouth corners",
+			"category": "face",
+			"group": "Mouth",
+			"kind": "slider",
+			"drives": "shape:mouth_corners",
+			"view": "portrait",
+			"low": "Down",
+			"high": "Up"
+		},
+		"muzzle_height": {
+			"name": "Muzzle height",
+			"category": "face",
+			"group": "Muzzle",
+			"kind": "slider",
+			"drives": "shape:muzzle_height",
+			"view": "portrait",
+			"low": "Shallow",
+			"high": "Deep"
+		},
+		"nose_size": {
+			"name": "Nose",
+			"category": "face",
+			"group": "Muzzle",
+			"kind": "slider",
+			"drives": "shape:nose_size",
+			"view": "portrait",
+			"low": "Small",
+			"high": "Large"
+		},
+		"whisker_pads": {
+			"name": "Whisker pads",
+			"category": "face",
+			"group": "Muzzle",
+			"kind": "slider",
+			"drives": "shape:whisker_pads",
+			"view": "portrait",
+			"low": "Flat",
+			"high": "Full"
+		},
+		"whisker_length": {
+			"name": "Whiskers",
+			"category": "face",
+			"group": "Muzzle",
+			"kind": "slider",
+			"drives": "shape:whisker_length",
+			"view": "portrait",
+			"low": "Short",
+			"high": "Long"
+		},
+		"beak_width": {
+			"name": "Beak width",
+			"category": "face",
+			"group": "Beak",
+			"kind": "slider",
+			"drives": "shape:beak_width",
+			"view": "portrait",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"disc_size": {
+			"name": "Facial disc",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:disc_size",
+			"view": "portrait",
+			"low": "Small",
+			"high": "Large"
+		},
+		"horn_curve": {
+			"name": "Curve",
+			"category": "face",
+			"group": "Horns",
+			"kind": "slider",
+			"drives": "shape:horn_curve",
+			"view": "portrait",
+			"low": "Straight",
+			"high": "Curled"
+		},
+		"antler_branches": {
+			"name": "Branches",
+			"category": "face",
+			"group": "Horns",
+			"kind": "slider",
+			"drives": "shape:antler_branches",
+			"view": "portrait",
+			"low": "Few",
+			"high": "Many"
+		},
+		"lure_length": {
+			"name": "Brow lure",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:lure_length",
+			"view": "portrait",
+			"low": "Short",
+			"high": "Long"
+		},
 		"ruff": {
 			"name": "Cheek ruff",
 			"category": "face",
@@ -780,6 +989,36 @@
 			"low": "Down",
 			"high": "Up"
 		},
+		"eye_open": {
+			"name": "Opening",
+			"category": "eyes",
+			"group": "Shape",
+			"kind": "slider",
+			"drives": "shape:eye_open",
+			"view": "eyes",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"eyelid": {
+			"name": "Eyelids",
+			"category": "eyes",
+			"group": "Shape",
+			"kind": "slider",
+			"drives": "shape:eyelid",
+			"view": "eyes",
+			"low": "Light",
+			"high": "Heavy"
+		},
+		"brow_tilt": {
+			"name": "Brow tilt",
+			"category": "eyes",
+			"group": "Shape",
+			"kind": "slider",
+			"drives": "shape:brow_tilt",
+			"view": "eyes",
+			"low": "Down",
+			"high": "Up"
+		},
 		"eye_color": {
 			"name": "Iris",
 			"category": "eyes",
@@ -788,6 +1027,24 @@
 			"drives": "color:eye",
 			"view": "eyes",
 			"swatches": []
+		},
+		"eye_other": {
+			"name": "Right eye",
+			"category": "eyes",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:eye_other",
+			"view": "eyes",
+			"swatches": [
+				"#5a7a4a",
+				"#4a3524",
+				"#4f7288",
+				"#7a6a3a",
+				"#c9a03a",
+				"#8a9aa0"
+			],
+			"auto": true,
+			"auto_name": "Same as the left"
 		},
 		"eye_white": {
 			"name": "Around the iris",
@@ -1006,6 +1263,217 @@
 				"#b8a88c",
 				"#4a3e36",
 				"#1c181c"
+			]
+		},
+		"freckles": {
+			"name": "Freckles",
+			"category": "surface",
+			"group": "Marks",
+			"kind": "slider",
+			"drives": "mark:freckles",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"moles": {
+			"name": "Moles",
+			"category": "surface",
+			"group": "Marks",
+			"kind": "slider",
+			"drives": "mark:moles",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"birthmark": {
+			"name": "Birthmark",
+			"category": "surface",
+			"group": "Marks",
+			"kind": "slider",
+			"drives": "mark:birthmark",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"age": {
+			"name": "Years",
+			"category": "surface",
+			"group": "Marks",
+			"kind": "slider",
+			"drives": "mark:age",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"stubble": {
+			"name": "Stubble",
+			"category": "surface",
+			"group": "Marks",
+			"kind": "slider",
+			"drives": "mark:stubble",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"scar_brow": {
+			"name": "Scar through the brow",
+			"category": "surface",
+			"group": "Scars",
+			"kind": "slider",
+			"drives": "mark:scar_brow",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"scar_cheek": {
+			"name": "Scar on the cheek",
+			"category": "surface",
+			"group": "Scars",
+			"kind": "slider",
+			"drives": "mark:scar_cheek",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"scar_lip": {
+			"name": "Scar at the lip",
+			"category": "surface",
+			"group": "Scars",
+			"kind": "slider",
+			"drives": "mark:scar_lip",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"tattoo_lines": {
+			"name": "Lines",
+			"category": "surface",
+			"group": "Ink",
+			"kind": "slider",
+			"drives": "mark:tattoo_lines",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"tattoo_brow": {
+			"name": "Brow",
+			"category": "surface",
+			"group": "Ink",
+			"kind": "slider",
+			"drives": "mark:tattoo_brow",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"tattoo_cheek": {
+			"name": "Cheek",
+			"category": "surface",
+			"group": "Ink",
+			"kind": "slider",
+			"drives": "mark:tattoo_cheek",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"eye_paint": {
+			"name": "Eye paint",
+			"category": "surface",
+			"group": "Ink",
+			"kind": "slider",
+			"drives": "mark:eye_paint",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"stripes": {
+			"name": "Stripes",
+			"category": "surface",
+			"group": "Marks",
+			"kind": "slider",
+			"drives": "mark:stripes",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"spots": {
+			"name": "Spots",
+			"category": "surface",
+			"group": "Marks",
+			"kind": "slider",
+			"drives": "mark:spots",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"scar_face": {
+			"name": "Scar",
+			"category": "surface",
+			"group": "Marks",
+			"kind": "slider",
+			"drives": "mark:scar_face",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"ink": {
+			"name": "Ink",
+			"category": "surface",
+			"group": "Ink",
+			"kind": "color",
+			"drives": "ink",
+			"view": "portrait",
+			"swatches": [
+				"#2a3a48",
+				"#1c1c20",
+				"#5a2a2a",
+				"#2f5a4a",
+				"#5a3f6a",
+				"#8a6a2a"
 			]
 		},
 		"decay": {

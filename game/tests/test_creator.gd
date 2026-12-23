@@ -122,7 +122,7 @@ func print_of(a: Avatar) -> int:
 	if figure is PlayerBody:
 		var v: Villager = figure.villager
 		all.append_array([v.scale, v.decay, v.body.mesh.surface_get_arrays(0)])
-		for n in ["decay", "flesh_tint", "socket_light", "undead_course"]:
+		for n in ["decay", "flesh_tint", "socket_light", "undead_course", "marks_on", "marks_a", "marks_b", "marks_c", "marks_d", "marks_ink"]:
 			all.append(v.body.get_instance_shader_parameter(n))
 	elif a.look:
 		all.append(a.look.value("decay"))
@@ -165,6 +165,8 @@ func controls() -> void:
 					"color": values = [c.swatches[0], "#13579b"]
 					"toggle": values = [false, true]
 				var l := base.copy()
+				if c.id == "ink":
+					l.set_value("tattoo_lines", 1.0)
 				if c.category == "undead" and c.id != "decay":
 					l.set_value("decay", 0.9)  # they colour what undeath uncovers
 				for r: String in {"cloth_over": "wear_over", "cloth_wrap": "wear_drape"}.values():

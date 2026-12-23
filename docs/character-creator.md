@@ -78,16 +78,17 @@ A **voice** is an entry in `character/voices/voices.json` with a recording. The 
 
 ## Measured
 
-In the cloud container (4 threads of a Xeon at 2.1 GHz), without a graphics card, so drawing is not included. `tests/run.gd -- creator_speed 6`.
+In the cloud container (4 threads of a Xeon at 2.1 GHz), without a graphics card, so drawing is not included. `tests/run.gd -- creator_speed 4`.
 
 | What | Time |
 | --- | --- |
-| Moving a proportion slider | 0.5 to 0.9 ms |
-| Colour, hair or a garment | 21 ms typical, 28 ms slowest |
-| Another face | 65 ms typical, 86 ms slowest |
-| Another people | 59 to 98 ms; the old body stays until the new one is whole; longest frame 8 ms |
-| Confirm to Bellhaven, with fades | 1.4 to 1.7 s |
-| Memory after 54 changes of people | 192.3 MB, 192.4 MB at the end, same number of objects |
+| Moving a proportion slider | 0.8 to 1.2 ms |
+| Moving a face slider | 2.6 ms |
+| Colour, hair or a garment | 28 ms typical, 41 ms slowest |
+| Another face | 77 ms typical, 94 ms slowest |
+| Another people | 70 to 120 ms; the old body stays until the new one is whole |
+| Confirm to Bellhaven, with fades | 1.5 to 1.8 s |
+| Memory over 48 changes of people | 211.7 MB after the first round and after the last, same number of objects |
 
 **Not measured:** frame rate, video memory and transition smoothness on the RX 6800M. F9 (30 seconds) and F1 work in Bellhaven.
 

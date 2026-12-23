@@ -179,7 +179,7 @@ class ColorRow extends Row:
 		flow.add_theme_constant_override("v_separation", 8)
 		if c.get("auto", false):
 			var plain := Button.new()
-			plain.text = "Natural"
+			plain.text = c.get("auto_name", "Natural")
 			plain.toggle_mode = true
 			plain.add_theme_font_size_override("font_size", 16)
 			plain.pressed.connect(func() -> void: chosen.emit(control.id, "", false))
