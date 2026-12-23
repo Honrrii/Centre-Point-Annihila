@@ -251,7 +251,7 @@ func raise(id := "", anew := false) -> void:
 
 ## Lowers the weapon. Not in the middle of a bout: that ends by leaving the ring.
 func lower() -> void:
-	if fighter.busy() or not raised() or opponent:
+	if fighter.busy() or not raised() or opponent != null:
 		return
 	fighter.put_away()
 	player.avatar.arm("")
@@ -316,7 +316,9 @@ func steer(delta: float, wish: Vector3, wanted: Vector3, sprinting: bool) -> Vec
 		yaw = _yaw_to(target.global_position)
 	fighter.tick(delta)
 	_unhurt += delta
-	if opponent == null and _unhurt > MEND_AFTER and not fighter.is_down():
+	# A bout ends on a knee; anything else that brings you down means it.
+	fighter.mortal = opponent == null if not fighter.is_down() else fighter.mortal
+	if opponent == null and _unhurt > MEND_AFTER and not fighter.is_down() and not Foes.hunted():
 		fighter.health = minf(fighter.health_most, fighter.health + MEND_RATE * delta)
 	if not raised() or _running(sprinting):
 		return wanted

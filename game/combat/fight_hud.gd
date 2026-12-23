@@ -47,8 +47,21 @@ func _ready() -> void:
 	Progress.gained.connect(func(title: String, amount: int) -> void: _queue.append("%s  +%d XP" % [title, amount]))
 	Belongings.got.connect(func(text: String) -> void: _queue.append(text))
 	Belongings.broke.connect(func(id: StringName) -> void: _queue.append("%s is broken" % Arsenal.title(id)))
-	Progress.levelled.connect(func(level: int, points: int) -> void: _queue.append("Level %d  ·  %d skill points to spend (K)" % [level, points]))
+	Progress.levelled.connect(_on_level)
+	add_child(_banner)
 	_refresh()
+
+
+## Rising a level is worth a moment: a banner, a chime, light round the feet,
+## and full health and breath.
+func _on_level(level: int, points: int) -> void:
+	_banner.show_level(level, points)
+	combat.fighter.fill()
+	combat.effects.sound("level", combat.player.global_position + Vector3.UP)
+	combat.effects.burst(combat.player.global_position + Vector3.UP * 1.1, GOLD, 1.8, 0.7)
+	combat.effects.burst(combat.player.global_position + Vector3.UP * 0.2, GOLD, 1.2, 0.9)
+
+var _banner := LevelBanner.new()
 
 
 func _hud() -> Hud:
@@ -141,6 +154,22 @@ func _in_hand() -> String:
 	return out
 
 
+## Whose health to show: the partner in a bout, or the foe being faced, for a
+## moment after it falls too.
+func _facing(delta: float) -> Node3D:
+	if combat.opponent:
+		return combat.opponent
+	if is_instance_valid(combat.target) and combat.target is Foe:
+		_kept = combat.target
+		_kept_left = 1.6
+	_kept_left -= delta
+	return _kept if _kept_left > 0.0 and is_instance_valid(_kept) else null
+
+var _kept: Node3D
+var _kept_left := 0.0
+var _was: Node3D
+
+
 func _process(delta: float) -> void:
 	delta /= maxf(Engine.time_scale, 0.05)
 	var quiet := _hud().in_dialogue() or _hud().is_paused()
@@ -148,11 +177,14 @@ func _process(delta: float) -> void:
 	_show_bars(_own, own)
 	if own:
 		_fill(_own, combat.fighter, delta)
-	var foe := combat.opponent as SparringPartner
-	_show_bars(_theirs, foe != null and not quiet)
-	if foe and not quiet:
-		(_theirs.title as Label).text = foe.label
-		_fill(_theirs, foe.fighter, delta)
+	var who := _facing(delta)
+	_show_bars(_theirs, who != null and not quiet)
+	if who and not quiet:
+		(_theirs.title as Label).text = who.label if who is SparringPartner else who.kind.title
+		if who != _was:
+			_was = who
+			_theirs.healthlost.size.x = 0.0
+		_fill(_theirs, who.fighter, delta)
 	_tint.visible = combat.slowed()
 	_focus.visible = combat.slowed()
 	var yard := get_tree().get_first_node_in_group("training_yard") as TrainingYard

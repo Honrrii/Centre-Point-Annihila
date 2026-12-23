@@ -26,6 +26,7 @@ func _ready() -> void:
 	player.sensor.focus_changed.connect(_on_focus_changed)
 	player.add_child(PlayerCombat.new())
 	hud.add_child(FightHud.new(player.combat))
+	add_child(Waking.new())
 	hud.add_child(SkillsPanel.new(player))
 	hud.add_child(PackPanel.new(player))
 	hud.add_child(TradePanel.new(player))
