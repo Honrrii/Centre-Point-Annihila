@@ -66,8 +66,7 @@ def steps(ground, top, end, seed=1, calm=.05, tallest=11.0):
     # Whatever is left over goes into one last fall well before the end.
     left = y[-1] - end
     if left > .05:
-        i = max(1, n - 26)
-        falls = [f for f in falls if f[0] < i - 6 or f[0] >= i]
+        i = min(max(1, n - 26, *(k + 9 for k, _ in falls)), n - 3)
         y[i:] = np.maximum(y[i:] - left, end)
         if left > FALL:
             falls.append((i, float(left)))
