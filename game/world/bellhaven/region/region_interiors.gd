@@ -77,6 +77,7 @@ var _kit: Dictionary
 var _clock := 0.0
 var _dirty := 0.0
 var _reading := false
+var _afoot: Array[RegionPeople.Resident] = []  # residents near enough to be seen, and walking
 var _voice := AudioStreamPlayer3D.new()
 static var _sounds := {}
 
@@ -292,6 +293,7 @@ func _changed() -> void:
 
 
 func _exit_tree() -> void:
+	_voice.stop()
 	if _dirty > 0.0:
 		write()
 
@@ -322,6 +324,7 @@ func _process(delta: float) -> void:
 func tend(walker: Vector3, now := false) -> void:
 	inside = at_point(walker)
 	region.places.within = inside
+	_afoot = region.people.people.filter(func(r: RegionPeople.Resident) -> bool: return r.body != null and r.speed > 0.0)
 	var minute := fmod(Game.minutes, 1440.0)
 	for h in homes:
 		h.distance = h.middle.distance_to(walker)
@@ -338,7 +341,8 @@ func tend(walker: Vector3, now := false) -> void:
 			_furnish(h)
 		elif h.distance > LOAD_AT + 16.0 and h.room:
 			_drop_room(h)
-		_show(h)
+		if h.distance < DOORS_AT + 25.0 or h.shown:
+			_show(h)
 
 
 func _show(h: Home) -> void:
@@ -410,8 +414,8 @@ func _decide(d: Door, minute: float, walker: Vector3) -> void:
 	var h := d.home
 	var open := is_open(h.id, minute)
 	d.passing = maxf(0.0, d.passing - 0.2)
-	for r in region.people.people:
-		if r.body and r.speed > 0.0 and r.at.distance_squared_to(d.at.origin) < 3.2:
+	for r in _afoot:
+		if r.at.distance_squared_to(d.at.origin) < 3.2:
 			if d.passing <= 0.0 and absf(d.want) < 0.1:
 				d.want = _away(d, r.at)
 				_sound("latch", d.at.origin)
