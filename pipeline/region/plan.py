@@ -178,7 +178,7 @@ PIECES = [
     ("fish_rack", -2.5, 95.5, 60), ("fish_rack", -5.5, 88.5, 40), ("net_rack", -8, 90, 100), ("net_rack", -13.5, 169, 80), ("cargo_a", -3.4, 91.6, 15), ("cargo_b", -6.5, 143, 70),
     ("cargo_a", -15, 149.6, 80), ("cargo_b", -23.5, 137, 90), ("rope_spool", -3, 146, 0), ("rope_spool", -9.5, 86, 0), ("cart", -23.6, 99, 5), ("cart", -14, 88, 100),
     ("signpost", -23.8, 69.5, 20), ("signpost", -69.5, 82, 60), ("signpost", -118, 66, 0), ("signpost", -156, 302, 30), ("signpost", -68.5, -189, 0),
-    ("signpost", -264, -156, 60), ("signpost", -315, -20, 100), ("signpost", -46, -272, 0),
+    ("signpost", -265.2, -156, 60), ("signpost", -313.2, -21, 100), ("signpost", -46, -272, 0),
     ("well", -66, 66, 0), ("well", -150, 116, 0), ("well", -224, 284, 0), ("bench_broad", -66, 70.6, 0),
     ("bench_broad", 5.6, 111, 90), ("bench_broad", 6.2, 123, 90), ("bench_broad", 5, 130, 90), ("bench_broad", -143, 72, -90), ("bench_broad", -161, 72, 90),
     # Farms
@@ -188,7 +188,7 @@ PIECES = [
     # Upper Bellhaven
     ("fountain_grand", -62, -482, 0), ("statue", -62, -566, 0), ("gazebo", 22, -432, 0), ("gazebo", -150, -392, 0), ("pergola", -84, -590, 0), ("pergola", -36, -590, 0),
     ("pergola", 34, -424, 90), ("gazebo", -142, -531, 0), ("fountain_small", -92, -626, 0), ("fountain_small", -32, -626, 0), ("fountain_small", -10, -424, 0),
-    ("bench_broad", -62, -470, 180), ("bench_broad", -62, -494, 0), ("bench_broad", -50, -482, -90), ("bench_broad", -74, -482, 90),
+    ("bench_broad", -62, -470, 180), ("bench_broad", -53.2, -490.8, -45), ("bench_broad", -50, -482, -90), ("bench_broad", -74, -482, 90),
     ("bench_broad", -70, -558, 135), ("bench_broad", -54, -558, -135), ("bench_broad", -40, -634, -90), ("bench_broad", -84, -634, 90), ("bench_broad", -50, -616, 180), ("bench_broad", -74, -616, 180),
     ("caravan", -30, -396, 40), ("caravan", -46, -300 + 14, 176), ("cart", -78, -412, 70),
     # Second pass: working places between the buildings (kit_more.py).

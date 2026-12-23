@@ -272,9 +272,11 @@ for x0, z0, x1, z1, hw, stair in RAMPS:
 STAIR_Y = [(38.0, 49.0), (49.0, 62.0), (62.0, 76.0)]
 stair_mask = np.zeros((H, W), bool)
 for (x0, z0, x1, z1, hw, _), (y0, y1) in zip(RAMPS, STAIR_Y):
-    t = np.clip((z0 - Z) / (z0 - z1), 0, 1)
+    run = z0 - z1
     m = (np.abs(X - x0) <= hw) & (Z <= z0) & (Z >= z1)
-    h = np.where(m, y0 + (y1 - y0) * t - np.minimum(.35, (y1 - y0) * t), h)  # never a ditch at the foot
+    # Two flights with a 3 m landing between them, as kit_upper.py builds them: a plain slope breaks through the upper flight.
+    climb = (y1 - y0) * np.interp(z0 - Z, [0, (run - 3) / 2, (run + 3) / 2, run], [0, .5, .5, 1])
+    h = np.where(m, y0 + climb - np.minimum(.35, climb), h)  # never a ditch at the foot
     stair_mask |= m
 # Cart ramps climb along the terrace walls (gentle enough for broad and small bodies).
 CART = [("west_ramp", [(-164, -430), (-176, -452), (-176, -490), (-168, -506)], 38., 49.), ("east_ramp", [(44, -496), (52, -520), (50, -548), (34, -562)], 49., 62.),
@@ -349,6 +351,7 @@ flag_m = np.maximum(soft(flagm, 1.2), np.where(FLAT_CITY & (np.minimum(flagm, pa
 plaza = np.minimum(np.hypot(X + 62, Z + 482) - 24, np.hypot(X + 62, Z + 566) - 20)
 flag_m = np.maximum.reduce([flag_m, soft(plaza, 1.2), np.where((city == 76.0), 1, 0)])
 flag_m = gaussian_filter(flag_m.astype(np.float32), .6)
+flag_m = np.where(stair_mask, 1, flag_m)  # no turf under a flight
 soil_m = np.maximum(soft(soil, 1.6), soft(pad_d - .8, 2.4) * .62 * (~FLAT_CITY))
 soil_m = np.maximum(soil_m, soft(cob - .4, 1.8) * .7)
 sd, _ = near(stream, 12)
