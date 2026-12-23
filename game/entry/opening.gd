@@ -18,6 +18,10 @@ var plan := {}
 ## Making a new body for a journey whose character could not be read.
 var mending := false
 var _screen := CanvasLayer.new()
+# The F9 measurement: seconds shown so far, who was there before, when it began.
+var _shown := -1
+var _before: CharacterLook
+var _began := 0
 
 
 func _ready() -> void:
@@ -57,6 +61,34 @@ func _ready() -> void:
 		stage.show_landscape(Comfort.landscape, 0.0)
 	_stand_traveler()
 	_to_title()
+
+
+## F9 measures 30 seconds anywhere. In the creator those seconds are spent the way
+## a player spends them: other peoples, a slider, other views, two new lands.
+func _process(_delta: float) -> void:
+	if creator == null or not creator.visible or not Perf.benchmark_running():
+		if _shown >= 0:
+			_shown = -1
+			if creator:
+				creator.wear(_before)
+		return
+	if _shown < 0:
+		_before = creator.look.copy()
+		_began = Time.get_ticks_msec()
+		_shown = 0
+	var second := int((Time.get_ticks_msec() - _began) / 1000.0)
+	creator.look.set_value("fat", sin(Time.get_ticks_msec() * 0.002) * 0.8)
+	room.show_look(creator.look)
+	if second <= _shown:
+		return
+	_shown = second
+	if second % 3 == 0:
+		var all := SpeciesLibrary.playable()
+		creator.choose_species(all[(all.find(creator.look.species) + 1) % all.size()])
+	if second % 3 == 1:
+		creator.take_view(["full", "portrait", "upper", "lower"][second / 3 % 4])
+	if second in [8, 20]:
+		stage.next()
 
 
 func _exit_tree() -> void:

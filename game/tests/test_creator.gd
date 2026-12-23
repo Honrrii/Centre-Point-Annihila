@@ -303,6 +303,19 @@ func screen() -> void:
 					cut.append("%s %s %+d: %.2f to %.2f" % [id, view, extreme, at_top / tall, at_end / tall])
 	check(cut.is_empty(), "every view holds what it should, for every people and size %s" % str(cut.slice(0, 8)))
 
+	print("Measuring")
+	c.choose_species("human")
+	var was_here := c.look.copy()
+	Perf._bench_active = true
+	for i in 3:
+		await frames(1)
+	o._began -= 9000  # as if nine seconds had gone by
+	await frames(2)
+	check(c.look.species == "elf", "F9 walks through the peoples")
+	Perf._bench_active = false
+	await frames(2)
+	check(same(c.look, was_here), "and gives back whoever was there")
+
 	print("Movement and landscapes")
 	var stuck := []
 	for id in o.room.motions():
