@@ -418,7 +418,8 @@ def upper_more():
             x, z = p.R.uniform(-w / 2 + .5, w / 2 - .5), p.R.choice([-1, 1]) * p.R.uniform(.9, d / 2 - .5)
             g = p.R.uniform(.5, 1.7)
             p.beam((x, .5, z), (x, .5 + g, z), .05, layer=GRASS, tint=(.4, .56, .3))
-            p.rock((x, .5 + g, z), (.36, .4, .36), GRASS, p.vary((.44, .7, .4), .25), 6, 4, .3)
+            for k in range(1 if p.far else 4):  # leaves in tiers up the stem
+                p.rock((x + p.R.uniform(-.14, .14), .5 + g * (1 - .22 * k), z + p.R.uniform(-.14, .14)), (.2 + .04 * k, .13, .2 + .04 * k), GRASS, p.vary((.5, .74, .42), .25), 8, 4, .42)
             if i % 2:
                 p.rock((x + .2, .7 + g, z + .1), (.12, .1, .12), CLOTH, p.R.choice([(.95, .6, .2), (.9, .4, .5), (.8, .7, .95)]), 6, 3, .1)
         for x in (-2.2, 2.2):
@@ -446,7 +447,7 @@ def upper_more():
                 p.rock((x, .4, z), (.11, .1, .11), CLOTH, p.R.choice([WHITEWASH, (.95, .7, .8)]), 6, 3, .2)
         for x in (-3.4, 3.4):
             p.lathe([(.4, .2), (.3, .6), (.5, .8), (.46, .84), (0, .8)], CARVED, IVORY, 12, (x, 0, 0), caps=False)
-            p.info.setdefault("falls", []).append([x, .86, 0, .48, .34])
+            p.info.setdefault("falls", []).append([x, .86, 0, .48, .35, 1.7])
         for x in (-7.0, 7.0):
             for z in (-2.2, 2.2):
                 p.lathe([(.3, -.4), (.3, .5), (.42, .62), (.5, 1.0), (.44, 1.0)], ASHLAR, PALE, 10, (x, 0, z), caps=False)

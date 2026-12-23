@@ -77,6 +77,7 @@ func apply(to: int) -> void:
 	var q: Dictionary = LEVELS[to]
 	Flora.set_quality(get_tree(), q.density, q.reach)
 	Looks.lake().set_shader_parameter("detail", q.water)
+	Looks.brook().set_shader_parameter("detail", q.water)
 	_hours.volumetric = q.volumetric
 	_hours.occlusion = q.ssao
 	_hours.bounce = q.ssil

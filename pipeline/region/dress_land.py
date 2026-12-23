@@ -35,6 +35,9 @@ def at(name, x, z):
     x, z = np.clip(np.asarray(x, float) - X0, 0, g.shape[1] - 1.001), np.clip(np.asarray(z, float) - Z0, 0, g.shape[0] - 1.001)
     i, j = np.floor(x).astype(int), np.floor(z).astype(int)
     u, v = x - i, z - j
+    if name == "h":  # the same two triangles the game draws and walks on (RegionBank.height)
+        a, b, c, d = g[j, i], g[j, i + 1], g[j + 1, i], g[j + 1, i + 1]
+        return np.where(u + v < 1, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
     return (g[j, i] * (1 - u) + g[j, i + 1] * u) * (1 - v) + (g[j + 1, i] * (1 - u) + g[j + 1, i + 1] * u) * v
 
 
@@ -100,8 +103,8 @@ def clear(x, z, pad=0.0):
     return ok
 
 
-for b in L["buildings"]:
-    claim(b["piece"], b["at"][0], b["at"][2], b["yaw"])
+for b in L["buildings"]:  # out in the woods, a clearing round each
+    claim(b["piece"], b["at"][0], b["at"][2], b["yaw"], 2.6 if b["district"] == "wilds" else .6)
 for row in STALLS + PIECES:
     claim(row[0], *row[1:4]) if row[0] != "quarter_gate" else None
     prop(*row)
@@ -124,9 +127,9 @@ for i in range(n):
 for z in (92, 104, 126, 140, 156):
     p = along(quay, run, np.interp(z, quay[:, 1], run))
     prop("lamp_harbor", p[0] - .9, p[1], 0, QY)
-p = along(quay, run, np.interp(116, quay[:, 1], run))
-prop("harbor_crane", p[0] - 2.7, p[1], 90, QY)
-claim("harbor_crane", p[0] - 2.7, p[1], 90)
+p = along(quay, run, np.interp(144.5, quay[:, 1], run))
+prop("harbor_crane", p[0] - 3.6, p[1], 90, QY)
+claim("harbor_crane", p[0] - 3.6, p[1], 90)
 for deg in (100, 330):  # fishing stands reach from the bank out over the pond
     a = math.radians(deg)
     prop("pond_jetty", POND[0] + math.cos(a) * (POND[2] - 2.2), POND[1] + math.sin(a) * (POND[2] - 2.2), math.degrees(math.atan2(-math.cos(a), -math.sin(a))), L["pond"][1] + .05)
@@ -348,10 +351,12 @@ def put(kind, x, z, scale, r, sink=.06, shade=(.5, .5, .5), spread=.07, placed=F
     yaw, w = r.uniform(0, math.tau, len(x)), r.uniform(-1, 1, len(x)) * spread
     basis, y, keep = footing.seat(kind, x, z, scale, yaw, lambda a, b: at("h", a, b), MODELS)
     # Room for all of it, not only for its middle. What was placed by hand is meant to be there.
+    keep &= placed | ((at("cobble_m", x, z) < .25) & (at("flag_m", x, z) < .25))  # nothing pushes up through paving
     reach = footing.RULES[kind][5] * scale
     rock = kind in footing.ROCKS
     keep &= placed or clear(x, z, np.minimum(reach, 4.5) if kind in footing.TRUNK or rock else .35)
     if rock:
+        keep &= at("h", x, z) < 74  # the high faces are bare: loose stones there read as specks
         keep &= (at("road", x, z) > reach + .6) & (at("core_d", x, z) > reach)
         keep &= (at("city", x + reach, z) < 0) & (at("city", x - reach, z) < 0) & (at("city", x, z + reach) < 0) & (at("city", x, z - reach) < 0)
     dropped[kind] = dropped.get(kind, 0) + int((~keep).sum())
@@ -438,6 +443,14 @@ x, z, r = grid(2.3, 17)
 shore = ((at("inland", x, z) > -1.6) & (at("inland", x, z) < .7)) | (np.abs(at("sd", x, z) - 2.1) < .5) | (np.abs(at("pd", x, z) - POND[2]) < 1.6)
 m = shore & (r.random(len(x)) < .55) & (np.sin(x * .09) + np.sin(z * .07 + 1) > -.3) & (at("core_d", x, z) > 2) & ~((x > -30) & (x < 12) & (z > 60) & (z < 174)) & (at("h", x, z) < 25) & (at("h", x, z) > -1.05) & (at("slope", x, z) < .8) & (at("road", x, z) > 1.5) & clear(x, z, .4)
 put("reeds", x[m], z[m], r.uniform(.8, 1.25, m.sum()), r, sink=.2)
+# Stones the stream breaks round, off the middle, more where it runs fast
+r = np.random.default_rng(29)
+st = np.array(L["stream"])
+for i in range(3, len(st) - 6, 2):
+    if r.random() < .55 and np.hypot(st[i, 0] - POND[0], st[i, 2] - POND[1]) > POND[2] + 3 and at("road", st[i, 0], st[i, 2]) > 3.5:
+        d = st[i + 1] - st[i - 1]
+        o = r.uniform(.4, 1.5) * r.choice([-1, 1]) / max(np.hypot(d[0], d[2]), 1e-6)
+        put(str(r.choice(["boulder_a", "boulder_b"])), np.array([st[i, 0] - d[2] * o]), np.array([st[i, 2] + d[0] * o]), np.array([r.uniform(.35, .75)]), r, placed=True)
 r = np.random.default_rng(23)
 for kind, spots in (("crystals", [(-470, -141), (-486, -160), (-466, -163)]), ("bell_lily", [(-214 + 9 * math.cos(i), -44 + 9 * math.sin(i)) for i in range(7)] + [(-346 + 20 * math.cos(i * .7), -124 + 20 * math.sin(i * .7)) for i in range(9)]),
                     ("mushrooms", [(-398 + 7 * math.cos(i * .9), -120 + 7 * math.sin(i * .9)) for i in range(7)] + [(-462 + 14 * math.cos(i), 82 + 12 * math.sin(i)) for i in range(6)]),
