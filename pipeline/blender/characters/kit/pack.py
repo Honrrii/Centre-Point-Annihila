@@ -165,6 +165,7 @@ def simplify(P, F, target):
 
 
 PIECES = {}
+PLAITS = {}  # braids in each hairstyle, see hairs.plait
 ON_HEAD = {}  # what sits on a person's head by its fit: (points, triangles)
 TUSK = 48
 BAKES = {}  # the bare limbs, to be painted again in fur, scales and stone
@@ -318,6 +319,45 @@ def write_builds(built):
     return out
 
 
+# Whose head a build carries when its braids are laid.
+WEARER = dict(
+    woman="f_soft", woman_full="f_strong", man="m_calm", man_broad="orc_m", man_stout="m_round", elder="m_old", elder_woman="f_old",
+    youth="m_open", slender="elf_f", slender_man="elf_m", dwarf="dwarf_m", dwarf_woman="dwarf_f", goblin="goblin_m",
+)
+
+
+def lay_braids(builds, heads, built):
+    """A braid lies on the shoulder and chest of each build instead of running through them."""
+    from scipy.ndimage import gaussian_filter1d
+    from scipy.spatial import cKDTree
+
+    for b, h in WEARER.items():
+        fig, pcs = built[b]
+        fit, s = np.array(heads[h]["fits"]["hair"]), builds[b]["head_scale"]
+        k, o, c = fit[:3], game(fit[3:]), fig.J["head"][0]
+        cloth_ = [(BVHTree.FromPolygons([Vector(p) for p in pcs[g]["P"]], [list(map(int, t)) for t in tris(GA.PIECES[g]["F"])]), m) for g, m in (("shirt", 0.026), ("vest", 0.014))]
+        for name in ("hair_braid", "hair_twin_braids"):
+            P, T = ON_HEAD[name]
+            Q = P.copy()
+            for line, own in PLAITS[name]:
+                C = (line * k + o) * s + c
+                t = np.linspace(0, 1, len(C))
+                off = np.zeros_like(C)
+                for step in range(8):
+                    push = np.zeros_like(C)
+                    for tree, room in cloth_:
+                        for i, p in enumerate(C + off):
+                            at, n, _, far = tree.find_nearest(Vector(p))
+                            deep = room * (1 - 0.35 * t[i]) - (Vector(p) - at).dot(n)
+                            if far < 0.10 and deep > 0:
+                                push[i] += np.array(n) * min(deep, 0.05)
+                    off = gaussian_filter1d(off + push, 1.6 if step < 6 else 0.8, axis=0) * ss(0.0, 0.12, t)[:, None]
+                near = cKDTree(line).query(P[own], k=3)
+                w = 1 / (near[0] + 1e-3)
+                Q[own] += np.einsum("ij,ijk->ik", w / w.sum(1, keepdims=True), off[near[1]]) / (s * k)
+            builds[b]["pieces"][name] = shapes(PIECES[name], Q, vnormals(Q, T))
+
+
 # --------------------------------------------------------------------- heads
 def head_topology():
     N = canonical()
@@ -424,6 +464,7 @@ def write_heads():
         r = add_piece("hair_" + n, d["P"], d["F"], d["uv"], W, "hair", H, full, 5, (1, far))
         r["shape"] = shapes(r, d["P"], vnormals(d["P"], tris(d["F"])))
         ON_HEAD["hair_" + n] = d["P"], tris(d["F"])
+        PLAITS["hair_" + n] = d["plaits"]
     tk = [tooth(np.array([s * 0.19, 0, 0]), 0.17, 0.036) for s in (1, -1)]
     Pt = np.concatenate([t[0] for t in tk])
     Ft = tk[0][1] + [[a + len(tk[0][0]) for a in q] for q in tk[1][1]]
@@ -536,6 +577,7 @@ def main(out):
     print("heads", len(heads), time.time() - T0, flush=True)
     bones.write(sys.modules[__name__])
     bones.fit_people(sys.modules[__name__], heads)
+    lay_braids(builds, heads, built)
     moves = {}
     beasts.write(sys.modules[__name__], heads, builds, built, moves)
     coats.write(sys.modules[__name__], heads, builds, built)

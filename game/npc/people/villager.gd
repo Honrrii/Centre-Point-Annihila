@@ -658,7 +658,8 @@ func _parts() -> Array:
 		if _head.has("fits") and kit.pieces.has(pair[0]):
 			var f: Array = _head.fits[pair[1]]
 			var xf := Transform3D(Basis.from_scale(Vector3(f[0], f[1], f[2])), Vector3(f[3], f[4], f[5]))
-			out.append([pair[0], kit.pieces[pair[0]].shape, on_head * xf])
+			# Braids are laid over the shoulders of each build.
+			out.append([pair[0], _build.pieces.get(pair[0], kit.pieces[pair[0]].shape), on_head * xf])
 	return out
 
 ## The outfit on this body: paws, hooves and talons go bare instead of booted.

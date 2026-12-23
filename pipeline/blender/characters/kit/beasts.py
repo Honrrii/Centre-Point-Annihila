@@ -499,7 +499,7 @@ def strixis():
     for s in (1, -1):  # brow plumes
         for k in range(3):
             h.tuft([[s * (0.10 + 0.05 * k), 7.52, 0.84], [s * (0.34 + 0.08 * k), 7.74 + 0.03 * k, 0.76], [s * (0.72 + 0.10 * k), 7.98 + 0.07 * k, 0.44]], 0.075, th=0.03, light=True)
-    h.ruff(6.70, 0.86, 0.62, 0.20, 18, lambda a: abs(a) < 0.8 or a > 5.5, out=0.12, z=-0.10, rows=4)
+    h.ruff(6.70, 0.86, 0.62, 0.20, 18, lambda a: abs(a) < 0.8 or a > 5.5, out=0.12, z=-0.10, rows=3)
     h.tail = ([0.10, 0.15, 0.17, 0.17, 0.12], 2.2, "fan")
     h.feet, h.limbs = "talon", "feather"
 

@@ -114,6 +114,8 @@ def beast(name, h):
     s.floor = hy - (0.36 if name != "strixis" else 0.42) + 0.25 * hz
     if name == "strixis":
         k.ball((0, 6.2, 0.2), (0.9, 0.35, 0.7), 0.1)
+        s.add.limb((0, 7.14, 0.82), (0, 6.98, 1.07), 0.105, 0.062, 0.05)  # the core of the beak
+        s.add.limb((0, 6.98, 1.07), (0, 6.77, 1.065), 0.062, 0.014, 0.03)
     rows = np.array([r for r in h.clay.r if r[0] == 1 and r[1] == 1 and r[4] < 0.6 and r[10] < 0.04 and r[7] >= r[4] and not (r[4] == 0 and r[7] == 0)])
     flat = name in ("deer", "highland", "ram")
     if name not in ("strixis",):

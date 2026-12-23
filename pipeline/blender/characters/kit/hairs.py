@@ -121,6 +121,7 @@ def spline(p, n):
 class Hair:
     def __init__(o):
         o.P, o.F, o.uv, o.hang, o.n = [], [], [], [], 0
+        o.plaits = []  # of each: its middle line, and which points are its own
 
     def lock(o, pts, w, th=None, n=8, seg=6, root=0.5, tip=0.08, peak=0.4, cen=C0, strip=None, hang=0.0):
         """A tapered tube flattened against the head. `hang` marks how loose it is."""
@@ -188,7 +189,7 @@ class Hair:
         o.shell(P)
 
     def done(o):
-        return dict(P=np.concatenate(o.P), F=o.F, uv=o.uv, hang=np.concatenate(o.hang))
+        return dict(P=np.concatenate(o.P), F=o.F, uv=o.uv, hang=np.concatenate(o.hang), plaits=o.plaits)
 
 
 STYLES = {}
@@ -374,7 +375,7 @@ def bun():
 
 def plait(h, path, w, turns=6, n=None, hang=1.0):
     """Three strands crossing along a path."""
-    C = spline(path, 40)
+    C, first = spline(path, 40), h.n
     T = np.gradient(C, axis=0)
     T /= np.linalg.norm(T, axis=1, keepdims=True)
     out = np.array([0, 0, 1.0]) if abs(C[-1, 2]) < 0 else C - C0
@@ -390,6 +391,7 @@ def plait(h, path, w, turns=6, n=None, hang=1.0):
     e, d = C[-1], T[-1]
     for i in range(3):
         h.lock([e - d * 0.05, e + d * 0.16 + S[-1] * 0.05 * (i - 1), e + d * 0.34 + S[-1] * 0.03 * (i - 1)], w * 0.42, n=5, seg=5, tip=0.05, hang=hang)
+    h.plaits.append((C, slice(first, h.n)))
 
 
 def one_braid(path, turns):

@@ -358,7 +358,8 @@ func _ready() -> void:
 				var top := 0.0
 				for i in outfits.size() * 3:
 					var r := wearer(head_id)
-					r.hair = "cropped"
+					if not OS.has_environment("HAIR"):
+						r.hair = "cropped"
 					r.beard = ""
 					r.outfit = (outfits[i / 3] + "+arms").split("+")
 					var v := place(r, Vector3((outfits.size() * 1.5 - 0.5 - i) * 0.62, 0, 0), [12.0, 38.0, 168.0][i % 3])
