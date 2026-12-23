@@ -305,18 +305,42 @@ def cloth():
     return strokes(col, .05, 1, .5, 112), .5 + .1 * t + .2 * f
 
 
+def facets(count, seed, sx, sy, lean, stagger):
+    """Broken planes of uneven size: each piece leans its own way and stands a little in or out."""
+    rng = np.random.default_rng(seed)
+    knots = rng.random((max(3, count // 6), 2))  # pieces crowd here and there, so sizes differ a lot
+    p = np.concatenate([rng.random((count // 2, 2)), (knots[rng.integers(len(knots), size=count - count // 2)] + rng.normal(0, .07, (count - count // 2, 2))) % 1])
+    ids, seam, off = cells(p, sx, sy)
+    tilt = rng.uniform(-1, 1, (count, 2)) * lean
+    return rng.uniform(-stagger, stagger, count)[ids] + (off * tilt[ids]).sum(-1), np.clip(.5 - (tilt @ (.35, .75))[ids] / lean * .6 + rng.uniform(-.16, .16, count)[ids], 0, 1)
+
+
 def rock():
-    p = np.random.default_rng(121).random((26, 2))
-    ids, seam, off = cells(p, 1, .7)
-    rng = np.random.default_rng(122)
-    tilt = rng.uniform(-1, 1, (26, 2))[ids]
-    plane = .5 + (off * tilt).sum(-1) * 3.2 + rng.uniform(-.2, .2, 26)[ids]
-    strata = noise(10, 4, 2.4, 1, 123)
-    h = np.clip(plane * .6 + strata * .35, 0, 1) * (.4 + .6 * step(.001, .02, seam))
-    col = mix(rgb("5e5c57"), rgb("a7a091"), np.clip(plane, 0, 1) * .65 + strata * .35)
-    col = mix(col, rgb("93795a"), step(.62, .95, noise(4, 3, seed=124)) * .4)
-    col = mix(rgb("33312e"), col, step(.0005, .009, seam))
-    return strokes(col, .12, .8, 1, 125), h
+    """A cliff face as a painter blocks it in: big leaning planes, smaller breaks on
+    them, light caught on upper edges and shade under them. No outlines, no joints."""
+    big, tone = facets(26, 121, 1, .8, 2.6, .2)
+    mid, tone2 = facets(110, 122, 1, .62, 2.4, .085)
+    small, tone3 = facets(420, 126, 1, .7, 2.0, .03)
+    where = step(.35, .7, noise(3, 3, seed=127))  # breaks gather in places and leave others smooth
+    grain_ = noise(38, 3, 1.6, 1, 123)
+    h = big + mid * (.35 + .65 * where) + small * where * .8
+    h = warp(h, .012, 14, 128)
+    lo, hi = np.percentile(h, [1, 99])
+    h = np.clip((h - lo) / (hi - lo), 0, 1)
+    soft = gaussian_filter(h, 2.2, mode="wrap")
+    up = np.roll(soft, -3, 0) - np.roll(soft, 3, 0)  # brighter where the face turns to the sky
+    side = np.roll(soft, 3, 1) - np.roll(soft, -3, 1)
+    edge = np.clip(up * 5 + side * 2, -1, 1)
+    tone, tone2, tone3 = (warp(t.astype(np.float32), .012, 14, 128) for t in (tone, tone2, tone3))
+    lit = .1 + tone * .27 + tone2 * (.2 + .2 * where) + tone3 * .22 * where + .12 * h
+    col = mix(rgb("4c4c4f"), rgb("b9ae9c"), step(.12, .92, lit))
+    col = mix(col, rgb("9b7d58"), step(.6, .95, noise(4, 3, seed=124)) * .32)
+    col = mix(col, rgb("4a5560"), step(.6, .95, noise(5, 3, seed=129)) * .25)
+    col = mix(col, rgb("d6cbb5"), np.clip(edge - .12, 0, 1) * .75)
+    col = mix(col, rgb("2e2d30"), np.clip(-edge - .1, 0, 1) * .8)
+    under = gaussian_filter(h, 7, mode="wrap") - h  # shade gathers in what is set back
+    col *= (1 - np.clip(under * 1.8, 0, .45))[..., None]
+    return strokes(col, .09, .9, .9, 125), np.clip(h * .88 + grain_ * .1, 0, 1)
 
 
 def bark():
@@ -498,7 +522,7 @@ def brick():
 
 ## How strongly each layer's height bends the light.
 BUMP = dict(stone=9, plaster=3, timber=5, shingle=10, boards=5, thatch=7, metal=2.5, glass=2.5, weave=5,
-            cloth=1.5, rock=13, bark=9, grass=5, soil=6, cobble=8, litter=5,
+            cloth=1.5, rock=16, bark=9, grass=5, soil=6, cobble=8, litter=5,
             ashlar=5, flagstone=5, gold=3, glazed=8, claytile=10, carved=9, furrow=10, brick=7)
 
 
