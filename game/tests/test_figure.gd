@@ -1,4 +1,4 @@
-# xvfb-run godot --fixed-fps 30 --script tests/run.gd -- figure <out_dir> [head|body|hands|moves|arms|decay|all|village [view,view] --quality=medium]
+# xvfb-run godot --fixed-fps 30 --script tests/run.gd -- figure <out_dir> [head|body|hands|moves|arms|shapes|decay|all|village [view,view] --quality=medium]
 # Studio pictures of the player character on plain grey: portraits matched to
 # the four headshots, full figure, one strip per clip, and the decay slider.
 # Needs a renderer. Not a pass/fail test.
@@ -143,6 +143,30 @@ func _ready() -> void:
 			for k in 3:
 				avatar.animate(1.0 / 30.0, 0.0, i < 5)
 				await get_tree().process_frame
+	if what == "shapes":  # every face slider at -1 and +1, twelve faces to a strip
+		get_window().size = Vector2i(200, 270)
+		await frames(4)
+		var liora := avatar.figure() as LioraBody
+		var strip: Image
+		var n := 0
+		var ids := liora.shape_ids()
+		for id in ids:
+			for value: float in [-1.0, 1.0]:
+				liora.set_shape(id, value)
+				look(32.0, 1.60, 2.2, 9.6)
+				await frames(1)
+				await RenderingServer.frame_post_draw
+				var picture := get_viewport().get_texture().get_image()
+				picture.convert(Image.FORMAT_RGB8)
+				if strip == null:
+					strip = Image.create(2400, 270, false, Image.FORMAT_RGB8)
+				strip.blit_rect(picture, Rect2i(0, 0, 200, 270), Vector2i(200 * (n % 12), 0))
+				n += 1
+				if n % 12 == 0 or n == ids.size() * 2:
+					strip.save_png(out.path_join("shapes_%d.png" % ((n - 1) / 12)))
+					strip = null
+			liora.set_shape(id, 0.0)
+		print("sliders: ", ", ".join(ids))
 	if what in ["arms", "all"]:
 		# Shoulders, sleeves and hands while she moves: every quarter of a
 		# stride from the front, the side and the game camera's place behind.

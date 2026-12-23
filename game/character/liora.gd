@@ -12,6 +12,8 @@ const LOOPS := ["idle", "walk", "run", "sprint", "fall"]
 ## Every gait clip is one full stride in one second. Metres per second each was
 ## drawn for, and how many strides per second she takes at that speed.
 const GAITS := {"walk": [1.5, 0.95], "run": [4.2, 1.45], "sprint": [7.2, 1.85]}
+## Shapes of her face that move by themselves; all others are the creator's sliders.
+const MOVING := ["blink", "smile", "brow_up", "gaunt"]
 ## Metres a second her fighting steps are drawn for.
 const STEP_SPEED := 1.9
 
@@ -37,6 +39,7 @@ var _skins := {}
 var _figure := {}
 var carriage := Carriage.new()
 var _face: MeshInstance3D
+var _shaped: Array[MeshInstance3D] = []
 var _blink_in := 2.0
 var _blink := 0.0
 var _moving := 0.0
@@ -60,6 +63,8 @@ func _ready() -> void:
 	_dress(model, "Hair", ONE_SIDED, "liora_hair", {"relief": 0.5, "gloss": 0.22, "turn_color": Color("8a2a2c"), "turn_strength": 0.34, "rim_strength": 0.18})
 	_dress(model, "Eyes", ONE_SIDED, "liora_eyes", {"is_eye": true, "alpha_is_decay": true, "evenness": 0.7, "gloss": 0.5, "turn_strength": 0.0, "rim_strength": 0.0})
 	_face = model.find_child("Head", true, false)
+	for part: String in ["Head", "Hair", "Eyes"]:
+		_shaped.append(model.find_child(part, true, false))
 	_build_animation(model)
 	carriage.name = "Carriage"
 	carriage.active = false
@@ -168,6 +173,30 @@ func _set_figure(figure: Dictionary) -> void:
 	carriage.set_from(figure)
 	if feet:
 		feet.measure()
+
+## The face sliders her head has: the names Villager.shape_ids() uses.
+func shape_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for i in (_face.mesh as ArrayMesh).get_blend_shape_count():
+		var id := String((_face.mesh as ArrayMesh).get_blend_shape_name(i))
+		if not id in MOVING:
+			out.append(id)
+	return out
+
+## -1 to 1, 0 as she was modelled. Hair and eyes go along.
+func set_shape(id: String, value: float) -> void:
+	set_shapes({id: value})
+
+func set_shapes(values: Dictionary) -> void:
+	for id: String in values:
+		var known := false
+		for part: MeshInstance3D in _shaped:
+			var i := part.find_blend_shape_by_name(id)
+			if i >= 0 and not id in MOVING:
+				part.set_blend_shape_value(i, clampf(values[id], -1.0, 1.0))
+				known = true
+		if not known:
+			push_warning("LioraBody: her head has no '%s' to shape" % id)
 
 func _shape(shape: String, amount: float) -> void:
 	var i := _face.find_blend_shape_by_name(shape)

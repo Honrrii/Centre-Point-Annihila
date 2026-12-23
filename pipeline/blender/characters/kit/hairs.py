@@ -4,10 +4,12 @@ Same space as heads.canonical(): decimetres, y up, eyes at y 7.24, face +z.
 Every style is a list of tapered tubes over a close cap. `fit` moves a style
 onto another head by matching the skull's width, height and depth.
 """
+import functools
+
 import numpy as np
 from scipy.interpolate import CubicSpline
 
-from heads import canonical, ss
+from heads import BODY, canonical, ss
 
 C0 = np.array([0, 7.55, 0.16])
 R0 = np.array([0.93, 0.93, 1.13])
@@ -20,6 +22,33 @@ def on(az, el, h=0.0):
     return C0 + R0 * (1 + h) * np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)])
 
 
+@functools.lru_cache(None)
+def scalp():
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    N = canonical()
+    return BVHTree.FromPolygons([Vector(p) for p in N], [list(q) for q in BODY if N[q][:, 1].min() > 6.4])
+
+
+def over(P, gap):
+    """Lifts points out of the skin: temples and forehead bulge past the ellipsoid.
+    Never by much, so that hair still lies behind an ear and not over it."""
+    from mathutils import Vector
+
+    out = np.array(P, float)
+    for i, p in enumerate(out.reshape(-1, 3)):
+        d = p - C0
+        r = np.linalg.norm(d)
+        d /= r
+        q = scalp().ray_cast(Vector(C0 + d * 2.5), Vector(-d), 2.5)[0]
+        if q is not None:
+            low = np.linalg.norm(np.array(q) - C0) + gap - r
+            if 0 < low < 0.22:
+                p += d * min(low, 0.13)
+    return out
+
+
 def spline(p, n):
     p = np.array(p, float)
     t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1) ** 0.5)]
@@ -27,12 +56,15 @@ def spline(p, n):
 
 
 class Hair:
-    def __init__(o):
+    def __init__(o, on_scalp=False):
+        o.on_scalp = on_scalp  # keep clear of a person's skin; fur has its own
         o.P, o.F, o.uv, o.hang, o.n = [], [], [], [], 0
 
     def lock(o, pts, w, th=None, n=8, seg=6, root=0.5, tip=0.08, peak=0.4, cen=C0, strip=None, hang=0.0):
         """A tapered tube flattened against the head. `hang` marks how loose it is."""
         C = spline(pts, n)
+        if o.on_scalp and hang == 0.0:
+            C = over(C, 0.25 * (w * 0.62 if th is None else th))
         s = np.linspace(0, 1, n)
         th = w * 0.62 if th is None else th
         prof = np.where(
@@ -73,6 +105,8 @@ class Hair:
                 e = np.radians(90 + (lo - 90) * j / (nv - 1))
                 a = np.radians(az)
                 P[i, j] = c + r * np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)])
+        if o.on_scalp and line is not None:
+            P = over(P, 0.028)
         for i in range(nu):
             for j in range(nv - 1):
                 q = [(i, j), (i, j + 1), ((i + 1) % nu, j + 1), ((i + 1) % nu, j)]
@@ -125,7 +159,7 @@ def swept(h, line, side=20, up=0.06, w=0.17, back=165, end=-30, tip=0.2, rows=9,
 @style
 def cropped():
     """Short, with volume on top."""
-    h = Hair()
+    h = Hair(True)
     line = hairline(42, 24, 6, -40)
     h.cap(line, 0.035)
     for ring, (e, m, L) in enumerate(((76, 7, 34), (56, 12, 34), (38, 14, 30), (18, 13, 26), (-4, 10, 22), (-22, 8, 20))):
@@ -142,7 +176,7 @@ def cropped():
 
 @style
 def side_part():
-    h = Hair()
+    h = Hair(True)
     line = hairline(44, 26, 6, -42)
     h.cap(line, 0.03)
     for k in range(7):  # the big sweep across
@@ -159,7 +193,7 @@ def side_part():
 
 @style
 def swept_back():
-    h = Hair()
+    h = Hair(True)
     line = hairline(46, 30, 8, -44)
     h.cap(line, 0.03)
     swept(h, line, end=-34, tip=0.12)
@@ -189,7 +223,7 @@ def falls(h, bottom, wave=0.03, spread=1.0, n=11, front=True):
 
 @style
 def long_loose():
-    h = Hair()
+    h = Hair(True)
     h.cap(hairline(44, 24, -4, -50), 0.03)
     falls(h, 5.55, 0.05)
     return h.done()
@@ -197,7 +231,7 @@ def long_loose():
 
 @style
 def bob():
-    h = Hair()
+    h = Hair(True)
     h.cap(hairline(42, 22, -4, -50), 0.03)
     falls(h, 6.42, 0.015, 1.25, 9)
     for k in range(5):  # fringe
@@ -208,7 +242,7 @@ def bob():
 
 @style
 def bun():
-    h = Hair()
+    h = Hair(True)
     line = hairline(46, 28, 4, -48)
     h.cap(line, 0.02)
     swept(h, line, up=0.03, w=0.17, back=172, end=14, tip=0.45)
@@ -252,7 +286,7 @@ def plait(h, path, w, turns=6, n=None, hang=1.0):
 @style
 def braid():
     """Drawn back into one braid over the shoulder."""
-    h = Hair()
+    h = Hair(True)
     line = hairline(46, 28, 2, -50)
     h.cap(line, 0.02)
     swept(h, line, up=0.05, back=176, end=-32, tip=0.4)
@@ -262,7 +296,7 @@ def braid():
 
 @style
 def twin_braids():
-    h = Hair()
+    h = Hair(True)
     line = hairline(44, 24, -2, -50)
     h.cap(line, 0.02)
     for s in (1, -1):
@@ -276,7 +310,7 @@ def twin_braids():
 
 @style
 def curls():
-    h = Hair()
+    h = Hair(True)
     line = hairline(44, 22, -2, -46)
     h.cap(line, 0.06)
     for ring, (e, m) in enumerate(((80, 5), (58, 11), (36, 15), (14, 15), (-8, 13), (-30, 9))):
@@ -298,7 +332,7 @@ def curls():
 @style
 def thin():
     """An old crown of hair around a bald top."""
-    h = Hair()
+    h = Hair(True)
     for s in (1, -1):
         for k in range(9):
             t = k / 8
@@ -310,7 +344,7 @@ def thin():
 @style
 def topknot():
     """Shaved sides, the top tied up."""
-    h = Hair()
+    h = Hair(True)
     top = lambda az: float(np.interp(abs(az), [0, 40, 70, 110, 180], [46, 44, 40, 36, 20]))
     h.cap(top, 0.02)
     for i in range(16):
@@ -327,7 +361,7 @@ def topknot():
 @style
 def crest():
     """Swept up and back in one bold wave."""
-    h = Hair()
+    h = Hair(True)
     line = hairline(44, 34, 16, -20)
     h.cap(line, 0.02)
     for k in range(5):
@@ -360,7 +394,7 @@ def chin(x, y, h=0.05):
 
 @style
 def beard_short():
-    h = Hair()
+    h = Hair(True)
     for s in (1, -1):
         for k in range(7):
             t = k / 6
@@ -393,14 +427,14 @@ def big_beard(h, bottom, width=1.0, forks=0):
 
 @style
 def beard_full():
-    h = Hair()
+    h = Hair(True)
     big_beard(h, 5.55)
     return h.done()
 
 
 @style
 def beard_braided():
-    h = Hair()
+    h = Hair(True)
     big_beard(h, 5.75, 1.05)
     for x in (-0.24, 0.24):
         plait(h, [[x, 6.10, 1.30], [x * 1.05, 5.60, 1.42], [x, 5.10, 1.46]], 0.12, 5, hang=0.5)
@@ -409,7 +443,7 @@ def beard_braided():
 
 @style
 def moustache():
-    h = Hair()
+    h = Hair(True)
     for s in (1, -1):
         h.lock([chin(s * 0.02, 6.71, 0.05), chin(s * 0.20, 6.67, 0.10), chin(s * 0.40, 6.55, 0.12), [s * 0.58, 6.66, 1.02]], 0.09, 0.07, n=8, root=0.7, tip=0.05, cen=np.array([0, 6.6, 0.3]))
     return h.done()

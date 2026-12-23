@@ -10,6 +10,8 @@
 #   shapes <head,head> [all|decay]  every face slider at -1 and +1; with all: faces
 #                              where all of them are drawn at random, alive or undead
 #   marks <head,head>          freckles, scars, ink, years, each alone
+#   wardrobe <build,build> <piece+piece,..> [clip] [t] [hair]   outfits from the
+#                              front, the side and behind
 #   acts <clip,clip> [species]   activities, four moments of each
 extends Node3D
 
@@ -286,6 +288,42 @@ func _ready() -> void:
 						v.queue_free()
 					await frames(1)
 				print(head_id, ": ", ", ".join(ids))
+		"wardrobe":
+			var clip := args[5] if args.size() > 5 else "idle"
+			var kins := {}
+			for c in 400:
+				for kin: String in VillagerCasting.SPECIES:
+					var r := VillagerCasting.varied(c, "resident", kin)
+					if not kins.has(r.build) and extra.split(",").has(r.build):
+						kins[r.build] = r
+			for build in extra.split(","):
+				var outfits := args[4].split(",")
+				var cast: Array[Villager] = []
+				for i in outfits.size():
+					for side in 3:
+						var r: VillagerRecipe = kins[build].duplicate()
+						r.outfit = outfits[i].split("+")
+						r.outfit.append("arms")
+						r.hat = ""
+						if args.size() > 7:
+							r.hair = args[7]
+						r.colors[VillagerRecipe.Slot.TOP] = PackedColorArray([Color("c9b893"), Color("a8926a"), Color("8a6a3c")])
+						var v := place(r, Vector3((outfits.size() * 1.5 - 0.5 - i * 3 - side) * 1.05, 0, 0), [12.0, 75.0, 170.0][side])
+						pose(v, clip, float(args[6]) if args.size() > 6 else 0.4)
+						cast.append(v)
+				get_window().size = Vector2i(330 * 3 * outfits.size(), 640)
+				camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+				camera.size = 2.05
+				look(Vector3(0, 1.15, -8.0), Vector3(0, 0.98, 0))
+				await shot("wardrobe_%s" % build)
+				if clip == "idle":  # and the legs from behind, close
+					camera.size = 0.72
+					get_window().size = Vector2i(1500, 640)
+					look(Vector3(cast[2].position.x, 0.4, -8.0), Vector3(cast[2].position.x, 0.36, 0))
+					await shot("legs_%s" % build)
+				for v in cast:
+					v.queue_free()
+				await frames(1)
 		"feet":  # five kinds of body and Liora on steps and on a slope
 			var kin := ["human", "dwarf", "wolf", "deer", "bear"]
 			for y in 2:

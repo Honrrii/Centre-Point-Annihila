@@ -580,7 +580,7 @@ def aquatic():
         c.limb((0.78 - 0.02 * i, 7.00, 0.02 - 0.15 * i), (0.66, 6.40, 0.12 - 0.15 * i), 0.030, 0.030, 0.05, cut=True)
     h.ears = [ear((0.74, 7.05, -0.25), (1.42, 7.30, -0.78), 0.34, point=0.9, cup=0.05, depth=0.10, face=(0.7, 0, 0.8)), ear((0.70, 6.78, -0.20), (1.30, 6.62, -0.70), 0.26, point=0.9, cup=0.05, depth=0.10, face=(0.7, 0, 0.8))]
     h.fins = [ear((0, 7.80, 0.30), (0, 8.42, -0.95), 0.40, (0, 0.28, 0), point=0.8, cup=0.02, depth=0.08, face=(1, 0, 0))]
-    h.horns = [tube([[0.0, 7.62, 0.80], [0.0, 8.15, 1.15], [0.0, 8.10, 1.72]], [0.040, 0.026, 0.018], 10, 6)]
+    h.horns = [tube([[0.0, 7.62, 0.80], [0.0, 8.13, 1.12], [0.0, 8.10, 1.62], [0.0, 8.04, 1.70], [0.0, 7.95, 1.75]], [0.046, 0.026, 0.018, 0.060, 0.022], 16, 7)]
     h.tail = ([0.17, 0.15, 0.12, 0.08, 0.03], 5.0, "fin")
     h.limbs, h.feet = "scale", "web"
 
@@ -887,7 +887,7 @@ def write(pk, heads, builds, built, moves):
         if getattr(h, "fins", None):
             piece("fins", *pair(h.fins, ("head", "head")), parts, cell["fin"], EAR, (1, 0.25), two=1, organic=0.95)
         if h.horns:
-            piece("horns", *pair(h.horns, ("head", "head")), parts, cell["horn"], HORN, (1, 0.14))
+            piece("horns", *pair(h.horns, ("head", "head")), parts, cell["horn"], EAR if name == "aquatic" else HORN, (1, 0.14))
         if hasattr(h, "cap"):
             CL = pk.layer("cap")
             pk.LAYERS[CL][1][:] = _cap(S)

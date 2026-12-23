@@ -79,6 +79,44 @@ def shape_delta(kind):
         return o
 
 
+def face_shapes():
+    """The creator's face sliders on her own head: the same names and the same
+    targets as everybody's, see kit/shapes.py. {id: part -> offsets of its points}"""
+    from scipy.spatial import cKDTree
+
+    import shapes
+    from heads import liora
+
+    z = np.load("shape.npz")
+    V, size = z["V"], float(z["scale"]) * 1.085
+    _, moved = shapes.faces_offsets(lambda extra: liora(extra) * size, V)
+    head = next(p for p in parts if "src" in p)["src"]
+    tree = cKDTree(V[head])
+    out = {}
+    for id_, (D, eye) in moved.items():
+
+        def of(p, D=D, eye=eye, id_=id_):
+            if "src" in p:
+                return D[p["src"]]
+            if p["name"].startswith("eye_"):
+                e = eye[p["name"][-1]]
+                c = (p["P"].min(0) + p["P"].max(0)) / 2
+                r = np.ptp(p["P"][:, 0]) / 2
+                return np.array(e[:3]) + (p["P"] - c) * e[3] / r
+            if p["w"][:, BN.index("head")].max() < 0.5 or p["mat"] == "outfit":
+                return np.zeros_like(p["P"])
+            fine = p["name"] in ("lash", "mouth")
+            if not fine and id_.startswith(("eye", "nose", "mouth", "lip", "ear")):
+                return np.zeros_like(p["P"])  # hair minds the skull, not the features
+            return shapes.carried(p["P"], D[head], tree, 4 if fine else 10)
+
+        out[id_] = of
+    return out
+
+
+SHAPES = face_shapes()
+
+
 def build(name, mat, ps, keys=False, sharp=None):
     P = np.concatenate([p["P"] for p in ps])
     off = np.cumsum([0] + [len(p["P"]) for p in ps])
@@ -122,16 +160,21 @@ def build(name, mat, ps, keys=False, sharp=None):
                 vg.add([int(i)], float(W[i, b]), "REPLACE")
     md = ob.modifiers.new("Armature", "ARMATURE")
     md.object = arm
+    moves = {} if mat == "outfit" else {k: np.concatenate([of(p) for p in ps]) for k, of in SHAPES.items()}
+    moves = {k: m for k, m in moves.items() if np.abs(m).max() > 0.005}
+    if keys or moves:
+        ob.shape_key_add(name="Basis")
     if keys:
         src = ps[0]["src"]
-        ob.shape_key_add(name="Basis")
         for k in ("blink", "smile", "brow_up", "gaunt"):
             dl = shape_delta(k)[src]
             dl = np.r_[dl, np.zeros((len(P) - len(dl), 3))]
             kb = ob.shape_key_add(name=k)
             Q = T(P + dl)
             kb.data.foreach_set("co", Q.astype("f4").ravel())
-    print(name, sum(len(q) - 2 for q in F), "tris")
+    for k, m in moves.items():
+        ob.shape_key_add(name=k).data.foreach_set("co", T(P + m).astype("f4").ravel())
+    print(name, len(P), "points,", len(moves), "face sliders,", sum(len(q) - 2 for q in F), "tris")
     return ob
 
 

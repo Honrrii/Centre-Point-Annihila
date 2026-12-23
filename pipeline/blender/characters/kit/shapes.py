@@ -72,16 +72,21 @@ def eyeball(U, s):
 
 def people_offsets(name):
     """shape -> (offset of every vertex, {side: eye offset and growth})"""
+    return faces_offsets(lambda extra: faces.moved(name, extra))
+
+
+def faces_offsets(with_, base=None):
+    """The same for any head on MakeHuman's body: `with_` gives it with more targets."""
     N = canonical()
     keep = ss(5.75, 6.30, N[:, 1])[:, None]  # the neck stays joined to its body
-    base = faces.moved(name, {})
+    base = with_({}) if base is None else base
     eyes = {s: eyeball(base, s) for s in "lr"}
     out = {}
     for id_, pairs in PEOPLE.items():
         D = np.zeros_like(base)
         for pair, a in pairs.items():
             up, down = pair.split("|")
-            D += 0.5 * (faces.moved(name, {up: a}) - faces.moved(name, {down: a}))
+            D += 0.5 * (with_({up: a}) - with_({down: a}))
         x, y, z = N.T
         if id_ == "chin_width":
             D[:, 0] = 0.34 * base[:, 0] * ss(6.52, 6.26, y) * ss(0.35, 0.8, z)
