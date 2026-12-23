@@ -316,6 +316,16 @@ func _grounded() -> void:
 						on_stairs.append("%s %s" % [kind, at.origin])
 	check(hanging == 0, "%d trees and stones of the region stand in their ground (worst %s)" % [counted, worst])
 	check(on_stairs.is_empty(), "nothing grows on the stairs to Upper Bellhaven %s" % [on_stairs])
+	var buried: Array[String] = []
+	for flight: Array in [[-423.0, 26.0, 38.0, 11.0], [-504.0, 28.0, 49.0, 13.0], [-593.0, 27.0, 62.0, 14.0]]:
+		var half: float = (flight[1] - 3.0) / 2.0  # foot z, run, foot y, rise; a 3 m landing halfway
+		for i in range(1, int(flight[1] * 4.0)):
+			var along := i / 4.0
+			var up: float = flight[2] + flight[3] * 0.5 * (clampf(along / half, 0.0, 1.0) + clampf((along - half - 3.0) / half, 0.0, 1.0))
+			for x: float in [-66.5, -62.0, -57.5]:
+				if region.height(x, flight[0] - along) > up + 0.02:
+					buried.append("%s %.1f" % [x, flight[0] - along])
+	check(buried.is_empty(), "no turf breaks through the stairs to Upper Bellhaven %s" % [buried])
 	hanging = 0
 	counted = 0
 	worst = ["", 0.0, Vector3.ZERO]

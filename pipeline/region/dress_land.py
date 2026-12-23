@@ -157,6 +157,21 @@ for x, z, yaw in ((10, 78, 160), (8, 176, 30), (12, 209, 70), (30, 120, 200), (5
 # --- Lamps, benches and bunting along roads where people live ------------------------------------
 
 
+ways = [np.array(v)[:, [0, 2]] for v in L["roads"].values()]
+
+
+def in_the_way(x, z):
+    """Whether something set here would stand in a road or at the foot or head of a stair."""
+    if abs(x + 62) < 7.5 and any(foot - 34 < z < foot + 13 for foot in (-423, -504, -593)):
+        return True
+    for w in ways:
+        a, d = w[:-1], np.diff(w, axis=0)
+        t = np.clip(((np.array([x, z]) - a) * d).sum(1) / np.maximum((d * d).sum(1), 1e-9), 0, 1)
+        if np.hypot(*(a + d * t[:, None] - (x, z)).T).min() < 1.9:
+            return True
+    return False
+
+
 def lay(road, piece, every, off, start=6, skip=lambda x, z: False, alternate=True, yaw_add=0, keep=True):
     line = np.array(L["roads"][road])[:, [0, 2]]
     r = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
@@ -167,7 +182,7 @@ def lay(road, piece, every, off, start=6, skip=lambda x, z: False, alternate=Tru
         nrm = np.array([-t[1], t[0]]) * side
         c = p + nrm * off
         level = np.ptp(at("h", c[0] + np.array([-.6, .6, 0, 0]), c[1] + np.array([0, 0, -.6, .6])))
-        if not skip(*c) and (not keep or bool(clear(c[0], c[1], .3))) and level < .4:
+        if not skip(*c) and not in_the_way(*c) and (not keep or bool(clear(c[0], c[1], .3))) and level < .4:
             prop(piece, c[0], c[1], math.degrees(math.atan2(-nrm[0], -nrm[1])) + yaw_add)
         d += every
         side = -side if alternate else side
