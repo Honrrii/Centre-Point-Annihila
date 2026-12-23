@@ -75,7 +75,7 @@
       ]
     },
     "character": {
-      "max_triangles": 30000,
+      "max_triangles": 45000,
       "max_materials": 6,
       "max_texture_px": 2048,
       "visibility_end_m": 0,
@@ -978,6 +978,73 @@
         "travel_pack": {
           "category": "prop_medium",
           "pieces": "*"
+        }
+      }
+    },
+    "res://assets/bellhaven/region/creatures.glb": {
+      "kind": "library",
+      "notes": "Ten animals for Greater Bellhaven, sculpted by pipeline/blender/region/creatures.py. Drawn as one MultiMesh per herd. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "sheep": {
+          "category": "prop_medium",
+          "pieces": [
+            "sheep"
+          ]
+        },
+        "goat": {
+          "category": "prop_medium",
+          "pieces": [
+            "goat"
+          ]
+        },
+        "cow": {
+          "category": "prop_medium",
+          "pieces": [
+            "cow"
+          ]
+        },
+        "pony": {
+          "category": "prop_medium",
+          "pieces": [
+            "pony"
+          ]
+        },
+        "hen": {
+          "category": "prop_medium",
+          "pieces": [
+            "hen"
+          ]
+        },
+        "duck": {
+          "category": "prop_medium",
+          "pieces": [
+            "duck"
+          ]
+        },
+        "rabbit": {
+          "category": "prop_medium",
+          "pieces": [
+            "rabbit"
+          ]
+        },
+        "gull": {
+          "category": "prop_medium",
+          "pieces": [
+            "gull"
+          ]
+        },
+        "songbird": {
+          "category": "prop_medium",
+          "pieces": [
+            "songbird"
+          ]
+        },
+        "butterfly": {
+          "category": "prop_medium",
+          "pieces": [
+            "butterfly"
+          ]
         }
       }
     }

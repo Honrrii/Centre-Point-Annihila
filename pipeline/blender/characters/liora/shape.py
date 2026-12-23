@@ -1,93 +1,41 @@
-# final body shape: V (decimetres, y up, z front) + uv source positions for the head
-from mh import *
-from rast import *
+"""Liora's body and head in her rest pose -> shape.npz (V: figure, V0: head frame)."""
+import numpy as np
 
-v, vt, f, ft, fg = load_obj()
-b0 = np.load("b0.npy")
-h = np.load("head1.npz")
-V0 = h["v"]
-ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+import form
+from bodies import ORDER, RIG, SKIN
+from heads import G, blend, canonical, joint, liora, macro, register, ss, v
+
+HEAD = 1.16  # heads run a little large, as in painted heroes
+
+U = liora()
 M = "macrodetails/"
-d = 0.8 * target(M + "proportions/female-young-averagemuscle-averageweight-idealproportions")
-d += 0.45 * (
-    target(M + "universal-female-young-maxmuscle-averageweight")
-    - target(M + "universal-female-young-averagemuscle-averageweight")
+YOUNG = M + "universal-female-young-"
+body = blend(
+    {
+        # athletic, lean, long in the leg
+        YOUNG + "maxmuscle-averageweight": 0.45,
+        YOUNG + "averagemuscle-minweight": 0.25,
+        YOUNG + "averagemuscle-averageweight": -0.70,
+        "torso/measure-waist-circ-decr": 0.5,
+        "torso/measure-shoulder-dist-incr": 0.10,
+        "legs/upperlegs-height-incr": 0.6,
+        "legs/lowerlegs-height-incr": 0.6,
+    }
 )
-d += 0.25 * (
-    target(M + "universal-female-young-averagemuscle-minweight")
-    - target(M + "universal-female-young-averagemuscle-averageweight")
-)
-d += 0.5 * target("torso/measure-waist-circ-decr") + 0.35 * target("torso/measure-shoulder-dist-incr")
-d += 0.6 * (target("legs/upperlegs-height-incr") + target("legs/lowerlegs-height-incr"))
-k = ss(4.7, 5.5, b0[:, 1]) * (np.abs(b0[:, 0]) < 1.6)
-nb = np.where((np.abs(b0[:, 1] - 5.3) < 0.25) & (np.abs(b0[:, 0]) < 0.7))[0]
-rig = d[nb].mean(0)
-rig[0] = 0
-d = d * (1 - k[:, None]) + rig * k[:, None]
-V = V0 + d
-# taper the lower face, painted likeness has a narrower jaw
-y = V0[:, 1]
-j = ss(7.0, 6.35, y) * ss(5.6, 6.0, y) * (np.abs(V0[:, 0]) < 1.1) * ss(0.1, 0.7, V0[:, 2])
-# jaw outline taken from the frontal face segment: full width per height
-hy = [5.75, 5.89, 5.98, 6.08, 6.17, 6.24, 6.33, 6.45, 6.55, 6.65, 6.8]
-hw = [0.30, 0.38, 0.54, 0.77, 0.99, 1.17, 1.25, 1.37, 1.46, 1.55, 1.75]
-cw = [0.86, 0.92, 1.0, 1.38, 1.52, 1.6, 1.63, 1.65, 1.66, 1.70, 1.75]
-tg = np.interp(y, hy, np.array(hw)) / 2
-cu = np.interp(y, hy, np.array(cw)) / 2
-fr = np.clip(np.abs(V0[:, 0]) / cu, 0, 1.15)
-cut = 0.82 * (1 - tg / cu) * ss(5.55, 5.85, y) * (np.abs(V0[:, 0]) < 1.1) * ss(0.25, 0.85, V0[:, 2])
-V[:, 0] *= 1 - cut * ss(0.10, 0.95, fr) ** 1.0
-# a steady, set brow
-V += 0.12 * (fu("browDownLeft") + fu("browDownRight")) - 0.5 * fu("browInnerUp")
-# hands a touch larger, as stylised heroes have
-np.savez("shape.npz", V=V, V0=V0, b0=b0)
-if __name__ == "__main__":
-    for g in [
-        "ground",
-        "pelvis",
-        "spine-4",
-        "spine-3",
-        "spine-2",
-        "spine-1",
-        "neck",
-        "head",
-        "head-2",
-        "l-clavicle",
-        "l-shoulder",
-        "l-elbow",
-        "l-hand",
-        "l-upper-leg",
-        "l-knee",
-        "l-ankle",
-        "l-foot-1",
-        "l-eye",
-    ]:
-        i = np.unique([i for q, x in zip(f, fg) if x == "joint-" + g for i in q])
-        print(g, V[i].mean(0).round(2))
-    B = np.array([g == "body" for g in fg])
-    cy = np.array([b0[q].mean(0) for q in f])
-    print(
-        "head quads",
-        (B & (cy[:, 1] > 4.9) & (abs(cy[:, 0]) < 1.2)).sum(),
-        "hands",
-        (B & (abs(cy[:, 0]) > 4.3)).sum(),
-        "body",
-        B.sum(),
-    )
-    i = np.unique([i for q, x in zip(f, fg) if x == "body" for i in q])
-    print(V[i].min(0), V[i].max(0))
-    T = np.unique([i for q, x in zip(f, fg) if x == "helper-tights" for i in q])
-    t = V[T]
-    for yy in np.arange(-8, 6.2, 0.5):
-        s = t[(abs(t[:, 1] - yy) < 0.2) & (t[:, 0] >= 0)]
-        if len(s):
-            print(
-                round(yy, 1),
-                "x",
-                s[:, 0].min().round(2),
-                s[:, 0].max().round(2),
-                "z",
-                s[:, 2].min().round(2),
-                s[:, 2].max().round(2),
-                len(s),
-            )
+V0 = register(U, HEAD)
+B = U + body
+# The neck carries the head: body below the collar, head frame above the chin.
+hang = np.array([0, joint(B, "neck")[1] - joint(U, "neck")[1] - 0.15, 0])
+t = (ss(5.05, 6.05, U[:, 1] + 0.30 * (U[:, 2] < 0.5)) * (np.abs(U[:, 0]) < 1.6))[:, None]
+V = B * (1 - t) + (V0 + hang) * t
+# Everything above fixes her skeleton. What follows only models the flesh on it:
+# a drawn-in waist and fuller hips, then the muscles of someone who climbs and carries.
+bones = np.unique(np.concatenate([np.array(q).ravel() for g, q in G.items() if g.startswith("joint-")]))
+rest = V[bones].copy()
+trim = blend({"torso/measure-waist-circ-decr": 0.45, "torso/measure-hips-circ-incr": 0.22, "torso/measure-shoulder-dist-incr": 0.06})
+V = V + trim * (1 - t)
+J = {b: tuple(joint(V, RIG[b][e]["cube_name"][6:]) for e in ("head", "tail")) for b in ORDER}
+firm = form.sharpen(form.flex(V, J, SKIN, ORDER, 1.0), 0.8, cap=0.045)
+V = V * t + firm * (1 - t)
+V[bones] = rest
+np.savez("shape.npz", V=V, V0=V0, rig=hang, N=canonical(), scale=HEAD / 1.085, J=J)

@@ -46,13 +46,17 @@ fi
 
 run scenes 600 --headless --script tests/run.gd -- scenes
 run import_check 300 --headless --script tests/import_check.gd
-for t in market interaction song neighbors characters regions outskirts hours env004 route_plan leaks; do
+for t in market interaction song neighbors characters villagers regions outskirts hours env004 route_plan leaks; do
 	run "$t" 600 --headless --script tests/run.gd -- "$t"
 done
 # The same gameplay at a fixed 60 ticks per second: catches anything timed
 # by the wall clock instead of game time (the old interaction cooldown).
 run market_fixed_fps 600 --headless --fixed-fps 60 --script tests/run.gd -- market
 run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd -- interaction
+# Greater Bellhaven in parts, because all of it walks a long way.
+for part in residents talk shops weather saving doors south north city water giant grounded steady; do
+	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
+done
 run assets 600 --headless --script tests/run.gd -- assets
 run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd
 

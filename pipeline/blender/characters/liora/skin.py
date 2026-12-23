@@ -1,24 +1,44 @@
 # head: final painted skin (alpha = order of decay) and the skull underneath
-import numpy as np, cv2
+import cv2
+import numpy as np
+
+import face
+from heads import maps, ss
 from texture_noise import vn
 
 S = 2048
-h = np.load("headmap.npz")
-pos = h["pos"]
-nr = h["nr"]
-m = h["m"]
+h = maps(S)
+# the bone and decay order were placed on her head frame; the maps are canonical
+SC = 1.16 / 1.085
+pos = h["pos"] * SC + np.array([0, 7.24 * (1 - SC), 0], "f4")
+nr, m = h["nr"], h["m"]
 x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
 ax = np.abs(x)
-ss = lambda a, b, t: (lambda q: q * q * (3 - 2 * q))(np.clip((t - a) / (b - a), 0, 1))
 N = lambda s, k: vn((pos * s + 200).astype("f4"), k)
-im = cv2.imread("face.png").astype("f4")
-bl = cv2.GaussianBlur(im, (0, 0), 2.2)
-im = np.clip(im * 1.35 - bl * 0.35, 0, 255)
+im = face.paint(S)[..., ::-1].astype("f4")
 # hairline: warm dark shade creeping in from under the locks
-hl = ss(7.78, 8.10, y) + 0
-hl = np.maximum(hl * (z > 0.8), ss(7.35, 7.65, y) * (z < 0.75) * (z > -0.2) * (ax > 0.4))
-hl = np.maximum(hl, ss(6.35, 6.7, y) * (z < -0.2))
-im = im * (1 - hl[..., None] * 0.55) + np.array([26, 20, 44], "f4") * hl[..., None] * 0.55
+hl = ss(7.80, 8.10, y) * (z > 0.8)
+hl = np.maximum(hl, ss(7.35, 7.65, y) * (z < 0.75) * (z > -0.2) * (ax > 0.4))
+hl = cv2.GaussianBlur(np.maximum(hl, ss(6.35, 6.7, y) * (z < -0.2)).astype("f4"), (0, 0), 9)
+im = im * (1 - hl[..., None] * 0.7) + np.array([30, 22, 52], "f4") * hl[..., None] * 0.7
+# neck: the two cords from behind the ears to the notch, the hollow between them,
+# the windpipe, and the slope of the shoulder muscle behind
+
+
+def cord(a, b, w):
+    a, b = np.array(a, "f4"), np.array(b, "f4")
+    q = np.stack([ax, y, z], -1) - a
+    t = np.clip(q @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+    return np.exp(-((np.linalg.norm(q - t[..., None] * (b - a), axis=-1) / w) ** 2)) * ss(0.0, 0.12, t) * ss(1.02, 0.90, t)
+
+
+low = ss(6.28, 6.05, y)
+ridge = cord((0.62, 6.35, 0.02), (0.13, 4.95, 0.62), 0.085)
+back = cord((0.74, 6.30, -0.12), (0.40, 4.95, 0.42), 0.12)
+throat = cord((0.24, 6.05, 0.70), (0.05, 4.95, 0.66), 0.10)
+pipe = np.exp(-((ax / 0.10) ** 2)) * ss(4.9, 5.4, y) * (z > 0.2)
+lit = low * (0.20 * ridge + 0.10 * pipe - 0.20 * back * (1 - ridge) - 0.17 * throat * (1 - ridge) * (1 - pipe))
+im = np.clip(im * (1 + lit[..., None] * np.array([1.0, 1.1, 0.85], "f4") * 3.0), 0, 255)
 mask = (
     0.40 * N(3.2, 1)
     + 0.25 * N(8, 2)

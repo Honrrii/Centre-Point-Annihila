@@ -5,6 +5,8 @@ class_name Npc
 extends CharacterBody3D
 
 @export var dialogue: DialogueLines
+## Who they are to look at. Without one the body is a grey-box capsule.
+@export var recipe: VillagerRecipe
 @export var body_color := Color("8a6a4a")
 @export var accent_color := Color("c0a060")
 @export var height := 1.75
@@ -14,6 +16,9 @@ extends CharacterBody3D
 @export var pause_seconds := 3.0
 @export var notice_distance := 4.0
 
+## Long enough at each stop to finish something.
+const STOP := 8.0
+
 signal talked
 
 var player: Node3D
@@ -22,6 +27,8 @@ var _home: Vector3
 var _route_index := 0
 var _wait := 0.0
 var _model := Node3D.new()
+var body: Villager
+var routine: VillagerRoutine
 
 @onready var talk: Interactable = $Talk
 
@@ -29,7 +36,11 @@ func _ready() -> void:
 	_home = global_position
 	collision_layer = 2  # characters
 	collision_mask = 1
-	_build_body()
+	add_child(_model)
+	if recipe:
+		wear(recipe)
+	else:
+		_build_body()
 	talk.prompt = "Talk to %s" % (dialogue.speaker if dialogue else name)
 	talk.rank = -1
 	talk.interacted.connect(_on_talk)
@@ -41,8 +52,20 @@ func _reset() -> void:
 	_wait = 0.0
 	talking = false
 
+## Gives them a body from the people kit in place of whatever they had.
+func wear(look: VillagerRecipe) -> void:
+	recipe = look
+	for old in _model.get_children():
+		old.queue_free()
+	body = Villager.new()
+	body.recipe = look
+	_model.add_child(body)
+	# They keep to their route; this only fills the stops.
+	routine = VillagerRoutine.new(body, "", 30, absi(hash(str(name))) % 1000)
+	routine.moves = false
+	routine.settle("idle", Vector3.ZERO, 0.0)
+
 func _build_body() -> void:
-	add_child(_model)
 	var body := StandardMaterial3D.new()
 	body.albedo_color = body_color
 	var accent := StandardMaterial3D.new()
@@ -107,10 +130,21 @@ func _physics_process(delta: float) -> void:
 			to.y = 0
 			if to.length() < 0.15:
 				_route_index = (_route_index + 1) % route.size()
-				_wait = pause_seconds
+				_wait = maxf(pause_seconds, STOP) if body else pause_seconds
 			else:
 				velocity = to.normalized() * walk_speed
 				_model.rotation.y = lerp_angle(_model.rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 5.0))
 	if not is_on_floor():
 		velocity.y = -9.0
 	move_and_slide()
+	if body:
+		var camera := get_viewport().get_camera_3d()
+		if camera:
+			body.set_detail(Villager.detail_for(camera.global_position.distance_to(global_position)))
+		var busy := not talking and not near and velocity.is_zero_approx()
+		if busy:
+			routine.step(delta)
+		body.play(routine.doing if busy else "idle")
+		body.talking = talking
+		body.look_toward(player.global_position + Vector3.UP * 1.5 if player and (talking or near) else null)
+		body.animate(delta, Vector2(velocity.x, velocity.z).length())

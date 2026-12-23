@@ -96,7 +96,10 @@ func _ready() -> void:
 		if gray.get_node(id).visible:
 			showing.append(id)
 	check(showing.is_empty(), "replaced meshes are hidden %s" % ", ".join(showing))
-	check(gray.get_node("SupperTable").visible and gray.get_node("Lake").visible, "supper table and lake still show")
+	# With Greater Bellhaven the region draws the lake: same water, longer shore.
+	var region := market.get_node_or_null("Region") as GreaterBellhaven
+	var lake: bool = gray.get_node("Lake").visible or (region != null and region.land.get_node("Lake").visible)
+	check(gray.get_node("SupperTable").visible and lake, "supper table and lake still show")
 
 	print("Walking the new village")
 	player.global_position = Vector3(1, 0.1, 7.5)

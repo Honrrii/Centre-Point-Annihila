@@ -313,6 +313,8 @@ func _ribbon(id: String, points: Array, half: float, white: float) -> void:
 	it.material_override = Looks.brook().duplicate()
 	it.material_override.set_shader_parameter("white", white)
 	it.material_override.set_shader_parameter("speed", 2.6)
+	it.material_override.set_shader_parameter("half_width", half)
+	it.add_to_group(&"region_running_water")
 	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(it)
 

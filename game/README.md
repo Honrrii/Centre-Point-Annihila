@@ -2,6 +2,8 @@
 
 The Bellhaven fish market and village you can walk around in. Find the ringing catch, hum to it, and follow the brass thread to the harbor. It also carries the feasibility tests approved on 17 December 2026: performance monitoring, two body types with an undead decay slider, and region streaming plus a realm jump.
 
+Bellhaven now opens onto a whole region: see [greater-bellhaven.md](../docs/greater-bellhaven.md).
+
 The campaign atlas in the repository root is separate and still opens on its own. The upright player body is Liora, built from Honri's headshots: see [player-character-liora.md](../docs/player-character-liora.md). Other characters and dialogue are placeholders. The village, land, water, light and sound are ENV-004: see [env-004-bellhaven-environment.md](../docs/env-004-bellhaven-environment.md).
 
 ## Launch on Windows
@@ -37,6 +39,8 @@ Press **F1** in the game. The adapter line should say **AMD Radeon RX 6800M**. I
 | F12 | Advance village schedule |
 | F7 | Route benchmark along the ENV-003 route (about 11 minutes, hands off) |
 | Shift+F7 | Route benchmark along North Road |
+| Ctrl+F7 | The six Greater Bellhaven routes (about 12 minutes, hands off) |
+| T | Change the weather |
 | F8 | Open the performance log folder |
 | F9 | 30-second benchmark |
 | F10 | Realm-jump test, and back |

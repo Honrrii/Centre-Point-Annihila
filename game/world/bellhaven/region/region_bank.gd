@@ -1,0 +1,41 @@
+## Everything baked for Greater Bellhaven (written by tools/bake_region.gd from
+## pipeline/region/). Heights are metres on a one-metre grid, row by row in z.
+class_name RegionBank
+extends Resource
+
+@export var area := Rect2i(-704, -832, 1088, 1344)
+@export var core := Rect2i(-72, -134, 92, 174)
+@export var heights := PackedFloat32Array()
+@export var normals: Image
+## r cobbles, g trodden soil, b leaf litter, a pebbles.
+@export var cover_a: Image
+## r pale paving, g ploughed field, b furrow direction (half turns), a crop.
+@export var cover_b: Image
+@export var far_heights := PackedFloat32Array()
+## x, z of the first corner, metres per step, steps.
+@export var far_grid := Vector4.ZERO
+## piece, transform, district.
+@export var buildings: Array = []
+## piece -> cell (Vector2i of 64 m) -> Array of Transform3D
+@export var props: Dictionary = {}
+## kind -> MultiMesh buffers, one per 32 m cell.
+@export var flora: Dictionary = {}
+## Roads, stream, quay, boats, crops, falls, pond: plain numbers from the plan.
+@export var plan: Dictionary = {}
+## What each kit piece carries: solids, spots, lights, smoke (region_kit.json).
+@export var kit: Dictionary = {}
+
+
+func height(x: float, z: float) -> float:
+	var w := area.size.x + 1
+	var u := clampf(x - area.position.x, 0.0, area.size.x - 0.001)
+	var v := clampf(z - area.position.y, 0.0, area.size.y - 0.001)
+	var i := int(u)
+	var j := int(v)
+	u -= i
+	v -= j
+	var a := j * w + i
+	# Same split as the drawn triangles, so feet meet the picture.
+	if u + v < 1.0:
+		return heights[a] + (heights[a + 1] - heights[a]) * u + (heights[a + w] - heights[a]) * v
+	return heights[a + w + 1] + (heights[a + w] - heights[a + w + 1]) * (1.0 - u) + (heights[a + 1] - heights[a + w + 1]) * (1.0 - v)

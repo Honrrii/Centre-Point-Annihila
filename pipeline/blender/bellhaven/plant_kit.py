@@ -192,10 +192,12 @@ def pine():
     for k in range(3):
         p = Plant(f"pine_LOD{k}", 8)
         H = 11.0
-        p.tube([(0, -.3, 0), (.05, 2, 0), (0, 5, .05), (0, H - .6, 0)][:4 if k < 2 else 2], [.32, .24, .16, .03][:4 if k < 2 else 2], BARK, BARE, [8, 5, 4][k], grime=.3)
+        p.tube([(0, -.3, 0), (.05, 2, 0), (0, 5, .05), (0, H - .6, 0)], [.32, .24, .16, .03], BARK, BARE, [8, 5, 4][k], grime=.3)
         if k == 0:
             p.roots(.3, 5, .8)
-        tiers = [13, 8, 5][k]
+        else:  # the shade among the boughs: far tiers must never read as plates hung in the air
+            p.tube([(0, 1.7, 0), (0, 2.3, 0), (0, 6, 0), (0, H, 0)], [.2, [0, .8, 1.25][k], [0, .5, .8][k], .04], GRASS, (.13, .22, .14), 6)
+        tiers = [13, 8, 7][k]
         for t in range(tiers):
             f = t / (tiers - 1)
             y = 1.9 + (H - 2.4) * f ** .92
@@ -444,4 +446,5 @@ def main():
     print(f"wrote {OUT}: {len(plants)} pieces, {os.path.getsize(OUT) / 1e6:.1f} MB")
 
 
-main()
+if __name__ == "__main__":
+    main()

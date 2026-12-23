@@ -1,0 +1,605 @@
+## A townsperson's body, built from a VillagerRecipe. Faces -Z like Npc.
+## One mesh, one shared material. Placement, schedules and dialogue belong to
+## whoever owns it; this node only knows how to look and move.
+##
+##     var who := Villager.new()
+##     who.recipe = VillagerCasting.varied(12, "baker")
+##     add_child(who)
+##     who.play("work_counter")          # stays until the next play()
+##     who.animate(delta, speed)         # every frame, speed in m/s
+class_name Villager
+extends Node3D
+
+## The body is ready to be seen (it is assembled on a worker thread).
+signal built
+
+## Nothing under the skin to show: fungus and stone do not leave skeletons.
+const BONELESS := ["mushroom", "construct"]
+const CLIP_BLEND := 0.28
+## Worn under a belt, these need the wider one.
+const BULKY := ["vest", "jerkin", "coat", "robe_top", "skirt_short", "skirt_long", "apron"]
+const SITTING := ["sit", "sit_talk", "eat", "doze", "sew", "sit_ground"]
+## Speed each gait was drawn for, and strides per second at that speed.
+const GAITS := {"walk": [1.5, 0.95], "run": [4.2, 1.45], "carry_walk": [1.5, 0.95]}
+## What the hands hold for an activity, unless hold() says otherwise.
+const TOOLS := {"work_hammer": "hammer", "sweep": "broom", "farm": "hoe", "fish": "fishing_rod",
+	"read": "book", "carry": "crate", "eat": "loaf", "write": "book", "chop": "axe", "stack": "crate",
+	"drink": "mug", "stir": "ladle", "water_plants": "watering_can", "play_music": "lute", "sew": "needlework",
+	"wash": "rag", "wipe": "rag"}
+## Getting down to the ground, or up from it, takes longer than a change of hands.
+const LOW := ["sit_ground", "pet", "play_ground", "sit", "sit_talk", "eat", "doze", "sew"]
+const LOW_BLEND := 0.75
+## Said with the whole body already; only the jaw is added.
+const OWN_WORDS := ["argue", "point", "laugh", "talk", "talk_both", "sit_talk", "sit_ground", "play_music"]
+
+@export var recipe: VillagerRecipe
+
+var skeleton := Skeleton3D.new()
+var animation := AnimationPlayer.new()
+var feet := FootPlant.new()
+var activity := "idle"
+var talking := false
+var is_built := false
+var detail := 0
+var body: MeshInstance3D
+
+static var _material: ShaderMaterial
+static var _dead_material: ShaderMaterial
+var decay := 0.0
+var _has_bones := false
+var _build: Dictionary
+var _head: Dictionary
+var _bones: Dictionary[String, int] = {}
+var _far: MeshInstance3D
+var _task := -1
+var _merged := []
+var _leg := 1.0
+var _held := 0.0
+var _clock := 0.0
+var _speed := 0.0
+var _blink := 3.0
+var _look := Vector2.ZERO
+var _look_at: Variant = null
+var _warned := {}
+var _tool := MeshInstance3D.new()
+var _tool_id := ""
+var _tool_tip: Node3D
+
+func _ready() -> void:
+	if recipe == null:
+		recipe = VillagerRecipe.new()
+	_build = PeopleKit.shape("builds", recipe.build)
+	_head = PeopleKit.shape("heads", recipe.head)
+	scale = Vector3.ONE * recipe.stature
+	decay = recipe.decay
+	_make_skeleton()
+	_make_animation()
+	body = _mesh_node("Body")
+	_far = _mesh_node("BodyFar")
+	_far.visible = false
+	feet.name = "Feet"
+	skeleton.add_child(feet)
+	_tool.name = "Tool"
+	_tool.visible = false
+	_tool.visibility_range_end = 60.0
+	skeleton.add_child(_tool)
+	_clock = float(recipe.seed % 97) * 0.37
+	_blink = 1.0 + fmod(_clock, 3.0)
+	# Assembly is plain array work, so it runs beside the game.
+	_task = WorkerThreadPool.add_task(_merge_all)
+
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+## Waits for the mesh instead of letting it appear when ready.
+func finish() -> void:
+	if _task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	_show_mesh()
+
+func _process(_delta: float) -> void:
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		finish()
+	if _task < 0:
+		set_process(false)
+
+# ------------------------------------------------------------------- movement
+
+## Hold an activity (idle, talk, sit, work_hammer, stir, dance, sit_ground...
+## carry, eat, farm, read...) until the next call.
+func play(id: String) -> void:
+	if not animation.has_animation(id):
+		if not _warned.has(id):
+			push_warning("Villager: no activity '%s', idling instead" % id)
+			_warned[id] = true
+		id = "idle"
+	if id != activity or _tool_id.is_empty():
+		hold(TOOLS.get(id, ""))
+	activity = id
+
+## Puts a prop in the hands: a name from PeopleKit without its "prop_", or "".
+func hold(id: String) -> void:
+	if id == _tool_id:
+		return
+	_tool_id = id
+	_tool.visible = id != ""
+	if _tool_tip:
+		_tool_tip.queue_free()
+		_tool_tip = null
+	if id.is_empty():
+		return
+	var piece: Dictionary = PeopleKit.shared().pieces["prop_" + id]
+	_tool.mesh = prop_mesh(id)
+	if piece.has("line"):
+		var line := MeshInstance3D.new()
+		line.mesh = prop_mesh(piece.line)
+		_tool_tip = Node3D.new()
+		_tool_tip.position = Vector3(-piece.tip[0], piece.tip[1], -piece.tip[2])
+		_tool_tip.add_child(line)
+		_tool.add_child(_tool_tip)
+	_place_tool()
+
+## Height against the kit's figure of size 1, for things that must fit the body.
+func stature() -> float:
+	return float(_build.size) * recipe.stature
+
+func activities() -> PackedStringArray:
+	return animation.get_animation_list()
+
+## Turns the whole body toward a point in the world, over a few frames if
+## `weight` is below 1.
+func face_toward(point: Vector3, weight := 1.0) -> void:
+	var to := point - global_position
+	if Vector2(to.x, to.z).length() > 0.05:
+		global_rotation.y = lerp_angle(global_rotation.y, atan2(-to.x, -to.z), weight)
+
+## Eyes and head follow a point in the world; null looks ahead again.
+func look_toward(point: Variant) -> void:
+	_look_at = point
+
+## 0: everything. 1: about 10 poses a second, no small motions.
+## 2: a frozen pose on one cheap mesh.
+func set_detail(level: int) -> void:
+	if level == detail:
+		return
+	detail = level
+	if is_built:
+		body.visible = level < 2
+		_far.visible = level >= 2
+	_tool.visible = level < 2 and _tool_id != ""
+	feet.active = level == 0
+	feet.sunk = 0.0
+
+## A sensible detail level for somebody this many metres from the camera.
+static func detail_for(distance: float) -> int:
+	return 0 if distance < 16.0 else (1 if distance < 42.0 else 2)
+
+func animate(delta: float, speed := 0.0) -> void:
+	_speed = lerpf(_speed, speed, minf(1.0, delta * 9.0))
+	if detail >= 2:
+		return
+	_held += delta
+	if detail == 1 and _held < 0.1:
+		return
+	delta = _held
+	_held = 0.0
+	_clock += delta
+	var clip := activity
+	var rate := 1.0
+	if _speed > 0.15:
+		clip = "run" if _speed > 2.8 else ("carry_walk" if activity == "carry" else "walk")
+		var g: Array = GAITS[clip]
+		# Strides lengthen as well as quicken, and long legs take fewer.
+		rate = g[1] * pow(_speed / (g[0] * _leg), 0.62)
+	elif talking:
+		clip = activity if activity in OWN_WORDS else "sit_talk" if activity in SITTING else ("talk_both" if recipe.seed % 2 else "talk")
+	elif activity == "idle" and _build.family != "large" and fmod(_clock + recipe.seed * 3.1, 23.0) > 15.0:
+		clip = "idle_hands"
+	feet.grip = 0.0 if clip in SITTING else 1.0
+	if animation.current_animation != clip:
+		var low := (clip in LOW) != (animation.current_animation in LOW)
+		animation.play(clip, LOW_BLEND if low else CLIP_BLEND)
+	animation.speed_scale = rate
+	animation.advance(delta)
+	if detail == 0:
+		_small_motions(delta)
+	if _tool.visible:
+		_place_tool()
+
+## Lays the tool's handle across the palm, or through both hands.
+func _place_tool() -> void:
+	var piece: Dictionary = PeopleKit.shared().pieces["prop_" + _tool_id]
+	var size := clampf(_build.size, 0.75, 1.2)
+	var right := skeleton.get_bone_global_pose(_bones.hand_r) * _palm("r")
+	var left := skeleton.get_bone_global_pose(_bones.hand_l) * _palm("l")
+	var at := right
+	var working := _speed <= 0.15 and not talking
+	if piece.hold == "between":
+		var lift := Vector3(-piece.lift[0], piece.lift[1], -piece.lift[2]) * size
+		at = Transform3D(Basis(Vector3.RIGHT, -deg_to_rad(piece.tilt)), (right.origin + left.origin) * 0.5 + lift)
+	elif piece.hold == "two" and working:
+		var up := right.origin - left.origin
+		# Hands seldom line up exactly; the head of the tool belongs near the ground.
+		up = ((up if up.y > 0.0 else -up).normalized() + Vector3.UP * 0.6).normalized()
+		var side := up.cross(Vector3.BACK).normalized()
+		at = Transform3D(Basis(side, up, side.cross(up)), (right.origin + left.origin) * 0.5)
+	elif piece.hold == "haft" and working:  # from hand to hand, the edge leading
+		var y := (right.origin - left.origin).normalized()
+		var x := (Vector3.RIGHT - y * y.x).normalized()
+		at = Transform3D(Basis(x, y, x.cross(y)), (right.origin + left.origin) * 0.5)
+	elif piece.hold == "span" and working:  # across the body, its face to the listener
+		var y := (left.origin - right.origin).normalized()
+		var x := y.cross(Vector3.BACK).normalized()
+		at = Transform3D(Basis(x, y, x.cross(y)), right.origin)
+	elif piece.hold in ["two", "haft", "span"]:  # carried upright beside the body
+		at.basis = Basis(Vector3.RIGHT, -0.25)
+	at.origin.y += feet.sunk
+	_tool.transform = at.scaled_local(Vector3.ONE * size)
+	if _tool_tip:
+		_tool_tip.global_basis = Basis.IDENTITY.scaled(_tool.global_basis.get_scale())
+
+## The palm in the hand bone's space: y across it toward the thumb, -z to the fingers.
+func _palm(side: String) -> Transform3D:
+	var joint := func(id: String) -> Vector3: return _build.joints[_bones[id + "_" + side]]
+	var hand: Vector3 = joint.call("hand")
+	var reach: Vector3 = joint.call("middle_01") - hand
+	var along := reach.normalized()
+	var thumb: Vector3 = joint.call("thumb_02") - hand
+	thumb = (thumb - along * thumb.dot(along)).normalized()
+	var inward := along.cross(thumb)
+	if inward.y > 0.0:
+		inward = -inward
+	return Transform3D(Basis(thumb.cross(-along), thumb, -along), reach * 0.92 + inward * 0.030 * float(_build.size))
+
+## Props share the people's material; their colours are their own.
+static var _props := {}
+static func prop_mesh(id: String) -> ArrayMesh:
+	if not _props.has(id):
+		var piece: Dictionary = PeopleKit.shared().pieces["prop_" + id]
+		var lod: Dictionary = piece.lods[0]
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = piece.shape[0][0]
+		arrays[Mesh.ARRAY_NORMAL] = piece.shape[0][1]
+		arrays[Mesh.ARRAY_TEX_UV] = lod.uv
+		arrays[Mesh.ARRAY_COLOR] = lod.color
+		arrays[Mesh.ARRAY_INDEX] = lod.index
+		for c in 3:
+			arrays[Mesh.ARRAY_CUSTOM0 + c] = _fill(Color(piece.tint[c] as String), lod.n)
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _format())
+		mesh.surface_set_material(0, material())
+		_props[id] = mesh
+	return _props[id]
+
+static func _fill(c: Color, n: int) -> PackedByteArray:
+	var fill := PackedInt32Array()
+	fill.resize(n)
+	fill.fill(c.to_abgr32())
+	return fill.to_byte_array()
+
+static func _format() -> int:
+	var format := 0
+	for c in 3:
+		format |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << (Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT + c * Mesh.ARRAY_FORMAT_CUSTOM_BITS)
+	return format
+
+## Blinks, the talking jaw, the turning head, ears. On top of the clip.
+func _small_motions(delta: float) -> void:
+	_blink -= delta
+	if _blink < -0.14:
+		_blink = 2.0 + fmod(_clock * 7.7, 3.5)
+	var shut := sin(clampf(-_blink / 0.14, 0.0, 1.0) * PI)
+	for lid in ["lid_l", "lid_r"]:
+		var hinge := Vector3.RIGHT
+		if _head.has("lid_rest"):  # eyes that look to the side close to the side
+			hinge = hinge.rotated(Vector3.UP, _head.eye[lid.right(1)][4])
+		_turn(lid, Quaternion(hinge, -maxf(shut, _head.get("lid_rest", 0.0)) * _head.get("lid_turn", 0.62)))
+	var open := 0.0
+	if talking:
+		open = maxf(0.0, sin(_clock * 11.0) * 0.6 + sin(_clock * 17.3) * 0.4) * (0.6 + 0.4 * sin(_clock * 2.1))
+	_turn("jaw", Quaternion(Vector3.RIGHT, -open * _head.get("jaw_turn", 0.085)))
+	var want := Vector2.ZERO
+	if _look_at != null:
+		var h := skeleton.global_transform * skeleton.get_bone_global_pose(_bones.head).origin
+		var to: Vector3 = global_basis.inverse() * ((_look_at as Vector3) - h)
+		if to.z < 0.4 * Vector2(to.x, to.y).length():
+			want = Vector2(clampf(atan2(-to.x, -to.z), -1.0, 1.0), clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.4, 0.4))
+	_look = _look.lerp(want, minf(1.0, delta * 5.0))
+	for b in ["neck_01", "head"]:
+		var q := Quaternion(Vector3.UP, _look.x * 0.5) * Quaternion(Vector3.RIGHT, _look.y * 0.5)
+		skeleton.set_bone_pose_rotation(_bones[b], q * skeleton.get_bone_pose_rotation(_bones[b]))
+	var ear := maxf(0.0, sin(_clock * 0.9 + recipe.seed)) ** 24 * sin(_clock * 23.0) * float(_head.get("ear_turn", 0.0))
+	_turn("ear_l", Quaternion(Vector3.UP, ear))
+	_turn("ear_r", Quaternion(Vector3.UP, -ear * 0.6))
+	var sway := sin(_clock * 1.7) * 0.02 + _speed * 0.03
+	_turn("hair_01", Quaternion(Vector3.RIGHT, -sway))
+	_turn("hair_02", Quaternion(Vector3.RIGHT, -sway * 1.6 - 0.02 * sin(_clock * 6.0) * minf(_speed, 2.0)))
+
+func _turn(bone: String, q: Quaternion) -> void:
+	skeleton.set_bone_pose_rotation(_bones[bone], q)
+
+## A place that follows a bone: "hand_r", "hand_l", "head", "spine_03", "pelvis".
+func socket(bone: String) -> BoneAttachment3D:
+	var node := skeleton.get_node_or_null("Socket_" + bone) as BoneAttachment3D
+	if node == null:
+		node = BoneAttachment3D.new()
+		node.name = "Socket_" + bone
+		node.bone_name = bone
+		skeleton.add_child(node)
+	return node
+
+# ------------------------------------------------------------------- building
+
+func _mesh_node(id: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.name = id
+	m.custom_aabb = AABB(Vector3(-1.2, -0.1, -1.2), Vector3(2.4, 3.2, 2.4))
+	skeleton.add_child(m)
+	m.skeleton = NodePath("..")
+	return m
+
+func _make_skeleton() -> void:
+	var kit := PeopleKit.shared()
+	skeleton.name = "Skeleton"
+	add_child(skeleton)
+	var at: PackedVector3Array = _build.joints.duplicate()
+	var size: float = _build.size
+	var head_at := at[kit.bones.find("head")]
+	var hs: float = _build.head_scale * _head.get("scale", 1.0)
+	for i in kit.bones.size():
+		var id := kit.bones[i]
+		if i >= at.size():
+			var p := Vector3.ZERO
+			if id.begins_with("tail_"):
+				p = _build.tail + Vector3(0, -0.05, 0.12) * size * (id.to_int() - 1)
+			else:
+				p = head_at + _head.pivots.get(id, Vector3.ZERO) * hs
+			at.append(p)
+		_bones[id] = skeleton.add_bone(id)
+	# The hips' travel has a bone of its own, so clips need not know the build.
+	_bones.hips_travel = skeleton.add_bone("hips_travel")
+	for i in kit.bones.size():
+		var parent := kit.parents[i]
+		skeleton.set_bone_parent(i, parent if parent >= 0 else _bones.hips_travel)
+		var from := at[parent] if parent >= 0 else Vector3.ZERO
+		skeleton.set_bone_rest(i, Transform3D(Basis.IDENTITY, at[i] - from))
+	skeleton.reset_bone_poses()
+	skeleton.motion_scale = size
+	_leg = at[kit.bones.find("thigh_l")].y / 0.93
+
+func _make_animation() -> void:
+	animation.name = "AnimationPlayer"
+	add_child(animation)
+	animation.root_node = NodePath("..")
+	animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	animation.add_animation_library("", PeopleKit.shared().clips[_build.family])
+	animation.play("idle")
+	animation.advance(0.0)
+
+## Moves this person along the stages of DecayProfile, 0 to 1. The first step
+## away from the living rebuilds the body once, with bones inside.
+func set_decay(value: float) -> void:
+	decay = value
+	if not is_inside_tree() or _task >= 0:
+		return  # the mesh being made will pick it up
+	if value > 0.0 and not _has_bones and is_built:
+		_task = WorkerThreadPool.add_task(_merge_all)
+		set_process(true)
+	_show_decay()
+
+func _show_decay() -> void:
+	var profile := recipe.undead if recipe.undead else DecayProfile.new()
+	for m in [body, _far]:
+		if m.mesh and _has_bones:
+			m.mesh.surface_set_material(0, undead_material())
+			profile.apply(m, decay)
+
+## Bones and skull, for those with any flesh to lose.
+func _bones_inside(on_head: Transform3D) -> Array:
+	var kit := PeopleKit.shared()
+	var out := []
+	var joints := {}
+	for i in kit.bones.size():
+		if i < _build.joints.size():
+			joints[kit.bones[i]] = _build.joints[i]
+	for b: Array in UndeadBones.thread(joints, _build.size):
+		out.append([b[0], kit.pieces[b[0]].shape, b[2], _bones[b[1]]])
+	if _head.has("fits"):
+		var f: Array = _head.fits.hair
+		var fit := Transform3D(Basis.from_scale(Vector3(f[0], f[1], f[2]) * 0.955), Vector3(f[3], f[4], f[5]))
+		out.append(["human_skull", kit.pieces.human_skull.shape, on_head * fit])
+		for side in [1.0, -1.0]:
+			out.append(["socket_light", kit.pieces.socket_light.shape, on_head * fit * UndeadBones.human_light(side)])
+		return out
+	for side in ["l", "r"]:
+		var e: Array = _head.eye[side]
+		var at := Vector3(e[0], e[1], e[2])
+		at += Vector3(0, 0, 0.5 * e[3]).rotated(Vector3.UP, e[4])
+		out.append(["socket_light", kit.pieces.socket_light.shape, on_head * Transform3D(Basis.from_scale(Vector3.ONE * e[3] * 0.42), at)])
+	return out
+
+## Every piece this person wears: [topology, shapes per level, transform].
+func _parts() -> Array:
+	var kit := PeopleKit.shared()
+	var out := []
+	var head_at: Vector3 = _build.joints[kit.bones.find("head")]
+	var hs: float = _build.head_scale * _head.get("scale", 1.0)
+	var on_head := Transform3D(Basis.from_scale(Vector3.ONE * hs), head_at)
+	for id in _worn():
+		if _build.pieces.has(id):
+			out.append([id, _build.pieces[id], Transform3D.IDENTITY])
+		else:
+			push_warning("Villager: no garment '%s'" % id)
+	var tail: Dictionary = _head.get("tail_pieces", {})
+	for id: String in tail:
+		out.append([id, tail[id], Transform3D(Basis.from_scale(Vector3.ONE * float(_build.size)), _build.tail)])
+	_has_bones = decay > 0.0 and _head.kin not in BONELESS
+	if _has_bones:
+		out.append_array(_bones_inside(on_head))
+	for id: String in _head.pieces:
+		if id.ends_with("_skull") and not _has_bones:
+			continue
+		out.append([id, _head.pieces[id], on_head])
+	for side in ["l", "r"]:
+		if _head.has("eye") and _head.eye.has(side):
+			var e: Array = _head.eye[side]
+			var xf := Transform3D(Basis(Vector3.UP, e[4]).scaled(Vector3.ONE * e[3]), Vector3(e[0], e[1], e[2]))
+			out.append(["eye_%s_%s" % [_head.eye_kind, side], kit.eye, on_head * xf])
+	for pair in [["hair_" + recipe.hair, "hair"], ["hair_" + recipe.beard, "beard"], ["hat_" + recipe.hat, "hair"]]:
+		if _head.has("fits") and kit.pieces.has(pair[0]):
+			var f: Array = _head.fits[pair[1]]
+			var xf := Transform3D(Basis.from_scale(Vector3(f[0], f[1], f[2])), Vector3(f[3], f[4], f[5]))
+			out.append([pair[0], kit.pieces[pair[0]].shape, on_head * xf])
+	return out
+
+## The outfit on this body: paws, hooves and talons go bare instead of booted.
+func _worn() -> PackedStringArray:
+	var out := PackedStringArray(["bust"])
+	var bulky := false
+	for id in BULKY:
+		bulky = bulky or recipe.outfit.has(id)
+	for id in recipe.outfit:
+		if bulky and id in ["belt", "sash"]:
+			id += "_over"
+		if _head.has("feet") and id in ["boots", "shoes", "shins"]:
+			continue
+		out.append(id)
+	if _head.has("feet"):
+		out.append_array(["shanks", "feet_" + str(_head.feet)])
+	out.append_array(_coat())
+	return out
+
+## Fur, feathers, fins and claws, where the clothes leave room for them.
+func _coat() -> PackedStringArray:
+	var out := PackedStringArray()
+	var coat: Dictionary = _head.get("coat", {})
+	if coat.is_empty():
+		return out
+	var wears := func(any: Array) -> bool: return any.any(func(id: String) -> bool: return recipe.outfit.has(id))
+	var sleeves: bool = wears.call(["shirt", "coat", "robe_top", "bracers"])
+	var legs: bool = wears.call(["trousers", "skirt_long"])
+	for place in ["always", "cuff" if sleeves else "arm", "hock" if legs else "leg"]:
+		for id: String in coat[place]:
+			if _build.pieces.has(id):
+				out.append(id)
+	return out
+
+## Which painted layer a piece takes when this head's people differ from the kit's own.
+func _paint_for(id: String, piece: Dictionary) -> String:
+	if id == "human_head":
+		return recipe.face
+	if PeopleKit.shared().layers[piece.layer] == "limbs" and _head.get("limbs", "skin") != "skin":
+		return "limbs_" + str(_head.limbs)
+	return ""
+
+func _merge_all() -> void:
+	var parts := _parts()
+	_merged = [_merge(parts, 0), _merge(parts, 1)]
+
+func _merge(parts: Array, level: int) -> Array:
+	var kit := PeopleKit.shared()
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var index := PackedInt32Array()
+	var custom := [PackedByteArray(), PackedByteArray(), PackedByteArray()]
+	for part in parts:
+		var piece: Dictionary = kit.pieces[part[0]]
+		if level >= piece.lods.size():
+			continue
+		var lod: Dictionary = piece.lods[level]
+		var shape: Array = part[1][level]
+		var xf: Transform3D = part[2]
+		var base := verts.size()
+		verts.append_array(xf * (shape[0] as PackedVector3Array))
+		normals.append_array(Transform3D(xf.basis.orthonormalized(), Vector3.ZERO) * (shape[1] as PackedVector3Array))
+		uvs.append_array(lod.uv)
+		var tint: PackedColorArray = lod.color
+		var other := _paint_for(part[0], piece)
+		if other:
+			tint = tint.duplicate()
+			var a := (kit.layers.find(other) + 0.5) / 64.0
+			for i in tint.size():
+				tint[i].a = a
+		colors.append_array(tint)
+		if part.size() > 3:  # rides stiffly on one bone
+			var one := PackedInt32Array()
+			var full := PackedFloat32Array()
+			one.resize(lod.n * 4)
+			full.resize(lod.n * 4)
+			for i in lod.n:
+				one[i * 4] = part[3]
+				full[i * 4] = 1.0
+			bones.append_array(one)
+			weights.append_array(full)
+		else:
+			bones.append_array(lod.bones)
+			weights.append_array(lod.weights)
+		var at := index.size()
+		var from: PackedInt32Array = lod.index
+		index.resize(at + from.size())
+		for i in from.size():
+			index[at + i] = from[i] + base
+		var three := recipe.palette(piece.slot)
+		if piece.slot == VillagerRecipe.Slot.BONE and recipe.undead:
+			three = recipe.undead.bone
+		if piece.slot == VillagerRecipe.Slot.HAT and not recipe.colors.has(piece.slot):
+			three = PackedColorArray(piece.tint.map(func(c): return Color(c as String)))
+		for c in 3:
+			custom[c].append_array(_fill(three[c], lod.n))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	arrays[Mesh.ARRAY_INDEX] = index
+	arrays[Mesh.ARRAY_CUSTOM0] = custom[0]
+	arrays[Mesh.ARRAY_CUSTOM1] = custom[1]
+	arrays[Mesh.ARRAY_CUSTOM2] = custom[2]
+	return arrays
+
+func _show_mesh() -> void:
+	var skin := skeleton.create_skin_from_rest_transforms()
+	var nodes := [body, _far]
+	for i in 2:
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _merged[i], [], {}, _format())
+		mesh.surface_set_material(0, material())
+		nodes[i].mesh = mesh
+		nodes[i].skin = skin
+	_merged = []
+	is_built = true
+	_show_decay()
+	body.visible = detail < 2
+	_far.visible = detail >= 2
+	built.emit()
+
+static func undead_material() -> ShaderMaterial:
+	if _dead_material == null:
+		_dead_material = ShaderMaterial.new()
+		_dead_material.shader = load("res://npc/people/people_undead.gdshader")
+		_dead_material.set_shader_parameter("paint", PeopleKit.paint())
+	return _dead_material
+
+## Everybody shares it, so a crowd is one shader and one texture.
+static func material() -> ShaderMaterial:
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = load("res://npc/people/people.gdshader")
+		_material.set_shader_parameter("paint", PeopleKit.paint())
+	return _material
+
+func triangles(level := 0) -> int:
+	var mesh: ArrayMesh = (_far if level >= 2 else body).mesh
+	return mesh.surface_get_array_index_len(0) / 3 if mesh else 0

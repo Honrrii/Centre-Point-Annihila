@@ -19,6 +19,16 @@ var volumetric := true
 var occlusion := true
 var fine_shadows := true
 var bounce := false
+## Distant haze by clear day; Greater Bellhaven's long views ask for less.
+var haze := .0021
+## Set by the region's weather; all 0 is the clear sky ENV-004 was painted for.
+var cloud := 0.0
+var rain := 0.0
+var murk := 0.0
+## 1 while the player stands in one of the region's open buildings.
+var roofed := 0.0
+## What a window shows from inside, for whoever paints rooms.
+var outside := Color.WHITE
 @onready var surroundings: Surroundings = $"../Surroundings"
 @onready var song: Node3D = get_node_or_null("../LakeSong")
 
@@ -137,10 +147,11 @@ func apply_time():
 	var rim:=Color(.088,.107,.235).lerp(Color(.76,.89,1.),day).lerp(Color(1.25,.55,.28),gold*.8)
 	var top:=Color(.012,.018,.07).lerp(Color(.06,.32,.74),day).lerp(Color(.16,.13,.36),gold*.75)
 	Looks.set_time(smoothstep(.05,.85,warmth),lerpf(.0,1.,day)*(1.-.35*gold),rim,top)
+	outside=Color(.05,.08,.2).lerp(Color(.86,.93,1.).lerp(Color(1.3,.62,.3),gold*.8),day)
 	var indoors:bool=song!=null and song.inside
 	sun.visible=not indoors
 	if indoors:
-		song.rooms.set_outside(Color(.05,.08,.2).lerp(Color(.86,.93,1.).lerp(Color(1.3,.62,.3),gold*.8),day))
+		song.rooms.set_outside(outside)
 		env.ambient_light_color=Color("7f86b8").lerp(Color("c9b8b0"),day)
 		env.ambient_light_energy=lerpf(.24,.62,day)
 	# Mist gathers over the lake at both ends of the day and burns off by noon.
@@ -149,10 +160,31 @@ func apply_time():
 	env.volumetric_fog_density=.0035+.009*dawn+.003*(1.-day)+(.035 if mist else 0.)
 	env.volumetric_fog_albedo=Color("8fa4d8").lerp(Color("eef4ff").lerp(Color("ffdcc0"),gold),day)
 	label.text=("Lighting preview • "+NAMES[preview]+"   F3 return" if preview>=0 else "")+("   F4 • Economy" if economy else "")
-	env.fog_density=.014 if mist else .0021+.0012*dawn
+	env.fog_density=.014 if mist else haze+.0012*dawn*haze/.0021
 	if mist:
 		label.text+="   F6 • Lake mist"
 		sun.light_energy*=.68
+	heavens.set_shader_parameter("overcast",cloud)
+	if cloud+rain+murk>.001:
+		_weather(day,gold)
+	if roofed>.001:
+		env.ambient_light_color=env.ambient_light_color.lerp(Color("b08a78").lerp(Color("d2c2b4"),day),roofed*.85)
+		env.ambient_light_energy=lerpf(env.ambient_light_energy,lerpf(.62,.95,day),roofed)
 	var blooms := get_node_or_null("../Countryside/Chimecup") as MultiMeshInstance3D
 	if blooms:
 		blooms.material_override.set_shader_parameter("bloom",warmth*(.41+.16*cos(phase)))
+
+## Cloud takes the sun's edge and colour and gives some of it back as even sky
+## light; rain and fog close the distance.
+func _weather(day:float,gold:float):
+	sun.light_energy*=1.-.8*cloud
+	sun.light_color=sun.light_color.lerp(Color("c9d6e4"),cloud*.7)
+	env.ambient_light_color=env.ambient_light_color.lerp(Color("64789f").lerp(Color("c3ccd6"),day),cloud*.75)
+	env.ambient_light_energy*=1.+.42*cloud*day
+	var grey:=Color("2c3652").lerp(Color("aab4bf").lerp(Color("c0a79c"),gold*.6),day)
+	env.fog_light_color=env.fog_light_color.lerp(grey,maxf(cloud,murk)*.9)
+	env.fog_density=lerpf(env.fog_density,.0032,rain)
+	env.fog_density=maxf(env.fog_density,lerpf(0.,.021,murk*murk))
+	env.volumetric_fog_density+=.03*murk*murk
+	env.fog_sky_affect=.85*murk
+	if murk<=.001:env.fog_sky_affect=0.
