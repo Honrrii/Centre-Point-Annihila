@@ -131,7 +131,7 @@ func show_motion(delta: float, way: Vector3, mood: String, guarding: bool, busy:
 	villager.feet.grip = 0.0 if "fall" in _clip or "yield" in _clip else (0.4 if "dodge" in _clip else 1.0)
 	villager.animation.speed_scale = rate
 	villager.animation.advance(_saved)
-	if villager.detail == 0:
+	if villager.detail <= 0:
 		villager._small_motions(_saved)
 	_saved = 0.0
 
