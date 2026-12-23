@@ -188,6 +188,8 @@ func _clear(ahead: Vector3) -> Vector3:
 		var y := region.height(there.x, there.z)
 		if absf(y - global_position.y) > out * 1.3 + 0.2 or not herd.suits(there):
 			continue
+		if y < global_position.y and not herd.suits(there, 0.2):
+			continue
 		if solid:
 			var from := global_position + Vector3.UP * maxf(0.25, float(kind.height) * 0.5)
 			var ray := PhysicsRayQueryParameters3D.create(from, from + v * (out + float(kind.radius)), 1)

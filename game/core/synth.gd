@@ -20,6 +20,18 @@ static func hum(freq: float, seconds := 1.3, volume := 0.35) -> AudioStreamWAV:
 		var env := minf(1.0, t * 6.0) * minf(1.0, (seconds - t) * 4.0)
 		return (sin(TAU * f * t) + 0.3 * sin(TAU * 2.0 * f * t) + 0.12 * sin(TAU * 3.0 * f * t)) * env * volume * 0.7)
 
+## Knuckles, latches and lids: short thumps at the given moments.
+static func taps(moments: Array, freq: float, volume := 0.5) -> AudioStreamWAV:
+	var noise := RandomNumberGenerator.new()
+	noise.seed = 5
+	return _render(float(moments[-1]) + 0.3, func(t: float) -> float:
+		var v := 0.0
+		for m: float in moments:
+			var u := t - m
+			if u >= 0.0:
+				v += (sin(TAU * freq * u) + 0.5 * sin(TAU * freq * 2.3 * u)) * exp(-u * 32.0) + noise.randf_range(-0.6, 0.6) * exp(-u * 130.0)
+		return v * volume)
+
 static func _render(seconds: float, fn: Callable) -> AudioStreamWAV:
 	var count := int(seconds * RATE)
 	var data := PackedByteArray()

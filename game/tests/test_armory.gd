@@ -40,8 +40,8 @@ func _ready() -> void:
 		combat = player.combat
 		region = market.get_node("Region")
 		await ticks(3)
-	for p in ["records", "pack", "loot", "trade", "wield", "shots", "panels", "finds", "loop"]:
-		if part in ["", p]:
+	for p in ["records", "pack", "loot", "trade", "wield", "shots", "panels", "finds", "loop", "cost"]:
+		if part == p or part == "" and p != "cost":
 			print(p)
 			fresh()
 			await call(p)
@@ -708,3 +708,50 @@ func loop() -> void:
 	check(JSON.stringify(Belongings.to_dict()) == all and Belongings.count(&"ranger_hatchet") == 1, "everything is still so after loading")
 	combat.calm()
 	f.queue_free()
+
+
+# --- What it costs ------------------------------------------------------------------------------------------
+
+## Median and worst of `n` goes at `what`, in milliseconds.
+func took(what: String, n: int, go_at: Callable) -> void:
+	var times: Array[float] = []
+	for i in n:
+		var from := Time.get_ticks_usec()
+		go_at.call(i)
+		times.append((Time.get_ticks_usec() - from) / 1000.0)
+	times.sort()
+	print("  %-44s median %7.3f ms   worst %7.3f ms   (%d)" % [what, times[n / 2], times[-1], n])
+
+
+func triangles(root: Node) -> Vector2i:
+	var out := Vector2i.ZERO
+	for it: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if it.mesh and it.is_visible_in_tree():
+			out += Vector2i(it.mesh.get_faces().size() / 3, it.mesh.get_surface_count())
+	return out
+
+
+## Only when asked for by name: processor time and shapes, never a frame rate.
+func cost() -> void:
+	learned()
+	await stand()
+	var ids := Arsenal.items().keys().filter(func(id: Variant) -> bool: return Arsenal.is_gear(id))
+	took("shaping a weapon the first time", ids.size(), func(i: int) -> void: WeaponArt.mesh(ids[i]))
+	took("and every time after", ids.size(), func(i: int) -> void: WeaponArt.mesh(ids[i]))
+	var spoils: Spoils = market.get_node("Spoils")
+	took("Spoils looking about, twice a second", 200, func(_i: int) -> void: spoils.tend())
+	for i in 40:
+		Belongings.add(ids[i % ids.size()])
+	var pack_panel: PackPanel = market.hud.get_node("PackPanel")
+	await press("pack")
+	took("filling the pack screen", 40, func(i: int) -> void: pack_panel.show_tab(i % 2))
+	await press("pack")
+	took("working out a keeper's shelf", 100, func(_i: int) -> void: Shop.new("Durra", region.people.shops if "shops" in region.people else null).offers())
+	took("saving belongings", 40, func(_i: int) -> void: Belongings.changed.emit())
+	await go(Vector2(-330, -103))
+	spoils.tend()
+	await ticks(3)
+	for key: String in spoils.here:
+		var n := triangles(spoils.here[key])
+		print("  %s: %d triangles in %d pieces" % [key, n.x, n.y])
+	print("  finds and bundles standing here: %d" % spoils.here.size())

@@ -26,7 +26,9 @@ CEIL = FIT["ceiling"]
 FLOOR = .12
 IVORY, PALE, HONEY = (.84, .82, .78), (.9, .88, .84), (.86, .78, .62)
 ROSE, SAGE, SKY, MOSS = (.76, .44, .36), (.52, .6, .42), (.44, .58, .7), (.4, .52, .3)
+HOME_W, HOME_H = 1.6, 2.6  # a private door: one leaf
 pieces, notes = [], {}
+leaves = {}  # (width, height, tint) -> kit piece that draws one door leaf
 
 
 class Piece(Part):
@@ -55,6 +57,13 @@ class Piece(Part):
 
     def light(self, c, energy=1.0, reach=6.0, kind="lamp"):
         self.info["lights"].append([*self._world(c), energy, reach, kind])
+
+    def way(self, x, w, h, tint, y=0, double=False):
+        """A doorway in the pen's wall whose leaves the game hangs and swings
+        (region_doors.gd). x, y: middle of the sill; the pen looks outward."""
+        k = (round(w / 2 if double else w, 2), round(h, 2), tint)
+        leaf = leaves.setdefault(k, f"leaf_{len(leaves)}")
+        self.info.setdefault("doors", []).append([*self._world((x, y, 0)), self._yaw(), w, h, leaf, 2 if double else 1])
 
     def smoke(self, c):
         self.info["smoke"].append(self._world(c))
@@ -415,3 +424,19 @@ def shell_solids(p, w, d, h, doors, t=.3):
                 p.solid((g[0], FLOOR / 2 - .1, .36), (g[1], .2, .74), math.degrees(math.atan2(FLOOR, .7)))
     p.solid((0, FLOOR / 2 - .2, 0), (w, FLOOR + .4, d))
     p.solid((0, h + .1, 0), (w, .2, d))
+
+
+def hang_leaves():
+    """One mesh per size and colour of door leaf: hinged at x=0, reaching to +x,
+    dressed on both faces so either side can be the outside."""
+    for (w, h, tint), name in list(leaves.items()):
+        p = Piece(name, 40 + len(name))
+        p.box((w / 2, h / 2, 0), (w - .02, h - .02, .07), BOARDS, tint, along=1, vary=.02)
+        for s in (-1, 1):
+            for k in (.16, .5, .84):
+                p.box((w * .47, h * k, s * .045), (w * .9, .07, .025), METAL, IRON)
+            p.lathe([(0, -.05), (.05, -.02), (.05, .02), (0, .05)], METAL, BRONZE, 7, (w - .14, 1.05, s * .09))
+            p.box((w - .14, .9, s * .042), (.1, .2, .02), METAL, BRONZE)
+            for e in (.05, w - .05):
+                p.box((e, h / 2, s * .04), (.08, h - .04, .02), TIMBER, OLD_OAK, along=1)
+        p.info["float"] = True

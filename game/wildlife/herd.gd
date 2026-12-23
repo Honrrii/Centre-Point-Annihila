@@ -142,11 +142,12 @@ func _fits(p: Vector2) -> bool:
 
 
 ## Can one of them go there?
-func suits(at: Vector3) -> bool:
+## `spare` metres shallower than it could bear, to turn round in time.
+func suits(at: Vector3, spare := 0.0) -> bool:
 	if _need == "shallow":
-		return region.water_over(at + Vector3.UP * (region.height(at.x, at.z) - at.y)) < 0.5
+		return region.water_over(at + Vector3.UP * (region.height(at.x, at.z) - at.y)) < 0.5 - spare
 	# Frogs cross the shallows on the bottom.
-	return region.water_over(Vector3(at.x, region.height(at.x, at.z), at.z)) < (0.05 if _need == "dry" else 0.8)
+	return region.water_over(Vector3(at.x, region.height(at.x, at.z), at.z)) < (0.05 if _need == "dry" else 0.8 - spare)
 
 
 ## Where the company is now, by the hour.

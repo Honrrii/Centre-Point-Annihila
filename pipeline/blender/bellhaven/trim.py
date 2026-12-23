@@ -72,6 +72,42 @@ def door(p, x, y=0, w=1.0, h=2.05, arch=True, tint=PLANK, stone=False, lamp=True
         lantern(p, x + w / 2 + .42, y + 1.95, .05)
 
 
+def doorway(p, x, y=0, w=1.25, h=2.2, tint=PLANK, stone=False, lamp=True, double=False, depth=.3, wood=OLD_OAK, step=True):
+    """A door that opens: cuts the wall drawn so far, lines the opening back to
+    `depth` and notes it in p.ways. The game hangs the leaves (region_interiors.gd);
+    old_village.py builds the room behind."""
+    sill, a, b = y + .12, x - w / 2, x + w / 2
+    top = sill + h
+    p.cut(a, b, y - .05, top, -min(.7, max(.4, depth)), .4)
+    lay, col = (ROCK, PLAIN) if stone else (TIMBER, wood)
+    p.flat([(a, y, 0), (a, y, -depth), (a, top, -depth), (a, top, 0)], lay, col, (1, 0, 0))
+    p.flat([(b, y, 0), (b, y, -depth), (b, top, -depth), (b, top, 0)], lay, col, (-1, 0, 0))
+    p.flat([(a, top, 0), (b, top, 0), (b, top, -depth), (a, top, -depth)], lay, col, (0, -1, 0))
+    p.flat([(a, sill, 0), (b, sill, 0), (b, sill, -depth), (a, sill, -depth)], ROCK, PLAIN, (0, 1, 0))
+    if stone:
+        for s in (-1, 1):
+            yy = y
+            while yy < top - .1:
+                hh = p.R.uniform(.24, .36)
+                p.box((x + s * (w / 2 + .12), yy + hh / 2, .05), (p.R.uniform(.22, .28), hh - .02, .2), ROCK, PLAIN, jitter=.012, grime=.7 if yy < .5 else 0)
+                yy += hh
+        for i in range(5):
+            p.box((x + (i - 2) * (w + .4) / 5, top + .13, .07), ((w + .4) / 5 - .015, .26, .22), ROCK, PLAIN, jitter=.012)
+    else:
+        for s in (-1, 1):
+            p.box((x + s * (w / 2 + .08), y + top / 2 - y / 2, .06), (.17, top - y, .18), TIMBER, wood, grime=.3)
+        p.box((x, top + .09, .07), (w + .5, .18, .22), TIMBER, wood, jitter=.012)
+    if step:
+        p.box((x, y + .06, .3), (w + .5, .12, .6), ROCK, PLAIN, jitter=.012, grime=.8)
+    if lamp:
+        lantern(p, x + w / 2 + .42, y + 1.95, .05)
+    m = p.stack[-1]
+    q, f = m @ V((x, sill, 0)), m.to_3x3() @ V((0, 0, 1))
+    if not hasattr(p, "ways"):
+        p.ways = []
+    p.ways.append((round(q.x, 3), round(q.y, 3), round(q.z, 3), round(math.degrees(math.atan2(f.x, f.z)), 1), w, round(h, 2), tint, double))
+
+
 def lantern(p, x, y, z, hang=False):
     if not hang:
         p.box((x, y + .22, z + .02), (.06, .3, .05), METAL, IRON)

@@ -56,7 +56,7 @@ Clips exist for Liora and for three of the townspeople's five body families: hum
 
 ## Not in this pass
 
-- Shield, bow, chain and the improvised chair, all approved, come next.
+- Chain and the improvised chair, both approved, come next. Shields, bows and the rest have since arrived: see [armory.md](armory.md).
 - The placeholder quadruped fights by the same rules but only leans into its blows, and can't hold weapons.
 - Weapons appear in the hand when raised; there are no sheaths.
 - Sounds are made in code, like the bells.
