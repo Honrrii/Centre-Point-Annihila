@@ -50,7 +50,7 @@ func wear(new_look: CharacterLook) -> void:
 	look = new_look.copy()
 	plan = "biped"
 	_clear()
-	if look.value("model") == "liora":
+	if look.model() == "liora":
 		_build_biped()
 		(_figure as LioraBody).set_physique(LookRecipe.physique(look, "liora"))
 		_figure.scale = Vector3.ONE * LookRecipe.stature(look.value("height"))
@@ -65,6 +65,26 @@ func wear(new_look: CharacterLook) -> void:
 	var controller := get_parent() as PlayerController
 	if controller:
 		controller.set_capsule(RADIUS, clampf(figure_height(), HEIGHTS[0], HEIGHTS[1]))
+
+## Changes what is worn without a new body, when the change allows it. Returns
+## false, with nothing changed, when it does not: then wear() is the way.
+func adjust(to: CharacterLook) -> bool:
+	if look == null or to.species != look.species or to.model() != look.model():
+		return false
+	if _figure is PlayerBody:
+		if to.value("wear_bag") != look.value("wear_bag") or not _figure.wear(to):
+			return false
+	else:
+		(_figure as LioraBody).set_physique(LookRecipe.physique(to, "liora"))
+		_figure.scale = Vector3.ONE * LookRecipe.stature(to.value("height"))
+	look = to.copy()
+	decay = look.value("decay")
+	return true
+
+## Shows an activity by name while standing; "" ends it.
+func perform(activity: String) -> void:
+	if _figure is PlayerBody:
+		_figure.perform(activity)
 
 ## Crown to sole, in metres.
 func figure_height() -> float:

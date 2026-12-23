@@ -23,14 +23,16 @@ static func from(look: CharacterLook) -> VillagerRecipe:
 			v = SpeciesDefinition.default_of(c)
 		var drives: PackedStringArray = (c.drives as String).split(":")
 		match drives[0]:
+			"model": pass
 			"frame": r.build = v
 			"face": r.head = v
 			"paint": r.face = v
-			"stature": r.stature = stature(v)
+			"stature": r.stature = stature(v, c.get("amount", 0.12))
 			"physique": r.physique[drives[1]] = v
 			"shape": r.shapes[drives[1]] = v
 			"mark": r.marks[drives[1]] = v
 			"decay": r.decay = v
+			"ink": r.ink = Color(v as String)
 			"piece": r.set(drives[1], v)
 			"color": paint[drives[1]] = v
 			"cloth": cloth[drives[1]] = Color(v as String)
@@ -60,8 +62,8 @@ static func physique(look: CharacterLook, model: String) -> Dictionary:
 
 
 ## Height as a share of the build's own.
-static func stature(value: float) -> float:
-	return 1.0 + 0.12 * value
+static func stature(value: float, amount := 0.12) -> float:
+	return 1.0 + amount * value
 
 
 static func _clothes(r: VillagerRecipe, c: Dictionary) -> void:

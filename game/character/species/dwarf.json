@@ -132,6 +132,9 @@
 				"#6a7a3a",
 				"#7a5a30"
 			]
+		},
+		"height": {
+			"amount": 0.08
 		}
 	},
 	"presets": [
@@ -142,7 +145,18 @@
 				"frame": "dwarf_woman",
 				"face": "dwarf_f",
 				"complexion": "face_woman",
-				"hair": "twin_braids"
+				"hair": "twin_braids",
+				"wear_top": "shirt",
+				"wear_over": "long_coat",
+				"wear_legs": "trousers",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#b9ab8e",
+				"cloth_over": "#3f4a52",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#7a2f34"
 			}
 		},
 		{
@@ -153,7 +167,18 @@
 				"face": "dwarf_m",
 				"complexion": "face_man",
 				"hair": "swept_back",
-				"beard": "beard_braided"
+				"beard": "beard_braided",
+				"wear_top": "shirt",
+				"wear_over": "jerkin",
+				"wear_legs": "long_skirt",
+				"wear_waist": "pouch",
+				"wear_drape": "collar",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#a8926a",
+				"cloth_over": "#5a3f5e",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#2f6a70"
 			}
 		},
 		{
@@ -166,7 +191,18 @@
 				"hair": "topknot",
 				"beard": "beard_short",
 				"hips": -0.3,
-				"shoulders": 0.3
+				"shoulders": 0.3,
+				"wear_top": "shirt",
+				"wear_over": "vest",
+				"wear_legs": "short_skirt",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#2f6a70",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#b5532f"
 			}
 		}
 	],

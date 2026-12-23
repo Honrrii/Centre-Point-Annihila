@@ -6,6 +6,11 @@ uniform float translucency : hint_range(0.0, 1.0) = 0.55;
 /** Metres over which plants shrink away before their cell is culled. 0 = never. */
 uniform float fade_end = 0.0;
 
+/** Tints every leaf for another climate; white leaves them as painted. */
+uniform vec3 wash = vec3(1.0);
+/** 0 leaves the colour, 1 replaces it with the wash alone (frost, ash). */
+uniform float bleach : hint_range(0.0, 1.0) = 0.0;
+
 varying float exposed;
 varying vec3 plant_tint;
 
@@ -68,6 +73,7 @@ void fragment() {
 	float deep = smoothstep(.1, 1., exposed);
 	ALBEDO = card.rgb * plant_tint * mix(.42, 1.12, deep);
 	ALBEDO = mix(ALBEDO, ALBEDO * vec3(.72, .86, 1.12), (1. - deep) * .5);
+	ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(.3, .59, .11)) * 1.6 + .08), bleach) * wash;
 	ROUGHNESS = .9;
 	SPECULAR = .18;
 	AO = mix(.45, 1., deep);

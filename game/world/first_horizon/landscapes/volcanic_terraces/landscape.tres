@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Volcanic Terraces"
+description = "Farms, forges and hot springs in the shadow of living volcanoes."
+horizon = 0.2656
+sun_at = Vector2(0.7234, 0.2188)
+sun_color = Color(1.000, 0.833, 0.666, 1)
+sun_energy = 2.26
+key_color = Color(1.000, 0.902, 0.798, 1)
+key_energy = 0.57
+ambient_color = Color(0.946, 0.832, 0.760, 1)
+ambient_energy = 0.36
+mist_color = Color(0.565, 0.459, 0.404, 1)
+zenith_color = Color(0.472, 0.380, 0.358, 1)
+stars = 0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+air = Dictionary[String, float]({
+"embers": 0.8,
+"ash": 0.9
+})
+flock = 0
+rays = 0.15
+rock_color = Color(0.627, 0.541, 0.525, 1)
+growth = 0.3
+flowers = 0.1
+moss = 0.2
+moss_color = Color(0.361, 0.361, 0.173, 1)
+plant_wash = Color(0.847, 0.769, 0.604, 1)
+fallen_leaves = 0.1
+flicker = 0.6
+ambience = Dictionary[String, float]({
+"rumble": 0.7,
+"wind": 0.25,
+"fire": 0.12
+})
+order = 6

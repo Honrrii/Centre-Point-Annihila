@@ -57,7 +57,19 @@ run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd --
 for part in residents talk shops weather saving doors south north city water giant grounded steady; do
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
 done
+# The character creator, and the town again as somebody made in it.
+for part in record controls screen bodies journey; do
+	run "creator_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- creator "$part"
+done
+for who in dwarf strixis; do
+	export TRAVELER=$who
+	run "market_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- market
+	run "outskirts_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- outskirts
+	run "combat_as_$who" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat bouts
+	unset TRAVELER
+done
 run progress 120 --headless --script tests/run.gd -- progress
+run horizon 300 --headless --fixed-fps 60 --script tests/run.gd -- horizon
 for part in rules keys bouts; do
 	run "combat_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat "$part"
 done

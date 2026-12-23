@@ -85,7 +85,6 @@ func _ready() -> void:
 		recipe = VillagerRecipe.new()
 	_build = PeopleKit.shape("builds", recipe.build)
 	_head = PeopleKit.shape("heads", recipe.head)
-	_load_shapes()
 	scale = Vector3.ONE * recipe.stature
 	decay = recipe.decay
 	_make_skeleton()
@@ -131,6 +130,7 @@ func finish() -> void:
 
 func _start(what: Callable) -> void:
 	_wanted = recipe.shapes.duplicate()
+	_load_shapes()  # here, not on the worker: files loaded there leak at exit
 	_task = WorkerThreadPool.add_task(what)
 	set_process(true)
 
@@ -590,6 +590,10 @@ func _on_head() -> Transform3D:
 	var hs: float = _build.head_scale * _head.get("scale", 1.0)
 	return Transform3D(Basis.from_scale(Vector3.ONE * hs), _build.joints[PeopleKit.shared().bones.find("head")])
 
+## How far the eyes sit above the root of the head, standing at rest.
+func eye_height() -> float:
+	return _eye("l")[1] * _build.head_scale * _head.get("scale", 1.0) if _head.has("eye") else 0.1
+
 ## Every piece this person wears: [topology, shapes per level, transform].
 func _parts() -> Array:
 	var kit := PeopleKit.shared()
@@ -661,7 +665,6 @@ func _paint_for(id: String, piece: Dictionary) -> String:
 	return ""
 
 func _merge_all() -> void:
-	_load_shapes()
 	var parts := _parts()
 	_unshaped = []
 	_merged = [_merge(parts, 0), _merge(parts, 1)]

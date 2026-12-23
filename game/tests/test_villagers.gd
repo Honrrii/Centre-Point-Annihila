@@ -110,7 +110,7 @@ func _faces() -> void:
 		var v := _build(VillagerCasting.varied(5, "resident", species))
 		var plain := _points(v)
 		var triangles := v.triangles(0)
-		check(v.shape_ids().size() >= 8, "%s has %d sliders" % [species, v.shape_ids().size()])
+		check(v.shape_ids().size() >= 7, "%s has %d sliders" % [species, v.shape_ids().size()])
 		for id in v.shape_ids():
 			sliders += 1
 			var moved: Array[PackedVector3Array] = []

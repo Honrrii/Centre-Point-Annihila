@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Overgrown Ruins"
+description = "A drowned-in-green city with a stone guardian by the river."
+horizon = 0.2188
+sun_at = Vector2(0.4689, 0.0781)
+sun_color = Color(1.000, 0.949, 0.817, 1)
+sun_energy = 1.92
+key_color = Color(1.000, 0.960, 0.874, 1)
+key_energy = 0.59
+ambient_color = Color(0.971, 0.963, 0.821, 1)
+ambient_energy = 0.37
+mist_color = Color(0.502, 0.502, 0.388, 1)
+zenith_color = Color(0.590, 0.586, 0.512, 1)
+stars = 0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+air = Dictionary[String, float]({
+"motes": 1.1,
+"leaves": 0.3,
+"fireflies": 0.3
+})
+flock = 12
+rays = 0.3
+moss = 0.95
+moss_color = Color(0.337, 0.424, 0.118, 1)
+plant_wash = Color(0.886, 0.941, 0.690, 1)
+ambience = Dictionary[String, float]({
+"birds": 0.55,
+"falls": 0.3,
+"brook": 0.25,
+"wind": 0.2
+})
+order = 9

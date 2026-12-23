@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Greater Bellhaven"
+description = "The lake city under its great golden bell, in autumn light."
+horizon = 0.2625
+sun_at = Vector2(0.3751, 0.0312)
+sun_color = Color(1.000, 0.925, 0.760, 1)
+sun_energy = 2.43
+key_color = Color(1.000, 0.948, 0.845, 1)
+key_energy = 0.63
+ambient_color = Color(0.955, 0.897, 0.761, 1)
+ambient_energy = 0.41
+mist_color = Color(0.682, 0.573, 0.416, 1)
+zenith_color = Color(0.741, 0.694, 0.596, 1)
+stars = 0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+facing_degrees = 14
+name_is_canon = true
+air = Dictionary[String, float]({
+"leaves": 1.0,
+"motes": 0.8
+})
+flock = 16
+rays = 0.25
+fallen_leaves = 1.0
+plant_wash = Color(1.000, 0.941, 0.784, 1)
+moss_color = Color(0.420, 0.416, 0.141, 1)
+ambience = Dictionary[String, float]({
+"wind": 0.45,
+"birds": 0.3,
+"lapping": 0.25,
+"falls": 0.12
+})
+order = 0
