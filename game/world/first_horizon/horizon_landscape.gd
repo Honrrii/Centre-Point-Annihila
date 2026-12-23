@@ -79,6 +79,9 @@ extends Resource
 @export_range(0.0, 1.0) var growth := 1.0
 @export_range(0.0, 1.0) var flowers := 1.0
 @export_range(0.0, 1.0) var fallen_leaves := 0.3
+## What stands among the stones here, from the plant kit: crystals, coral,
+## mushrooms, bell_lily, horn_fern ... Each kind takes the next free places.
+@export var specials: Array[String] = []
 @export var plant_wash := Color.WHITE
 @export_range(0.0, 1.0) var plant_bleach := 0.0
 

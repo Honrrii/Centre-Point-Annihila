@@ -55,13 +55,22 @@ func _ready() -> void:
 	check(lands.filter(func(l: HorizonLandscape) -> bool: return l.name_is_canon).map(func(l: HorizonLandscape) -> String: return l.id) == ["greater_bellhaven"],
 		"only Greater Bellhaven claims a canon name")
 
+	var underfoot := 0
+	for kind: String in cliff_data().plants:
+		for p: Array in cliff_data().plants[kind]:
+			if absf(p[0]) < 1.0 and p[2] > -0.5 and p[2] < 2.0:
+				underfoot += 1
+	check(underfoot == 0, "nothing grows where feet and tails are looked at")
+
 	print("Changing lands")
 	var heard := []
 	horizon.landscape_changed.connect(func(id: String) -> void: heard.append("changed " + id))
 	horizon.transition_finished.connect(func(id: String) -> void: heard.append("finished " + id))
+	horizon.landscape_chosen.connect(func(id: String) -> void: heard.append("chosen " + id))
 	horizon.show_landscape("golden_plains", 0.5)
+	check(heard == ["chosen golden_plains"], "a label can answer at once")
 	check(await arrived("golden_plains"), "a slow change arrives")
-	check(heard == ["changed golden_plains", "finished golden_plains"], "and says so once each: %s" % str(heard))
+	check(heard == ["chosen golden_plains", "changed golden_plains", "finished golden_plains"], "and says so once each: %s" % str(heard))
 	horizon.show_landscape("crystal_caverns", 0.0)
 	check(horizon.current_id == "crystal_caverns", "a change without time is immediate")
 	horizon.next()
@@ -178,3 +187,7 @@ func _ready() -> void:
 
 	print("PASS horizon" if failures == 0 else "FAILED %d check(s)" % failures)
 	get_tree().quit(1 if failures else 0)
+
+
+func cliff_data() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://assets/first_horizon/cliff.json"))

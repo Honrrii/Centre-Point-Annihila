@@ -8,10 +8,10 @@ title = "Shattered Sky"
 description = "Broken stone wheels overhead above crystals and bright rivers."
 horizon = 0.4219
 sun_at = Vector2(0.5291, 0.3750)
-sun_color = Color(1.000, 0.934, 0.912, 1)
-sun_energy = 1.92
-key_color = Color(1.000, 0.952, 0.921, 1)
-key_energy = 0.60
+sun_color = Color(1.000, 0.949, 0.932, 1)
+sun_energy = 2.40
+key_color = Color(1.000, 0.960, 0.931, 1)
+key_energy = 0.79
 ambient_color = Color(0.842, 0.855, 0.960, 1)
 ambient_energy = 0.38
 mist_color = Color(0.392, 0.404, 0.518, 1)
@@ -21,6 +21,7 @@ aurora = 0
 crystal = 1.0
 surf = 0
 underwater = 0
+specials = Array[String](["crystals"])
 air = Dictionary[String, float]({
 "motes": 0.8,
 "spores": 0.5

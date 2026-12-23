@@ -1,9 +1,10 @@
 # godot --headless --script tests/run.gd -- <test name>
 # Loads a test node after the autoloads (Game, Perf) exist, so test scripts
 # can use typed game classes. Test names: market, characters, regions,
-# creator [part], outskirts, env004, hours, assets, route_plan, interaction, scenes, leaks,
-# villagers, greater [part], progress, combat [part], tour, fight_pictures and
-# fight_scene (pictures; need a renderer).
+# outskirts, env004, hours, assets, route_plan, interaction, scenes, leaks,
+# villagers, greater [part], progress, horizon, combat [part], creator [part],
+# creator_speed; and with a renderer tour, fight_pictures, fight_scene,
+# horizon_pictures and creator_pictures.
 extends SceneTree
 
 func _initialize() -> void:
@@ -25,4 +26,5 @@ func _initialize() -> void:
 		for id: String in start.values:
 			who.set_value(id, start.values[id])
 		root.get_node("Traveler").look = who
+		print("Played as ", who.species)
 	root.add_child.call_deferred(test)

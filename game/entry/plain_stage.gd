@@ -3,6 +3,7 @@
 class_name PlainStage
 extends Node3D
 
+signal landscape_chosen(id: String)
 signal landscape_changed(id: String)
 signal transition_finished(id: String)
 

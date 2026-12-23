@@ -8,10 +8,10 @@ title = "Desert Oasis City"
 description = "Domed palaces and bright market cloths around a green-blue lake."
 horizon = 0.2031
 sun_at = Vector2(0.7234, 0.0156)
-sun_color = Color(1.000, 0.959, 0.831, 1)
-sun_energy = 2.26
-key_color = Color(1.000, 0.965, 0.880, 1)
-key_energy = 0.65
+sun_color = Color(1.000, 0.968, 0.870, 1)
+sun_energy = 2.80
+key_color = Color(1.000, 0.969, 0.900, 1)
+key_energy = 0.86
 ambient_color = Color(0.952, 0.878, 0.761, 1)
 ambient_energy = 0.42
 mist_color = Color(0.824, 0.667, 0.510, 1)
@@ -21,6 +21,7 @@ aurora = 0
 crystal = 0
 surf = 0
 underwater = 0
+facing_degrees = 11
 air = Dictionary[String, float]({
 "dust": 1.2
 })

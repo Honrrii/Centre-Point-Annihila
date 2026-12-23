@@ -8,10 +8,10 @@ title = "Moonlit Ruins"
 description = "Quiet temples, pale trees and a silver river under the full moon."
 horizon = 0.3359
 sun_at = Vector2(0.5827, 0.1547)
-sun_color = Color(0.805, 0.906, 1.000, 1)
-sun_energy = 2.26
-key_color = Color(0.903, 0.938, 0.965, 1)
-key_energy = 0.54
+sun_color = Color(0.858, 0.931, 1.000, 1)
+sun_energy = 2.80
+key_color = Color(0.929, 0.951, 0.965, 1)
+key_energy = 0.72
 ambient_color = Color(0.769, 0.838, 0.948, 1)
 ambient_energy = 0.33
 mist_color = Color(0.306, 0.353, 0.431, 1)
@@ -21,6 +21,8 @@ aurora = 0
 crystal = 0
 surf = 0
 underwater = 0
+specials = Array[String](["bell_lily"])
+lift_degrees = 2
 air = Dictionary[String, float]({
 "fireflies": 0.8,
 "petals": 0.35

@@ -8,10 +8,10 @@ title = "Garden Above the Clouds"
 description = "A blossoming peak that pours its water into the sky."
 horizon = 0.4141
 sun_at = Vector2(0.6430, 0.1094)
-sun_color = Color(1.000, 0.928, 0.842, 1)
-sun_energy = 2.60
-key_color = Color(1.000, 0.949, 0.886, 1)
-key_energy = 0.66
+sun_color = Color(1.000, 0.944, 0.877, 1)
+sun_energy = 3.20
+key_color = Color(1.000, 0.957, 0.904, 1)
+key_energy = 0.87
 ambient_color = Color(0.982, 0.938, 0.925, 1)
 ambient_energy = 0.43
 mist_color = Color(0.620, 0.573, 0.600, 1)
@@ -21,6 +21,7 @@ aurora = 0
 crystal = 0
 surf = 0
 underwater = 0
+facing_degrees = -8
 air = Dictionary[String, float]({
 "petals": 1.2,
 "motes": 0.7
