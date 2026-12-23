@@ -72,7 +72,7 @@ for id, name, group, low, high in [
     ("lip_thickness", "Lips", "Mouth", "Thin", "Full"), ("mouth_width", "Mouth width", "Mouth", "Narrow", "Wide"), ("mouth_height", "Mouth height", "Mouth", "Low", "High"),
     ("muzzle_length", "Muzzle length", "Muzzle", "Short", "Long"), ("muzzle_width", "Muzzle width", "Muzzle", "Narrow", "Wide"),
     ("beak_length", "Beak length", "Beak", "Short", "Long"), ("beak_curve", "Beak curve", "Beak", "Straight", "Hooked"),
-    ("ear_size", "Ear size", "Ears", "Small", "Large"), ("ear_turn", "Ear angle", "Ears", "Back", "Forward"),
+    ("ear_size", "Ear size", "Ears", "Small", "Large"), ("ear_turn", "Ear angle", "Ears", "Back", "Forward"), ("ear_shape", "Ear tips", "Ears", "Blade", "Leaf"),
     ("horn_length", "Length", "Horns", "Short", "Long"), ("horn_spread", "Spread", "Horns", "Close", "Wide"), ("horn_thickness", "Thickness", "Horns", "Slim", "Thick"),
     ("head_height", "Head height", "Head", "Low", "High"), ("head_shape", "Head shape", "Head", "Round", "Square"), ("forehead_curve", "Forehead curve", "Head", "Flat", "Rounded"), ("temple_width", "Temples", "Head", "Narrow", "Wide"),
     ("jaw_angle", "Jaw angle", "Jaw", "Soft", "Square"), ("underbite", "Bite", "Jaw", "Upper teeth forward", "Lower teeth forward"),
@@ -89,6 +89,7 @@ for id, name, low, high in [("eye_size", "Eye size", "Small", "Large"), ("eye_sp
 # --- Eyes, hair, surface --------------------------------------------------------------
 C["eye_color"] = color("Iris", "eyes", "Colour", "color:eye", "eyes")
 C["eye_other"] = color("Right eye", "eyes", "Colour", "color:eye_other", "eyes", ["#5a7a4a", "#4a3524", "#4f7288", "#7a6a3a", "#c9a03a", "#8a9aa0"], auto=True, auto_name="Same as the left")
+C["iris_ring"] = color("Ring in the iris", "eyes", "Colour", "color:iris_ring", "eyes", ["#d8a840", "#d08a2a", "#dce6ea", "#6fb0a0", "#7a4a8a", "#2a2420"], auto=True, auto_name="None")
 C["eye_white"] = color("Around the iris", "eyes", "Colour", "color:eye_white", "eyes", ["#e6dccf", "#d8c8a8", "#c8b8b0", "#8a8088", "#3a343c"])
 C["hair"] = choice("Hairstyle", "hair", "Hair", "piece:hair", "portrait")
 C["beard"] = choice("Facial hair", "hair", "Facial hair", "piece:beard", "portrait", [o("", "None"), o("moustache", "Moustache"), o("beard_short", "Short beard"), o("beard_full", "Full beard"), o("beard_braided", "Braided beard")])
@@ -107,12 +108,13 @@ C["horn_tip"] = color("Horn tips", "surface", "Horns", "color:horn_tip", "portra
 
 # --- Marks painted into the skin or coat: Villager.mark_ids() --------------------------
 MARKS = {
-    "person": [("freckles", "Freckles", "Marks"), ("moles", "Moles", "Marks"), ("birthmark", "Birthmark", "Marks"), ("age", "Years", "Marks"), ("stubble", "Stubble", "Marks"),
+    "person": [("freckles", "Freckles", "Marks"), ("moles", "Moles", "Marks"), ("birthmark", "Birthmark", "Marks"), ("age", "Years", "Marks"), ("stubble", "Stubble", "Marks"), ("constellation", "Constellations", "Marks"), ("minerals", "Mineral flecks", "Marks"),
                ("scar_brow", "Scar through the brow", "Scars"), ("scar_cheek", "Scar on the cheek", "Scars"), ("scar_lip", "Scar at the lip", "Scars"),
                ("tattoo_lines", "Lines", "Ink"), ("tattoo_brow", "Brow", "Ink"), ("tattoo_cheek", "Cheek", "Ink"), ("eye_paint", "Eye paint", "Ink")],
     "animal": [("stripes", "Stripes", "Marks"), ("spots", "Spots", "Marks"), ("scar_face", "Scar", "Marks"), ("age", "Years", "Marks")],
+    "scales": [("scale_layers", "Layered scales", "Scales"), ("star_specks", "Star speckles", "Scales"), ("scale_edges", "Tinted edges", "Scales")],
 }
-for id, name, group in MARKS["person"] + MARKS["animal"][:3]:
+for id, name, group in MARKS["person"] + MARKS["animal"][:3] + MARKS["scales"]:
     C[id] = slider(name, "surface", group, "mark:" + id, "portrait", "None", "Strong", min=0.0, max=1.0, percent=True)
 C["ink"] = color("Ink", "surface", "Ink", "ink", "portrait", ["#2a3a48", "#1c1c20", "#5a2a2a", "#2f5a4a", "#5a3f6a", "#8a6a2a"])
 
@@ -141,9 +143,10 @@ CLOTHES = [c for c in C if C[c]["category"] == "clothing"]
 SETS = {
     "body": BODY,
     "tail": ["tail_length", "tail_size"],
-    "person": ["face", "complexion", "eye_color", "eye_other", "eye_white", "hair", "beard", "hat", "hair_color", "hair_light", "brow_color", "skin_color", "blush", "ink"] + [m[0] for m in MARKS["person"]],
-    "animal": ["face", "eye_color", "eye_other", "eye_white", "coat_color", "coat_light", "coat_mark"] + [m[0] for m in MARKS["animal"]],
+    "person": ["face", "complexion", "eye_color", "eye_other", "iris_ring", "eye_white", "hair", "beard", "hat", "hair_color", "hair_light", "brow_color", "skin_color", "blush", "ink"] + [m[0] for m in MARKS["person"]],
+    "animal": ["face", "eye_color", "eye_other", "iris_ring", "eye_white", "coat_color", "coat_light", "coat_mark"] + [m[0] for m in MARKS["animal"]],
     "ears": ["ear_inner"],
+    "scales": ["ink"] + [m[0] for m in MARKS["scales"]],
     "horns": ["horn_color", "horn_tip"],
     "clothing": CLOTHES,
     "undead": ["decay", "socket_light", "dead_flesh", "bone_color"],
@@ -218,6 +221,10 @@ def looks(face_f, face_m, face_a, frames=("", "", ""), rows=None, shape=({}, {},
     return out
 
 
+# LioraBody.shape_ids()
+LIORA_SHAPES = """head_width head_length head_height head_shape forehead_height forehead_curve temple_width cheekbone_height cheekbone_width cheek_fullness jaw_width jaw_angle chin_length chin_width chin_forward underbite
+    eye_size eye_open eye_spacing eye_height eye_depth eye_tilt eyelid brow_height brow_depth brow_tilt
+    nose_bridge nose_hump nose_width nose_length nose_forward nose_tip nostril_width lip_thickness mouth_width mouth_height mouth_corners ear_size ear_turn""".split()
 F = dict(hips=0.35, waist=-0.25, shoulders=-0.2, neck_size=-0.2)
 M = dict(shoulders=0.35, chest=0.3, neck_size=0.25)
 S = {}
@@ -229,7 +236,7 @@ S["human"] = person(
     H("d9a583", "e8bd9c", "c08a64", "9a6644", "74482f", "563323", "f0cdb2", "3f2519"), H("5a3524", "2b1d1c", "4a2c20", "6e4226", "9a6432", "c79a58", "7c3322", "c9c4c0", "e8e4dc"), H("5a7a4a", "4a3524", "4f7288", "7a6a3a", "3a2a20", "8a9aa0"),
     [
         dict(id="liora", name="Liora", about="The traveler who has walked Bellhaven until now.", values=dict(model="liora")),
-        dict(id="feminine", name="Feminine", values=dict(frame="woman", face="f_warm", complexion="face_woman", hair="braid", hair_color="#4a2c20", skin_color="#c08a64")),
+        dict(id="feminine", name="Feminine", values=dict(frame="woman", face="f_warm", complexion="face_woman", hair="bob", hair_color="#4a2c20", skin_color="#c08a64")),
         dict(id="masculine", name="Masculine", values=dict(frame="man", face="m_calm", complexion="face_man", hair="swept_back", beard="beard_short", hair_color="#2b1d1c", skin_color="#9a6644")),
         dict(id="androgynous", name="Androgynous", values=dict(frame="woman", face="f_keen", complexion="face_woman", hair="side_part", hair_color="#7c3322", hips=-0.4, shoulders=0.15, chest=-0.5)),
     ],
@@ -239,7 +246,7 @@ S["human"] = person(
         anc("desert", "Desert", "Gold-flecked irises.", dict(iris_ring="#d8a840")),
         anc("northern", "Northern", "Pale rims to the irises.", dict(iris_ring="#dce6ea")),
     ],
-    models={"liora": dict(name="Liora", sets=["undead"], add=["model"] + [b for b in BODY if b != "frame"], remove=["socket_light", "dead_flesh", "bone_color"])},
+    models={"liora": dict(name="Liora", shapes=LIORA_SHAPES, sets=["undead"], add=["model"] + [b for b in BODY if b != "frame"], remove=["socket_light", "dead_flesh", "bone_color"])},
 )
 S["elf"] = person(
     "Elf", "Long in limb and feature, and at home in Bellhaven's gardens, workshops and halls.",
@@ -247,11 +254,11 @@ S["elf"] = person(
     [o("slender", "Long, curved"), o("slender_man", "Long, straight"), o("woman", "Curved, light"), o("woman_full", "Curved, full"), o("man", "Straight, lean"), o("man_broad", "Straight, broad")],
     [o("elf_f", "Clear"), o("elf_f2", "Grave"), o("elf_m", "Fine"), o("elf_m2", "Hawkish")],
     H("d8a987", "ecc7a8", "b98560", "8a5a40", "c9b0a8", "5a3a2c", "e8d8d0"), H("8c3a22", "e0cfa6", "3a2430", "c9c4c4", "5a3a24", "1c1719"), H("5f8f56", "b08a3a", "6f86b0", "8a5f8f", "8fb0a8"),
-    three("elf", dict(frame="slender_man", face="elf_m", hair="swept_back", hair_color="#e0cfa6"), dict(frame="slender", face="elf_f", hair="long_loose", hair_color="#8c3a22"), dict(frame="slender", face="elf_m2", hair="topknot", hair_color="#3a2430", hips=-0.4, chest=-0.5, shoulders=0.25)),
+    three("elf", dict(frame="slender_man", face="elf_m", hair="swept_back", hair_color="#e0cfa6"), dict(frame="slender", face="elf_f", hair="long_loose", hair_color="#8c3a22"), dict(frame="slender", face="elf_m2", hair="side_part", hair_color="#3a2430", hips=-0.4, chest=-0.5, shoulders=0.25)),
     [
-        anc("high", "High", "Upswept ears.", dict(ear_turn=0.8)), anc("woodland", "Woodland", "Leaf-shaped ear tips.", needs="A leaf-shaped ear tip for the elven heads."),
+        anc("high", "High", "Upswept ears.", dict(ear_turn=0.8)), anc("woodland", "Woodland", "Leaf-shaped ear tips.", needs="Hairstyles that leave the ears in view."),
         anc("dark", "Dark", "Smoky whites to the eyes.", dict(eye_white="#4a444e")), anc("frost", "Frost", "Pale lash tips.", dict(brow_color="#e8eef0")),
-        anc("desert", "Desert", "Amber rings round the irises.", dict(iris_ring="#d08a2a")), anc("astral", "Astral", "Freckles like constellations.", needs="A constellation freckle marking."),
+        anc("desert", "Desert", "Amber rings round the irises.", dict(iris_ring="#d08a2a")), anc("astral", "Astral", "Freckles like constellations.", dict(constellation=0.9)),
     ],
     defaults=dict(complexion="face_woman"),
 )
@@ -261,9 +268,9 @@ S["dwarf"] = person(
     [o("dwarf_woman", "Curved"), o("dwarf", "Broad")],
     [o("dwarf_f", "Bright"), o("dwarf_f2", "Firm"), o("dwarf_m", "Craggy"), o("dwarf_m2", "Genial")],
     H("c98c66", "e2ae8a", "a06a48", "744a34", "563323"), H("a8481e", "5a3020", "c08a44", "2e2220", "a8a2a0", "e8e4dc"), H("4f7288", "4a3524", "6a7a3a", "7a5a30"),
-    three("dwarf", dict(frame="dwarf", face="dwarf_m", complexion="face_man", hair="swept_back", beard="beard_braided"), dict(frame="dwarf_woman", face="dwarf_f", complexion="face_woman", hair="twin_braids"), dict(frame="dwarf_woman", face="dwarf_m2", complexion="face_man", hair="topknot", beard="beard_short", hips=-0.3, shoulders=0.3)),
+    three("dwarf", dict(frame="dwarf", face="dwarf_m", complexion="face_man", hair="swept_back", beard="beard_braided"), dict(frame="dwarf_woman", face="dwarf_f", complexion="face_woman", hair="twin_braids"), dict(frame="dwarf_woman", face="dwarf_m2", complexion="face_man", hair="cropped", beard="beard_short", hips=-0.3, shoulders=0.3)),
     [
-        anc("deepstone", "Deepstone", "Mineral flecks in the skin.", needs="A mineral fleck marking."), anc("volcanic", "Volcanic", "Warm undertones.", dict(skin_color="#b8683e")),
+        anc("deepstone", "Deepstone", "Mineral flecks in the skin.", dict(minerals=0.9)), anc("volcanic", "Volcanic", "Warm undertones.", dict(skin_color="#b8683e")),
         anc("surface", "Surface", "Mottled freckles.", dict(freckles=0.8)), anc("frost", "Frost", "Silver brows.", dict(brow_color="#d8dce0")),
     ],
 )
@@ -305,7 +312,7 @@ S["strixis"] = animal("Strixis", "Owl-headed and watchful. Their feathers do not
 S["dragonborn"] = animal("Dragonborn", "Scaled, horned and entirely ordinary neighbours.", ["Draconic skull and jaw", "Horns, scales and claws", "A long, heavy tail", "No wings and no breath: neither is decided yet"],
     [o("scaled", "Scaled")], [o("dragonborn", "Even"), o("dragonborn_b", "Broad"), o("dragonborn_c", "Fine")], dragon, "#7a4a5a", H("e0a83a", "c8582a", "8fc06a", "8fb0c8"),
     looks("dragonborn_c", "dragonborn_b", "dragonborn", rows=[dragon[2], dragon[1], dragon[0]], shape=(F, M, {})),
-    [anc("ancient", "Ancient", "Layered scales.", needs="A layered scale pattern."), anc("elemental", "Elemental", "Tinted scale edges.", needs="A tinted scale edge."), anc("celestial", "Celestial", "Speckles like stars.", needs="A star speckle marking."), anc("abyssal", "Abyssal", "Dark iridescence.", needs="An iridescent scale material.")], sets=["tail", "horns"], horn=H("3a3438", "b8a88c"))
+    [anc("ancient", "Ancient", "Layered scales.", dict(scale_layers=0.9)), anc("elemental", "Elemental", "Tinted scale edges.", dict(scale_edges=0.9, ink="#c8582a")), anc("celestial", "Celestial", "Speckles like stars.", dict(star_specks=0.9)), anc("abyssal", "Abyssal", "Dark iridescence.", needs="An iridescent scale material.")], sets=["tail", "horns", "scales"], horn=H("3a3438", "b8a88c"))
 S["aquatic"] = animal("Aquatic people", "Shore-dwellers of Bellhaven's lake. Their own name for themselves is still to be decided.", ["Fins at head and limb", "Webbed hands and feet", "A finned tail"],
     [o("finned", "Finned")], [o("aquatic", "Even"), o("aquatic_b", "Broad"), o("aquatic_c", "Fine")], water, "#3e6a9a", H("d0b84a", "c8783a", "8fb0a8", "3a3a40"),
     looks("aquatic_c", "aquatic_b", "aquatic", rows=[water[0], water[1], water[2]], shape=(F, M, {})),

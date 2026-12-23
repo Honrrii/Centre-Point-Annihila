@@ -188,7 +188,7 @@
 				"frame": "dwarf_woman",
 				"face": "dwarf_m2",
 				"complexion": "face_man",
-				"hair": "topknot",
+				"hair": "cropped",
 				"beard": "beard_short",
 				"hips": -0.3,
 				"shoulders": 0.3,
@@ -212,8 +212,9 @@
 			"name": "Deepstone",
 			"about": "Mineral flecks in the skin.",
 			"status": "approved",
-			"values": {},
-			"needs": "A mineral fleck marking."
+			"values": {
+				"minerals": 0.9
+			}
 		},
 		{
 			"id": "volcanic",
