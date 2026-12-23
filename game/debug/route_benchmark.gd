@@ -25,6 +25,12 @@
 ## road to the lookout, back down to the fork and out to the beach. Same
 ## passes, same order rules, same report.
 ##
+## Greater Bellhaven has six more (REGION_ROUTES): waterfront, commercial,
+## interiors, elevated, nature and farmland. Ctrl+F7, or
+## `--route=greater`, walks all six at midday in clear weather, two passes
+## each, about twelve minutes, and writes one report per route. `--route=nature`
+## and so on walks one of them with whatever passes are asked for.
+##
 ## Run order: baseline first, then every other pass in a seeded random order,
 ## each followed by baseline again. Repeated baselines show whether the game
 ## slows down over the run (heat, memory, something left behind by a pass), and
@@ -36,7 +42,7 @@
 ##   --seed=N          pass order seed; F7 and runs without it pick one and log it
 ##   --rounds=N        repeat the shuffled set N times (default 1)
 ##   --fixed-order     keep the order given in --passes
-##   --route=NAME      env003 (default) or north_road
+##   --route=NAME      env003 (default), north_road, greater or one REGION_ROUTES name
 ## `--passes=baseline --rounds=6` runs baseline seven times: a pure drift test.
 ##
 ## While it runs the game clock is paused (so the noon bell and the day don't
@@ -49,6 +55,10 @@ extends Node
 const ALL_PASSES := ["baseline", "moonlight", "economy", "no_vegetation", "veg_no_shadows",
 	"quality_low", "quality_medium", "quality_ultra", "no_volumetric", "sky_held", "no_outskirts"]
 const ROUTES := ["env003", "north_road"]
+## Walked over the map residents use; laid by pipeline/region/benchmark_routes.py.
+const REGION_ROUTES := ["waterfront", "commercial", "interiors", "elevated", "nature", "farmland"]
+const REGION_FILE := "res://world/bellhaven/region/baked/benchmark_routes.json"
+const REGION_NOON := 750.0  # minutes: shops open, most people out
 const PRESET_MIDDAY := 1  # index into hours.gd TIMES / NAMES
 const PRESET_MOONLIGHT := 4
 const SETTLE_S := 2.0
@@ -102,6 +112,7 @@ const CSV_HEADER := "run_pass,pass,run_s,segment,frame_ms,gpu_ms,render_cpu_ms,d
 @export var vegetation_path := NodePath("../Countryside")
 @export var outskirts_path := NodePath("../Outskirts")
 @export var quality_path := NodePath("../Quality")
+@export var region_path := NodePath("../Region")
 
 var running := false
 var _quit_when_done := false
@@ -109,6 +120,7 @@ var _rows: Array[Dictionary] = []  # one per pass, in run order
 var _csv: FileAccess
 var _run_start_us := 0
 var _route := "env003"
+var _region_points := PackedVector3Array()
 
 
 func _ready() -> void:
@@ -131,12 +143,31 @@ func _ready() -> void:
 				fixed = true
 			elif a.begins_with("--route="):
 				route = a.trim_prefix("--route=")
-		get_tree().create_timer(3.0).timeout.connect(run.bind(passes, order_seed, rounds, fixed, route))
+		if route == "greater":
+			get_tree().create_timer(3.0).timeout.connect(run_greater)
+		else:
+			get_tree().create_timer(3.0).timeout.connect(run.bind(passes, order_seed, rounds, fixed, route))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F7 and not running:
-		run(ALL_PASSES, -1, 1, false, "north_road" if event.shift_pressed else "env003")
+		if event.ctrl_pressed:
+			run_greater()
+		else:
+			run(ALL_PASSES, -1, 1, false, "north_road" if event.shift_pressed else "env003")
+
+
+## Every Greater Bellhaven route once, for a first reading of the whole region.
+func run_greater() -> void:
+	if get_node_or_null(region_path) == null:
+		push_error("Greater Bellhaven is not loaded")
+		return
+	var quit := _quit_when_done
+	_quit_when_done = false
+	for route: String in REGION_ROUTES:
+		await run(["baseline"], 0, 1, true, route)
+	if quit:
+		get_tree().quit()
 
 
 ## The order passes run in: baseline, then each other pass followed by baseline.
@@ -164,11 +195,22 @@ static func plan(passes: Array, order_seed: int, rounds := 1, fixed_order := fal
 func run(passes: Array, order_seed := -1, rounds := 1, fixed_order := false, route := "env003") -> void:
 	if running:
 		return
-	if route not in ROUTES or (route == "north_road" and get_node_or_null(outskirts_path) == null):
+	var region := get_node_or_null(region_path) as GreaterBellhaven
+	if route not in ROUTES + REGION_ROUTES or (route in REGION_ROUTES and region == null) or (route == "north_road" and get_node_or_null(outskirts_path) == null):
 		push_error("Unknown or missing route %s; walking env003" % route)
 		route = "env003"
 	_route = route
 	running = true
+	var minutes_before := Game.minutes
+	var weather_before := ""
+	if region:
+		weather_before = region.weather.called
+		region.weather.call_up("clear", true)
+	if route in REGION_ROUTES:
+		Game.minutes = floorf(Game.minutes / 1440.0) * 1440.0 + REGION_NOON
+		_region_points.clear()
+		for q: Array in JSON.parse_string(FileAccess.get_file_as_string(REGION_FILE))[route]:
+			_region_points.append(Vector3(q[0], q[1], q[2]))
 	var level: Level = get_node(level_path)
 	var bad := passes.filter(func(p: String) -> bool: return p not in ALL_PASSES)
 	if not bad.is_empty():
@@ -195,7 +237,7 @@ func run(passes: Array, order_seed := -1, rounds := 1, fixed_order := false, rou
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Game.clock_running = false
 	level.player.input_enabled = false
-	Game.say("Route benchmark: %d passes along the %s route. Hands off." % [sequence.size(), "North Road" if route == "north_road" else "ENV-003"], 5.0)
+	Game.say("Route benchmark: %d passes along the %s route. Hands off." % [sequence.size(), {"north_road": "North Road", "env003": "ENV-003"}.get(route, route)], 5.0)
 	for i in 30:  # let the switch to fullscreen land before reading what we got
 		await get_tree().process_frame
 	var run_info := {"route": route, "seed": order_seed, "rounds": rounds, "fixed_order": fixed_order, "sequence": sequence,
@@ -211,6 +253,9 @@ func run(passes: Array, order_seed := -1, rounds := 1, fixed_order := false, rou
 	level.player.scripted_move = Vector3.ZERO
 	level.player.input_enabled = true
 	Game.clock_running = clock_before
+	Game.minutes = minutes_before
+	if region:
+		region.weather.call_up(weather_before, true)
 	DisplayServer.window_set_vsync_mode(vsync_before)
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_mode(window_before)
@@ -318,14 +363,32 @@ func _walk(level: Level, pass_name: String, run_index: int) -> Dictionary:
 	var player := level.player
 	var cam := level.camera_rig
 	var north := _route == "north_road"
+	var regional := _route in REGION_ROUTES
 	var points := north_waypoints if north else waypoints
 	var names := north_segments if north else segments
 	var pitch_deg := north_start_pitch_deg if north else start_pitch_deg
+	var from := north_start_position if north else start_position
+	var yaw_deg := north_start_yaw_deg if north else start_yaw_deg
+	var limit := MAX_ROUTE_S
+	var reach := 0.45 if regional else 1.2  # doorways need the closer turn
+	if regional:
+		points = _region_points
+		names = PackedStringArray()
+		from = points[0] + Vector3.UP * 0.1
+		var ahead := points[mini(8, points.size() - 1)] - from
+		yaw_deg = rad_to_deg(atan2(-ahead.x, -ahead.z))
+		var far := 0.0
+		for i in range(1, points.size()):
+			names.append("%s, %s" % [_route, ["first third", "middle third", "last third"][mini(2, i * 3 / points.size())]])
+			far += points[i].distance_to(points[i - 1])
+		names.append(names[-1])
+		limit = maxf(limit, far / player.walk_speed * 1.6)
+		(get_node(region_path) as GreaterBellhaven).settle(from, from + Vector3.UP * 2.0)
 	Game.reset_scene_state()
 	player.scripted_move = Vector3.ZERO
-	player.global_position = level.to_global(north_start_position if north else start_position)
+	player.global_position = level.to_global(from)
 	player.velocity = Vector3.ZERO
-	cam.yaw = deg_to_rad(north_start_yaw_deg if north else start_yaw_deg)
+	cam.yaw = deg_to_rad(yaw_deg)
 	cam.pitch = deg_to_rad(pitch_deg)
 	var settle := 0.0
 	while settle < SETTLE_S:
@@ -343,14 +406,14 @@ func _walk(level: Level, pass_name: String, run_index: int) -> Dictionary:
 	var stuck_t := 0.0
 	var last_dist := INF
 	var skipped := PackedStringArray()
-	while t < HOLD_S + MAX_ROUTE_S and index < points.size():
-		var segment := "North Road gate view" if north else "ENV-003 view"
+	while t < HOLD_S + limit and index < points.size():
+		var segment := "North Road gate view" if north else (_route + ", standing" if regional else "ENV-003 view")
 		if t >= HOLD_S:
 			segment = names[index] if index < names.size() else "Route"
 			var goal := level.to_global(points[index])
 			var to := goal - player.global_position
 			to.y = 0.0
-			if to.length() < 1.2:
+			if to.length() < reach:
 				index += 1
 				stuck_t = 0.0
 				last_dist = INF

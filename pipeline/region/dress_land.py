@@ -58,6 +58,11 @@ def claim(piece, x, z, yaw, pad=.6):
     TAKEN.append((x + c[0] * math.cos(a) + c[2] * math.sin(a), z - c[0] * math.sin(a) + c[2] * math.cos(a), s[0] / 2 + pad, s[2] / 2 + pad, a))
 
 
+def under_bridge(x, z):
+    """Beneath the grand bridge, where a tree would come up through the deck."""
+    return (np.abs(x + 40) < 11) & (z > -374) & (z < -278)
+
+
 def clear(x, z, pad=0.0):
     x, z = np.asarray(x, float), np.asarray(z, float)
     ok = np.ones(x.shape, bool)
@@ -298,7 +303,7 @@ def pasture(x, z):
     return inside
 
 
-base = lambda x, z: ~pasture(x, z) & (at("h", x, z) > .7) & (at("core_d", x, z) > 1.5) & (at("inland", x, z) > 2.5) & (at("open_", x, z) > 2.6) & (at("city", x, z) < 0) & (at("field_m", x, z) < .05) & (at("sd", x, z) > 3) & (at("pd", x, z) > POND[2] + 2) & clear(x, z, 1.4)
+base = lambda x, z: ~pasture(x, z) & (at("h", x, z) > .7) & (at("core_d", x, z) > 1.5) & (at("inland", x, z) > 2.5) & (at("open_", x, z) > 2.6) & (at("city", x, z) < 0) & (at("field_m", x, z) < .05) & (at("sd", x, z) > 3) & (at("pd", x, z) > POND[2] + 2) & clear(x, z, 1.4) & ~under_bridge(x, z)
 x, z, r = grid(6.4, 5)
 f, sl, y = at("forest", x, z), at("slope", x, z), at("h", x, z)
 ok = base(x, z) & (sl < 1.15)
@@ -355,7 +360,7 @@ for kind, m, lo, hi in (("fern", (roll > .55) & (roll < .55 + .3 * f), .8, 1.5),
 # Stone where the land breaks
 x, z, r = grid(8.5, 13)
 sl = at("slope", x, z)
-ok = (at("core_d", x, z) > 2) & (at("open_", x, z) > 2) & (at("city", x, z) < 0) & (at("field_m", x, z) < .05) & clear(x, z, 1.5) & (at("inland", x, z) > -3)
+ok = (at("core_d", x, z) > 2) & (at("open_", x, z) > 2) & (at("city", x, z) < 0) & (at("field_m", x, z) < .05) & clear(x, z, 1.5) & ~under_bridge(x, z) & (at("inland", x, z) > -3)
 roll = r.random(len(x))
 near_water = (np.abs(at("inland", x, z)) < 3) | (at("sd", x, z) < 5)
 for kind, m, lo, hi in (("crag", (sl > .55) & (roll < .16), .8, 1.9), ("boulder_c", (roll > .4) & (roll < .4 + .06 * (sl > .3) + .012), .7, 1.6), ("boulder_a", (roll > .6) & (roll < .62 + .25 * near_water), .5, 1.2),

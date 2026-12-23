@@ -38,6 +38,9 @@ func _ready() -> void:
 			print("-- ", part)
 			await call("_" + part)
 	print("%d checks, %d failed" % [checks, failures])
+	# Leaving within seconds of loading makes the engine report one leftover
+	# object, with or without the region; let the village finish starting.
+	await ticks(400)
 	market.queue_free()
 	await ticks(3)
 	get_tree().quit(1 if failures else 0)

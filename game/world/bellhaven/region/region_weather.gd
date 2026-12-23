@@ -1,7 +1,7 @@
 ## Weather over Bellhaven: clear, overcast, rain and fog.
 ##
 ## The sky for any hour follows from the day's number, so it needs no saving and
-## agrees with itself after time is skipped. The first day is always clear. F5
+## agrees with itself after time is skipped. The first day is always clear. T
 ## calls up each kind in turn for a look, then hands back to the day.
 class_name RegionWeather
 extends Node3D
@@ -12,7 +12,7 @@ const FEEL := {"clear": Vector3(0, 0, 0), "overcast": Vector3(0.85, 0, 0.12), "r
 const SPELL := 360.0  # minutes one spell lasts
 const TURN := 45.0    # minutes the change takes
 
-var called := ""  # set with F5 or by a test; empty follows the day
+var called := ""  # set with T or by a test; empty follows the day
 var now := Vector3.ZERO
 var wet := 0.0
 var sheltered := false
@@ -106,7 +106,7 @@ func from_dict(d: Dictionary) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F5:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_T and not Game.get_tree().paused:
 		var k := KINDS.find(called) + 1
 		call_up(KINDS[k] if k < KINDS.size() else "")
 		Game.say("Weather: %s" % (called if called != "" else "as the day has it, %s" % word()), 3.0)

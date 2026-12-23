@@ -14,8 +14,12 @@ const FILE := "res://world/bellhaven/region/baked/residents.json"
 const BODIES := 26
 const NEAR := 66.0
 const NOTICE := 2.4
-## Where the recipes run out, the kit has no such body yet: a human stands in.
 const CHILD := 17
+const PATIENCE := 1.6
+## Our word for a species where the people kit has another.
+const KIT_NAMES := {"cattle": "highland", "estuary": "aquatic"}
+## How much room the broad peoples take up, as a radius in metres.
+const WIDE := {"bear": 0.4, "cattle": 0.42, "construct": 0.55, "dragonborn": 0.34}
 
 
 class Resident:
@@ -29,9 +33,11 @@ class Resident:
 	var hidden := true
 	var lag := 0.0
 	var side := 0.0
+	var waited := 0.0  # seconds stopped by someone in the way
 	var seat := 0.0  # how far the body is lifted onto a seat
 	var body: Villager
 	var talk: Interactable
+	var solid: AnimatableBody3D
 	var distance := INF
 
 
@@ -160,7 +166,7 @@ static func _near(at: Vector3) -> String:
 # --- Bodies --------------------------------------------------------------------------------
 
 func _cast(r: Resident) -> VillagerRecipe:
-	var kind: String = r.data.species
+	var kind: String = KIT_NAMES.get(r.data.species, r.data.species)
 	if not VillagerCasting.SPECIES.has(kind):
 		kind = "human"
 	var old: bool = r.data.age >= 60
@@ -168,17 +174,17 @@ func _cast(r: Resident) -> VillagerRecipe:
 	var base := absi(hash(r.data.name)) % 100000
 	for i in 48:
 		var recipe := VillagerCasting.varied(base + i * 7, r.data.trade, kind)
-		var woman: bool = "f_" in recipe.head + "_"
-		if recipe.head.ends_with("_f") or recipe.head.ends_with("_f2"):
-			woman = true
-		var grey: bool = recipe.head.contains("_old")
+		if best == null:
+			best = recipe
+		# Only the human-shaped peoples have separate heads for men and women.
+		if not (recipe.head.begins_with("f_") or recipe.head.begins_with("m_") or recipe.head.ends_with("_f") or recipe.head.ends_with("_f2") or recipe.head.contains("_m")):
+			break
+		var woman: bool = recipe.head.begins_with("f_") or recipe.head.ends_with("_f") or recipe.head.ends_with("_f2")
 		if r.data.gender != "n" and woman != (r.data.gender == "f"):
 			continue
 		best = recipe
-		if kind != "human" or grey == old:
+		if kind != "human" or recipe.head.contains("_old") == old:
 			break
-	if best == null:
-		best = VillagerCasting.varied(base, r.data.trade, kind)
 	if r.data.age < CHILD:
 		best.beard = ""
 		best.stature = lerpf(0.62, 0.92, clampf((r.data.age - 6.0) / 10.0, 0.0, 1.0))
@@ -197,8 +203,9 @@ func _embody(r: Resident, at_once := false) -> void:
 	solid.sync_to_physics = false
 	solid.collision_layer = 2
 	solid.collision_mask = 0
-	solid.add_child(_capsule(0.27, 1.6))
+	solid.add_child(_capsule(WIDE.get(r.data.species, 0.27), 1.6))
 	r.body.add_child(solid)
+	r.solid = solid
 	r.talk = Interactable.new()
 	r.talk.name = "Talk"
 	r.talk.prompt = "Talk to %s  •  %s" % [r.data.name, r.data.job]
@@ -226,6 +233,7 @@ func _disembody(r: Resident) -> void:
 	r.body.queue_free()
 	r.body = null
 	r.talk = null
+	r.solid = null
 
 
 ## Chooses who has a body. With `all`, everyone due gets one now, fully built.
@@ -284,7 +292,15 @@ func _move(delta: float) -> void:
 		var to := player - r.at
 		var near := to.length()
 		var ahead := Vector3(-sin(r.yaw), 0, -cos(r.yaw))
-		var held := r == _speaking or (r.speed > 0.0 and near < 1.5 and to.normalized().dot(ahead) > 0.35)
+		var facing_off := r.speed > 0.0 and near < 1.5 and to.normalized().dot(ahead) > 0.35
+		# Polite for a few seconds, then they squeeze past, so no doorway stays blocked.
+		if facing_off:
+			r.waited += delta
+		elif near > 1.7:
+			r.waited = 0.0
+		var squeezing := r.waited > PATIENCE and r != _speaking
+		r.solid.collision_layer = 0 if squeezing else 2
+		var held := r == _speaking or (facing_off and not squeezing)
 		if held:
 			r.lag += delta / Game.seconds_per_minute
 			r.speed = 0.0
