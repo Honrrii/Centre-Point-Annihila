@@ -1,0 +1,298 @@
+# godot --headless --fixed-fps 60 --script tests/run.gd -- wild [part]
+# parts: homes herds alarm swarms giants count
+# The peaceful animals and giants. homes: every home suits its kind and is clear
+# of people. herds: they stay in place, on the ground, and keep the hours.
+# alarm: they leave when pressed, birds land again, hunters scare them. swarms:
+# fish stay in water. giants: they walk, wait for people, wake and sleep again.
+# count: what is killed stays gone for a while, through saving; no leftovers.
+extends Node
+
+var market: Level
+var player: PlayerController
+var region: GreaterBellhaven
+var wild: Wildlife
+var failures := 0
+
+
+func check(ok: bool, what: String) -> void:
+	if ok:
+		print("  ok   ", what)
+	else:
+		failures += 1
+		printerr("  FAIL ", what)
+
+
+func ticks(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _ready() -> void:
+	market = load("res://world/bellhaven/market.tscn").instantiate()
+	get_tree().root.add_child(market)
+	get_tree().current_scene = market
+	player = market.player
+	region = market.get_node("Region")
+	wild = region.wildlife
+	wild.forget()
+	Foes.forget()
+	Progress.forget()
+	Game.clock_running = false
+	await ticks(3)
+	market.get_node("Frontier").clear()
+	market.get_node("Frontier").set_physics_process(false)
+	var args := OS.get_cmdline_user_args()
+	var part := args[1] if args.size() > 1 else ""
+	for p in ["homes", "herds", "alarm", "swarms", "giants", "count"]:
+		if part in ["", p]:
+			print(p)
+			await call(p)
+	for effects: BlowEffects in market.find_children("*", "BlowEffects", true, false):
+		effects.hush()
+	print("PASS" if failures == 0 else "FAIL: %d" % failures)
+	market.queue_free()
+	await ticks(5)
+	get_tree().quit(1 if failures else 0)
+
+
+func _put(at: Vector2) -> void:
+	player.global_position = Vector3(at.x, region.height(at.x, at.y) + 0.1, at.y)
+	player.velocity = Vector3.ZERO
+
+
+## Make one herd, whatever the camera sees, and let nothing else wake.
+func _only(id: String, hour := 10.0) -> Herd:
+	wild.set_process(false)
+	Game.minutes = 3 * 1440.0 + hour * 60.0
+	for h in wild.herds:
+		h.sleep()
+	await ticks(2)
+	var h := wild.herd(id)
+	h.wake()
+	return h
+
+
+func _run(h: Herd, seconds: float, each := Callable()) -> void:
+	for i in int(seconds * 60.0):
+		await get_tree().physics_frame
+		h.tend(1.0 / 60.0, player.global_position)
+		if each.is_valid():
+			each.call()
+
+
+# ----------------------------------------------------------------------------------------------------
+
+func homes() -> void:
+	_put(Vector2(0, 3))
+	for h in wild.herds:
+		h._learn()
+		h._plan()
+		var good := 0
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 4
+		for i in 20:
+			good += int(h.spot(rng) != Vector3.INF)
+		var home := region.habitat(h.row.x, h.row.z)
+		check(good >= 16, "%s: %d of 20 places suit them (slope %.2f, building %.0f, road %.0f, forest %.2f, spots %d%s)" % [h.row.id, good, home.slope, home.building, home.road, home.forest, h._spots.size(), ", water %s" % h._water if h.row.get("drinks") else ""])
+	for s in wild.swarms:
+		if s.kind.has("string"):
+			continue
+		s._learn()
+		check(s._spots.size() >= 12, "%s at (%d, %d): %d places" % [s.row.kind, s.row.x, s.row.z, s._spots.size()])
+	for g in region.colossus.giants:
+		var r: Array = g.row.round
+		var worst := 0.0
+		var wet := false
+		for i in 24:
+			var p := Vector2(g.row.x, g.row.z) + Vector2(cos(TAU * i / 24.0) * maxf(r[0], 3.0), sin(TAU * i / 24.0) * maxf(r[1], 3.0))
+			var h := region.habitat(p.x, p.y)
+			worst = maxf(worst, h.slope)
+			wet = wet or h.water or h.building < 2.0
+		check(worst < 0.5 and not wet, "%s stands on open ground (steepest %.2f)" % [g.row.id, worst])
+
+
+func herds() -> void:
+	for id: String in ["valley_deer", "terrace_lampbacks", "south_hares", "pond_herons", "clearing_rooks", "pond_frogs", "stream_fernbacks"]:
+		var h := await _only(id)
+		_put(Vector2(h.row.x + h.row.roam + 45.0, h.row.z))
+		var worst := {off = 0.0, jump = 0.0, wet = 0, clips = {}, moved = 0.0}
+		var last := {}
+		var first := {}
+		for a in h.animals:
+			first[a] = a.global_position
+		await _run(h, 40.0, func() -> void:
+			for a in h.animals:
+				var at := a.global_position
+				if a.state != Animal.FLY:
+					worst.off = maxf(worst.off, absf(at.y - region.height(at.x, at.z)))
+				if last.has(a):
+					worst.jump = maxf(worst.jump, at.distance_to(last[a]))
+				last[a] = at
+				worst.wet += int(a.state != Animal.FLY and not h.suits(at))
+				worst.clips[a.model.clip] = true
+				worst.moved = maxf(worst.moved, at.distance_to(first[a])))
+		check(h.animals.size() == h.head_count() and worst.off < 0.05 and worst.jump < 0.3 and worst.moved > 0.5, "%s: all %d there, on the ground (%.2f), never jumping (%.2f m), and about (%.1f m)" % [id, h.animals.size(), worst.off, worst.jump, worst.moved])
+		check(worst.wet == 0, "%s keep to ground that suits them (%d)" % [id, worst.wet])
+		check(worst.clips.size() >= 3, "%s do several things: %s" % [id, ", ".join(worst.clips.keys())])
+	var deer := await _only("valley_deer", 23.0)
+	await _run(deer, 1.0)
+	check(deer.resting, "deer sleep at night")
+	await _run(deer, 60.0)
+	check(deer.animals.filter(func(a: Animal) -> bool: return a.model.clip == "lie").size() >= 5, "and lie down in cover")
+	deer = await _only("north_deer", 12.0)
+	check(deer.drinking and deer._water != Vector2.INF, "they go to the water at noon")
+	check(not wild.herd("orchard_hedgehogs").about(12.0) and wild.herd("orchard_hedgehogs").about(23.0), "hedgehogs come out at night")
+
+
+func alarm() -> void:
+	for id: String in ["valley_deer", "south_hares", "clearing_rooks", "oak_grouse", "pond_herons", "terrace_lampbacks", "stream_fernbacks", "pond_frogs"]:
+		var h := await _only(id)
+		_put(Vector2(h.row.x + 200.0, h.row.z))
+		await _run(h, 2.0)
+		var a := h.animals[0]
+		var start := a.global_position
+		_put(Vector2(start.x + minf(1.5, float(a.kind.spook) * 0.35), start.z))
+		var seen := {}
+		await _run(h, 5.0, func() -> void: seen[a.state] = true)
+		var gone := a.global_position.distance_to(player.global_position)
+		match String(a.kind.startle):
+			"curls": check(seen.has(Animal.CLOSED) and gone < 4.0, "%s close up and stay" % id)
+			"walks": check(not seen.has(Animal.FLEE) and gone > 2.0, "%s move off without hurry (%.1f m)" % [id, gone])
+			"flies": check(seen.has(Animal.FLY) and gone > 9.0, "%s fly up (%.1f m)" % [id, gone])
+			_: check(seen.has(Animal.FLEE) and gone > minf(8.0, float(a.kind.far) * 0.4), "%s run (%.1f m)" % [id, gone])
+		_put(Vector2(h.row.x + 220.0, h.row.z))
+		await _run(h, 22.0)
+		check(h.animals.all(func(b: Animal) -> bool: return b.calm() or b.state == Animal.WARY), "%s calm down again" % id)
+	# A hunter does the same, and is worth more to flee.
+	var h := await _only("terrace_lampbacks")
+	_put(Vector2(h.row.x + 200.0, h.row.z))
+	await _run(h, 1.0)
+	var a := h.animals[0]
+	var boar := Foe.make(&"boar", "test/0", 7)
+	if boar:
+		market.add_child(boar)
+		boar.set_physics_process(false)
+		boar.global_position = a.global_position + Vector3(6, 0, 0)
+		wild.hunters.assign([boar])
+		await _run(h, 1.0)
+		check(h.animals.any(func(b: Animal) -> bool: return b.state == Animal.FLEE), "even lampbacks run from a boar")
+		wild.hunters.clear()
+		boar.queue_free()
+	await ticks(2)
+
+
+func swarms() -> void:
+	wild.set_process(false)
+	for s in wild.swarms:
+		var eye := Vector3(s.row.x, region.height(s.row.x, s.row.z) + 2.0, s.row.z)
+		_put(Vector2(s.row.x, s.row.z) + Vector2(3, 0))
+		var hour := 22.0 if s.row.kind in ["firefly", "glow_moth"] else 12.0
+		Game.minutes = 1440.0 + hour * 60.0
+		var out := 0
+		var jump := 0.0
+		var last := {}
+		for i in 600:
+			s.tend(1.0 / 30.0, eye, hour, true)
+			if not s.visible:
+				break
+			for n in s.multimesh.instance_count:
+				var at := s.places[n]
+				if s.kind.get("swims", false):
+					var ground := region.height(at.x, at.z)
+					var top := ground + region.water_over(Vector3(at.x, ground, at.z))
+					out += int(at.y > top - 0.03 or at.y < ground)
+				else:
+					out += int(at.y < region.height(at.x, at.z))
+				if last.has(n):
+					jump = maxf(jump, at.distance_to(last[n]))
+				last[n] = at
+		check(s.visible and out == 0 and jump < 0.9, "%s: in their element (%d out), never jumping (%.2f m)" % [s.name, out, jump])
+	var moths := wild.swarms.filter(func(s: Swarm) -> bool: return s.row.kind == "glow_moth")[0] as Swarm
+	moths.tend(0.03, Vector3(moths.row.x, 30, moths.row.z), 12.0, true)
+	check(not moths.visible, "moths are not out by day")
+
+
+func giants() -> void:
+	Game.minutes = 1440.0 + 600.0
+	var walker := region.colossus.giant("stone_warden")
+	region.colossus.set_process(false)
+	var camera := Camera3D.new()
+	market.add_child(camera)
+	# Find a moment in the middle of a walk.
+	while not walker.stance(Game.minutes * Game.seconds_per_minute)[2]:
+		Game.minutes += 0.5
+	var now := walker.stance(Game.minutes * Game.seconds_per_minute)
+	camera.global_position = now[0] + Vector3(20, 3, 0)
+	_put(Vector2(now[0].x + 30, now[0].z))
+	walker.tend(camera, 0.1, true)
+	check(walker.model != null and walker.legs.size() >= 2, "the stone warden is there when you come near")
+	await ticks(2)
+	check(walker.model.clip == "walk", "and walks")
+	var ahead := Vector3(-sin(now[1]), 0, -cos(now[1]))
+	_put(Vector2(now[0].x + ahead.x * 6.0, now[0].z + ahead.z * 6.0))
+	var stood := walker.global_position
+	for i in 120:
+		Game.minutes += 1.0 / 60.0 / Game.seconds_per_minute
+		walker.tend(camera, 1.0 / 60.0)
+		await get_tree().physics_frame
+	check(walker.global_position.distance_to(stood) < 0.3 and walker.model.clip != "walk", "it waits for somebody in its way (%.2f m, %s)" % [walker.global_position.distance_to(stood), walker.model.clip])
+	camera.global_position = Vector3(0, 3, 0)
+	walker.tend(camera, 0.1)
+	check(walker.model == null, "and costs nothing from the village")
+	var sleeper := region.colossus.giant("old_gate")
+	_put(Vector2(sleeper.row.x + 8.0, sleeper.row.z))
+	camera.global_position = player.global_position
+	sleeper.tend(camera, 0.1, true)
+	check(sleeper.state == WildGiant.ASLEEP and sleeper.model.clip == "sleep", "the old gate sleeps")
+	var states := {}
+	for i in 60 * 20:
+		sleeper.tend(camera, 1.0 / 60.0)
+		states[sleeper.state] = true
+	check(states.has(WildGiant.WAKING) and sleeper.state == WildGiant.UP, "wakes for company")
+	_put(Vector2(sleeper.row.x + 90.0, sleeper.row.z))
+	for i in 60 * 45:
+		sleeper.tend(camera, 1.0 / 60.0)
+	check(sleeper.state == WildGiant.ASLEEP, "and goes back to sleep (state %d)" % sleeper.state)
+	var bell := region.colossus.giant("hour_keeper")
+	Game.minutes = 1440.0 + 659.0
+	camera.global_position = Vector3(bell.row.x + 20.0, 40, bell.row.z)
+	bell.tend(camera, 0.1, true)
+	Game.minutes += 2.0
+	bell.tend(camera, 0.1)
+	check(bell.model.clip == "toll", "the bell keeper rings the hour")
+	for g in region.colossus.giants:
+		if g.model:
+			g._unmake()
+	camera.queue_free()
+	await ticks(2)
+
+
+func count() -> void:
+	var h := await _only("south_hares")
+	var a := h.animals[0]
+	_put(Vector2(a.global_position.x + 1.0, a.global_position.z))
+	var answer := a.take_blow({damage = 50.0, by = player})
+	check(answer == "hit" and a.state == Animal.DEAD, "a hare can be killed")
+	check(not a.blow_open(), "once")
+	var back := Wildlife.new()
+	check(back.from_dict(JSON.parse_string(JSON.stringify(wild.to_dict()))) and back.gone.has("south_hares"), "the loss goes through saving")
+	back.free()
+	h.sleep()
+	await ticks(2)
+	h.wake()
+	check(h.animals.size() == 2, "and it is not there next time (%d)" % h.animals.size())
+	h.sleep()
+	Game.minutes += 3 * 1440.0
+	h.wake()
+	check(h.animals.size() == 3, "days later there are three again")
+	h.sleep()
+	check(wild.about() == 0, "nothing left behind")
+	var before := 0
+	for d in 60:
+		Game.minutes += 1440.0
+		wild._pass_time()
+	for o in wild.herds:
+		for n in range(1, o.head_count() + 1):
+			before += int(wild.is_lost(o.row.id, n))
+	check(before > 0 and before < 20, "hunters take a few where nobody looks (%d missing)" % before)
+	wild.forget()

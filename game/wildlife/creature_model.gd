@@ -13,6 +13,7 @@ const CONSTRUCT_FACTS := "res://assets/constructs/facts.json"
 const LOOPS := ["idle", "walk", "run", "graze", "lie", "fly", "glide", "turn_l", "turn_r", "sleep", "guard"]
 
 static var _kits := {}  # id -> {scene, facts, look, stone}
+static var _asked := {}  # ids whose bodies are on their way
 
 var id := ""
 var facts := {}
@@ -29,11 +30,34 @@ var _speed := 1.0
 static func kit(of: String) -> Dictionary:
 	if not _kits.has(of):
 		var is_stone := ResourceLoader.exists(CONSTRUCT % of)
-		var k := {stone = is_stone, scene = load((CONSTRUCT if is_stone else ANIMAL) % of)}
+		var path := _path(of)
+		var k := {stone = is_stone, scene = ResourceLoader.load_threaded_get(path) if _asked.erase(of) else load(path)}
 		k.facts = (load(CONSTRUCT_FACTS) as JSON).data[of] if is_stone else (load(ANIMAL_FACTS % of) as JSON).data
 		k.look = _stone_look(k.facts) if is_stone else _coat(k.facts)
 		_kits[of] = k
 	return _kits[of]
+
+
+## Starts loading a body in the background; ready() says when it has come.
+static func warm(of: String) -> void:
+	if not _kits.has(of) and not _asked.has(of) and ResourceLoader.load_threaded_request(_path(of)) == OK:
+		_asked[of] = true
+
+
+static func ready(of: String) -> bool:
+	warm(of)
+	return _kits.has(of) or not _asked.has(of) or ResourceLoader.load_threaded_get_status(_path(of)) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
+## Takes delivery of whatever was asked for and never used.
+static func settle() -> void:
+	for of: String in _asked:
+		ResourceLoader.load_threaded_get(_path(of))
+	_asked.clear()
+
+
+static func _path(of: String) -> String:
+	return CONSTRUCT % of if ResourceLoader.exists(CONSTRUCT % of) else ANIMAL % of
 
 
 static func forget_kits() -> void:

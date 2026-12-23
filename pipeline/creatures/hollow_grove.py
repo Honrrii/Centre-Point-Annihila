@@ -169,7 +169,7 @@ class HollowGrove(Giant):
             return float(hit(t, (0, 0), (1.0 + lag, 1), (1.25 + lag, 1.04), (1.65 + lag, -1, "in"), (2.2 + lag, -1.05, "out"), (3.4, 0)))
         a, c, e = wave(0), wave(.10), wave(.18)
         w = float(ease(min(t / .6, (3.4 - t) / .8, 1)))
-        p.m("hips", y=-1.0 * w).r("hips", y=-10 * a).r("chest", y=-34 * a, x=16 * w)
+        p.m("hips", y=-1.5 * w).r("hips", y=-10 * a).r("chest", y=-34 * a, x=34 * w)
         p.r("arm_l", y=-50 * a - 20 * w, x=-46 * w, z=20 * a * w).r("elbow_l", x=-12 * w, y=-42 * c).r("wrist_l", y=-46 * e).r("tip_l", y=-40 * e)
         p.r("arm_r", x=24 * w, z=-14 * w).r("seed", x=-12 * w, z=18 * a)
         o.plant(p)
