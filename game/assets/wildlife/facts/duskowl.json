@@ -1,0 +1,32 @@
+{
+	"clips": {
+		"die": 1.1,
+		"flinch": 0.4,
+		"fly": 0.72,
+		"glide": 3.0,
+		"graze": 4.0,
+		"idle": 5.0,
+		"lie": 5.0,
+		"look": 4.0,
+		"run": 0.385,
+		"takeoff": 0.55,
+		"walk": 0.7
+	},
+	"flies": true,
+	"height": 0.4901783792975954,
+	"lantern": [
+		1.0,
+		0.72,
+		0.35
+	],
+	"nose": [
+		0.0,
+		0.365,
+		0.045
+	],
+	"run": 7.0,
+	"size": 0.5,
+	"strikes": {},
+	"triangles": 14304,
+	"walk": 0.25
+}
