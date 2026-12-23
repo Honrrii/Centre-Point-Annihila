@@ -1,0 +1,332 @@
+{
+	"bell_keeper": {
+		"clips": {
+			"charge": 2.6,
+			"clap": 2.8,
+			"die": 4.2,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"idle": 6.0,
+			"look": 7.0,
+			"rake": 2.6,
+			"settle": 5.28,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"toll": 4.0,
+			"turn_l": 1.6,
+			"turn_r": 1.6,
+			"wake": 4.8,
+			"walk": 2.0
+		},
+		"ember": [
+			1.0,
+			0.72,
+			0.3
+		],
+		"height": 6.76,
+		"strikes": {
+			"clap": {
+				"end": 1.42,
+				"next": 2.3,
+				"start": 1.25,
+				"time": 2.8
+			},
+			"rake": {
+				"end": 1.4,
+				"next": 2.1,
+				"start": 1.0,
+				"time": 2.6
+			},
+			"toll": {
+				"end": 2.1,
+				"next": 3.4,
+				"start": 1.9,
+				"time": 4.0
+			}
+		},
+		"triangles": 22304,
+		"turn": {
+			"degrees_a_second": 25.0,
+			"seconds": 1.6
+		},
+		"walk": {
+			"seconds": 2.0,
+			"speed": 1.0
+		}
+	},
+	"cairnling": {
+		"clips": {
+			"charge": 2.6,
+			"die": 1.8,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"idle": 6.0,
+			"look": 7.0,
+			"punch": 1.1,
+			"settle": 1.76,
+			"slam": 1.5,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"throw": 1.6,
+			"turn_l": 0.496,
+			"turn_r": 0.496,
+			"wake": 1.6,
+			"walk": 0.62
+		},
+		"ember": [
+			1.0,
+			0.5,
+			0.2
+		],
+		"height": 1.1,
+		"strikes": {
+			"punch": {
+				"end": 0.62,
+				"next": 0.95,
+				"start": 0.48,
+				"time": 1.1
+			},
+			"slam": {
+				"end": 0.92,
+				"next": 1.3,
+				"start": 0.78,
+				"time": 1.5
+			},
+			"throw": {
+				"end": 0.95,
+				"next": 1.4,
+				"start": 0.85,
+				"time": 1.6
+			}
+		},
+		"triangles": 8242,
+		"turn": {
+			"degrees_a_second": 155.0868486352357,
+			"seconds": 0.496
+		},
+		"walk": {
+			"seconds": 0.62,
+			"speed": 2.6364764267990073
+		}
+	},
+	"hollow_grove": {
+		"clips": {
+			"charge": 2.6,
+			"die": 6.0,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"idle": 6.0,
+			"lash": 3.4,
+			"look": 7.0,
+			"settle": 7.7,
+			"slam": 4.2,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"stomp": 3.0,
+			"turn_l": 4.8,
+			"turn_r": 4.8,
+			"wake": 7.0,
+			"walk": 6.0
+		},
+		"ember": [
+			1.0,
+			0.62,
+			0.16
+		],
+		"height": 15.21,
+		"strikes": {
+			"lash": {
+				"end": 1.85,
+				"next": 2.8,
+				"start": 1.35,
+				"time": 3.4
+			},
+			"slam": {
+				"end": 2.25,
+				"next": 3.5,
+				"start": 2.05,
+				"time": 4.2
+			},
+			"stomp": {
+				"end": 1.5,
+				"next": 2.5,
+				"start": 1.3,
+				"time": 3.0
+			}
+		},
+		"triangles": 58814,
+		"turn": {
+			"degrees_a_second": 7.142857142857144,
+			"seconds": 4.800000000000001
+		},
+		"walk": {
+			"seconds": 6.0,
+			"speed": 0.8571428571428573
+		}
+	},
+	"ruin_walker": {
+		"clips": {
+			"charge": 2.6,
+			"die": 5.0,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"idle": 6.0,
+			"look": 7.0,
+			"ram": 3.2,
+			"settle": 7.7,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"stomp": 3.6,
+			"swipe": 3.4,
+			"turn_l": 3.84,
+			"turn_r": 3.84,
+			"wake": 7.0,
+			"walk": 4.8
+		},
+		"ember": [
+			0.62,
+			1.0,
+			0.72
+		],
+		"height": 10.39,
+		"strikes": {
+			"ram": {
+				"end": 1.65,
+				"next": 2.7,
+				"start": 1.35,
+				"time": 3.2
+			},
+			"stomp": {
+				"end": 1.95,
+				"next": 3.0,
+				"start": 1.75,
+				"time": 3.6
+			},
+			"swipe": {
+				"end": 1.95,
+				"next": 2.9,
+				"start": 1.4,
+				"time": 3.4
+			}
+		},
+		"triangles": 27638,
+		"turn": {
+			"degrees_a_second": 8.445945945945946,
+			"seconds": 3.84
+		},
+		"walk": {
+			"seconds": 4.8,
+			"speed": 0.7319819819819819
+		}
+	},
+	"shard_sentinel": {
+		"clips": {
+			"burst": 3.6,
+			"charge": 2.6,
+			"die": 3.6,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"idle": 6.0,
+			"lance": 2.2,
+			"look": 7.0,
+			"settle": 5.06,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"turn_l": 2.72,
+			"turn_r": 2.72,
+			"wake": 4.6,
+			"walk": 3.4,
+			"whirl": 3.4
+		},
+		"ember": [
+			0.42,
+			0.95,
+			1.0
+		],
+		"height": 7.5,
+		"strikes": {
+			"burst": {
+				"end": 2.1,
+				"next": 3.1,
+				"start": 1.9,
+				"time": 3.6
+			},
+			"lance": {
+				"end": 1.2,
+				"next": 1.8,
+				"start": 1.0,
+				"time": 2.2
+			},
+			"whirl": {
+				"end": 2.4,
+				"next": 2.9,
+				"start": 1.3,
+				"time": 3.4
+			}
+		},
+		"triangles": 40900,
+		"turn": {
+			"degrees_a_second": 14.904610492845787,
+			"seconds": 2.72
+		},
+		"walk": {
+			"seconds": 3.4,
+			"speed": 1.0333863275039745
+		}
+	},
+	"tor_warden": {
+		"clips": {
+			"charge": 2.6,
+			"die": 4.8,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"idle": 6.0,
+			"look": 7.0,
+			"settle": 7.15,
+			"slam": 4.0,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"stomp": 2.6,
+			"sweep": 3.6,
+			"turn_l": 3.68,
+			"turn_r": 3.68,
+			"wake": 6.5,
+			"walk": 4.6
+		},
+		"ember": [
+			1.0,
+			0.55,
+			0.18
+		],
+		"height": 12.24,
+		"strikes": {
+			"slam": {
+				"end": 2.15,
+				"next": 3.4,
+				"start": 1.95,
+				"time": 4.0
+			},
+			"stomp": {
+				"end": 1.3,
+				"next": 2.2,
+				"start": 1.12,
+				"time": 2.6
+			},
+			"sweep": {
+				"end": 2.0,
+				"next": 3.0,
+				"start": 1.45,
+				"time": 3.6
+			}
+		},
+		"triangles": 78560,
+		"turn": {
+			"degrees_a_second": 9.316770186335404,
+			"seconds": 3.6799999999999997
+		},
+		"walk": {
+			"seconds": 4.6,
+			"speed": 0.9627329192546585
+		}
+	}
+}
