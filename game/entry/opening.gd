@@ -40,6 +40,9 @@ func _ready() -> void:
 	add_child(_screen)
 	room.arrived.connect(eye.look_at_person)
 	stage.landscape_changed.connect(_on_landscape)
+	stage.landscape_chosen.connect(func(id: String) -> void:
+		if creator:
+			creator.show_landscape(_landscape_title(id)))
 	title = TitleScreen.new()
 	_screen.add_child(title)
 	title.new_game.connect(make_someone)
@@ -82,9 +85,9 @@ func _on_landscape(id: String) -> void:
 		creator.show_landscape(_landscape_title())
 
 
-func _landscape_title() -> String:
+func _landscape_title(id := "") -> String:
 	for l: Object in stage.landscapes():
-		if l.id == stage.current_id:
+		if l.id == (id if id else stage.current_id):
 			return l.title
 	return ""
 
