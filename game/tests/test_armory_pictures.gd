@@ -9,7 +9,7 @@ func _ready() -> void:
 	var ids: Array = []
 	if args.size() < 3 or args[2] == "all":
 		for m in (load("res://combat/weapon_shapes.gd") as GDScript).get_script_method_list():
-			if m.args.is_empty() and m.name.begins_with("_") and m.name not in ["_init", "_finish"]:
+			if m.args.is_empty() and m.name.begins_with("_") and m.name not in ["_init", "_finish", "_sheet"]:
 				ids.append((m.name as String).substr(1))
 	else:
 		ids = Array(args[2].split(","))

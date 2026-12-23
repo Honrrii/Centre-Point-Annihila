@@ -375,8 +375,18 @@ func _quad(q: Array, pattern: String, colour: Color, metal: float, shade: float)
 		_n.append(q[i][1])
 		var u: Vector2 = q[i][2]
 		_uv.append(corner + (u * 0.90 + Vector2(0.05, 0.05)) / CELLS)
-		_c.append(Color(0.0, metal, shade, 43.5 / 64.0))
+		_c.append(Color(0.0, metal, shade, _sheet()))
 		_tint.append(colour.to_abgr32())
+
+
+## Where the prop sheet lies among the townspeople's paint. Asked by name: its
+## place moves whenever a people is added.
+static func _sheet() -> float:
+	if _layer < 0:
+		_layer = PeopleKit.shared().layers.find("props")
+	return (_layer + 0.5) / 64.0
+
+static var _layer := -1
 
 
 func _finish() -> ArrayMesh:

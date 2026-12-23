@@ -3,10 +3,11 @@
 class_name LootShapes
 extends WeaponArt
 
-const IRON := Color("54565e")
-const PLANK := Color("7c5534")
-const PLANK_DARK := Color("5f3f28")
-const CANVAS := Color("a8966e")
+const IRON := Color("6a6a6c")
+const PLANK := Color("a87a4c")
+const PLANK_DARK := Color("805838")
+const HIDE := Color("8c5c3c")
+const CANVAS := Color("cdbb8e")
 const STONES := [Color("8a877f"), Color("77756f"), Color("98948a")]
 
 
@@ -53,16 +54,16 @@ func _chest_lid() -> void:
 
 func _satchel_base() -> void:
 	var side := PackedVector2Array([Vector2(-0.10, 0.0), Vector2(0.10, 0.0), Vector2(0.115, 0.08), Vector2(0.075, 0.26), Vector2(-0.085, 0.27), Vector2(-0.11, 0.08)])
-	_plate(side, 0.19, [], 0.0, LEATHER, LEATHER, "weave", 0.0)
-	_plate(side, 0.012, [], 0.0, LEATHER.darkened(0.3), LEATHER, "weave", 0.0, Transform3D(Basis.IDENTITY.scaled(Vector3(1, 1.02, 1.06)), Vector3(0.10, 0, 0)))
-	_plate(side, 0.012, [], 0.0, LEATHER.darkened(0.3), LEATHER, "weave", 0.0, Transform3D(Basis.IDENTITY.scaled(Vector3(1, 1.02, 1.06)), Vector3(-0.10, 0, 0)))
+	_plate(side, 0.19, [], 0.0, HIDE, LEATHER, "weave", 0.0)
+	_plate(side, 0.012, [], 0.0, HIDE.darkened(0.3), HIDE, "weave", 0.0, Transform3D(Basis.IDENTITY.scaled(Vector3(1, 1.02, 1.06)), Vector3(0.10, 0, 0)))
+	_plate(side, 0.012, [], 0.0, HIDE.darkened(0.3), HIDE, "weave", 0.0, Transform3D(Basis.IDENTITY.scaled(Vector3(1, 1.02, 1.06)), Vector3(-0.10, 0, 0)))
 	# The strap, dropped to one side.
-	_tube(PackedVector3Array([Vector3(0.19, 0.22, 0), Vector3(0.30, 0.12, 0.05), Vector3(0.36, 0.015, 0.14), Vector3(0.22, 0.012, 0.26), Vector3(0.02, 0.012, 0.24)]), PackedFloat32Array([0.012, 0.012, 0.012, 0.012, 0.012]), 5, "weave", LEATHER.darkened(0.2), 0.0)
+	_tube(PackedVector3Array([Vector3(0.19, 0.22, 0), Vector3(0.30, 0.12, 0.05), Vector3(0.36, 0.015, 0.14), Vector3(0.22, 0.012, 0.26), Vector3(0.02, 0.012, 0.24)]), PackedFloat32Array([0.012, 0.012, 0.012, 0.012, 0.012]), 5, "weave", HIDE.darkened(0.2), 0.0)
 
 
 func _satchel_lid() -> void:
 	var flap := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.18, -0.012), Vector2(0.225, -0.14), Vector2(0.212, -0.143), Vector2(0.17, -0.028), Vector2(0.0, -0.016)])
-	_plate(flap, 0.193, [], 0.0, LEATHER.lightened(0.07), LEATHER, "weave", 0.0)
+	_plate(flap, 0.193, [], 0.0, HIDE.lightened(0.07), HIDE, "weave", 0.0)
 	_ball(Vector3(0, -0.12, 0.222), 0.016, BRASS)
 
 

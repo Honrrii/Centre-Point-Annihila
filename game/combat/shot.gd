@@ -32,6 +32,10 @@ var _stuck := false
 var _glow: MeshInstance3D
 static var _looks := {}
 static var _round: SphereMesh
+static var _halos := {}
+## Places it has just been, for the tail of light.
+var _tail: Array[MeshInstance3D] = []
+var _past: Array[Vector3] = []
 
 
 ## Sends off whatever this move sends. `from` is what it leaves; `at` where it is
@@ -90,20 +94,67 @@ func _ready() -> void:
 			_round.radial_segments = 12
 			_round.rings = 6
 		_glow.mesh = _round
-		_glow.scale = Vector3(1.0, 1.0, 1.0) * float(what.size)
+		_glow.scale = Vector3.ONE * float(what.size) * 0.55
 		_glow.material_override = _look(blow.kind)
 		_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in 6:
+			var it := MeshInstance3D.new()
+			it.mesh = _halo(blow.kind)
+			it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			it.top_level = true
+			add_child(it)
+			it.scale = Vector3.ONE * float(what.size) * (4.2 if i == 0 else 2.6 - 0.36 * i)
+			it.global_position = position
+			_tail.append(it)
 
 
 static func colour(kind: String) -> Color:
 	return COLOURS.get(kind, COLOURS.spark)
 
 
+## A soft round light that always faces the eye.
+static func _halo(kind: String) -> QuadMesh:
+	if not _halos.has(kind):
+		var fade := Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 0.95))
+		fade.set_color(1, Color(1, 1, 1, 0))
+		fade.add_point(0.22, Color(1, 1, 1, 0.42))
+		fade.add_point(0.55, Color(1, 1, 1, 0.10))
+		var round_ := GradientTexture2D.new()
+		round_.gradient = fade
+		round_.fill = GradientTexture2D.FILL_RADIAL
+		round_.fill_from = Vector2(0.5, 0.5)
+		round_.fill_to = Vector2(1.0, 0.5)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.billboard_keep_scale = true
+		m.albedo_color = colour(kind)
+		m.albedo_texture = round_
+		var quad := QuadMesh.new()
+		quad.material = m
+		_halos[kind] = quad
+	return _halos[kind]
+
+
+## The light trails behind, thinner the older it is.
+func _process(_delta: float) -> void:
+	if _tail.is_empty():
+		return
+	_past.push_front(global_position)
+	if _past.size() > 12:
+		_past.pop_back()
+	for i in _tail.size():
+		_tail[i].global_position = _past[mini(i * 2, _past.size() - 1)]
+
+
 static func _look(kind: String) -> StandardMaterial3D:
 	if not _looks.has(kind):
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = colour(kind)
+		m.albedo_color = colour(kind).lightened(0.6)
 		m.emission_enabled = true
 		m.emission = colour(kind)
 		m.emission_energy_multiplier = 2.4

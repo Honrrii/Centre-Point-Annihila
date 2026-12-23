@@ -112,6 +112,7 @@ func records() -> void:
 		seen[alike] = r.id
 		families[r.family] = families.get(r.family, 0) + 1
 	check(seen.size() == all.size(), "no two play alike")
+	check(PeopleKit.shared().layers[floori(WeaponArt._sheet() * 64.0)] == "props", "all are painted from the prop sheet")
 	check(Array(Moves.WEAPONS).slice(1).all(func(f: String) -> bool: return families.has(f)) and families.has("shield"), "every family has at least one: %s" % families)
 	for f: String in families:
 		check(Arsenal.SKILL.has(f), "%s has a skill" % f) if not Arsenal.SKILL.has(f) else null
@@ -570,7 +571,7 @@ func panels() -> void:
 	player.global_position = durra.at + Vector3(0, 0.1, 1.6)
 	people.gather(durra.at, true)
 	await ticks(5)
-	check(durra.talk != null and "[T]" in durra.talk.prompt, "a keeper at work says so: %s" % (durra.talk.prompt if durra.talk else "no body"))
+	check(durra.talk != null and "[B]" in durra.talk.prompt, "a keeper at work says so: %s" % (durra.talk.prompt if durra.talk else "no body"))
 	var counter: TradePanel = market.hud.get_node("TradePanel")
 	check(people.trade("Durra") and counter.visible and counter.tabs == ["Buy", "Sell", "Mend"], "trade opens with buying, selling and mending")
 	Belongings.coins = 400
@@ -583,7 +584,7 @@ func panels() -> void:
 	counter.show_tab(1)
 	check(counter.rows.size() == 5, "selling lists all that she wants (%d)" % counter.rows.size())
 	await press("trade")
-	check(not counter.visible and player.input_enabled, "T closes it")
+	check(not counter.visible and player.input_enabled, "B closes it")
 	Game.minutes = 23 * 60.0
 	people.look_up()
 	check(not people.trade("Durra") and not counter.visible, "at night nobody trades")
