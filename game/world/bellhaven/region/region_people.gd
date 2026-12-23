@@ -323,7 +323,7 @@ func _move(delta: float) -> void:
 			body.play(doing)
 		body.talking = r == _speaking or (r.act in ["talk", "sit"] and r.speed == 0.0 and _in_company(r))
 		body.look_toward(player + Vector3.UP * 1.5 if near < 3.5 else null)
-		body.set_detail(0 if r.distance < 15.0 else (1 if r.distance < 36.0 else 2))
+		body.set_detail(Villager.detail_for(r.distance))
 		body.animate(delta, r.speed)
 
 
