@@ -175,7 +175,7 @@ STALLS = [
 ]
 PIECES = [
     ("fountain_small", -152, 72, 0), ("caravan", -136, 73, 60), ("cart", -166, 72, 20), ("cargo_a", -120, 60, 10), ("cargo_b", -178, 92, -30),
-    ("fish_rack", -2.5, 95.5, 60), ("fish_rack", -5.5, 88.5, 40), ("net_rack", -8, 90, 100), ("net_rack", -13.5, 169, 80), ("cargo_a", -3.4, 91.6, 15), ("cargo_b", -1.2, 143, 70),
+    ("fish_rack", -2.5, 95.5, 60), ("fish_rack", -5.5, 88.5, 40), ("net_rack", -8, 90, 100), ("net_rack", -13.5, 169, 80), ("cargo_a", -3.4, 91.6, 15), ("cargo_b", -6.5, 143, 70),
     ("cargo_a", -15, 149.6, 80), ("cargo_b", -23.5, 137, 90), ("rope_spool", -3, 146, 0), ("rope_spool", -9.5, 86, 0), ("cart", -23.6, 99, 5), ("cart", -14, 88, 100),
     ("signpost", -23.8, 69.5, 20), ("signpost", -69.5, 82, 60), ("signpost", -118, 66, 0), ("signpost", -156, 302, 30), ("signpost", -68.5, -189, 0),
     ("signpost", -264, -156, 60), ("signpost", -315, -20, 100), ("signpost", -46, -272, 0),
@@ -195,7 +195,7 @@ PIECES = [
     ("skiff_rack", -14.5, 180, 70), ("notice_board", -36.1, 96.9, 90), ("notice_board", -22.4, 67, 160), ("kitchen_garden", -55.5, 160, 0),
     ("quarter_gate", -110, 72.5, 90), ("round_stage", -152, 81, 0), ("notice_board", -130, 66, -90), ("kitchen_garden", -150, 134, 0), ("kitchen_garden", -166.5, 11, 0),
     ("cider_press", -128, 134, 0), ("wayside_rest", -87.5, 82, 0), ("hen_house", -112, 132, 40),
-    ("armillary", -62, -582, 0), ("sundial", -25, -520.3, 0), ("sundial", -126, -400, 0), ("sundial", -84, -660, 0),
+    ("armillary", -44.5, -573.1, 0), ("sundial", -25, -520.3, 0), ("sundial", -126, -400, 0), ("sundial", -84, -660, 0),
     ("rose_arch", -85.5, -400, 0), ("rose_arch", 18, -424, 90), ("rose_arch", -98, -606, 0), ("rose_arch", -24, -606, 0),
     ("dovecote", -229, 283, 0), ("dovecote", -137, 344, 0), ("dovecote", -166, 384, 0), ("cider_press", -212.5, 382.8, 0),
     ("kitchen_garden", -244, 288, 10), ("kitchen_garden", -326, 326, 20), ("hen_house", -241.7, 302.9, 30), ("hen_house", -338.5, 345, 30), ("hen_house", -166, 336, 0),

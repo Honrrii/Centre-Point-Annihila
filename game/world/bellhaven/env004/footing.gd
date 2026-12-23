@@ -7,7 +7,7 @@ class_name Footing
 ## kind -> [share of its height that belongs in the ground, most metres of that]
 const RULES := {
 	"crag": [0.16, 0.6], "boulder_a": [0.2, 0.3], "boulder_b": [0.22, 0.2], "boulder_c": [0.18, 0.5], "gold_vein": [0.18, 0.4], "stump": [0.12, 0.15], "hollow_log": [0.12, 0.15],
-	"oak": [0.02, 0.12], "maple": [0.02, 0.12], "pine": [0.02, 0.12], "birch": [0.02, 0.12], "willow": [0.02, 0.12], "bell_tree": [0.02, 0.12],
+	"oak": [0.06, 0.3], "maple": [0.06, 0.3], "pine": [0.06, 0.3], "birch": [0.06, 0.3], "willow": [0.06, 0.3], "bell_tree": [0.06, 0.3],
 	"shrub_green": [0.1, 0.12], "shrub_ember": [0.1, 0.12], "shrub_blossom": [0.1, 0.12],
 }
 const TRUNKS := ["oak", "maple", "pine", "birch", "willow", "bell_tree"]
@@ -26,7 +26,7 @@ static func base(kind: String) -> PackedVector3Array:
 	var high := -INF
 	var lowest := {}
 	for p in points:
-		if kind in TRUNKS and (p.y > 0.5 or Vector2(p.x, p.z).length() > 1.2):
+		if kind in TRUNKS and (p.y > 0.5 or Vector2(p.x, p.z).length() > 2.3):
 			continue  # the flare of the roots, not a drooping branch
 		low = minf(low, p.y)
 		high = maxf(high, p.y)

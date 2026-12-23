@@ -127,9 +127,9 @@ for i in range(n):
 for z in (92, 104, 126, 140, 156):
     p = along(quay, run, np.interp(z, quay[:, 1], run))
     prop("lamp_harbor", p[0] - .9, p[1], 0, QY)
-p = along(quay, run, np.interp(116, quay[:, 1], run))
-prop("harbor_crane", p[0] - 2.7, p[1], 90, QY)
-claim("harbor_crane", p[0] - 2.7, p[1], 90)
+p = along(quay, run, np.interp(144.5, quay[:, 1], run))
+prop("harbor_crane", p[0] - 3.6, p[1], 90, QY)
+claim("harbor_crane", p[0] - 3.6, p[1], 90)
 for deg in (100, 330):  # fishing stands reach from the bank out over the pond
     a = math.radians(deg)
     prop("pond_jetty", POND[0] + math.cos(a) * (POND[2] - 2.2), POND[1] + math.sin(a) * (POND[2] - 2.2), math.degrees(math.atan2(-math.cos(a), -math.sin(a))), L["pond"][1] + .05)
@@ -351,6 +351,7 @@ def put(kind, x, z, scale, r, sink=.06, shade=(.5, .5, .5), spread=.07, placed=F
     yaw, w = r.uniform(0, math.tau, len(x)), r.uniform(-1, 1, len(x)) * spread
     basis, y, keep = footing.seat(kind, x, z, scale, yaw, lambda a, b: at("h", a, b), MODELS)
     # Room for all of it, not only for its middle. What was placed by hand is meant to be there.
+    keep &= placed | ((at("cobble_m", x, z) < .25) & (at("flag_m", x, z) < .25))  # nothing pushes up through paving
     reach = footing.RULES[kind][5] * scale
     rock = kind in footing.ROCKS
     keep &= placed or clear(x, z, np.minimum(reach, 4.5) if kind in footing.TRUNK or rock else .35)

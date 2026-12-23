@@ -300,6 +300,7 @@ kit = json.load(open(KIT)) if os.path.exists(KIT) else {}
 buildings = []
 all_rows = [("waterfront", WATERFRONT_BUILDINGS), ("quarter", QUARTER_BUILDINGS), ("upper", UPPER_BUILDINGS), ("farm", FARM_BUILDINGS), ("wilds", WILDS_BUILDINGS)]
 pad_d = np.full((H, W), 1e3, np.float32)
+pads = []
 for district, rows in all_rows:
     for piece, x, z, yaw in rows:
         info = kit.get(piece, {"size": [8, 8, 8]})
@@ -315,12 +316,15 @@ for district, rows in all_rows:
         else:
             y = at(gaussian_filter(h[int(z) - Z0 - 12:int(z) - Z0 + 13, int(x) - X0 - 12:int(x) - X0 + 13], 2), X0 + 12, Z0 + 12) if district in ("farm", "wilds") else at(h, x, z)
             if district != "upper" and piece not in ("market_hall_o",):
-                reach = 6 if district in ("farm", "wilds") else 3.5
+                reach = {"farm": 7, "wilds": 15}.get(district, 3.5)
                 m = (d < reach) & ~core_mask & (h > WATER)
                 h = np.where(m, lerp(y, h, s(.5, reach, d)), h)
+                pads.append((d, y))
             pad_d = np.minimum(pad_d, d)
         buildings.append({"piece": piece, "at": [x, round(float(y), 3), z], "yaw": yaw, "district": district})
 
+for d, y in pads:  # a neighbour's softer edge never undercuts a floor
+    h = np.where((d < 1.4) & ~core_mask & (h > WATER), lerp(y, h, s(.6, 1.4, d)), h)
 h = np.where(core_mask, h, np.maximum(h, -6))
 h = np.round(h * 256) / 256
 slope = np.hypot(*np.gradient(h))

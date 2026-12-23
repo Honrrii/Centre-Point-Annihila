@@ -57,8 +57,8 @@ RULES = {
     "crag": ("crag", .16, .6, .9, 3.0, 3.2), "boulder_a": ("boulder_a", .2, .3, .9, 1.8, 1.3), "boulder_b": ("boulder_b", .22, .2, .9, 1.8, .8),
     "boulder_c": ("boulder_c", .18, .5, .9, 2.2, 2.2), "gold_vein": ("gold_vein", .18, .4, .9, 2.4, 1.4), "crystals": ("crystals", .08, .12, .6, .8, 1.0),
     "stump": ("stump", .12, .15, .5, .7, .6), "hollow_log": ("hollow_log", .12, .15, .95, .7, 1.4), "mushrooms": ("mushrooms", .06, .05, .9, .9, .4),
-    "oak": ("oak_LOD0", .02, .12, 0, .75, 3.4), "maple": ("maple_LOD0", .02, .12, 0, .75, 3.0), "pine": ("pine_LOD0", .02, .12, 0, .95, 2.0),
-    "birch": ("birch_LOD0", .02, .12, 0, .8, 1.8), "willow": ("willow_LOD0", .02, .12, 0, .5, 3.4), "bell_tree": ("bell_tree", .02, .12, 0, .5, 2.6),
+    "oak": ("oak_LOD0", .06, .3, .25, .75, 3.4), "maple": ("maple_LOD0", .06, .3, .25, .75, 3.0), "pine": ("pine_LOD0", .06, .3, .25, .95, 2.0),
+    "birch": ("birch_LOD0", .06, .3, .25, .8, 1.8), "willow": ("willow_LOD0", .06, .3, .25, .5, 3.4), "bell_tree": ("bell_tree", .06, .3, .25, .5, 2.6),
     "shrub_green": ("shrub_green", .1, .12, .6, .9, .7), "shrub_ember": ("shrub_ember", .1, .12, .6, .9, .7), "shrub_blossom": ("shrub_blossom", .1, .12, .6, .9, .7),
     "fern": ("fern", .05, .05, .9, 1.0, .5), "horn_fern": ("horn_fern", .05, .06, .7, .8, .5), "bell_lily": ("bell_lily", .05, .05, .6, .8, .4),
     "reeds": ("reeds", .03, .05, 0, .9, .4),
@@ -76,7 +76,7 @@ def feet(kind, meshes):
     _, share, most, *_ = RULES[kind]
     v = _model(kind, meshes)
     if kind in TRUNK:  # the flare of the roots, not a drooping branch
-        v = v[(np.hypot(v[:, 0], v[:, 2]) < 1.2) & (v[:, 1] < .5)]
+        v = v[(np.hypot(v[:, 0], v[:, 2]) < 2.3) & (v[:, 1] < .5)]
     return base(v, share, most)
 
 
@@ -112,7 +112,7 @@ def seat(kind, x, z, size, yaw, height, meshes):
         keep = (slope < steep) & (shows > .3 * np.ptp(v[:, 1]) * size)
     else:
         tall = np.ptp(_model(kind, meshes)[:, 1]) * size
-        keep = (slope < steep) & (height(x, z) - y < (.9 if kind in TRUNK else np.maximum(tall * .5, .12)))
+        keep = (slope < steep) & (height(x, z) - y < (1.3 if kind in TRUNK else np.maximum(tall * .5, .12)))
     return basis, y, keep
 
 
