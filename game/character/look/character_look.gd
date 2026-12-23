@@ -42,6 +42,11 @@ func value(id: String) -> Variant:
 	return inherited(id)
 
 
+func model() -> String:
+	var m: Variant = value("model")
+	return m if m is String else "kit"
+
+
 ## What it would be without the player's own choice.
 func inherited(id: String) -> Variant:
 	var kind := SpeciesLibrary.species(species)
@@ -54,7 +59,8 @@ func inherited(id: String) -> Variant:
 func set_value(id: String, to: Variant) -> void:
 	if to is float or to is int:
 		to = snappedf(float(to), 0.001)
-	if to == inherited(id):
+	var plain: Variant = inherited(id)
+	if typeof(to) == typeof(plain) and to == plain:
 		edits.erase(id)
 	else:
 		edits[id] = to
@@ -118,7 +124,7 @@ static func read(d: Variant, notes: PackedStringArray = []) -> CharacterLook:
 		notes.append("%s has no ancestry called '%s'." % [kind.title, look.ancestry])
 		look.ancestry = ""
 	for id: String in look.edits.keys():
-		var control := kind.control(id)
+		var control := kind.any_control(id)
 		if control.is_empty():
 			notes.append("%s has no '%s'." % [kind.title, id])
 			look.edits.erase(id)

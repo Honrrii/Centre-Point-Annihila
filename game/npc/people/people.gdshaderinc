@@ -60,7 +60,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 tex = texture(paint, vec3(UV, layer)).rgb;
+	// Eyes keep their iris at a few metres, where a softer level would be all white.
+	float sharper = COLOR.r > 0.4 && COLOR.r < 0.6 ? -2.2 : 0.0;
+	vec3 tex = texture(paint, vec3(UV, layer), sharper).rgb;
 	float organic = COLOR.r;
 	vec3 col = mix(mix(main_color, trim_color, tex.g), accent_color, tex.b);
 	col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 0.72);

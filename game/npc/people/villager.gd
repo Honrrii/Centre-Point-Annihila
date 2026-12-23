@@ -475,6 +475,10 @@ func _bones_inside(on_head: Transform3D) -> Array:
 		out.append(["socket_light", kit.pieces.socket_light.shape, on_head * Transform3D(Basis.from_scale(Vector3.ONE * e[3] * 0.42), at)])
 	return out
 
+## How far the eyes sit above the root of the head, standing at rest.
+func eye_height() -> float:
+	return _head.eye.l[1] * _build.head_scale * _head.get("scale", 1.0) if _head.has("eye") else 0.1
+
 ## Every piece this person wears: [topology, shapes per level, transform].
 func _parts() -> Array:
 	var kit := PeopleKit.shared()

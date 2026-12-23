@@ -142,6 +142,24 @@
 		]
 	},
 	"controls": {
+		"model": {
+			"name": "Figure",
+			"category": "",
+			"group": "",
+			"kind": "choice",
+			"drives": "model",
+			"view": "full",
+			"options": [
+				{
+					"id": "kit",
+					"name": "Made by you"
+				},
+				{
+					"id": "liora",
+					"name": "Liora"
+				}
+			]
+		},
 		"frame": {
 			"name": "Frame",
 			"category": "body",

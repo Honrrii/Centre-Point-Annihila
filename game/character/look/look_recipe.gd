@@ -23,6 +23,7 @@ static func from(look: CharacterLook) -> VillagerRecipe:
 			v = SpeciesDefinition.default_of(c)
 		var drives: PackedStringArray = (c.drives as String).split(":")
 		match drives[0]:
+			"model": pass
 			"frame": r.build = v
 			"face": r.head = v
 			"paint": r.face = v

@@ -46,6 +46,7 @@ CLOTH = ["#b9ab8e", "#d9cdb4", "#a8926a", "#98958a", "#2f6a70", "#33506e", "#3f5
 C = {}
 
 # --- Body: see character/physique.gd -------------------------------------------------
+C["model"] = choice("Figure", "", "", "model", options=[o("kit", "Made by you"), o("liora", "Liora")])
 C["frame"] = choice("Frame", "body", "Build", "frame")
 C["height"] = slider("Height", "body", "Build", "stature", low="Short", high="Tall")
 for id, name, group, view, low, high in [
@@ -158,7 +159,9 @@ def person(name, about, anatomy, frames, faces, skin, hair, eyes, presets, ances
     for k, v in (defaults or {}).items():
         controls.setdefault(k, {})["default"] = v
     m = {"kit": dict(sets=["body", "person", "clothing", "undead"])}
-    m.update(models or {})
+    if models:
+        m["kit"]["add"] = ["model"]
+        m.update(models)
     return dict(name=name, status="approved", about=about, anatomy=anatomy, models=m, controls=controls, presets=presets, ancestries=ancestries, **more)
 
 
@@ -210,7 +213,7 @@ S["human"] = person(
         dict(id="liora", name="Liora", about="The traveler who has walked Bellhaven until now.", values=dict(model="liora")),
         dict(id="feminine", name="Feminine", values=dict(frame="woman", face="f_warm", complexion="face_woman", hair="braid", hair_color="#4a2c20", skin_color="#c08a64")),
         dict(id="masculine", name="Masculine", values=dict(frame="man", face="m_calm", complexion="face_man", hair="swept_back", beard="beard_short", hair_color="#2b1d1c", skin_color="#9a6644")),
-        dict(id="androgynous", name="Androgynous", values=dict(frame="slender", face="f_keen", complexion="face_woman", hair="side_part", hair_color="#7c3322", hips=-0.45, shoulders=0.3, chest=-0.5)),
+        dict(id="androgynous", name="Androgynous", values=dict(frame="woman", face="f_keen", complexion="face_woman", hair="side_part", hair_color="#7c3322", hips=-0.4, shoulders=0.15, chest=-0.5)),
     ],
     [
         anc("coastal", "Coastal", "Salt-white streaks in the hair.", dict(hair_light="#f0ece4")),
@@ -218,7 +221,7 @@ S["human"] = person(
         anc("desert", "Desert", "Gold-flecked irises.", dict(iris_ring="#d8a840")),
         anc("northern", "Northern", "Pale rims to the irises.", dict(iris_ring="#dce6ea")),
     ],
-    models={"liora": dict(name="Liora", sets=["undead"], add=[b for b in BODY if b != "frame"], remove=["socket_light", "dead_flesh", "bone_color"])},
+    models={"liora": dict(name="Liora", sets=["undead"], add=["model"] + [b for b in BODY if b != "frame"], remove=["socket_light", "dead_flesh", "bone_color"])},
 )
 S["elf"] = person(
     "Elf", "Long in limb and feature, and at home in Bellhaven's gardens, workshops and halls.",
@@ -292,9 +295,29 @@ S["aquatic"] = animal("Aquatic people", "Shore-dwellers of Bellhaven's lake. The
 S["lamia"] = dict(name="Lamia", status="approved", about="Human above, serpent below.", anatomy=["A serpent's body in place of legs"], models={}, controls={}, presets=[], ancestries=[],
     needs=["Her own serpentine skeleton, model and movement. She will not be given legs instead."])
 
+# What a new traveler of each people starts in. Clothing only: any of it can be changed.
+def outfit(top, over, legs, waist, drape, bag, colours, wrists=""):
+    v = dict(wear_top=top, wear_over=over, wear_legs=legs, wear_waist=waist, wear_drape=drape, wear_bag=bag, wear_wrists=wrists)
+    v.update({"cloth_" + k: "#" + c for k, c in zip(["top", "over", "legs", "wrap"], colours)})
+    return v
+
+
+OUTFITS = [
+    outfit("shirt", "vest", "short_skirt", "buckle", "scarf", "pack", ["d9cdb4", "2f6a70", "5a4a48", "b5532f"]),
+    outfit("rolled", "jerkin", "trousers", "belt", "", "pack", ["b9ab8e", "3f5238", "3f4a52", "8a5a2c"], "bracers"),
+    outfit("shirt", "coat", "breeches", "buckle", "collar", "satchel", ["d9cdb4", "33506e", "5a4a48", "c08a34"]),
+    outfit("rolled", "vest", "breeches", "sash", "scarf", "satchel", ["d9cdb4", "7a2f34", "46424e", "c08a34"], "bracers"),
+    outfit("shirt", "long_coat", "trousers", "buckle", "scarf", "pack", ["b9ab8e", "3f4a52", "5a4a48", "7a2f34"]),
+    outfit("shirt", "jerkin", "long_skirt", "pouch", "collar", "satchel", ["a8926a", "5a3f5e", "3f4a52", "2f6a70"]),
+]
+for n, d in enumerate(S.values()):
+    kit = [p for p in d["presets"] if "model" not in p["values"]]
+    for i, p in enumerate(kit):
+        p["values"].update(OUTFITS[(n * 2 + i) % len(OUTFITS)])
+
 INDEX = dict(
     species=list(S),
-    rules=dict(undead=True, show_proposed_ancestries=False, about_undead="Undeath is shown while the game is being made. Whether a journey may begin undead is Honri's decision."),
+    rules=dict(undead=True, show_proposed_ancestries=False, about_undead="The living, the dead and every step between. Undeath is how a body looks, not what it can do."),
 )
 
 if __name__ == "__main__":

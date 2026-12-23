@@ -7,6 +7,7 @@ signal dialogue_finished
 
 const INK := Color("fff3d6")
 const SHADOW := Color("161b29")
+const TO_TITLE := "Return to title"
 
 var objective := Label.new()
 var clock := Label.new()
@@ -18,6 +19,7 @@ var speaker := Label.new()
 var line := Label.new()
 var pause_panel := PanelContainer.new()
 var _pause_column: VBoxContainer
+var _title_button: Button
 
 var _lines: PackedStringArray = []
 var _line_index := 0
@@ -112,6 +114,7 @@ func _build_pause() -> void:
 	_pause_column = column
 	for entry in [["Resume", resume], ["Reset the market", _reset_from_pause], ["Quit to desktop", _quit]]:
 		add_pause_button(entry[0], entry[1])
+	_title_button = add_pause_button(TO_TITLE, _to_title)
 	pause_panel.hide()
 
 ## Adds a button to the pause menu; after the first three it goes above "Quit".
@@ -170,6 +173,7 @@ func is_paused() -> bool:
 	return pause_panel.visible
 
 func pause() -> void:
+	_title_button.text = TO_TITLE
 	pause_panel.show()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -182,6 +186,14 @@ func resume() -> void:
 func _reset_from_pause() -> void:
 	resume()
 	Game.reset_scene_state()
+
+## Asks once, because where you stand is only kept by saving the moment.
+func _to_title() -> void:
+	if _title_button.text == TO_TITLE:
+		_title_button.text = "Leave without saving the moment?"
+		return
+	pause_panel.hide()
+	Realms.enter("res://entry/opening.tscn", Callable(), "…")
 
 func _quit() -> void:
 	get_tree().quit()

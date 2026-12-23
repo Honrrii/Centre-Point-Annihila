@@ -13,6 +13,9 @@
 				"person",
 				"clothing",
 				"undead"
+			],
+			"add": [
+				"model"
 			]
 		},
 		"liora": {
@@ -21,6 +24,7 @@
 				"undead"
 			],
 			"add": [
+				"model",
 				"height",
 				"fat",
 				"muscle",
@@ -260,7 +264,18 @@
 				"complexion": "face_woman",
 				"hair": "braid",
 				"hair_color": "#4a2c20",
-				"skin_color": "#c08a64"
+				"skin_color": "#c08a64",
+				"wear_top": "shirt",
+				"wear_over": "vest",
+				"wear_legs": "short_skirt",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#2f6a70",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#b5532f"
 			}
 		},
 		{
@@ -273,21 +288,43 @@
 				"hair": "swept_back",
 				"beard": "beard_short",
 				"hair_color": "#2b1d1c",
-				"skin_color": "#9a6644"
+				"skin_color": "#9a6644",
+				"wear_top": "rolled",
+				"wear_over": "jerkin",
+				"wear_legs": "trousers",
+				"wear_waist": "belt",
+				"wear_drape": "",
+				"wear_bag": "pack",
+				"wear_wrists": "bracers",
+				"cloth_top": "#b9ab8e",
+				"cloth_over": "#3f5238",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#8a5a2c"
 			}
 		},
 		{
 			"id": "androgynous",
 			"name": "Androgynous",
 			"values": {
-				"frame": "slender",
+				"frame": "woman",
 				"face": "f_keen",
 				"complexion": "face_woman",
 				"hair": "side_part",
 				"hair_color": "#7c3322",
-				"hips": -0.45,
-				"shoulders": 0.3,
-				"chest": -0.5
+				"hips": -0.4,
+				"shoulders": 0.15,
+				"chest": -0.5,
+				"wear_top": "shirt",
+				"wear_over": "coat",
+				"wear_legs": "breeches",
+				"wear_waist": "buckle",
+				"wear_drape": "collar",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#33506e",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#c08a34"
 			}
 		}
 	],

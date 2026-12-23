@@ -44,6 +44,15 @@ func control(control_id: String, model := "") -> Dictionary:
 	return controls(model).get(control_id, {})
 
 
+## The control on whichever model has it.
+func any_control(control_id: String) -> Dictionary:
+	for model in models():
+		var c := control(control_id, model)
+		if not c.is_empty():
+			return c
+	return {}
+
+
 func _gather(model: String) -> Dictionary:
 	var library := SpeciesLibrary.controls()
 	var here: Dictionary = data.models[model]
@@ -97,11 +106,8 @@ func _shapes(model: String) -> Dictionary:
 
 
 func default_for(control_id: String) -> Variant:
-	for model in models():
-		var c := control(control_id, model)
-		if not c.is_empty():
-			return default_of(c)
-	return null
+	var c := any_control(control_id)
+	return null if c.is_empty() else default_of(c)
 
 
 static func default_of(c: Dictionary) -> Variant:
@@ -122,7 +128,7 @@ static func usable(c: Dictionary, value: Variant) -> Variant:
 	match c.kind:
 		"choice":
 			for o: Dictionary in c.options:
-				if o.id == value:
+				if value is String and o.id == value:
 					return value
 			return null
 		"color":

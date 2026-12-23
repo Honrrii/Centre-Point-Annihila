@@ -163,7 +163,18 @@
 				"frame": "slender",
 				"face": "elf_f",
 				"hair": "long_loose",
-				"hair_color": "#8c3a22"
+				"hair_color": "#8c3a22",
+				"wear_top": "shirt",
+				"wear_over": "coat",
+				"wear_legs": "breeches",
+				"wear_waist": "buckle",
+				"wear_drape": "collar",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#33506e",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#c08a34"
 			}
 		},
 		{
@@ -173,7 +184,18 @@
 				"frame": "slender_man",
 				"face": "elf_m",
 				"hair": "swept_back",
-				"hair_color": "#e0cfa6"
+				"hair_color": "#e0cfa6",
+				"wear_top": "rolled",
+				"wear_over": "vest",
+				"wear_legs": "breeches",
+				"wear_waist": "sash",
+				"wear_drape": "scarf",
+				"wear_bag": "satchel",
+				"wear_wrists": "bracers",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#7a2f34",
+				"cloth_legs": "#46424e",
+				"cloth_wrap": "#c08a34"
 			}
 		},
 		{
@@ -186,7 +208,18 @@
 				"hair_color": "#3a2430",
 				"hips": -0.4,
 				"chest": -0.5,
-				"shoulders": 0.25
+				"shoulders": 0.25,
+				"wear_top": "shirt",
+				"wear_over": "long_coat",
+				"wear_legs": "trousers",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#b9ab8e",
+				"cloth_over": "#3f4a52",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#7a2f34"
 			}
 		}
 	],

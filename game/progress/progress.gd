@@ -184,6 +184,14 @@ func from_dict(d: Dictionary) -> bool:
 	return true
 
 
+## A new journey starts with nothing learned. Writes nothing.
+func forget() -> void:
+	xp = 0
+	done.clear()
+	spent.clear()
+	changed.emit()
+
+
 func keep() -> void:
 	if save_path.is_empty():
 		return

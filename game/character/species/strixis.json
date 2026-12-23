@@ -99,7 +99,18 @@
 				"neck_size": -0.2,
 				"coat_color": "#a39e94",
 				"coat_light": "#ccc8c0",
-				"coat_mark": "#7a6a5e"
+				"coat_mark": "#7a6a5e",
+				"wear_top": "shirt",
+				"wear_over": "vest",
+				"wear_legs": "short_skirt",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#2f6a70",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#b5532f"
 			}
 		},
 		{
@@ -112,7 +123,18 @@
 				"neck_size": 0.25,
 				"coat_color": "#8a6644",
 				"coat_light": "#dcc8a4",
-				"coat_mark": "#3e2a20"
+				"coat_mark": "#3e2a20",
+				"wear_top": "rolled",
+				"wear_over": "jerkin",
+				"wear_legs": "trousers",
+				"wear_waist": "belt",
+				"wear_drape": "",
+				"wear_bag": "pack",
+				"wear_wrists": "bracers",
+				"cloth_top": "#b9ab8e",
+				"cloth_over": "#3f5238",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#8a5a2c"
 			}
 		},
 		{
@@ -122,7 +144,18 @@
 				"face": "strixis",
 				"coat_color": "#6e6a70",
 				"coat_light": "#c8c4c0",
-				"coat_mark": "#2e2a32"
+				"coat_mark": "#2e2a32",
+				"wear_top": "shirt",
+				"wear_over": "coat",
+				"wear_legs": "breeches",
+				"wear_waist": "buckle",
+				"wear_drape": "collar",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#33506e",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#c08a34"
 			}
 		}
 	],

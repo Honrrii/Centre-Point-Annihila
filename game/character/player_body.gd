@@ -149,3 +149,34 @@ func animate(delta: float, speed: float, airborne: bool) -> void:
 func perform(activity: String) -> void:
 	motion.do(activity)
 	villager.hold(Villager.TOOLS.get(activity, ""))
+
+
+## Highest point of the head and what grows from it, in the skeleton's metres.
+func top() -> float:
+	return _extent().x
+
+
+## Furthest reach to the side at rest: shoulders, horns and ears.
+func reach_across() -> float:
+	return _extent().y
+
+
+func _extent() -> Vector2:
+	var kit := PeopleKit.shared()
+	var head: Dictionary = villager._head
+	var bone := villager.skeleton.find_bone("head")
+	var at := villager.skeleton.get_bone_global_rest(bone).origin
+	var stretch: Basis = villager._figure.stretch[bone]
+	var size: float = villager._build.head_scale * head.get("scale", 1.0)
+	var out := Vector2(at.y, 0.0)
+	for id: String in head.pieces:
+		if id.ends_with("_skull"):
+			continue
+		var points: PackedVector3Array = head.pieces[id][-1][0]  # the coarsest is plenty
+		for i in range(0, points.size(), 5):
+			var p := stretch * (points[i] * size)
+			out.x = maxf(out.x, at.y + p.y)
+			out.y = maxf(out.y, absf(p.x))
+	if head.has("fits") and kit.pieces.has("hair_" + villager.recipe.hair):
+		out.x += 0.05
+	return out

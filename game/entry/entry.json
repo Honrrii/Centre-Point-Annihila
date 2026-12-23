@@ -1,0 +1,8 @@
+{
+	"about": "Where the opening leads once a traveler is confirmed. A story introduction goes here: point next at its scene, and let that scene call Realms.enter(\"res://world/bellhaven/market.tscn\") when it ends. The finished character is in Traveler.look.",
+	"next": "res://world/bellhaven/market.tscn",
+	"button": "Step into Bellhaven",
+	"words": "Down to Bellhaven…",
+	"continue": "res://world/bellhaven/market.tscn",
+	"continue_words": "Back to Bellhaven…"
+}
