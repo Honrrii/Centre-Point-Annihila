@@ -143,8 +143,8 @@ def claws(fig, length=0.026, r=0.0052, hook=0.35):
 # From afar the painted pelt says it all, so none of these has a second level.
 MAKE = {
     # name: (coat, place, slot, what the game's undead shader should think of it, levels, maker)
-    "shaggy_arm": ("shaggy", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.0, 0.17, 0.34, 0.51, 0.68), 6, (-165, 50), 0.095, 0.0135, 0.012, 21) + locks(f, "upperarm", (0.62, 0.84), 5, (-160, -20), 0.100, 0.0150, 0.014, 22)),
-    "shaggy_leg": ("shaggy", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.05, 0.25, 0.45, 0.65), 6, (-180, 10), 0.115, 0.0160, 0.014, 23)),
+    "shaggy_arm": ("shaggy", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.0, 0.17, 0.34, 0.51, 0.68), 5, (-165, 40), 0.095, 0.0155, 0.012, 21) + locks(f, "upperarm", (0.62, 0.84), 5, (-160, -20), 0.100, 0.0150, 0.014, 22)),
+    "shaggy_leg": ("shaggy", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.05, 0.25, 0.45, 0.65), 5, (-180, 0), 0.115, 0.0180, 0.014, 23)),
     "shaggy_cuff": ("shaggy", "cuff", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.90,), 7, (-160, 160), 0.050, 0.0110, 0.010, 24)),
     "shaggy_hock": ("shaggy", "hock", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.84,), 9, (-180, 180), 0.075, 0.0135, 0.016, 25)),
     "short_arm": ("short", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.02, 0.24, 0.46), 4, (-150, -10), 0.050, 0.0095, 0.006, 26) + locks(f, "upperarm", (0.86,), 4, (-140, -40), 0.055, 0.010, 0.008, 27)),

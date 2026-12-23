@@ -270,7 +270,7 @@ PAINT = {
     "buckle": cloth.metal,
 }
 FAR = {"skirt_long": 0.22, "skirt_short": 0.2, "coat_tail": 0.2, "cloak": 0.2, "apron": 0.2, "shawl": 0.15, "scarf": 0.12, "arms": 0.022, "shins": 0.02, "bust": 0.0, "shanks": 0.10}
-NEAR = {"arms": 0.46, "shins": 0.32, "coat": 0.55, "shirt": 0.5, "shirt_rolled": 0.5, "robe_top": 0.55, "vest": 0.65, "jerkin": 0.6, "breeches": 0.7, "boots": 0.6, "trousers": 0.5, "shawl": 0.8}
+NEAR = {"arms": 0.42, "shins": 0.32, "coat": 0.55, "shirt": 0.5, "shirt_rolled": 0.5, "robe_top": 0.55, "vest": 0.65, "jerkin": 0.6, "breeches": 0.7, "boots": 0.6, "trousers": 0.5, "shawl": 0.8}
 
 
 def write_clothes():

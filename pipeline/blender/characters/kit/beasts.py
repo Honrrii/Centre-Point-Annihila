@@ -926,11 +926,11 @@ def write(pk, heads, builds, built):
             base = lambda t: np.array([0, -0.05, -0.12]) * t
             r_at = lambda t: np.interp(t, np.linspace(0, bones, 5), radii) * 0.55
             if style in ("bushy", "tassel"):
-                for t in np.arange(0.5 if style == "bushy" else bones * 0.80, bones + 0.1, 0.36 if style == "bushy" else 0.16):
-                    for q in range(11 if style == "bushy" else 7):
-                        a = q / (11 if style == "bushy" else 7) * 2 * np.pi + t * 2.3 + 0.5 * np.sin(q * 5.1 + t * 9)
+                for t in np.arange(0.5 if style == "bushy" else bones * 0.80, bones + 0.1, 0.50 if style == "bushy" else 0.16):
+                    for q in range(8 if style == "bushy" else 7):
+                        a = q / (8 if style == "bushy" else 7) * 2 * np.pi + t * 2.3 + 0.5 * np.sin(q * 5.1 + t * 9)
                         o = np.array([np.cos(a), np.sin(a) * 0.92, np.sin(a) * -0.38])
-                        K.lock([base(t) + o * r_at(t) * 0.75, base(t + 0.55) + o * r_at(t) * 1.30, base(t + 1.25) + o * r_at(t) * 0.8], 0.030, n=4, seg=4, tip=0.05, cen=base(t) - o)
+                        K.lock([base(t) + o * r_at(t) * 0.75, base(t + 0.55) + o * r_at(t) * 1.30, base(t + 1.25) + o * r_at(t) * 0.8], 0.043 if style == "bushy" else 0.030, n=4, seg=4, tip=0.05, cen=base(t) - o)
             extra = []
             if style == "fin":
                 extra = [ear(base(3.2) * 1, base(5.9) + [0, 0.10, 0], 0.125, point=0.6, cup=0.02, depth=0.08, face=(1, 0, 0)), ear(base(0.6) + [0, 0.05, 0], base(3.4) + [0, 0.13, -0.02], 0.05, point=0.8, cup=0.02, depth=0.1, face=(1, 0, 0))]
