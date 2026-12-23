@@ -75,6 +75,7 @@ Headless, in a cloud container, Godot 4.8:
 - **The original game:** market, song, interaction, neighbors, characters, villagers, regions, outskirts, hours, ENV-004, route plan, leaks, scenes, imports, asset budgets and first steps all pass.
 - **The region** (`tests/test_greater.gd`): species counts, nobody sharing a place, nobody jumping or sinking, talking, shops, weather, saving and loading, residents followed through real doors to their counters, and a player walking to the south, the north gate and up through the city.
 - **The benchmark walks:** all six finish with no point skipped. The first runs found a tree growing through the bridge deck, a doorway cut too close and residents who could block the way. All three are fixed.
+- **Combined with the character work** (`5a98195`): all 31 checks were run again on the merged version and pass.
 - **Changed tests:** the ENV-004 lake check now accepts the region's lake. The leak test waits for the region to load, then compares counts exactly as before.
 - **An older fault, fixed:** closing the game while the harbor was still streaming in left one object behind.
 
@@ -109,7 +110,7 @@ The region takes about 0.3 to 0.5 s to build at start. A close resident has at m
 ## Unfinished
 
 1. **Laptop measurement and a hand-played pass.** These come before anything else.
-2. **Residents hold no tools yet.** The smith hammers without a hammer.
+2. **No packaged build.** It runs from the Godot editor, as before; an exported Windows build needs export templates and a test on Windows.
 3. **The huge walking construct** borrows the town construct's body, clothes included. A body of its own is planned with the character work.
 4. **No economy.** `take()` and `supply_of()` in `region_shops.gd` are where one would attach.
 5. **Talk is short:** two personal lines each, then lines about the day, their ties and interests.
@@ -149,6 +150,6 @@ The region takes about 0.3 to 0.5 s to build at start. A close resident has at m
 
 ![Distant views](images/golden-horizon/distant-views.jpg)
 
-Pictures were taken at Medium, except the golden-hour waterfront, which is at High.
+Pictures were taken at Medium, except the golden-hour waterfront, which is at High. Those of the wilds, the supper, the cloth stall and the quay include the final character work; the others were taken shortly before it.
 
 Style rules: [golden-horizon-style-guide.md](golden-horizon-style-guide.md). Assets and licences: [golden-horizon-assets.md](golden-horizon-assets.md).
