@@ -45,7 +45,7 @@ About forty minutes. Each step says what should happen, so anything else is wort
 10. Follow the giants' path west, then the small trail north. *An archer, a spear, a hammer, a thief and their captain.*
 11. By day, look for deer in the valley and lampbacks on the terraces. Walk up slowly, then run. *They lift their heads, then flee, and settle again.*
 12. South-west, near x -498, z 168, rakes hunt in a pack. Old Thornback keeps the wood at x -500, z 292. *They warn first.*
-13. Stand by the great shapes at the spires (x -470, z -110) and in the grove (x -462, z 82). *They are not scenery. Getting up is the warning.*
+13. Stand by the great shapes at the spires (x -470, z -110) and in the grove (x -444, z 106). *They are not scenery. Getting up is the warning.*
 14. Follow one of the peaceful giants. *It stops for whoever stands in its way.*
 
 **Night**
