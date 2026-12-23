@@ -1,0 +1,210 @@
+{
+	"name": "Dwarf",
+	"status": "approved",
+	"about": "Broad, grounded and as likely to keep a flower stall as a forge.",
+	"anatomy": [
+		"Short, strong limbs on a deep ribcage",
+		"Broad hands and feet",
+		"Beards are worn by anyone who likes one"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"person",
+				"clothing",
+				"undead"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "dwarf_woman",
+					"name": "Curved"
+				},
+				{
+					"id": "dwarf",
+					"name": "Broad"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "dwarf_f",
+					"name": "Bright"
+				},
+				{
+					"id": "dwarf_f2",
+					"name": "Firm"
+				},
+				{
+					"id": "dwarf_m",
+					"name": "Craggy"
+				},
+				{
+					"id": "dwarf_m2",
+					"name": "Genial"
+				}
+			]
+		},
+		"hair": {
+			"options": [
+				{
+					"id": "",
+					"name": "Shaved"
+				},
+				{
+					"id": "cropped",
+					"name": "Cropped"
+				},
+				{
+					"id": "side_part",
+					"name": "Side part"
+				},
+				{
+					"id": "swept_back",
+					"name": "Swept back"
+				},
+				{
+					"id": "long_loose",
+					"name": "Long and loose"
+				},
+				{
+					"id": "bob",
+					"name": "Bob"
+				},
+				{
+					"id": "bun",
+					"name": "Bun"
+				},
+				{
+					"id": "braid",
+					"name": "Braid"
+				},
+				{
+					"id": "twin_braids",
+					"name": "Twin braids"
+				},
+				{
+					"id": "curls",
+					"name": "Curls"
+				},
+				{
+					"id": "thin",
+					"name": "Thinning"
+				},
+				{
+					"id": "topknot",
+					"name": "Topknot"
+				},
+				{
+					"id": "crest",
+					"name": "Crest"
+				}
+			]
+		},
+		"skin_color": {
+			"swatches": [
+				"#c98c66",
+				"#e2ae8a",
+				"#a06a48",
+				"#744a34",
+				"#563323"
+			]
+		},
+		"hair_color": {
+			"swatches": [
+				"#a8481e",
+				"#5a3020",
+				"#c08a44",
+				"#2e2220",
+				"#a8a2a0",
+				"#e8e4dc"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#4f7288",
+				"#4a3524",
+				"#6a7a3a",
+				"#7a5a30"
+			]
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"frame": "dwarf_woman",
+				"face": "dwarf_f",
+				"complexion": "face_woman",
+				"hair": "twin_braids"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"frame": "dwarf",
+				"face": "dwarf_m",
+				"complexion": "face_man",
+				"hair": "swept_back",
+				"beard": "beard_braided"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"frame": "dwarf_woman",
+				"face": "dwarf_m2",
+				"complexion": "face_man",
+				"hair": "topknot",
+				"beard": "beard_short",
+				"hips": -0.3,
+				"shoulders": 0.3
+			}
+		}
+	],
+	"ancestries": [
+		{
+			"id": "deepstone",
+			"name": "Deepstone",
+			"about": "Mineral flecks in the skin.",
+			"status": "approved",
+			"values": {},
+			"needs": "A mineral fleck marking."
+		},
+		{
+			"id": "volcanic",
+			"name": "Volcanic",
+			"about": "Warm undertones.",
+			"status": "approved",
+			"values": {
+				"skin_color": "#b8683e"
+			}
+		},
+		{
+			"id": "surface",
+			"name": "Surface",
+			"about": "Mottled freckles.",
+			"status": "approved",
+			"values": {
+				"freckles": 0.8
+			}
+		},
+		{
+			"id": "frost",
+			"name": "Frost",
+			"about": "Silver brows.",
+			"status": "approved",
+			"values": {
+				"brow_color": "#d8dce0"
+			}
+		}
+	]
+}

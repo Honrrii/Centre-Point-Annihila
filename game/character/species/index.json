@@ -1,0 +1,22 @@
+{
+	"species": [
+		"human",
+		"elf",
+		"dwarf",
+		"lynx",
+		"otter",
+		"wolf",
+		"bear",
+		"deer",
+		"highland",
+		"strixis",
+		"dragonborn",
+		"aquatic",
+		"lamia"
+	],
+	"rules": {
+		"undead": true,
+		"show_proposed_ancestries": false,
+		"about_undead": "Undeath is shown while the game is being made. Whether a journey may begin undead is Honri's decision."
+	}
+}

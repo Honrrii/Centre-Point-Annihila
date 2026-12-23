@@ -1,0 +1,1477 @@
+{
+	"categories": [
+		{
+			"id": "species",
+			"name": "Species",
+			"view": "full"
+		},
+		{
+			"id": "ancestry",
+			"name": "Ancestry",
+			"view": "upper"
+		},
+		{
+			"id": "presence",
+			"name": "Presence",
+			"view": "full"
+		},
+		{
+			"id": "face",
+			"name": "Face",
+			"view": "portrait"
+		},
+		{
+			"id": "eyes",
+			"name": "Eyes",
+			"view": "eyes"
+		},
+		{
+			"id": "body",
+			"name": "Body",
+			"view": "full"
+		},
+		{
+			"id": "hair",
+			"name": "Hair",
+			"view": "portrait"
+		},
+		{
+			"id": "surface",
+			"name": "Surface",
+			"view": "upper"
+		},
+		{
+			"id": "undead",
+			"name": "Undeath",
+			"view": "upper"
+		},
+		{
+			"id": "clothing",
+			"name": "Clothing",
+			"view": "full"
+		},
+		{
+			"id": "voice",
+			"name": "Voice",
+			"view": "portrait"
+		},
+		{
+			"id": "identity",
+			"name": "Identity",
+			"view": "upper"
+		}
+	],
+	"sets": {
+		"body": [
+			"frame",
+			"height",
+			"fat",
+			"muscle",
+			"posture",
+			"shoulders",
+			"chest",
+			"waist",
+			"hips",
+			"torso_length",
+			"neck_length",
+			"neck_size",
+			"head_size",
+			"arm_length",
+			"arm_size",
+			"forearm_size",
+			"hand_size",
+			"leg_length",
+			"thigh_size",
+			"calf_size",
+			"foot_size"
+		],
+		"tail": [
+			"tail_length",
+			"tail_size"
+		],
+		"person": [
+			"face",
+			"complexion",
+			"eye_color",
+			"eye_white",
+			"hair",
+			"beard",
+			"hat",
+			"hair_color",
+			"hair_light",
+			"brow_color",
+			"skin_color",
+			"blush"
+		],
+		"animal": [
+			"face",
+			"eye_color",
+			"eye_white",
+			"coat_color",
+			"coat_light",
+			"coat_mark"
+		],
+		"ears": [
+			"ear_inner"
+		],
+		"horns": [
+			"horn_color",
+			"horn_tip"
+		],
+		"clothing": [
+			"wear_top",
+			"wear_over",
+			"wear_legs",
+			"wear_feet",
+			"wear_waist",
+			"wear_drape",
+			"wear_wrists",
+			"wear_bag",
+			"cloth_top",
+			"cloth_over",
+			"cloth_legs",
+			"cloth_wrap",
+			"cloth_trim",
+			"leather"
+		],
+		"undead": [
+			"decay",
+			"socket_light",
+			"dead_flesh",
+			"bone_color"
+		]
+	},
+	"controls": {
+		"frame": {
+			"name": "Frame",
+			"category": "body",
+			"group": "Build",
+			"kind": "choice",
+			"drives": "frame",
+			"view": "full",
+			"options": []
+		},
+		"height": {
+			"name": "Height",
+			"category": "body",
+			"group": "Build",
+			"kind": "slider",
+			"drives": "stature",
+			"view": "full",
+			"low": "Short",
+			"high": "Tall"
+		},
+		"fat": {
+			"name": "Weight",
+			"category": "body",
+			"group": "Build",
+			"kind": "slider",
+			"drives": "physique:fat",
+			"view": "full",
+			"low": "Slender",
+			"high": "Heavy"
+		},
+		"muscle": {
+			"name": "Muscle",
+			"category": "body",
+			"group": "Build",
+			"kind": "slider",
+			"drives": "physique:muscle",
+			"view": "full",
+			"low": "Slight",
+			"high": "Powerful"
+		},
+		"posture": {
+			"name": "Posture",
+			"category": "body",
+			"group": "Build",
+			"kind": "slider",
+			"drives": "physique:posture",
+			"view": "full",
+			"low": "Stooped",
+			"high": "Upright"
+		},
+		"shoulders": {
+			"name": "Shoulder width",
+			"category": "body",
+			"group": "Torso",
+			"kind": "slider",
+			"drives": "physique:shoulders",
+			"view": "upper",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"chest": {
+			"name": "Chest",
+			"category": "body",
+			"group": "Torso",
+			"kind": "slider",
+			"drives": "physique:chest",
+			"view": "upper",
+			"low": "Shallow",
+			"high": "Deep"
+		},
+		"waist": {
+			"name": "Waist",
+			"category": "body",
+			"group": "Torso",
+			"kind": "slider",
+			"drives": "physique:waist",
+			"view": "upper",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"hips": {
+			"name": "Hips",
+			"category": "body",
+			"group": "Torso",
+			"kind": "slider",
+			"drives": "physique:hips",
+			"view": "lower",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"torso_length": {
+			"name": "Torso length",
+			"category": "body",
+			"group": "Torso",
+			"kind": "slider",
+			"drives": "physique:torso_length",
+			"view": "full",
+			"low": "Short",
+			"high": "Long"
+		},
+		"neck_length": {
+			"name": "Neck length",
+			"category": "body",
+			"group": "Torso",
+			"kind": "slider",
+			"drives": "physique:neck_length",
+			"view": "upper",
+			"low": "Short",
+			"high": "Long"
+		},
+		"neck_size": {
+			"name": "Neck thickness",
+			"category": "body",
+			"group": "Torso",
+			"kind": "slider",
+			"drives": "physique:neck_size",
+			"view": "upper",
+			"low": "Slim",
+			"high": "Thick"
+		},
+		"head_size": {
+			"name": "Head size",
+			"category": "body",
+			"group": "Torso",
+			"kind": "slider",
+			"drives": "physique:head_size",
+			"view": "upper",
+			"low": "Small",
+			"high": "Large"
+		},
+		"arm_length": {
+			"name": "Arm length",
+			"category": "body",
+			"group": "Arms",
+			"kind": "slider",
+			"drives": "physique:arm_length",
+			"view": "upper",
+			"low": "Short",
+			"high": "Long"
+		},
+		"arm_size": {
+			"name": "Upper arms",
+			"category": "body",
+			"group": "Arms",
+			"kind": "slider",
+			"drives": "physique:arm_size",
+			"view": "upper",
+			"low": "Slim",
+			"high": "Thick"
+		},
+		"forearm_size": {
+			"name": "Forearms",
+			"category": "body",
+			"group": "Arms",
+			"kind": "slider",
+			"drives": "physique:forearm_size",
+			"view": "upper",
+			"low": "Slim",
+			"high": "Thick"
+		},
+		"hand_size": {
+			"name": "Hands",
+			"category": "body",
+			"group": "Arms",
+			"kind": "slider",
+			"drives": "physique:hand_size",
+			"view": "upper",
+			"low": "Small",
+			"high": "Large"
+		},
+		"leg_length": {
+			"name": "Leg length",
+			"category": "body",
+			"group": "Legs",
+			"kind": "slider",
+			"drives": "physique:leg_length",
+			"view": "lower",
+			"low": "Short",
+			"high": "Long"
+		},
+		"thigh_size": {
+			"name": "Thighs",
+			"category": "body",
+			"group": "Legs",
+			"kind": "slider",
+			"drives": "physique:thigh_size",
+			"view": "lower",
+			"low": "Slim",
+			"high": "Thick"
+		},
+		"calf_size": {
+			"name": "Calves",
+			"category": "body",
+			"group": "Legs",
+			"kind": "slider",
+			"drives": "physique:calf_size",
+			"view": "lower",
+			"low": "Slim",
+			"high": "Thick"
+		},
+		"foot_size": {
+			"name": "Feet",
+			"category": "body",
+			"group": "Legs",
+			"kind": "slider",
+			"drives": "physique:foot_size",
+			"view": "lower",
+			"low": "Small",
+			"high": "Large"
+		},
+		"tail_length": {
+			"name": "Tail length",
+			"category": "body",
+			"group": "Tail",
+			"kind": "slider",
+			"drives": "physique:tail_length",
+			"view": "back",
+			"low": "Short",
+			"high": "Long"
+		},
+		"tail_size": {
+			"name": "Tail thickness",
+			"category": "body",
+			"group": "Tail",
+			"kind": "slider",
+			"drives": "physique:tail_size",
+			"view": "back",
+			"low": "Slim",
+			"high": "Thick"
+		},
+		"face": {
+			"name": "Face",
+			"category": "face",
+			"group": "Face",
+			"kind": "choice",
+			"drives": "face",
+			"view": "portrait",
+			"options": []
+		},
+		"complexion": {
+			"name": "Skin",
+			"category": "face",
+			"group": "Face",
+			"kind": "choice",
+			"drives": "paint",
+			"view": "portrait",
+			"options": [
+				{
+					"id": "face_woman",
+					"name": "Smooth"
+				},
+				{
+					"id": "face_man",
+					"name": "Rugged"
+				},
+				{
+					"id": "face_elder",
+					"name": "Weathered"
+				}
+			]
+		},
+		"head_width": {
+			"name": "Head width",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:head_width",
+			"view": "portrait",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"head_length": {
+			"name": "Head length",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:head_length",
+			"view": "portrait",
+			"low": "Short",
+			"high": "Long"
+		},
+		"forehead_height": {
+			"name": "Forehead",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:forehead_height",
+			"view": "portrait",
+			"low": "Low",
+			"high": "High"
+		},
+		"brow_height": {
+			"name": "Brow height",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:brow_height",
+			"view": "portrait",
+			"low": "Low",
+			"high": "High"
+		},
+		"brow_depth": {
+			"name": "Brow ridge",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:brow_depth",
+			"view": "portrait",
+			"low": "Soft",
+			"high": "Heavy"
+		},
+		"cheekbone_height": {
+			"name": "Cheekbone height",
+			"category": "face",
+			"group": "Cheeks",
+			"kind": "slider",
+			"drives": "shape:cheekbone_height",
+			"view": "portrait",
+			"low": "Low",
+			"high": "High"
+		},
+		"cheekbone_width": {
+			"name": "Cheekbones",
+			"category": "face",
+			"group": "Cheeks",
+			"kind": "slider",
+			"drives": "shape:cheekbone_width",
+			"view": "portrait",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"cheek_fullness": {
+			"name": "Cheeks",
+			"category": "face",
+			"group": "Cheeks",
+			"kind": "slider",
+			"drives": "shape:cheek_fullness",
+			"view": "portrait",
+			"low": "Hollow",
+			"high": "Full"
+		},
+		"jaw_width": {
+			"name": "Jaw width",
+			"category": "face",
+			"group": "Jaw",
+			"kind": "slider",
+			"drives": "shape:jaw_width",
+			"view": "portrait",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"chin_length": {
+			"name": "Chin length",
+			"category": "face",
+			"group": "Jaw",
+			"kind": "slider",
+			"drives": "shape:chin_length",
+			"view": "portrait",
+			"low": "Short",
+			"high": "Long"
+		},
+		"chin_width": {
+			"name": "Chin width",
+			"category": "face",
+			"group": "Jaw",
+			"kind": "slider",
+			"drives": "shape:chin_width",
+			"view": "portrait",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"chin_forward": {
+			"name": "Chin",
+			"category": "face",
+			"group": "Jaw",
+			"kind": "slider",
+			"drives": "shape:chin_forward",
+			"view": "portrait",
+			"low": "Set back",
+			"high": "Forward"
+		},
+		"nose_bridge": {
+			"name": "Bridge",
+			"category": "face",
+			"group": "Nose",
+			"kind": "slider",
+			"drives": "shape:nose_bridge",
+			"view": "portrait",
+			"low": "Low",
+			"high": "High"
+		},
+		"nose_width": {
+			"name": "Width",
+			"category": "face",
+			"group": "Nose",
+			"kind": "slider",
+			"drives": "shape:nose_width",
+			"view": "portrait",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"nose_length": {
+			"name": "Length",
+			"category": "face",
+			"group": "Nose",
+			"kind": "slider",
+			"drives": "shape:nose_length",
+			"view": "portrait",
+			"low": "Short",
+			"high": "Long"
+		},
+		"nose_tip": {
+			"name": "Tip",
+			"category": "face",
+			"group": "Nose",
+			"kind": "slider",
+			"drives": "shape:nose_tip",
+			"view": "portrait",
+			"low": "Down",
+			"high": "Up"
+		},
+		"lip_thickness": {
+			"name": "Lips",
+			"category": "face",
+			"group": "Mouth",
+			"kind": "slider",
+			"drives": "shape:lip_thickness",
+			"view": "portrait",
+			"low": "Thin",
+			"high": "Full"
+		},
+		"mouth_width": {
+			"name": "Mouth width",
+			"category": "face",
+			"group": "Mouth",
+			"kind": "slider",
+			"drives": "shape:mouth_width",
+			"view": "portrait",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"mouth_height": {
+			"name": "Mouth height",
+			"category": "face",
+			"group": "Mouth",
+			"kind": "slider",
+			"drives": "shape:mouth_height",
+			"view": "portrait",
+			"low": "Low",
+			"high": "High"
+		},
+		"muzzle_length": {
+			"name": "Muzzle length",
+			"category": "face",
+			"group": "Muzzle",
+			"kind": "slider",
+			"drives": "shape:muzzle_length",
+			"view": "portrait",
+			"low": "Short",
+			"high": "Long"
+		},
+		"muzzle_width": {
+			"name": "Muzzle width",
+			"category": "face",
+			"group": "Muzzle",
+			"kind": "slider",
+			"drives": "shape:muzzle_width",
+			"view": "portrait",
+			"low": "Narrow",
+			"high": "Wide"
+		},
+		"beak_length": {
+			"name": "Beak length",
+			"category": "face",
+			"group": "Beak",
+			"kind": "slider",
+			"drives": "shape:beak_length",
+			"view": "portrait",
+			"low": "Short",
+			"high": "Long"
+		},
+		"beak_curve": {
+			"name": "Beak curve",
+			"category": "face",
+			"group": "Beak",
+			"kind": "slider",
+			"drives": "shape:beak_curve",
+			"view": "portrait",
+			"low": "Straight",
+			"high": "Hooked"
+		},
+		"ear_size": {
+			"name": "Ear size",
+			"category": "face",
+			"group": "Ears",
+			"kind": "slider",
+			"drives": "shape:ear_size",
+			"view": "portrait",
+			"low": "Small",
+			"high": "Large"
+		},
+		"ear_turn": {
+			"name": "Ear angle",
+			"category": "face",
+			"group": "Ears",
+			"kind": "slider",
+			"drives": "shape:ear_turn",
+			"view": "portrait",
+			"low": "Back",
+			"high": "Forward"
+		},
+		"horn_length": {
+			"name": "Length",
+			"category": "face",
+			"group": "Horns",
+			"kind": "slider",
+			"drives": "shape:horn_length",
+			"view": "portrait",
+			"low": "Short",
+			"high": "Long"
+		},
+		"horn_spread": {
+			"name": "Spread",
+			"category": "face",
+			"group": "Horns",
+			"kind": "slider",
+			"drives": "shape:horn_spread",
+			"view": "portrait",
+			"low": "Close",
+			"high": "Wide"
+		},
+		"horn_thickness": {
+			"name": "Thickness",
+			"category": "face",
+			"group": "Horns",
+			"kind": "slider",
+			"drives": "shape:horn_thickness",
+			"view": "portrait",
+			"low": "Slim",
+			"high": "Thick"
+		},
+		"ruff": {
+			"name": "Cheek ruff",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:ruff",
+			"view": "portrait",
+			"low": "Close",
+			"high": "Full"
+		},
+		"crest": {
+			"name": "Crest",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:crest",
+			"view": "portrait",
+			"low": "Low",
+			"high": "High"
+		},
+		"fin_size": {
+			"name": "Fins",
+			"category": "face",
+			"group": "Head",
+			"kind": "slider",
+			"drives": "shape:fin_size",
+			"view": "portrait",
+			"low": "Small",
+			"high": "Large"
+		},
+		"eye_size": {
+			"name": "Eye size",
+			"category": "eyes",
+			"group": "Shape",
+			"kind": "slider",
+			"drives": "shape:eye_size",
+			"view": "eyes",
+			"low": "Small",
+			"high": "Large"
+		},
+		"eye_spacing": {
+			"name": "Spacing",
+			"category": "eyes",
+			"group": "Shape",
+			"kind": "slider",
+			"drives": "shape:eye_spacing",
+			"view": "eyes",
+			"low": "Close",
+			"high": "Wide"
+		},
+		"eye_height": {
+			"name": "Eye height",
+			"category": "eyes",
+			"group": "Shape",
+			"kind": "slider",
+			"drives": "shape:eye_height",
+			"view": "eyes",
+			"low": "Low",
+			"high": "High"
+		},
+		"eye_depth": {
+			"name": "Depth",
+			"category": "eyes",
+			"group": "Shape",
+			"kind": "slider",
+			"drives": "shape:eye_depth",
+			"view": "eyes",
+			"low": "Deep",
+			"high": "Forward"
+		},
+		"eye_tilt": {
+			"name": "Tilt",
+			"category": "eyes",
+			"group": "Shape",
+			"kind": "slider",
+			"drives": "shape:eye_tilt",
+			"view": "eyes",
+			"low": "Down",
+			"high": "Up"
+		},
+		"eye_color": {
+			"name": "Iris",
+			"category": "eyes",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:eye",
+			"view": "eyes",
+			"swatches": []
+		},
+		"eye_white": {
+			"name": "Around the iris",
+			"category": "eyes",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:eye_white",
+			"view": "eyes",
+			"swatches": [
+				"#e6dccf",
+				"#d8c8a8",
+				"#c8b8b0",
+				"#8a8088",
+				"#3a343c"
+			]
+		},
+		"hair": {
+			"name": "Hairstyle",
+			"category": "hair",
+			"group": "Hair",
+			"kind": "choice",
+			"drives": "piece:hair",
+			"view": "portrait",
+			"options": []
+		},
+		"beard": {
+			"name": "Facial hair",
+			"category": "hair",
+			"group": "Facial hair",
+			"kind": "choice",
+			"drives": "piece:beard",
+			"view": "portrait",
+			"options": [
+				{
+					"id": "",
+					"name": "None"
+				},
+				{
+					"id": "moustache",
+					"name": "Moustache"
+				},
+				{
+					"id": "beard_short",
+					"name": "Short beard"
+				},
+				{
+					"id": "beard_full",
+					"name": "Full beard"
+				},
+				{
+					"id": "beard_braided",
+					"name": "Braided beard"
+				}
+			]
+		},
+		"hat": {
+			"name": "On the head",
+			"category": "hair",
+			"group": "Headwear",
+			"kind": "choice",
+			"drives": "piece:hat",
+			"view": "portrait",
+			"options": [
+				{
+					"id": "",
+					"name": "Nothing"
+				},
+				{
+					"id": "cap",
+					"name": "Cap"
+				},
+				{
+					"id": "straw",
+					"name": "Straw hat"
+				},
+				{
+					"id": "bonnet",
+					"name": "Bonnet"
+				},
+				{
+					"id": "headscarf",
+					"name": "Headscarf"
+				}
+			]
+		},
+		"hair_color": {
+			"name": "Hair",
+			"category": "hair",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:hair",
+			"view": "portrait",
+			"swatches": []
+		},
+		"hair_light": {
+			"name": "Highlights",
+			"category": "hair",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:hair_light",
+			"view": "portrait",
+			"swatches": [
+				"#e8e4dc",
+				"#c79a58",
+				"#a86a40",
+				"#7c3322",
+				"#5a3f5e",
+				"#33506e"
+			],
+			"auto": true
+		},
+		"skin_color": {
+			"name": "Skin",
+			"category": "surface",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:skin",
+			"view": "upper",
+			"swatches": []
+		},
+		"blush": {
+			"name": "Lips and cheeks",
+			"category": "surface",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:blush",
+			"view": "portrait",
+			"swatches": [
+				"#b8544a",
+				"#9a4a48",
+				"#c87868",
+				"#7a3a3e",
+				"#6a3f4a"
+			],
+			"auto": true
+		},
+		"brow_color": {
+			"name": "Eyebrows",
+			"category": "hair",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:brow",
+			"view": "portrait",
+			"swatches": [
+				"#2b1d1c",
+				"#4a2c20",
+				"#6e4226",
+				"#9a6432",
+				"#c9c4c0",
+				"#e8e4dc"
+			],
+			"auto": true
+		},
+		"coat_color": {
+			"name": "Main colour",
+			"category": "surface",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:coat",
+			"view": "upper",
+			"swatches": []
+		},
+		"coat_light": {
+			"name": "Throat and belly",
+			"category": "surface",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:coat_light",
+			"view": "upper",
+			"swatches": []
+		},
+		"coat_mark": {
+			"name": "Markings",
+			"category": "surface",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:coat_mark",
+			"view": "upper",
+			"swatches": []
+		},
+		"ear_inner": {
+			"name": "Inner ear",
+			"category": "surface",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:ear_inner",
+			"view": "portrait",
+			"swatches": []
+		},
+		"horn_color": {
+			"name": "Horns",
+			"category": "surface",
+			"group": "Horns",
+			"kind": "color",
+			"drives": "color:horn",
+			"view": "portrait",
+			"swatches": [
+				"#5a4a3c",
+				"#6a4e38",
+				"#3a3438",
+				"#d8ccb0",
+				"#9a8060",
+				"#2e2628"
+			]
+		},
+		"horn_tip": {
+			"name": "Horn tips",
+			"category": "surface",
+			"group": "Horns",
+			"kind": "color",
+			"drives": "color:horn_tip",
+			"view": "portrait",
+			"swatches": [
+				"#c8b894",
+				"#d8c8a4",
+				"#b8a88c",
+				"#4a3e36",
+				"#1c181c"
+			]
+		},
+		"decay": {
+			"name": "Undeath",
+			"category": "undead",
+			"group": "Undeath",
+			"kind": "slider",
+			"drives": "decay",
+			"view": "upper",
+			"low": "Living",
+			"high": "Bare bone",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"socket_light": {
+			"name": "Light in the eyes",
+			"category": "undead",
+			"group": "Undeath",
+			"kind": "color",
+			"drives": "undead:socket_light",
+			"view": "eyes",
+			"swatches": [
+				"#40f2d9",
+				"#8fd0ff",
+				"#ffb84a",
+				"#b98aff",
+				"#ff6a5a",
+				"#d8ffe0"
+			]
+		},
+		"dead_flesh": {
+			"name": "Dead flesh",
+			"category": "undead",
+			"group": "Undeath",
+			"kind": "color",
+			"drives": "undead:flesh_tint",
+			"view": "upper",
+			"swatches": [
+				"#758580",
+				"#8a8a78",
+				"#6f7a8c",
+				"#8a7078",
+				"#5f6a5a"
+			]
+		},
+		"bone_color": {
+			"name": "Bone",
+			"category": "undead",
+			"group": "Undeath",
+			"kind": "color",
+			"drives": "undead:bone",
+			"view": "upper",
+			"swatches": [
+				"#cfc2a2",
+				"#e6dfd0",
+				"#a8916a",
+				"#8a8078",
+				"#5a4a40"
+			]
+		},
+		"wear_top": {
+			"name": "Shirt",
+			"category": "clothing",
+			"group": "Garments",
+			"kind": "choice",
+			"drives": "wear",
+			"view": "upper",
+			"options": [
+				{
+					"id": "shirt",
+					"name": "Shirt",
+					"pieces": [
+						"shirt"
+					]
+				},
+				{
+					"id": "rolled",
+					"name": "Rolled sleeves",
+					"pieces": [
+						"shirt_rolled"
+					]
+				},
+				{
+					"id": "robe",
+					"name": "Robe",
+					"pieces": [
+						"robe_top"
+					]
+				}
+			]
+		},
+		"wear_over": {
+			"name": "Over it",
+			"category": "clothing",
+			"group": "Garments",
+			"kind": "choice",
+			"drives": "wear",
+			"view": "upper",
+			"options": [
+				{
+					"id": "",
+					"name": "Nothing",
+					"pieces": []
+				},
+				{
+					"id": "vest",
+					"name": "Vest",
+					"pieces": [
+						"vest"
+					]
+				},
+				{
+					"id": "jerkin",
+					"name": "Jerkin",
+					"pieces": [
+						"jerkin"
+					]
+				},
+				{
+					"id": "coat",
+					"name": "Short coat",
+					"pieces": [
+						"coat"
+					]
+				},
+				{
+					"id": "long_coat",
+					"name": "Long coat",
+					"pieces": [
+						"coat",
+						"coat_tail"
+					]
+				},
+				{
+					"id": "apron",
+					"name": "Apron",
+					"pieces": [
+						"apron"
+					]
+				}
+			]
+		},
+		"wear_legs": {
+			"name": "Legs",
+			"category": "clothing",
+			"group": "Garments",
+			"kind": "choice",
+			"drives": "wear",
+			"view": "lower",
+			"options": [
+				{
+					"id": "trousers",
+					"name": "Trousers",
+					"pieces": [
+						"trousers"
+					]
+				},
+				{
+					"id": "breeches",
+					"name": "Breeches",
+					"pieces": [
+						"breeches",
+						"shins"
+					]
+				},
+				{
+					"id": "short_skirt",
+					"name": "Short skirt over trousers",
+					"pieces": [
+						"skirt_short",
+						"trousers"
+					]
+				},
+				{
+					"id": "long_skirt",
+					"name": "Long skirt",
+					"pieces": [
+						"skirt_long"
+					]
+				}
+			]
+		},
+		"wear_feet": {
+			"name": "Feet",
+			"category": "clothing",
+			"group": "Garments",
+			"kind": "choice",
+			"drives": "wear",
+			"view": "lower",
+			"options": [
+				{
+					"id": "boots",
+					"name": "Boots",
+					"pieces": [
+						"boots"
+					]
+				},
+				{
+					"id": "shoes",
+					"name": "Shoes",
+					"pieces": [
+						"shoes"
+					]
+				}
+			]
+		},
+		"wear_waist": {
+			"name": "Waist",
+			"category": "clothing",
+			"group": "Accessories",
+			"kind": "choice",
+			"drives": "wear",
+			"view": "upper",
+			"options": [
+				{
+					"id": "belt",
+					"name": "Belt",
+					"pieces": [
+						"belt"
+					]
+				},
+				{
+					"id": "buckle",
+					"name": "Buckled belt",
+					"pieces": [
+						"belt",
+						"buckle"
+					]
+				},
+				{
+					"id": "pouch",
+					"name": "Belt and pouch",
+					"pieces": [
+						"belt",
+						"buckle",
+						"pouch"
+					]
+				},
+				{
+					"id": "sash",
+					"name": "Sash",
+					"pieces": [
+						"sash"
+					]
+				},
+				{
+					"id": "",
+					"name": "Nothing",
+					"pieces": []
+				}
+			]
+		},
+		"wear_drape": {
+			"name": "Shoulders",
+			"category": "clothing",
+			"group": "Accessories",
+			"kind": "choice",
+			"drives": "wear",
+			"view": "upper",
+			"options": [
+				{
+					"id": "",
+					"name": "Nothing",
+					"pieces": []
+				},
+				{
+					"id": "scarf",
+					"name": "Scarf",
+					"pieces": [
+						"scarf"
+					]
+				},
+				{
+					"id": "shawl",
+					"name": "Shawl",
+					"pieces": [
+						"shawl"
+					]
+				},
+				{
+					"id": "cloak",
+					"name": "Cloak",
+					"pieces": [
+						"cloak"
+					]
+				},
+				{
+					"id": "collar",
+					"name": "Collar",
+					"pieces": [
+						"collar"
+					]
+				}
+			]
+		},
+		"wear_wrists": {
+			"name": "Wrists",
+			"category": "clothing",
+			"group": "Accessories",
+			"kind": "choice",
+			"drives": "wear",
+			"view": "upper",
+			"options": [
+				{
+					"id": "",
+					"name": "Bare",
+					"pieces": []
+				},
+				{
+					"id": "bracers",
+					"name": "Bracers",
+					"pieces": [
+						"bracers"
+					]
+				}
+			]
+		},
+		"wear_bag": {
+			"name": "Bag",
+			"category": "clothing",
+			"group": "Accessories",
+			"kind": "choice",
+			"drives": "wear",
+			"view": "upper",
+			"options": [
+				{
+					"id": "pack",
+					"name": "Travel pack",
+					"pieces": []
+				},
+				{
+					"id": "satchel",
+					"name": "Satchel",
+					"pieces": [
+						"strap",
+						"satchel"
+					]
+				},
+				{
+					"id": "",
+					"name": "None",
+					"pieces": []
+				}
+			]
+		},
+		"cloth_top": {
+			"name": "Shirt",
+			"category": "clothing",
+			"group": "Colours",
+			"kind": "color",
+			"drives": "cloth:top",
+			"view": "full",
+			"swatches": [
+				"#b9ab8e",
+				"#d9cdb4",
+				"#a8926a",
+				"#98958a",
+				"#2f6a70",
+				"#33506e",
+				"#3f5238",
+				"#4d5a3a",
+				"#5a3f5e",
+				"#7a2f34",
+				"#8a5a2c",
+				"#b5532f",
+				"#c08a34",
+				"#3f4a52",
+				"#46424e",
+				"#5a4a48"
+			],
+			"default": "#b9ab8e"
+		},
+		"cloth_over": {
+			"name": "Outer layer",
+			"category": "clothing",
+			"group": "Colours",
+			"kind": "color",
+			"drives": "cloth:over",
+			"view": "full",
+			"swatches": [
+				"#b9ab8e",
+				"#d9cdb4",
+				"#a8926a",
+				"#98958a",
+				"#2f6a70",
+				"#33506e",
+				"#3f5238",
+				"#4d5a3a",
+				"#5a3f5e",
+				"#7a2f34",
+				"#8a5a2c",
+				"#b5532f",
+				"#c08a34",
+				"#3f4a52",
+				"#46424e",
+				"#5a4a48"
+			],
+			"default": "#2f6a70"
+		},
+		"cloth_legs": {
+			"name": "Legs",
+			"category": "clothing",
+			"group": "Colours",
+			"kind": "color",
+			"drives": "cloth:legs",
+			"view": "full",
+			"swatches": [
+				"#b9ab8e",
+				"#d9cdb4",
+				"#a8926a",
+				"#98958a",
+				"#2f6a70",
+				"#33506e",
+				"#3f5238",
+				"#4d5a3a",
+				"#5a3f5e",
+				"#7a2f34",
+				"#8a5a2c",
+				"#b5532f",
+				"#c08a34",
+				"#3f4a52",
+				"#46424e",
+				"#5a4a48"
+			],
+			"default": "#5a4a48"
+		},
+		"cloth_wrap": {
+			"name": "Scarf, sash and cloak",
+			"category": "clothing",
+			"group": "Colours",
+			"kind": "color",
+			"drives": "cloth:wrap",
+			"view": "full",
+			"swatches": [
+				"#b9ab8e",
+				"#d9cdb4",
+				"#a8926a",
+				"#98958a",
+				"#2f6a70",
+				"#33506e",
+				"#3f5238",
+				"#4d5a3a",
+				"#5a3f5e",
+				"#7a2f34",
+				"#8a5a2c",
+				"#b5532f",
+				"#c08a34",
+				"#3f4a52",
+				"#46424e",
+				"#5a4a48"
+			],
+			"default": "#b5532f"
+		},
+		"cloth_trim": {
+			"name": "Trim",
+			"category": "clothing",
+			"group": "Colours",
+			"kind": "color",
+			"drives": "cloth:trim",
+			"view": "full",
+			"swatches": [
+				"#c9a45a",
+				"#b08a4a",
+				"#d8c8a0",
+				"#a8703c",
+				"#98958a",
+				"#46424e"
+			]
+		},
+		"leather": {
+			"name": "Leather",
+			"category": "clothing",
+			"group": "Colours",
+			"kind": "color",
+			"drives": "cloth:leather",
+			"view": "full",
+			"swatches": [
+				"#6a4630",
+				"#4e362c",
+				"#7a5636",
+				"#3e3234",
+				"#8a6a4a"
+			]
+		}
+	}
+}

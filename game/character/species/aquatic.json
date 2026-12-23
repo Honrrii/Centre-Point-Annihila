@@ -1,0 +1,138 @@
+{
+	"name": "Aquatic people",
+	"status": "approved",
+	"about": "Shore-dwellers of Bellhaven's lake. Their own name for themselves is still to be decided.",
+	"anatomy": [
+		"Fins at head and limb",
+		"Webbed hands and feet",
+		"A finned tail"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"animal",
+				"clothing",
+				"undead",
+				"tail"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "finned",
+					"name": "Finned"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "aquatic",
+					"name": "Even"
+				},
+				{
+					"id": "aquatic_b",
+					"name": "Broad"
+				},
+				{
+					"id": "aquatic_c",
+					"name": "Fine"
+				}
+			]
+		},
+		"coat_color": {
+			"swatches": [
+				"#4a7480",
+				"#5a7a4e",
+				"#8a7a4c",
+				"#6a5a78"
+			]
+		},
+		"coat_light": {
+			"swatches": [
+				"#ccd2c0",
+				"#d4cea4",
+				"#e0d4a8",
+				"#ccbcc0"
+			]
+		},
+		"coat_mark": {
+			"swatches": [
+				"#20384a",
+				"#2a4438",
+				"#4a3c26",
+				"#322a46"
+			]
+		},
+		"ear_inner": {
+			"swatches": [
+				"#3e6a9a",
+				"#c89a88",
+				"#8a5a50",
+				"#5a3a3a"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#d0b84a",
+				"#c8783a",
+				"#8fb0a8",
+				"#3a3a40"
+			]
+		},
+		"wear_feet": {
+			"options": []
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"face": "aquatic_c",
+				"hips": 0.35,
+				"waist": -0.25,
+				"shoulders": -0.2,
+				"neck_size": -0.2,
+				"coat_color": "#4a7480",
+				"coat_light": "#ccd2c0",
+				"coat_mark": "#20384a"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"face": "aquatic_b",
+				"shoulders": 0.35,
+				"chest": 0.3,
+				"neck_size": 0.25,
+				"coat_color": "#5a7a4e",
+				"coat_light": "#d4cea4",
+				"coat_mark": "#2a4438"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"face": "aquatic",
+				"coat_color": "#8a7a4c",
+				"coat_light": "#e0d4a8",
+				"coat_mark": "#4a3c26"
+			}
+		}
+	],
+	"ancestries": [
+		{
+			"id": "estuary",
+			"name": "Estuary",
+			"about": "Speckled fins. A provisional name, waiting for approval.",
+			"status": "proposed",
+			"values": {}
+		}
+	]
+}

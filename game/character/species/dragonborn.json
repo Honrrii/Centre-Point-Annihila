@@ -1,0 +1,180 @@
+{
+	"name": "Dragonborn",
+	"status": "approved",
+	"about": "Scaled, horned and entirely ordinary neighbours.",
+	"anatomy": [
+		"Draconic skull and jaw",
+		"Horns, scales and claws",
+		"A long, heavy tail",
+		"No wings and no breath: neither is decided yet"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"animal",
+				"clothing",
+				"undead",
+				"tail",
+				"horns"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "scaled",
+					"name": "Scaled"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "dragonborn",
+					"name": "Even"
+				},
+				{
+					"id": "dragonborn_b",
+					"name": "Broad"
+				},
+				{
+					"id": "dragonborn_c",
+					"name": "Fine"
+				}
+			]
+		},
+		"coat_color": {
+			"swatches": [
+				"#3e6480",
+				"#8a3e2c",
+				"#4e6a48",
+				"#7a6a58",
+				"#4a4454",
+				"#a8925a",
+				"#a39c8e"
+			]
+		},
+		"coat_light": {
+			"swatches": [
+				"#a8b4a8",
+				"#d0a478",
+				"#b8b488",
+				"#cdbb94",
+				"#a098a0",
+				"#d8c89a",
+				"#ccc6ba"
+			]
+		},
+		"coat_mark": {
+			"swatches": [
+				"#1e2e46",
+				"#3e1a1a",
+				"#26342a",
+				"#3a2e2a",
+				"#201c28",
+				"#4a3a20",
+				"#6a6058"
+			]
+		},
+		"ear_inner": {
+			"swatches": [
+				"#7a4a5a",
+				"#c89a88",
+				"#8a5a50",
+				"#5a3a3a"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#e0a83a",
+				"#c8582a",
+				"#8fc06a",
+				"#8fb0c8"
+			]
+		},
+		"horn_color": {
+			"default": "#3a3438"
+		},
+		"horn_tip": {
+			"default": "#b8a88c"
+		},
+		"wear_feet": {
+			"options": []
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"face": "dragonborn_c",
+				"hips": 0.35,
+				"waist": -0.25,
+				"shoulders": -0.2,
+				"neck_size": -0.2,
+				"coat_color": "#4e6a48",
+				"coat_light": "#b8b488",
+				"coat_mark": "#26342a"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"face": "dragonborn_b",
+				"shoulders": 0.35,
+				"chest": 0.3,
+				"neck_size": 0.25,
+				"coat_color": "#8a3e2c",
+				"coat_light": "#d0a478",
+				"coat_mark": "#3e1a1a"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"face": "dragonborn",
+				"coat_color": "#3e6480",
+				"coat_light": "#a8b4a8",
+				"coat_mark": "#1e2e46"
+			}
+		}
+	],
+	"ancestries": [
+		{
+			"id": "ancient",
+			"name": "Ancient",
+			"about": "Layered scales.",
+			"status": "approved",
+			"values": {},
+			"needs": "A layered scale pattern."
+		},
+		{
+			"id": "elemental",
+			"name": "Elemental",
+			"about": "Tinted scale edges.",
+			"status": "approved",
+			"values": {},
+			"needs": "A tinted scale edge."
+		},
+		{
+			"id": "celestial",
+			"name": "Celestial",
+			"about": "Speckles like stars.",
+			"status": "approved",
+			"values": {},
+			"needs": "A star speckle marking."
+		},
+		{
+			"id": "abyssal",
+			"name": "Abyssal",
+			"about": "Dark iridescence.",
+			"status": "approved",
+			"values": {},
+			"needs": "An iridescent scale material."
+		}
+	]
+}
