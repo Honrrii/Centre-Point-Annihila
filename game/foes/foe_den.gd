@@ -43,6 +43,7 @@ func wake() -> void:
 		return
 	awake = true
 	set_physics_process(true)
+	_furnish()
 	for i in (row.who as Array).size():
 		if not Foes.may_return(slot(i), 0.0 if Bestiary.kind(row.who[i]).get("leads", false) else float(row.back)):
 			continue
@@ -59,6 +60,39 @@ func add(id: StringName, i: int, at: Vector3) -> Foe:
 	foe.yaw = foe.figure.rotation.y
 	foes.append(foe)
 	return foe
+
+
+## What they have made of the place: [piece of the region's kit, x and z from the
+## middle, way it faces in degrees, size]. Stays once put there.
+func _furnish() -> void:
+	if _furnished or region == null:
+		return
+	_furnished = true
+	for p: Array in row.get("props", []):
+		var it := MeshInstance3D.new()
+		it.mesh = load(RegionPlaces.KIT % p[0])
+		it.material_override = Looks.painted()
+		it.visibility_range_end = 150.0
+		var at := Vector3(row.x + p[1], 0, row.z + p[2])
+		at.y = region.height(at.x, at.z)
+		it.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])).scaled(Vector3.ONE * float(p[4])), to_local(at))
+		add_child(it)
+		var box := it.mesh.get_aabb()
+		var solid := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var form := BoxShape3D.new()
+		form.size = Vector3(box.size.x * 0.8, minf(box.size.y, 2.0), box.size.z * 0.8) * float(p[4])
+		shape.shape = form
+		shape.position = Vector3(box.get_center().x, form.size.y * 0.5 / float(p[4]), box.get_center().z) * float(p[4])
+		solid.transform = Transform3D(it.basis.orthonormalized(), it.position)
+		solid.add_child(shape)
+		add_child(solid)
+	if row.has("fire"):
+		var fire := CampFire.new()
+		fire.position = to_local(Vector3(row.x + row.fire[0], region.height(row.x + row.fire[0], row.z + row.fire[1]), row.z + row.fire[1]))
+		add_child(fire)
+
+var _furnished := false
 
 
 ## Spread over the place, on free ground.
@@ -87,8 +121,9 @@ func sleep() -> bool:
 	for f in alive():
 		if f.mind.fighting():
 			return false
-	for child in get_children():
-		child.queue_free()
+	for f in foes:
+		if is_instance_valid(f):
+			f.queue_free()
 	foes.clear()
 	_striking.clear()
 	awake = false

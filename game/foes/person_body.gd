@@ -37,7 +37,11 @@ func recipe() -> VillagerRecipe:
 	var species: Variant = cast.get("species", "human")
 	if species is Array:
 		species = species[absi(dice / 7) % (species as Array).size()]
-	var r := VillagerCasting.varied(looks[absi(dice) % looks.size()], cast.get("occupation", "traveller"), species)
+	var seed_: int = looks[absi(dice) % looks.size()]
+	var r := VillagerCasting.varied(seed_, cast.get("occupation", "traveller"), species)
+	while r.build.begins_with("elder"):  # nobody's grandparents take to the hills
+		seed_ += 100
+		r = VillagerCasting.varied(seed_, cast.get("occupation", "traveller"), species)
 	if cast.has("outfit"):
 		r.outfit = PackedStringArray(cast.outfit)
 	for slot: int in cast.get("dye", {}):

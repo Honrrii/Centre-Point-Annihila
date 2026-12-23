@@ -1,10 +1,11 @@
 # godot --headless --fixed-fps 60 --script tests/run.gd -- foes [part]
-# parts: rows senses fight record world
+# parts: rows senses fight record world defeat
 # Hostile creatures. rows: every row in the bestiary is whole and every den is on
 # dry, level ground away from residents. senses: seeing, hearing, warning, giving
 # up the chase. fight: a scripted traveler beats each kind, and each kind can
 # hurt them. record: a defeat pays once through saving and return. world: dens
-# wake and sleep, sides fight one another, and nothing is left behind.
+# wake and sleep, sides fight one another, and nothing is left behind. defeat:
+# falling to a foe ends in a bed at the inn, with nothing lost but the fee.
 extends Node
 
 var market: Level
@@ -42,7 +43,7 @@ func _ready() -> void:
 	await ticks(3)
 	var args := OS.get_cmdline_user_args()
 	var part := args[1] if args.size() > 1 else ""
-	for p in ["rows", "senses", "fight", "record", "world"]:
+	for p in ["rows", "senses", "fight", "record", "world", "defeat"]:
 		if part in ["", p]:
 			print(p)
 			await call(p)
@@ -273,7 +274,7 @@ func world() -> void:
 	check(not frontier.den("old_tower").awake, "the tower's garrison is not about at noon")
 	await go(Vector2(-30, 60))
 	await ticks(60)
-	check(not den.awake and den.get_child_count() == 0, "and sleeps when you are gone")
+	check(not den.awake and den.find_children("*", "Foe", true, false).is_empty(), "and sleeps when you are gone")
 	check(not frontier.dens.any(func(d: FoeDen) -> bool: return d.awake), "no den is awake in town")
 	await go(GLADE + Vector2(0, 40))
 	var a := await bring(&"road_thief", GLADE, 0.0)
@@ -286,3 +287,35 @@ func world() -> void:
 	a.queue_free()
 	b.queue_free()
 	await ticks(5)
+
+
+# --- Being beaten ------------------------------------------------------------------------------------
+
+func defeat() -> void:
+	Game.minutes = 12 * 60.0
+	Progress.xp = 200
+	await go(GLADE + Vector2(0, 3), GLADE)
+	var f := await bring(&"toll_breaker", GLADE, PI)
+	f.mind.told(combat)
+	combat.raise("longsword")
+	await ticks(40)
+	combat.fighter.health = 4.0
+	for i in 900:
+		await ticks(1)
+		if combat.fighter.is_down():
+			break
+	check(combat.fighter.is_down() and combat.fighter.mortal, "the traveler falls")
+	await ticks(30)
+	check(f.mind.mode != FoeMind.FIGHT, "whoever won lets them lie")
+	var waking: Waking = market.get_node("Waking")
+	for i in 1500:
+		await ticks(1)
+		if not waking.asleep:
+			break
+	var inn := Vector2(Waking.RESTS[0][1], Waking.RESTS[0][2])
+	check(Vector2(player.global_position.x, player.global_position.z).distance_to(inn) < 1.5 and player.is_on_floor(), "and wakes by the inn, on their feet")
+	check(not combat.fighter.is_down() and combat.fighter.health == combat.fighter.health_most and player.input_enabled, "whole again, and free to go")
+	check(Progress.xp == 200 and absf(Game.minutes - 19 * 60.0) < 1.0, "nothing learned is lost; seven hours are")
+	check(not Foes.hunted() and Waking.fee() > Waking.FEE, "nobody is after them; the fee grows with level (%d)" % Waking.fee())
+	f.queue_free()
+	await ticks(3)
