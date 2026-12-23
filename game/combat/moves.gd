@@ -13,13 +13,15 @@ const WEAPONS: PackedStringArray = ["fists", "dagger", "longsword", "spear", "st
 const LABELS := {"fists": "Bare hands", "dagger": "Dagger", "longsword": "Longsword", "spear": "Spear", "staff": "Staff"}
 
 ## reach: metres from the middle of the attacker to the skin of the target.
+## kind: of harm, which some foes shrug off: blunt, cut, pierce; magical ones are
+## named by whoever makes them (fire, frost, spark, gloom).
 ## guard: share of harm a raised guard stops. grip: metres to the lead hand.
 const HANDLING := {
-	"fists": {reach = 1.25, guard = 0.60, guard_cost = 1.25},
-	"dagger": {reach = 1.45, guard = 0.60, guard_cost = 1.15},
-	"longsword": {reach = 2.05, guard = 0.85, guard_cost = 0.90},
-	"spear": {reach = 2.65, guard = 0.75, guard_cost = 1.00},
-	"staff": {reach = 2.20, guard = 0.90, guard_cost = 0.75},
+	"fists": {reach = 1.25, kind = "blunt", guard = 0.60, guard_cost = 1.25},
+	"dagger": {reach = 1.45, kind = "cut", guard = 0.60, guard_cost = 1.15},
+	"longsword": {reach = 2.05, kind = "cut", guard = 0.85, guard_cost = 0.90},
+	"spear": {reach = 2.65, kind = "pierce", guard = 0.75, guard_cost = 1.00},
+	"staff": {reach = 2.20, kind = "blunt", guard = 0.90, guard_cost = 0.75},
 }
 
 ## time: whole move, seconds. from, to: when it can land. next: when another blow
@@ -68,6 +70,7 @@ const PARRY := 0.42
 const FLINCH := 0.40
 const STAGGER := 1.05
 const YIELD := 1.30
+const FALL := 1.25
 const RISE := 1.10
 const DRAW := 0.42
 ## A guard raised this shortly before a blow lands turns it aside.
@@ -84,7 +87,7 @@ static func light(weapon: String, chain: int) -> Dictionary:
 static func clips(weapon: String) -> Dictionary:
 	var out := {"stance": -2.4, "guard": -2.4, "step_f": -1.0, "step_b": -1.0, "step_l": -1.0, "step_r": -1.0,
 		"dodge_f": DODGE.time, "dodge_b": DODGE.time, "dodge_l": DODGE.time, "dodge_r": DODGE.time,
-		"block": BLOCK, "parry": PARRY, "flinch": FLINCH, "stagger": STAGGER, "yield": YIELD, "rise": RISE, "draw": DRAW}
+		"block": BLOCK, "parry": PARRY, "flinch": FLINCH, "flinch_l": FLINCH, "flinch_r": FLINCH, "flinch_b": FLINCH, "fall_f": FALL, "fall_b": FALL, "stagger": STAGGER, "yield": YIELD, "rise": RISE, "draw": DRAW}
 	for m: Dictionary in LIGHT[weapon]:
 		out[m.clip] = m.time
 	out["heavy"] = HEAVY[weapon].time

@@ -73,7 +73,7 @@ func _ready() -> void:
 	villager.socket("hand_r").add_child(_held)
 	var g: Dictionary = GRADES[grade]
 	fighter.body = self
-	fighter.side = 1
+	fighter.side = Sides.YARD
 	fighter.facing = func() -> Vector3: return -_model.global_basis.z
 	fighter.weapon = weapon
 	fighter.raised = true
@@ -106,7 +106,7 @@ func _ready() -> void:
 
 ## Outside a bout partners stand on the player's side: nothing touches them.
 func blow_side() -> int:
-	return 1 if mode == SPARRING else 0
+	return Sides.YARD if mode == SPARRING else Sides.PLAYER
 
 
 func blow_radius() -> float:

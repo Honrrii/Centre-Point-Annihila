@@ -11,6 +11,8 @@
 ##   r l    palms, measured from between the shoulders
 ##   ra la  where the thumb side (the blade) points; rp lp where the palm faces
 ##   on     metres along the weapon from right hand to left; none lets go of it
+##   tip    the whole body from the hips: bend forward, lean right (for falling)
+##   knee   how far the knees point up rather than ahead
 ##   re le  elbows: outward, up, back.  rc lc fingers curled.  straight: fists
 extends RefCounted
 
@@ -20,7 +22,7 @@ const BASE := {
 	hip = Vector3(0, -0.075, 0), turn = -30.0, lean = Vector3(9, 0, -6), look = Vector3(-5, 0, 34),
 	fl = Vector3(-0.12, 0, 0.20), fr = Vector3(0.15, 0, -0.24), yl = -6.0, yr = -48.0, pl = 0.0, pr = 14.0,
 	r = Vector3(0.12, 0.0, 0.24), l = Vector3(-0.10, -0.02, 0.36),
-	ra = Vector3(0, 1, 0), la = Vector3(0, 1, 0), rp = Vector3(-1, -0.2, 0), lp = Vector3(1, -0.2, 0),
+	ra = Vector3(0, 1, 0), la = Vector3(0, 1, 0), rp = Vector3(-1, -0.2, 0), lp = Vector3(1, -0.2, 0), tip = Vector3.ZERO, knee = 0.0,
 	re = Vector3(0.45, -1, 0.1), le = Vector3(0.45, -1, 0.1), rc = 82.0, lc = 82.0, on = NO, right_straight = 0.0, left_straight = 0.0,
 }
 
@@ -249,6 +251,33 @@ static func shared(weapon: String, clip: String, p: Dictionary, length: float) -
 		"flinch":
 			return [{t = 0.07, ease = "o", hip = p.hip + Vector3(0.02, -0.03, -0.09), lean = Vector3(-7, 6, 8), look = Vector3(10, 8, 10), r = p.r + away, l = p.l + away},
 				{t = 0.17, lean = Vector3(10, 3, 2), hip = p.hip + Vector3(0.01, -0.05, -0.05)}]
+		"flinch_l", "flinch_r":  # knocked away from the side the blow came from
+			var s := 1.0 if clip == "flinch_l" else -1.0
+			return [{t = 0.07, ease = "o", hip = p.hip + Vector3(0.09 * s, -0.04, -0.02), lean = Vector3(6, 15.0 * s, -12.0 * s), look = Vector3(4, 14.0 * s, 16.0 * s), r = p.r + Vector3(0.05 * s, -0.06, -0.05), l = p.l + Vector3(0.05 * s, -0.06, -0.05)},
+				{t = 0.18, hip = p.hip + Vector3(0.05 * s, -0.07, 0), lean = Vector3(13, 5.0 * s, -5.0 * s)}]
+		"flinch_b":  # struck from behind: pitched forward, head thrown back
+			return [{t = 0.07, ease = "o", hip = p.hip + Vector3(0, -0.03, 0.12), lean = Vector3(-10, 0, 6), look = Vector3(24, 4, 14), r = p.r + Vector3(0.06, -0.08, -0.12), l = p.l + Vector3(-0.06, -0.08, -0.12)},
+				{t = 0.19, hip = p.hip + Vector3(0, -0.10, 0.08), lean = Vector3(26, 0, 0), look = Vector3(6, 0, 20)}]
+		"fall_b":  # struck from the front: the knees go, then flat on the back
+			var flat := {hip = Vector3(0.02, -0.845, -0.34), turn = -16.0, tip = Vector3(-88, 0, 0), lean = Vector3(-2, 5, 0), look = Vector3(6, 6, 10), knee = 1.0,
+				fl = Vector3(-0.17, 0.0, 0.42), fr = Vector3(0.20, -0.01, 0.50), yl = 22.0, yr = -34.0, pl = -52.0, pr = -66.0,
+				r = Vector3(0.40, -0.03, -0.14), l = Vector3(-0.44, -0.05, 0.10), on = NO, ra = Vector3(0.75, -0.02, 0.66), rp = Vector3(-0.1, -1, 0), la = Vector3(0.35, 0, 0.9), lp = Vector3(0, 1, 0.1),
+				re = Vector3(0.8, -0.1, 0.6), le = Vector3(0.8, -0.1, 0.6), rc = 62.0, lc = 34.0, left_straight = 0.0, right_straight = 0.0}
+			return [{t = 0.11, ease = "o", hip = p.hip + Vector3(0.02, -0.03, -0.15), lean = Vector3(-16, 6, 8), look = Vector3(18, 8, 14), r = p.r + Vector3(0.18, -0.06, -0.10), l = p.l + Vector3(-0.20, -0.02, -0.10), on = NO},
+				{t = 0.34, hip = Vector3(0.03, -0.40, -0.26), tip = Vector3(-26, 4, 0), lean = Vector3(-6, 6, 4), look = Vector3(-10, 6, 8), knee = 0.3, fl = Vector3(-0.15, 0, 0.26), fr = Vector3(0.18, 0, 0.06), pr = 0.0, pl = -10.0,
+					r = Vector3(0.40, 0.02, 0.10), l = Vector3(-0.42, 0.06, 0.16), ra = Vector3(0.6, 0.5, 0.6), left_straight = 0.0, right_straight = 0.0},
+				merged(flat, {t = 0.60, ease = "a"}), merged(flat, {t = 0.69, ease = "o", hip = flat.hip + Vector3(0, 0.035, 0), lean = Vector3(5, 5, 0), look = Vector3(16, 6, 10)}),
+				merged(flat, {t = 0.80}), merged(flat, {t = length})]
+		"fall_f":  # struck from behind: to the knees, then on the face
+			var prone := {hip = Vector3(0.0, -0.835, 0.16), turn = -10.0, tip = Vector3(86, 0, 0), lean = Vector3(-3, 4, 0), look = Vector3(-6, 0, 58), knee = -0.6,
+				fl = Vector3(-0.14, 0.03, -0.70), fr = Vector3(0.17, 0.02, -0.66), yl = 8.0, yr = -16.0, pl = 128.0, pr = 122.0,
+				r = Vector3(0.38, -0.05, 0.26), l = Vector3(-0.36, -0.06, -0.16), on = NO, ra = Vector3(0.2, -0.02, 0.98), rp = Vector3(0, -1, 0), la = Vector3(0.9, 0, -0.3), lp = Vector3(0, 1, 0.1),
+				re = Vector3(1, 0.1, 0.2), le = Vector3(1, 0.1, 0.4), rc = 62.0, lc = 30.0, left_straight = 0.0, right_straight = 0.0}
+			var knees := {hip = Vector3(0.01, -0.50, 0.06), turn = -14.0, tip = Vector3(12, 0, 0), lean = Vector3(12, 0, -4), look = Vector3(20, 0, 12), knee = -0.4, fl = Vector3(-0.13, 0.02, -0.34), fr = Vector3(0.15, 0.02, -0.38), pl = 80.0, pr = 82.0, yl = 0.0, yr = -10.0,
+				r = Vector3(0.32, -0.36, 0.16), l = Vector3(-0.30, -0.34, 0.16), on = NO, left_straight = 0.0, right_straight = 0.0, ra = Vector3(0.1, 0.1, 1), rp = Vector3(-0.6, -0.8, 0)}
+			return [{t = 0.10, ease = "o", hip = p.hip + Vector3(0, -0.05, 0.14), lean = Vector3(-14, 0, 6), look = Vector3(26, 4, 14), r = p.r + Vector3(0.14, -0.08, -0.08), l = p.l + Vector3(-0.16, -0.06, -0.12), on = NO},
+				merged(knees, {t = 0.38, ease = "a"}), merged(knees, {t = 0.52, look = Vector3(4, 0, 14)}),
+				merged(prone, {t = 0.82, ease = "a"}), merged(prone, {t = 0.89, ease = "o", hip = prone.hip + Vector3(0, 0.02, 0)}), merged(prone, {t = 0.97}), merged(prone, {t = length})]
 		"stagger":
 			return [{t = 0.12, ease = "o", hip = p.hip + Vector3(0.03, -0.02, -0.16), lean = Vector3(-14, 8, 10), look = Vector3(16, 10, 14), r = p.r + Vector3(0.16, -0.10, -0.10), l = p.l + Vector3(-0.18, -0.06, -0.12), fr = p.fr + Vector3(0.02, 0.08, -0.08)},
 				{t = 0.30, hip = p.hip + Vector3(0.04, -0.16, -0.18), lean = Vector3(24, 8, 4), look = Vector3(14, 6, 18), fr = p.fr + Vector3(0.05, 0, -0.18), r = p.r + Vector3(0.06, -0.20, -0.04), l = p.l + Vector3(-0.08, -0.22, -0.06)},

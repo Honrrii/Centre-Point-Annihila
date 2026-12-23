@@ -27,7 +27,7 @@ func _ready() -> void:
 
 
 func blow_side() -> int:
-	return 1
+	return Sides.YARD
 
 
 func blow_radius() -> float:

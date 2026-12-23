@@ -241,10 +241,8 @@ func show_body(delta: float, velocity: Vector3) -> void:
 	if raised() or _was_raised:
 		var ahead := player.facing()
 		var way := Vector2(velocity.dot(ahead.cross(Vector3.UP)), velocity.dot(ahead))
-		var tempo := 1.0
-		if fighter.holding():
-			tempo = 0.0
-		elif fighter.state == Fighter.DOWN and fighter.since > Moves.YIELD - 0.2:
+		var tempo := fighter.tempo()
+		if fighter.state == Fighter.DOWN and fighter.since > (Moves.FALL if fighter.mortal else Moves.YIELD) - 0.2:
 			tempo = 0.0
 		player.avatar.hold_stance(delta, Vector2.ZERO if busy() else way, fighter.guarding, _sprinting, tempo)
 		_was_raised = raised() or _settling > 0.0
@@ -280,7 +278,7 @@ func _look_for_target() -> void:
 	var best := INF
 	target = null
 	for t: Node3D in get_tree().get_nodes_in_group(Fighter.GROUP):
-		if t.blow_side() == 0:
+		if not Sides.can_hurt(Sides.PLAYER, t.blow_side()) or (t.has_method("blow_open") and not t.blow_open()):
 			continue
 		var far := t.global_position.distance_to(player.global_position)
 		if far > LOOK:
