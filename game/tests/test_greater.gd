@@ -33,7 +33,7 @@ func _ready() -> void:
 	await ticks(3)
 	region = market.get_node("Region")
 	Game.clock_running = false
-	for part: String in ["residents", "talk", "shops", "weather", "saving", "doors", "south", "north", "city", "water", "giant", "grounded", "steady"]:
+	for part: String in ["residents", "talk", "shops", "weather", "saving", "doors", "south", "north", "city", "water", "rivers", "land", "giant", "grounded", "steady"]:
 		if only == "" or only == part:
 			print("-- ", part)
 			await call("_" + part)
@@ -265,6 +265,157 @@ func _water() -> void:
 	await _stand(Vector3(8, 1.2, 182))
 	await _walk([Vector3(60, 0, 176)], 25.0)
 	check(market.player.global_position.y > -1.8, "the lake turns a wader back (y %.1f)" % market.player.global_position.y)
+
+
+## Every river has a source and an end, runs downhill in a bed of its own, and
+## can be waded only where it is shallow.
+func _rivers() -> void:
+	var plan := region.bank.plan
+	var pools: Array = plan.tarns.map(func(t: Array) -> Vector3: return Vector3(t[0], t[1], t[2]))
+	var runs := {"stream": plan.stream}
+	for id: String in plan.rivers:
+		runs[id] = plan.rivers[id].points
+	var lost: Array[String] = []
+	var climbs: Array[String] = []
+	var dry: Array[String] = []
+	var spills: Array[String] = []
+	var buried: Array[String] = []
+	for id: String in runs:
+		var run: Array = runs[id]
+		var half: float = plan.rivers[id].half if id != "stream" else 1.75
+		var top := Vector3(run[0][0], run[0][1], run[0][2])
+		var from_pool := pools.any(func(p: Vector3) -> bool: return p.distance_to(top) < 2.0)
+		var from_lake: bool = absf(top.y - plan.water) < 0.1 and region.habitat(top.x, top.z).shore < 3.0
+		if not (from_pool or from_lake or _meets(top, runs, id, 0)):
+			lost.append(id + " has no source")
+		var foot := Vector3(run[-1][0], run[-1][1], run[-1][2])
+		var leaves := not Rect2(region.bank.area).grow(-4.0).has_point(Vector2(foot.x, foot.z))
+		var into_gorge := region.height(foot.x + 14.0, foot.z) < float(plan.water)
+		var into_brook := id == "stream" and Rect2(region.bank.core).grow(3.0).has_point(Vector2(foot.x, foot.z))
+		if not (leaves or into_gorge or into_brook or _meets(foot, runs, id, -1)):
+			lost.append(id + " has no end")
+		for i in range(1, run.size()):
+			var p := Vector3(run[i][0], run[i][1], run[i][2])
+			var before := Vector3(run[i - 1][0], run[i - 1][1], run[i - 1][2])
+			var spot := "%s %.0f, %.0f" % [id, p.x, p.z]
+			if p.y > before.y + 0.011:
+				climbs.append(spot)
+			var falling: bool = id != "stream" and run[i][3] == 1.0
+			var ground := region.height(p.x, p.z)
+			if falling:
+				if ground > p.y + 0.3:
+					buried.append(spot)
+			elif ground > p.y - 0.12:
+				dry.append(spot)
+			# Banks hold the water, but for the lips and feet of falls and its pools.
+			var near_fall := false
+			for k in range(maxi(i - 9, 0), mini(i + 10, run.size())):
+				near_fall = near_fall or (id != "stream" and run[k][3] == 1.0) or absf(run[k][1] - p.y) > 1.2
+			if near_fall or i < 4 or i > run.size() - 12 or _near_other(p, runs, id):
+				continue
+			var side := (p - before).cross(Vector3.UP).normalized()
+			for s: float in [-1.0, 1.0]:
+				var held := false
+				for reach: float in [1.0, 2.0, 3.5, 5.0]:
+					var q := p + side * s * (half + reach)
+					held = held or region.height(q.x, q.z) > p.y - 0.02
+				if not held:
+					spills.append(spot)
+	check(lost.is_empty(), "every river has a source and an end %s" % [lost])
+	check(climbs.is_empty(), "water never runs uphill %s" % [climbs.slice(0, 5)])
+	check(dry.is_empty(), "every bed lies below its water %s" % [dry.slice(0, 5)])
+	check(buried.is_empty(), "falls clear the rock behind them %s" % [buried.slice(0, 5)])
+	check(spills.is_empty(), "banks hold the water in (%d) %s" % [spills.size(), spills.slice(0, 5)])
+	var ford: Array = plan.ford
+	var here := region.habitat(ford[0], ford[1])
+	check(here.water and here.depth < GreaterBellhaven.FORD, "the ford can be waded (%.2f m)" % here.depth)
+	await _stand(Vector3(ford[0] - 16.0, region.height(ford[0] - 16.0, ford[1]) + 0.3, ford[1]))
+	var gap := await _walk([Vector3(ford[0], 0, ford[1]), Vector3(ford[0] + 16.0, 0, ford[1])])
+	check(gap < 1.0, "and walked across (%.1f m short, %s)" % [gap, _blocker()])
+	await _stand(Vector3(214, region.height(214, 400) + 0.3, 400))
+	await _walk([Vector3(236, 0, 400)], 12.0)
+	var over := region.water_over(market.player.global_position)
+	check(over < GreaterBellhaven.FORD + 0.1, "deeper water turns a wader back (%.2f m)" % over)
+	var bank := region.bank_near(236, 400)
+	check(bank != Vector2.INF and not region.habitat(bank.x, bank.y).water, "and a dry bank is found from the middle of it")
+
+
+func _meets(at: Vector3, runs: Dictionary, but: String, end: int) -> bool:
+	for id: String in runs:
+		if id != but:
+			for p: Array in runs[id]:
+				if Vector2(p[0] - at.x, p[2] - at.z).length() < 4.0 and (p[1] < at.y + 0.6 if end < 0 else p[1] > at.y - 0.6):
+					return true
+	return false
+
+
+func _near_other(at: Vector3, runs: Dictionary, but: String) -> bool:
+	for id: String in runs:
+		if id != but:
+			for p: Array in runs[id]:
+				if Vector2(p[0] - at.x, p[2] - at.z).length() < 16.0:
+					return true
+	var pond: Array = region.bank.plan.pond
+	return Vector2(at.x - pond[0], at.z - pond[2]).length() < float(pond[3]) + 8.0 or region.habitat(at.x, at.z).shore < 6.0
+
+
+## The land joins up: no gap to the far hills, no road under water, no plant
+## before a door, nobody and nothing given a place that is deep or sheer.
+func _land() -> void:
+	var bank := region.bank
+	var g := bank.far_grid
+	var n := int(g.w)
+	var open: Array[String] = []
+	for i in bank.far_heights.size():
+		var x := g.x + (i % (n + 1)) * g.z
+		var z := g.y + (i / (n + 1)) * g.z
+		var edge := Rect2(bank.area)
+		var on_edge := (x == edge.position.x or x == edge.end.x) and z >= edge.position.y and z <= edge.end.y or (z == edge.position.y or z == edge.end.y) and x >= edge.position.x and x <= edge.end.x
+		if on_edge and absf(bank.far_heights[i] - bank.height(x, z)) > 3.0:
+			open.append("%.0f, %.0f: %.1f" % [x, z, bank.far_heights[i] - bank.height(x, z)])
+	check(open.is_empty(), "the far land meets the region's edge %s" % [open.slice(0, 5)])
+	var bad: Array[String] = []
+	for id: String in bank.plan.roads:
+		var road: Array = bank.plan.roads[id]
+		for i in road.size():
+			var p: Array = road[i]
+			var here := region.habitat(p[0], p[2])
+			if here.depth > GreaterBellhaven.FORD and absf(float(p[1]) - here.height) < 1.0:
+				bad.append("%s %.0f, %.0f" % [id, p[0], p[2]])
+	check(bad.is_empty(), "no road runs under water %s" % [bad.slice(0, 5)])
+	bad.clear()
+	for b: Array in bank.buildings:
+		if b[2] == "land" or not bank.kit.has(b[0]):
+			continue
+		var size: Array = bank.kit[b[0]].size
+		var middle: Array = bank.kit[b[0]].centre
+		var back: Transform3D = (b[1] as Transform3D).affine_inverse()
+		var front := AABB(Vector3(middle[0] - 1.25, -9, middle[2] + size[2] / 2.0), Vector3(2.5, 30, 4.0))
+		for kind: String in bank.flora:
+			for z in range(-1, 2):
+				for x in range(-1, 2):
+					var cell := Vector2i(floori(b[1].origin.x / 32.0) + x, floori(b[1].origin.z / 32.0) + z)
+					var rows: PackedFloat32Array = bank.flora[kind].get(cell, PackedFloat32Array())
+					for i in range(0, rows.size(), 16):
+						if front.has_point(back * Vector3(rows[i + 3], rows[i + 7], rows[i + 11])):
+							bad.append("%s before %s at %.0f, %.0f" % [kind, b[0], b[1].origin.x, b[1].origin.z])
+	check(bad.is_empty(), "four metres before every building are clear %s" % [bad.slice(0, 5)])
+	bad.clear()
+	for r in region.people.people:
+		for hour in range(0, 24, 3):
+			region.people.locate(r, hour * 60)
+			if not r.hidden and region.water_over(r.at) > 0.5:
+				bad.append("%s at %d:00" % [r.data.name, hour])
+	check(bad.is_empty(), "nobody's day leads into the water %s" % [bad.slice(0, 5)])
+	bad.clear()
+	for kind: String in ["oak", "maple", "pine", "birch", "willow", "fern", "shrub_green", "mushrooms", "hollow_log"]:
+		for cell: Vector2i in bank.flora.get(kind, {}):
+			var rows: PackedFloat32Array = bank.flora[kind][cell]
+			for i in range(0, rows.size(), 16):
+				var at := Vector3(rows[i + 3], region.height(rows[i + 3], rows[i + 11]), rows[i + 11])
+				if region.water_over(at) > 0.1 and region.habitat(at.x, at.z).fresh < 0.0:
+					bad.append("%s %.0f, %.0f" % [kind, at.x, at.z])
+	check(bad.is_empty(), "nothing of the land grows in the water (%d) %s" % [bad.size(), bad.slice(0, 5)])
 
 
 ## Going back and forth between districts must not pile anything up.

@@ -47,6 +47,7 @@ func _ready() -> void:
 	print("%d checks, %d failed" % [checks, failures])
 	market.queue_free()
 	await ticks(3)
+	OS.delay_msec(120)  # the sound thread lets go of the last knock in its own time
 	get_tree().quit(1 if failures else 0)
 
 

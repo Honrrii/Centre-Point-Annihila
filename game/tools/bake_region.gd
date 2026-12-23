@@ -92,8 +92,14 @@ func _land() -> void:
 				cells[key] = PackedFloat32Array()
 			cells[key].append_array(all.slice(i, i + 16))
 		bank.flora[kind] = cells
-	for key in ["roads", "stream", "pond", "quay", "boats", "crops", "falls", "water"]:
+	for key in ["roads", "stream", "pond", "quay", "boats", "crops", "falls", "water", "rivers", "tarns", "beyond", "ford", "lake_end"]:
 		bank.plan[key] = places[key]
+	for key in ["fresh", "shore", "level", "forest", "road", "building"]:
+		bank.habitat[key] = Image.create_from_data((r[1] - r[0]) / 4 + 1, (r[3] - r[2]) / 4 + 1, false, Image.FORMAT_RH, FileAccess.get_file_as_bytes(work + "/habitat_%s.bin" % key))
+	bank.plan["far_woods"] = {}
+	for kind: String in places.far_woods:
+		bank.plan.far_woods[kind] = FileAccess.get_file_as_bytes(work + "/far_%s.bin" % kind).to_float32_array()
+	bank.shore = Image.load_from_file(work + "/shore.png")
 	bank.kit = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bellhaven/region/region_kit.json"))
 	assert(ResourceSaver.save(bank, BANK_OUT, ResourceSaver.FLAG_COMPRESS) == OK)
 	print("land: %.1f MB" % (FileAccess.get_file_as_bytes(BANK_OUT).size() / 1e6))

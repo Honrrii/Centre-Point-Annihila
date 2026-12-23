@@ -16,8 +16,9 @@ const QUAY_GATE := Vector2(-49.1, -47.7)  # along z
 const NORTH_GATE := Vector2(-17.0, -9.0)
 const NORTH_PATH: Array[Vector2] = [Vector2(-15.5, -95), Vector2(-15.8, -106), Vector2(-13.5, -117), Vector2(-12, -126), Vector2(-12, -135)]
 const HAZE := 0.0006
-## Deepest water anyone wades into before turning back.
-const WADE := -1.15
+## Deepest water anyone wades into before turning back: in the lake, and in a river.
+const WADE := 0.6
+const FORD := 0.8
 
 var bank: RegionBank
 var land: RegionLand
@@ -118,6 +119,59 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 
 func height(x: float, z: float) -> float:
 	return land.height(x, z)
+
+
+## What a place offers the things that live there. Distances are metres: `fresh`
+## to the edge of a stream, river or pool and `shore` to the lake's (negative in
+## the water), `road` and `building` to the nearest one (99 is far). `slope` is
+## metres risen per metre, `forest` 0 to 1, `depth` how deep the water stands.
+func habitat(x: float, z: float) -> Dictionary:
+	var y := height(x, z)
+	var fresh := _living("fresh", x, z)
+	var shore := _living("shore", x, z)
+	var over := water_over(Vector3(x, y, z))
+	return {
+		height = y,
+		slope = Vector2(height(x + 1.0, z) - height(x - 1.0, z), height(x, z + 1.0) - height(x, z - 1.0)).length() * 0.5,
+		fresh = fresh, shore = shore, forest = _living("forest", x, z),
+		road = _living("road", x, z), building = _living("building", x, z),
+		water = over > 0.0, depth = maxf(over, 0.0),
+	}
+
+
+## Metres of water over a point, 0 or less when it is dry.
+func water_over(at: Vector3) -> float:
+	var over := -INF
+	if at.z < float(bank.plan.lake_end) and _living("shore", at.x, at.z) < 4.0:
+		over = float(bank.plan.water) - at.y
+	if _living("fresh", at.x, at.z) < 1.0:
+		over = maxf(over, _living("level", at.x, at.z, false) - at.y)
+	return over
+
+
+## The nearest dry, gentle ground to a place, for whatever drinks or comes ashore there.
+func bank_near(x: float, z: float, reach := 40.0) -> Vector2:
+	var r := 0.0
+	while r <= reach:
+		var n := maxi(1, int(r * 3.0))
+		for i in n:
+			var at := Vector2(x, z) + Vector2.from_angle(i * TAU / n) * r
+			var here := habitat(at.x, at.y)
+			if not here.water and here.slope < 0.7:
+				return at
+		r += 1.0
+	return Vector2.INF
+
+
+func _living(key: String, x: float, z: float, smooth := true) -> float:
+	var map: Image = bank.habitat[key]
+	var u := clampf((x - bank.area.position.x) / 4.0, 0.0, map.get_width() - 1.001)
+	var v := clampf((z - bank.area.position.y) / 4.0, 0.0, map.get_height() - 1.001)
+	if not smooth:
+		return map.get_pixel(roundi(u), roundi(v)).r
+	var i := int(u)
+	var j := int(v)
+	return lerpf(lerpf(map.get_pixel(i, j).r, map.get_pixel(i + 1, j).r, u - i), lerpf(map.get_pixel(i, j + 1).r, map.get_pixel(i + 1, j + 1).r, u - i), v - j)
 
 
 ## True when everything in view has loaded.
@@ -314,11 +368,12 @@ func _physics_process(_delta: float) -> void:
 		return
 	land.firm(at)
 	growth.firm(at)
-	# The lake has no wall: wade too deep and you are back where you stood dry.
-	if at.y > WADE and player.is_on_floor():
-		if at.y > float(bank.plan.water) - 0.25:
+	# Water has no wall: wade too deep and you are back where you stood dry.
+	var over := water_over(at)
+	if over < 0.25:
+		if player.is_on_floor():
 			_dry = at
-	elif at.y < WADE and _dry != Vector3.INF and not Rect2(bank.core).has_point(Vector2(at.x, at.z)):
+	elif over > (WADE if _living("fresh", at.x, at.z) > 1.0 else FORD) and _dry != Vector3.INF and not Rect2(bank.core).has_point(Vector2(at.x, at.z)):
 		player.global_position = _dry
 		player.velocity = Vector3.ZERO
 		Game.say("The water is too deep here. You step back to the bank.", 3.0)

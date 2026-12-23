@@ -18,6 +18,7 @@ var heights_map: ImageTexture
 var normals_map: ImageTexture
 var cover_a: ImageTexture
 var cover_b: ImageTexture
+var shore: ImageTexture
 var ground: ShaderMaterial
 var solids := {}  # Vector2i -> StaticBody3D
 var drawn := 0
@@ -35,6 +36,7 @@ func setup(from: RegionBank) -> void:
 	normals_map = ImageTexture.create_from_image(bank.normals)
 	cover_a = ImageTexture.create_from_image(bank.cover_a)
 	cover_b = ImageTexture.create_from_image(bank.cover_b)
+	shore = ImageTexture.create_from_image(bank.shore)
 	ground = _ground(false)
 	for s: int in STEPS:
 		_grids[s] = _grid(TILE, s, 0.4 + s * 0.6)
@@ -59,6 +61,7 @@ func _ground(far: bool) -> ShaderMaterial:
 	m.set_shader_parameter("surface_relief", Looks.RELIEF)
 	m.set_shader_parameter("ground_map", cover_a)
 	m.set_shader_parameter("cover_b", cover_b)
+	m.set_shader_parameter("shore", shore)
 	m.set_shader_parameter("heights", heights_map)
 	m.set_shader_parameter("normals", normals_map)
 	m.set_shader_parameter("map_area", area4())
@@ -282,29 +285,40 @@ func _far() -> void:
 
 func _water() -> void:
 	var sheet := PlaneMesh.new()
-	sheet.size = Vector2(770, 960)
+	# As far south as the river that drains it.
+	var south := float(bank.plan.lake_end)
+	sheet.size = Vector2(770, 690 + south)
 	sheet.subdivide_width = 110
 	sheet.subdivide_depth = 137
 	var lake := MeshInstance3D.new()
 	lake.name = "Lake"
 	lake.mesh = sheet
-	lake.position = Vector3(-10, bank.plan.water, -210)
+	lake.position = Vector3(-10, bank.plan.water, (south - 690) * 0.5)
 	lake.material_override = Looks.lake()
 	lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lake)
 	var pond: Array = bank.plan.pond
-	var still := MeshInstance3D.new()
-	still.name = "Pond"
-	var disc := PlaneMesh.new()
-	disc.size = Vector2.ONE * (float(pond[3]) * 2.0 + 14.0)
-	disc.subdivide_width = 8
-	disc.subdivide_depth = 8
-	still.mesh = disc
-	still.position = Vector3(pond[0], pond[1] - 0.12, pond[2])
-	still.material_override = Looks.lake()
-	still.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(still)
+	_still("Pond", Vector3(pond[0], pond[1] - 0.12, pond[2]), pond[3] + 7.0)
+	for t: Array in bank.plan.tarns:
+		_still("Tarn", Vector3(t[0], t[1] - 0.04, t[2]), t[3] + 3.0)
 	var moving := RegionWater.new()
 	moving.name = "RunningWater"
 	add_child(moving)
 	moving.setup(bank)
+
+
+## A round sheet of still water. The land's own rim cuts its shoreline.
+func _still(id: String, at: Vector3, wide: float) -> void:
+	var disc := CylinderMesh.new()  # its round top alone
+	disc.top_radius = wide
+	disc.bottom_radius = wide
+	disc.height = 0.2
+	disc.radial_segments = 40
+	disc.cap_bottom = false
+	var it := MeshInstance3D.new()
+	it.name = id
+	it.mesh = disc
+	it.position = at + Vector3.DOWN * 0.1
+	it.material_override = Looks.lake()
+	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(it, true)
