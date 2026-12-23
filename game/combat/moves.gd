@@ -23,6 +23,8 @@ const LEFT_HELD: PackedStringArray = ["bow"]
 ## Whose stance, footwork, guard and hurts a family borrows because it is held the same way.
 const HELD_LIKE := {"sabre": "shortsword", "rapier": "shortsword", "axe": "shortsword", "mace": "shortsword", "club": "shortsword", "wand": "shortsword",
 	"greatsword": "longsword", "greataxe": "staff", "warhammer": "staff", "halberd": "staff", "glaive": "staff", "scythe": "staff", "catalyst": "staff", "knuckles": "fists"}
+## Families that ring when they meet.
+const STEEL: PackedStringArray = ["dagger", "longsword", "spear", "shortsword", "sabre", "rapier", "greatsword", "axe", "greataxe", "mace", "warhammer", "halberd", "glaive", "scythe", "knuckles"]
 const BLOWS: PackedStringArray = ["light1", "light2", "light3", "heavy"]
 ## With a shield on the arm these come from the shield's own set.
 const SHIELDED: PackedStringArray = ["stance", "guard", "step_f", "step_b", "step_l", "step_r", "block", "parry"]

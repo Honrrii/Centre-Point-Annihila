@@ -113,7 +113,7 @@ func _star(b: Array, eye: Basis) -> void:
 
 ## Sight and sound of a blow that met something.
 func landed(result: String, at: Vector3, heavy: bool, by: String, against: String) -> void:
-	var metal := by in ["dagger", "longsword", "spear"] and against in ["dagger", "longsword", "spear"]
+	var metal := by in Moves.STEEL and against in Moves.STEEL
 	match result:
 		"hit":
 			burst(at, HIT, 0.62 if heavy else 0.42)
