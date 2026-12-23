@@ -14,6 +14,7 @@ import os
 import sys
 
 import numpy as np
+from scipy.ndimage import map_coordinates, maximum_filter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plan import *  # noqa: E402,F403
@@ -463,6 +464,27 @@ for kind, m, lo, hi in (("crag", (sl > .55) & (roll < .16), .8, 1.9), ("boulder_
                         ("boulder_b", (roll > .88) & (roll < .895 + .1 * near_water), .6, 1.3), ("gold_vein", (roll > .985) & (sl > .4), .8, 1.2)):
     m = ok & m
     put(kind, x[m], z[m], r.uniform(lo, hi, m.sum()), r, sink=.25)
+# What the cliffs let fall lies in fans at their feet, small stones furthest out.
+x, z, r = grid(3.4, 37)
+over = map_coordinates(maximum_filter(F["slope"], 15), [z - Z0, x - X0], order=0)
+sl = at("slope", x, z)
+fan = (over > 1.35) & (sl < .75) & (sl > .12) & (at("core_d", x, z) > 4) & (at("open_", x, z) > 2) & (at("city", x, z) < -100) & (at("fresh_d", x, z) > -.5) & (at("inland", x, z) > -1) & (np.sin(x * .061 + 1) + np.sin(z * .053) > -.5)
+roll = r.random(len(x))
+for kind, m, lo, hi in (("boulder_a", roll < .07, .3, .8), ("boulder_b", (roll > .2) & (roll < .36), .25, .7), ("boulder_c", (roll > .5) & (roll < .512), .4, .8), ("fern", (roll > .6) & (roll < .66) & (at("h", x, z) < 80) & (at("fresh_d", x, z) > 1.6), .7, 1.2)):
+    m = fan & m
+    put(kind, x[m], z[m], r.uniform(lo, hi, m.sum()), r, sink=.2)
+# The damp side of a bank: ferns, mushrooms and blossom crowd in, and wood the water left.
+x, z, r = grid(2.9, 41)
+fd = at("fresh_d", x, z)
+damp = base(x, z) & (fd > 2.2) & (fd < 7) & (at("slope", x, z) < .8) & (at("h", x, z) < 75) & (np.sin(x * .13) + np.sin(z * .11 + 2) > -.4)
+roll = r.random(len(x))
+for kind, m, lo, hi in (("fern", roll < .2, .7, 1.35), ("shrub_green", (roll > .3) & (roll < .335), .6, 1.0), ("shrub_blossom", (roll > .4) & (roll < .43), .6, 1.0), ("mushrooms", (roll > .5) & (roll < .52), .4, .8), ("hollow_log", (roll > .6) & (roll < .606), .7, 1.1)):
+    m = damp & m
+    put(kind, x[m], z[m], r.uniform(lo, hi, m.sum()), r)
+x, z, r = grid(5.5, 43)
+drift = (np.abs(at("inland", x, z) - 3) < 1.6) & (at("slope", x, z) < .4) & (at("core_d", x, z) > 20) & (at("city", x, z) < -100) & ((x > 100) | (z > 186)) & (at("fresh_d", x, z) > 2)
+m = drift & (r.random(len(x)) < .12)
+put("hollow_log", x[m], z[m], r.uniform(.6, 1.1, m.sum()), r)
 # Reeds at the water's edge, away from the quay
 x, z, r = grid(2.3, 17)
 shore = ((at("inland", x, z) > -1.6) & (at("inland", x, z) < .7)) | (np.abs(at("fresh_d", x, z) - .3) < .7)
@@ -494,6 +516,37 @@ for kind, spots in (("crystals", [(-470, -141), (-486, -160), (-466, -163)]), ("
                     ("bell_tree", [(-222, -30), (-330, -70), (-140, 60 - 26), (-62 + 34, -640)]), ("horn_fern", [(-318 + 12 * math.cos(i), -44 + 14 * math.sin(i)) for i in range(8)])):
     p = np.array(spots, float)
     put(kind, p[:, 0], p[:, 1], r.uniform(.8, 1.2, len(p)), r, placed=True)
+
+# Woods beyond the region, on the far land's own triangles. Seen, never reached.
+fx0, fz0, step_, n = L["far"]
+far = np.fromfile(os.path.join(WORK, "far.bin"), "<f4").reshape(n + 1, n + 1)
+r = np.random.default_rng(47)
+x, z = r.uniform(X0 - 520, X1 + 760, 26000), r.uniform(Z0 - 420, Z1 + 620, 26000)
+out = np.hypot(np.maximum(np.maximum(X0 - x, x - X1), 0), np.maximum(np.maximum(Z0 - z, z - Z1), 0))
+u, v = (x - fx0) / step_, (z - fz0) / step_
+i, j = u.astype(int), v.astype(int)
+u, v = u - i, v - j
+a, b, c, d = far[j, i], far[j, i + 1], far[j + 1, i], far[j + 1, i + 1]
+y = np.where(u + v < 1, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
+tilt = np.hypot(b - a, c - a) / step_
+wood = np.sin(x * .0131 + 2 * np.sin(z * .0047)) + np.sin(z * .0171 + 1.5 * np.sin(x * .0061)) + .8 * np.sin((x + z) * .031)
+beyond = np.array(L["beyond"])
+river = np.min(np.hypot(x[:, None] - beyond[None, :, 0], z[:, None] - beyond[None, :, 2]), 1)
+town = np.min([np.hypot(x - t[0], z - t[2]) for t in L["far_towns"]], 0)
+ok = (out > 6) & (y > 2) & (y < 135) & (tilt < .8) & (river > 34) & (town > 75) & (r.random(len(x)) < np.clip(.12 + wood * .55, .02, .9) * np.clip(1.25 - out / 760, 0, 1))
+x, z, y, out = x[ok], z[ok], y[ok], out[ok]
+cold = np.clip((y - 35) / 60, 0, 1)
+roll = r.random(len(x))
+kinds = np.where(roll < .12 + .8 * cold, 0, np.where(np.sin(x * .017 + z * .011) + r.normal(0, .5, len(x)) > 0, 1, 2))
+L["far_woods"] = {}
+for k, name in enumerate(("pine", "maple", "oak")):
+    m = kinds == k
+    t, by = r.uniform(0, math.tau, m.sum()), r.uniform(.9, 1.5, m.sum())
+    w, o = r.uniform(-.07, .07, m.sum()), np.zeros(m.sum())
+    c, q = np.cos(t) * by, np.sin(t) * by
+    np.stack([c, o, q, x[m], o, by, o, y[m] - .5, -q, o, c, z[m], .5 + w, .5 + w * .2, .5 - w * .6, o + 1], 1).astype("<f4").tofile(os.path.join(WORK, f"far_{name}.bin"))
+    L["far_woods"][name] = int(m.sum())
+print("woods beyond:", L["far_woods"])
 
 for x, y, z, k in L["far_towns"]:
     props.append(["far_town", x, y, z, 30.0, k, 0])

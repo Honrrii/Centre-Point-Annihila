@@ -149,9 +149,9 @@ high = s(.01, .2, gaussian_filter(edge, 12))  # full strength in the mountains, 
 h += map_coordinates(worn - coarse, zoom, order=3, mode="nearest") * lerp(.28, 1, high) * s(0, 40, inland) * free
 # Broken faces where rock stands steep, in patches, with benches some way up.
 steep_rock = s(.75, 1.25, gaussian_filter(np.hypot(*np.gradient(h)), 3))
-bed = h + 9 * roll + 3 * lump
-bench = np.abs((bed / 11) % 1 - .5) * 2
-h += steep_rock * s(8, 30, inland) * (2.2 * crag + .7 * fine + 2.6 * (s(.15, .85, bench) - bench) * s(-.1, .4, noise(.014, 2, 53)))
+bed = h + 16 * roll + 9 * noise(.013, 3, 54)
+bench = np.abs((bed / (13 + 3 * roll)) % 1 - .5) * 2
+h += steep_rock * s(8, 30, inland) * (2.2 * crag + .7 * fine + 2.2 * (s(.15, .85, bench) - bench) * s(.1, .5, noise(.014, 2, 53)) * s(150, 90, h) + 1.3 * noise(.045, 3, 55, ridged=True) * high)
 
 # --- 2. The gorge and its river -------------------------------------------------
 river = polyline(RIVER)
@@ -230,6 +230,9 @@ for j in range(len(stream_y)):
     if np.hypot(*(stream[j] - (PX, PZ))) < PR:
         stream_y[j] = pond_y
 stream_y = np.minimum.accumulate(stream_y)
+bed_d, bed_i = near(stream, 6)
+bed = np.where(bed_d < 5, stream_y[bed_i] - .6 + .3 * np.maximum(bed_d - .8, 0), 1e3)
+h = np.minimum(h, bed)  # the stream has its way in and out through the rim
 
 
 # --- 4b. Where the water comes from and goes -------------------------------------
@@ -267,6 +270,7 @@ def carve(h, pts, y, falls, half, reach=34.0, side=.34, ford=None):
         q = np.hypot(X - c[0], Z - c[1]) + .5 * fine
         low = (X - pts[k][0]) * ahead[0] + (Z - pts[k][1]) * ahead[1] > .4  # only below the lip
         h = np.where((q < wide + 2) & low, np.minimum(h, y[k] + .1 - (.7 + .09 * drop) * s(wide, wide * .3, q)), h)
+    h = np.where(d < half * .6, np.minimum(h, y[i] - .3), h)
     # Nothing is banked up where water already runs, in the lake or past the river's end.
     ahead = pts[-1] - pts[-5]
     past = ((X - pts[-1][0]) * ahead[0] + (Z - pts[-1][1]) * ahead[1]) / np.hypot(*ahead) + 4 * lump
@@ -330,6 +334,7 @@ ix = np.clip(X, cx0, cx1).astype(int) - cx0
 edge_h = core[iz, ix]
 edge_h = lerp(edge_h, gaussian_filter(edge_h, 9), s(0, 9, core_d))
 h = np.where(core_d > 0, lerp(edge_h, h, s(0, 34, core_d) * np.where(lake < 0, 1, 1)), h)
+h = np.minimum(h, bed)
 h[cz0 - Z0:cz1 - Z0 + 1, cx0 - X0:cx1 - X0 + 1] = core
 
 # --- 6. Roads: graded, then cut or banked into the hill ------------------------------
@@ -365,7 +370,7 @@ for name, half, kind, pts in ROADS:
         blend = s(half + (17 if name == 'north_road' else 9), half + .9, d)
         target = ys[i]
         ok = on & ~core_mask & ~FLAT_CITY
-        h = np.where(ok, lerp(h, target, blend), h)
+        h = np.where(ok, lerp(h, target, blend * s(-.2, 1.2, fresh_d)), h)  # a stream keeps its bed under the bridge
     roads[name] = [[round(float(a), 2), round(at(h, a, b), 2), round(float(b), 2)] for a, b in line[::3]]
     grades = np.abs(np.diff(ys))
     print(f"  {name:16s} {len(line):4d} m, steepest {math.degrees(math.atan(grades.max())):.0f} deg, y {ys.min():.1f}..{ys.max():.1f}")
@@ -441,7 +446,7 @@ for district, rows in all_rows:
             if district != "upper" and piece not in ("market_hall_o",):
                 reach = {"farm": 7, "wilds": 15}.get(district, 3.5)
                 m = (d < reach) & ~core_mask & (h > WATER)
-                h = np.where(m, lerp(y, h, s(.5, reach, d)), h)
+                h = np.where(m, lerp(y, h, np.maximum(s(.5, reach, d), s(3, .5, fresh_d) * s(.5, 2, d))), h)  # never filling a stream
                 pads.append((d, y))
             pad_d = np.minimum(pad_d, d)
         buildings.append({"piece": piece, "at": [x, round(float(y), 3), z], "yaw": yaw, "district": district})
@@ -557,12 +562,12 @@ run_y = water_courses["outflow"]["y"][-1] - (run_z - Z1) * .004
 gone = np.hypot(fx[..., None] - run[:, 0], fz[..., None] - run[:, 1])
 by = gone.argmin(-1)
 gone = gone.min(-1)
-fh = np.where(inside, fh, np.where(gone < 420, lerp(run_y[by] - 1.6 + .085 * gone, fh, s(30, 420, gone)), fh))
+fh = np.where(inside | (far_d < 1), fh, np.where(gone < 420, lerp(run_y[by] - 1.6 + .085 * gone, fh, s(30, 420, gone)), fh))
 towns = []
 for x, z, k in FAR_TOWNS:
     d = np.hypot(fx - x, fz - z)
     y = float(max(fh[d < 70].mean(), 6))
-    fh = np.where(inside, fh, lerp(y, fh, s(75, 230, d)))
+    fh = np.where(inside | (far_d < 1), fh, lerp(y, fh, s(75, 230, d)))
     towns.append([x, round(y, 1), z, k])
 fh.astype("<f4").tofile(os.path.join(WORK, "far.bin"))
 beyond = [[round(float(v), 2) for v in (a, y, b)] + [0.0] for (a, b), y in zip(run, run_y)]
