@@ -96,7 +96,7 @@ const DENS := [
 		props = [["cargo_a", 5.5, 3.5, 20.0, 0.8], ["cargo_b", -5.8, 2.4, -35.0, 0.8]],
 		about = "Thieves watch the south trail from the roofless hall beside it."},
 	{id = "ruin_camp", x = -442.0, z = -11.0, roam = 11.0, who = [&"ruin_captain", &"ridge_spear", &"toll_breaker", &"road_thief", &"ridge_spear"], back = 5.0,
-		props = [["ranger_camp", -9.0, 11.0, 150.0, 1.0], ["ranger_camp", 9.5, 9.0, 215.0, 1.0], ["banner_pole", 0.0, 13.0, 0.0, 1.0], ["cargo_a", 11.0, -4.0, 60.0, 0.9], ["cargo_b", -11.5, -2.0, 10.0, 0.9], ["timber_store", 14.0, 1.5, 90.0, 0.8]], fire = [0.0, 0.5],
+		props = [["ranger_camp", -9.0, 11.0, 150.0, 1.0], ["ranger_camp", 9.5, 9.0, 215.0, 1.0], ["banner_pole", 0.0, 13.0, 0.0, 1.0], ["cargo_a", 11.0, -4.0, 60.0, 0.9], ["cargo_b", -11.5, -2.0, 10.0, 0.9], ["timber_store", 14.0, 1.5, 90.0, 0.8]],
 		about = "The band's own camp, in the far ruin. Its captain never returns once beaten."},
 	{id = "west_cairns", x = -499.0, z = -60.0, roam = 8.0, who = [&"cairn_warden", &"bone_walker", &"bone_walker", &"grave_bound", &"bone_walker"], back = 4.0,
 		about = "Old graves under the western cairns. They do not leave their ring."},

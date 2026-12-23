@@ -15,7 +15,7 @@ func _ready() -> void:
 	out = args[1]
 	DirAccess.make_dir_recursive_absolute(out)
 	RenderingServer.render_loop_enabled = false
-	get_window().size = Vector2i(1200, 675)
+	get_window().size = Vector2i(960, 540)
 	market = load("res://world/bellhaven/market.tscn").instantiate()
 	get_tree().root.add_child(market)
 	get_tree().current_scene = market
@@ -87,7 +87,7 @@ func den(id: String) -> void:
 	await stand(c + Vector2(0, 34), Vector3(c.x, y + 3, c.y + 20))
 	d.wake()
 	await wait(1.5)
-	for v: Array in [["a", Vector3(9, 3.4, 17)], ["b", Vector3(-10, 2.4, 8)]]:
+	for v: Array in [["a", Vector3(3, 3.4, 17)], ["b", Vector3(-15, 2.4, 3)]]:
 		var eye := Vector3(c.x + v[1].x, 0, c.y + v[1].z)
 		eye.y = maxf(region.height(eye.x, eye.z) + 1.6, y + v[1].y)
 		region.settle(Vector3(c.x, y, c.y), eye)
@@ -103,7 +103,9 @@ func fight(id: StringName) -> void:
 	var player := market.player
 	var combat := player.combat
 	player.face_towards(Vector3(GLADE.x, y, GLADE.y))
+	await wait(0.4)
 	combat.raise("longsword")
+	await wait(0.6)
 	var f := Foe.make(id, "", 7)
 	f.region = region
 	f.position = Vector3(GLADE.x, y, GLADE.y)
@@ -113,9 +115,9 @@ func fight(id: StringName) -> void:
 	f.mind.told(combat)
 	market.camera_rig.yaw = -0.7
 	(market.camera_rig.find_children("*", "Camera3D", true, false)[0] as Camera3D).make_current()
-	await wait(0.6)
+	f.position = Vector3(GLADE.x, y, GLADE.y + 0.4)
 	combat.attack(true)
-	await wait(0.68)
+	await wait(0.62)
 	await shoot("fight_%s_hit" % id)
 	for i in 400:
 		await get_tree().physics_frame

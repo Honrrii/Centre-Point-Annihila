@@ -5,6 +5,7 @@ extends Node3D
 
 const WAKES := 92.0
 const SLEEPS := 124.0
+const FIND := 12
 
 var dens: Array[FoeDen] = []
 var level: Level
@@ -23,6 +24,7 @@ func _ready() -> void:
 		dens.append(den)
 	Foes.noise.connect(_on_noise)
 	Game.reset_requested.connect(clear)
+	region.memory.found.connect(_on_found)
 
 
 func den(id: String) -> FoeDen:
@@ -56,6 +58,12 @@ func clear() -> void:
 		for f in d.alive():
 			f.mind.over()
 		d.sleep()
+
+
+## Finding a hidden place is worth something, once. Districts are not hidden.
+func _on_found(place: String) -> void:
+	if RegionMemory.FINDS.any(func(f: Array) -> bool: return f[0] == place):
+		Progress.pay(StringName("found/" + place), "Found " + place, FIND)
 
 
 func _on_noise(at: Vector3, carries: float, _by: Node3D) -> void:
