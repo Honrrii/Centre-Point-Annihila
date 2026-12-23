@@ -73,6 +73,12 @@ var _warned := {}
 var _tool := MeshInstance3D.new()
 var _tool_id := ""
 var _tool_tip: Node3D
+var _figure := {}
+## Where the build puts every joint, before anybody's own proportions.
+var _plain := PackedVector3Array()
+var _next: VillagerRecipe
+## Arms held off a wide body, and how the back is carried.
+var carriage := Carriage.new()
 
 func _ready() -> void:
 	if recipe == null:
@@ -89,6 +95,10 @@ func _ready() -> void:
 	_far.visible = false
 	feet.name = "Feet"
 	skeleton.add_child(feet)
+	carriage.name = "Carriage"
+	skeleton.add_child(carriage)
+	skeleton.move_child(carriage, 0)
+	carriage.set_from(_figure)
 	_tool.name = "Tool"
 	_tool.visible = false
 	_tool.visibility_range_end = 60.0
@@ -110,7 +120,11 @@ func finish() -> void:
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
 	_show_mesh()
-	if _again != "":
+	if _next:
+		var to := _next
+		_next = null
+		change(to)
+	elif _again != "":
 		var what := _merge_all if _again == "all" else _merge_shapes
 		_again = ""
 		_start(what)
@@ -126,6 +140,28 @@ func _process(_delta: float) -> void:
 	if _task < 0:
 		set_process(false)
 
+## Shows other choices on the same build and head: colours, clothes, hair. The
+## old body stays up until the new one is ready, and only the newest is made.
+func change(to: VillagerRecipe) -> void:
+	if _task >= 0:
+		_next = to
+		return
+	recipe = to
+	_again = ""
+	_molding = true
+	_start(_merge_all)
+
+## Proportions only, at once: moves joints and skin binds and leaves the mesh be.
+func set_physique(values: Dictionary) -> void:
+	recipe.physique = values
+	_figure = Physique.solve(PeopleKit.shared().bones, PeopleKit.shared().parents, _plain, values)
+	_pose_rests()
+	for m in [body, _far]:
+		if m.mesh:
+			m.skin = _skin()
+	carriage.set_from(_figure)
+	feet.measure()
+
 # --------------------------------------------------------------- face and head
 
 ## The face and head sliders this person's head really has.
@@ -138,17 +174,18 @@ func set_shape(id: String, value: float) -> void:
 	set_shapes({id: value})
 
 func set_shapes(values: Dictionary) -> void:
+	var who := _next if _next else recipe
 	for id: String in values:
-		if not id in PeopleKit.shape_ids(recipe.head):
+		if not id in PeopleKit.shape_ids(who.head):
 			if not _warned.has(id):
-				push_warning("Villager: a %s head has no '%s' to shape" % [recipe.species, id])
+				push_warning("Villager: a %s head has no '%s' to shape" % [who.species, id])
 				_warned[id] = true
 			continue
 		var value := clampf(values[id], -1.0, 1.0)
 		if absf(value) < 0.001:
-			recipe.shapes.erase(id)
+			who.shapes.erase(id)
 		else:
-			recipe.shapes[id] = value
+			who.shapes[id] = value
 	if not is_inside_tree():
 		return
 	_molding = true
@@ -186,13 +223,6 @@ func show_marks() -> void:
 		for i in int(known[1]):
 			m.set_instance_shader_parameter("marks_" + "abcd"[i], amounts[i])
 		m.set_instance_shader_parameter("marks_ink", recipe.ink)
-
-## Draws the body again after the recipe's clothes, hair, colours or shapes have
-## changed. The old body stays in view until the new one is ready. A different
-## build or head needs a new Villager.
-func rebuild() -> void:
-	_unshaped = []
-	_redo("all")
 
 func _redo(what: String) -> void:
 	if _task >= 0:
@@ -463,16 +493,33 @@ func _make_skeleton() -> void:
 				p = head_at + _head.pivots.get(id, Vector3.ZERO) * hs
 			at.append(p)
 		_bones[id] = skeleton.add_bone(id)
+	_plain = at
+	_figure = Physique.solve(kit.bones, kit.parents, at, recipe.physique)
 	# The hips' travel has a bone of its own, so clips need not know the build.
 	_bones.hips_travel = skeleton.add_bone("hips_travel")
 	for i in kit.bones.size():
+		skeleton.set_bone_parent(i, kit.parents[i] if kit.parents[i] >= 0 else _bones.hips_travel)
+	_pose_rests()
+	skeleton.reset_bone_poses()
+
+func _pose_rests() -> void:
+	var kit := PeopleKit.shared()
+	var at: PackedVector3Array = _figure.joints
+	for i in kit.bones.size():
 		var parent := kit.parents[i]
-		skeleton.set_bone_parent(i, parent if parent >= 0 else _bones.hips_travel)
 		var from := at[parent] if parent >= 0 else Vector3.ZERO
 		skeleton.set_bone_rest(i, Transform3D(Basis.IDENTITY, at[i] - from))
-	skeleton.reset_bone_poses()
-	skeleton.motion_scale = size
+		skeleton.set_bone_pose_position(i, at[i] - from)
 	_leg = at[kit.bones.find("thigh_l")].y / 0.93
+	# The hips travel as far as the legs are long.
+	skeleton.motion_scale = float(_build.size) * at[kit.bones.find("thigh_l")].y / _plain[kit.bones.find("thigh_l")].y
+
+func _skin() -> Skin:
+	var skin := Skin.new()
+	for i in PeopleKit.shared().bones.size():
+		skin.add_bind(i, Physique.bind(_figure, i, _plain[i]))
+	skin.add_bind(_bones.hips_travel, Transform3D.IDENTITY)
+	return skin
 
 func _make_animation() -> void:
 	animation.name = "AnimationPlayer"
@@ -740,15 +787,21 @@ func _merge(parts: Array, level: int) -> Array:
 		_unshaped = []  # a passer-by whose face stays as it is
 	return out
 
+## Eyelids turn about the eye, wherever the sliders have put it.
+func _place_lids() -> void:
+	if _face.is_empty():
+		return
+	var kit := PeopleKit.shared()
+	for side in ["l", "r"]:
+		if _head.eye.has(side):
+			var e := _eye(side)
+			_plain[kit.bones.find("lid_" + side)] = _on_head() * Vector3(e[0], e[1], e[2])
+	_figure = Physique.solve(kit.bones, kit.parents, _plain, recipe.physique)
+	_pose_rests()
+
 func _show_mesh() -> void:
-	if not _face.is_empty():  # eyelids turn about the eye, wherever it is now
-		for side in ["l", "r"]:
-			if _head.eye.has(side):
-				var e := _eye(side)
-				var bone: int = _bones["lid_" + side]
-				skeleton.set_bone_rest(bone, Transform3D(Basis.IDENTITY, _on_head().basis * Vector3(e[0], e[1], e[2])))
-				skeleton.set_bone_pose_position(bone, skeleton.get_bone_rest(bone).origin)
-	var skin := skeleton.create_skin_from_rest_transforms()
+	_place_lids()
+	var skin := _skin()
 	var nodes := [body, _far]
 	for i in 2:
 		var mesh := ArrayMesh.new()

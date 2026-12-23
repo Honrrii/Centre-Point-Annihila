@@ -1,0 +1,130 @@
+{
+	"name": "Strixis",
+	"status": "approved",
+	"about": "Owl-headed and watchful. Their feathers do not carry them through the air.",
+	"anatomy": [
+		"Owl skull, facial discs and a hooked beak",
+		"Feathered limbs and grasping hands",
+		"Talons and tail feathers"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"animal",
+				"clothing",
+				"undead",
+				"tail"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "plumed",
+					"name": "Plumed"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "strixis",
+					"name": "Even"
+				},
+				{
+					"id": "strixis_b",
+					"name": "Broad"
+				},
+				{
+					"id": "strixis_c",
+					"name": "Fine"
+				}
+			]
+		},
+		"coat_color": {
+			"swatches": [
+				"#8a6644",
+				"#a39e94",
+				"#6e6a70",
+				"#a37b4b"
+			]
+		},
+		"coat_light": {
+			"swatches": [
+				"#dcc8a4",
+				"#ccc8c0",
+				"#c8c4c0",
+				"#ccbca0"
+			]
+		},
+		"coat_mark": {
+			"swatches": [
+				"#3e2a20",
+				"#7a6a5e",
+				"#2e2a32",
+				"#5a3a24"
+			]
+		},
+		"ear_inner": {
+			"swatches": [
+				"#c8a070",
+				"#c89a88",
+				"#8a5a50",
+				"#5a3a3a"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#d89a2a",
+				"#c8b43a",
+				"#3a2418",
+				"#c8582a"
+			]
+		},
+		"wear_feet": {
+			"options": []
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"face": "strixis_c",
+				"hips": 0.35,
+				"waist": -0.25,
+				"shoulders": -0.2,
+				"neck_size": -0.2,
+				"coat_color": "#a39e94",
+				"coat_light": "#ccc8c0",
+				"coat_mark": "#7a6a5e"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"face": "strixis_b",
+				"shoulders": 0.35,
+				"chest": 0.3,
+				"neck_size": 0.25,
+				"coat_color": "#8a6644",
+				"coat_light": "#dcc8a4",
+				"coat_mark": "#3e2a20"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"face": "strixis",
+				"coat_color": "#6e6a70",
+				"coat_light": "#c8c4c0",
+				"coat_mark": "#2e2a32"
+			}
+		}
+	],
+	"ancestries": []
+}

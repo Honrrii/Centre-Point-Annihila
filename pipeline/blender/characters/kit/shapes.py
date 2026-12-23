@@ -61,6 +61,7 @@ PEOPLE = {
 # flesh the bones know nothing of
 SOFT = {"cheek_fullness", "eyelid", "eye_open", "eye_tilt", "brow_tilt", "nose_width", "nose_tip", "nostril_width", "lip_thickness", "mouth_width", "mouth_height", "mouth_corners", "ear_size", "ear_turn", "head_shape", "nose_length"}
 KIN_FACE = {"human": "f_soft", "elf": "elf_f", "dwarf": "dwarf_m", "orc": "orc_m", "goblin": "goblin_m"}
+SEEN = 0.03  # a slider that moves nothing further than 3 mm is no slider
 LEAST = 0.0012  # smaller offsets are not worth keeping
 
 
@@ -261,7 +262,7 @@ def beast_shapes(pk, name, h, V, pcs):
     out = {}
     n0 = {k: vnormals(P, T) for k, (_, P, T) in pcs.items()}
     for id_, fn in b.fields().items():
-        eye, moved = {}, {}
+        eye, moved, most = {}, {}, 0.0
         c = h.eye[None]
         d = fn(c, "head")[0] if id_.startswith(("eye", "head", "brow")) else np.zeros(3)
         grow = 0.20 * h.r if id_ == "eye_size" else 0.0
@@ -274,9 +275,11 @@ def beast_shapes(pk, name, h, V, pcs):
                 D = np.concatenate([(P[:n] - h.eye) * grow / h.r + d, (P[n:] - h.eye * [-1, 1, 1]) * grow / h.r + d * [-1, 1, 1]])
             else:
                 D = fn(P, q)
+            most = max(most, np.linalg.norm(D, axis=1).max())
             if np.abs(D).max() > LEAST:
                 moved[key] = offsets(pk, rec, D, vnormals(P + D, T) - n0[key])
-        out[id_] = dict(pieces=moved, eye=eye if np.abs(d).max() > 1e-5 or grow else {})
+        if most > SEEN:
+            out[id_] = dict(pieces=moved, eye=eye if np.abs(d).max() > 1e-5 or grow else {})
     return out
 
 

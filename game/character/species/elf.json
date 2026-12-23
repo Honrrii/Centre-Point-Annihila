@@ -1,0 +1,247 @@
+{
+	"name": "Elf",
+	"status": "approved",
+	"about": "Long in limb and feature, and at home in Bellhaven's gardens, workshops and halls.",
+	"anatomy": [
+		"Long, upswept ears that move with attention",
+		"Long limbs and a tall skull"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"person",
+				"clothing",
+				"undead"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "slender",
+					"name": "Long, curved"
+				},
+				{
+					"id": "slender_man",
+					"name": "Long, straight"
+				},
+				{
+					"id": "woman",
+					"name": "Curved, light"
+				},
+				{
+					"id": "woman_full",
+					"name": "Curved, full"
+				},
+				{
+					"id": "man",
+					"name": "Straight, lean"
+				},
+				{
+					"id": "man_broad",
+					"name": "Straight, broad"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "elf_f",
+					"name": "Clear"
+				},
+				{
+					"id": "elf_f2",
+					"name": "Grave"
+				},
+				{
+					"id": "elf_m",
+					"name": "Fine"
+				},
+				{
+					"id": "elf_m2",
+					"name": "Hawkish"
+				}
+			]
+		},
+		"hair": {
+			"options": [
+				{
+					"id": "",
+					"name": "Shaved"
+				},
+				{
+					"id": "cropped",
+					"name": "Cropped"
+				},
+				{
+					"id": "side_part",
+					"name": "Side part"
+				},
+				{
+					"id": "swept_back",
+					"name": "Swept back"
+				},
+				{
+					"id": "long_loose",
+					"name": "Long and loose"
+				},
+				{
+					"id": "bob",
+					"name": "Bob"
+				},
+				{
+					"id": "bun",
+					"name": "Bun"
+				},
+				{
+					"id": "braid",
+					"name": "Braid"
+				},
+				{
+					"id": "twin_braids",
+					"name": "Twin braids"
+				},
+				{
+					"id": "curls",
+					"name": "Curls"
+				},
+				{
+					"id": "thin",
+					"name": "Thinning"
+				},
+				{
+					"id": "topknot",
+					"name": "Topknot"
+				},
+				{
+					"id": "crest",
+					"name": "Crest"
+				}
+			]
+		},
+		"skin_color": {
+			"swatches": [
+				"#d8a987",
+				"#ecc7a8",
+				"#b98560",
+				"#8a5a40",
+				"#c9b0a8",
+				"#5a3a2c",
+				"#e8d8d0"
+			]
+		},
+		"hair_color": {
+			"swatches": [
+				"#8c3a22",
+				"#e0cfa6",
+				"#3a2430",
+				"#c9c4c4",
+				"#5a3a24",
+				"#1c1719"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#5f8f56",
+				"#b08a3a",
+				"#6f86b0",
+				"#8a5f8f",
+				"#8fb0a8"
+			]
+		},
+		"complexion": {
+			"default": "face_woman"
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"frame": "slender",
+				"face": "elf_f",
+				"hair": "long_loose",
+				"hair_color": "#8c3a22"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"frame": "slender_man",
+				"face": "elf_m",
+				"hair": "swept_back",
+				"hair_color": "#e0cfa6"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"frame": "slender",
+				"face": "elf_m2",
+				"hair": "topknot",
+				"hair_color": "#3a2430",
+				"hips": -0.4,
+				"chest": -0.5,
+				"shoulders": 0.25
+			}
+		}
+	],
+	"ancestries": [
+		{
+			"id": "high",
+			"name": "High",
+			"about": "Upswept ears.",
+			"status": "approved",
+			"values": {
+				"ear_turn": 0.8
+			}
+		},
+		{
+			"id": "woodland",
+			"name": "Woodland",
+			"about": "Leaf-shaped ear tips.",
+			"status": "approved",
+			"values": {},
+			"needs": "A leaf-shaped ear tip for the elven heads."
+		},
+		{
+			"id": "dark",
+			"name": "Dark",
+			"about": "Smoky whites to the eyes.",
+			"status": "approved",
+			"values": {
+				"eye_white": "#4a444e"
+			}
+		},
+		{
+			"id": "frost",
+			"name": "Frost",
+			"about": "Pale lash tips.",
+			"status": "approved",
+			"values": {
+				"brow_color": "#e8eef0"
+			}
+		},
+		{
+			"id": "desert",
+			"name": "Desert",
+			"about": "Amber rings round the irises.",
+			"status": "approved",
+			"values": {
+				"iris_ring": "#d08a2a"
+			}
+		},
+		{
+			"id": "astral",
+			"name": "Astral",
+			"about": "Freckles like constellations.",
+			"status": "approved",
+			"values": {},
+			"needs": "A constellation freckle marking."
+		}
+	]
+}

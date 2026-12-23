@@ -32,6 +32,8 @@ enum Slot { TOP, OVER, LEGS, LEATHER, SKIN, HAIR, METAL, EYES, WRAP, FUR, FUR_LI
 @export var occupation := ""
 ## 1 is the build's own height.
 @export_range(0.85, 1.15) var stature := 1.0
+## Proportions of this one person, -1 to 1 each: see Physique.
+@export var physique := {}
 ## 0 living, 1 bare bone: see DecayProfile.STAGES.
 @export_range(0.0, 1.0) var decay := 0.0
 @export var undead: DecayProfile

@@ -31,6 +31,11 @@ var _turn_of := 0  # which of the two blow slots plays now
 var _held: MeshInstance3D
 var _fighting := {}  # node name -> clip, for the clips that change with the weapon
 var _bones: MeshInstance3D
+## Her own rests and skin binds, before anybody's proportions. See set_physique().
+var _rests: Array[Transform3D] = []
+var _skins := {}
+var _figure := {}
+var carriage := Carriage.new()
 var _face: MeshInstance3D
 var _blink_in := 2.0
 var _blink := 0.0
@@ -56,6 +61,9 @@ func _ready() -> void:
 	_dress(model, "Eyes", ONE_SIDED, "liora_eyes", {"is_eye": true, "alpha_is_decay": true, "evenness": 0.7, "gloss": 0.5, "turn_strength": 0.0, "rim_strength": 0.0})
 	_face = model.find_child("Head", true, false)
 	_build_animation(model)
+	carriage.name = "Carriage"
+	carriage.active = false
+	skeleton.add_child(carriage)
 	feet = FootPlant.new()
 	feet.name = "Feet"
 	skeleton.add_child(feet)
@@ -91,14 +99,75 @@ func set_decay(value: float) -> void:
 	if value > 0.0 and _bones == null:
 		# The kit's skull on her own measure: her eyes sit where its eyes do.
 		var turned := Basis(Vector3.UP, PI)
+		var own := _figure
+		_set_figure({})
 		_bones = UndeadBones.dress(skeleton, 1.05, Transform3D(turned * Basis.from_scale(Vector3(0.0965, 0.0955, 0.0955)), Vector3(0, 0.939, 0.0045)), profile)
 		for m in materials:
 			m.set_shader_parameter("bones_inside", true)
+		_set_figure(own)
 	if _bones:
 		_bones.visible = value > 0.0
 		profile.apply(_bones, value)
 	if _face:
 		_shape("gaunt", smoothstep(0.05, 0.6, value))
+
+## Proportions as every traveler's are, -1 to 1 each: see Physique.
+func set_physique(values: Dictionary) -> void:
+	_remember_rests()
+	var bones := PackedStringArray()
+	var parents := PackedInt32Array()
+	var joints := PackedVector3Array()
+	var borne := PackedStringArray()
+	for i in skeleton.get_bone_count():
+		var bone := skeleton.get_bone_name(i)
+		bones.append(bone)
+		parents.append(skeleton.get_bone_parent(i))
+		joints.append(_rest_of(i).origin)
+		if bone.begins_with("tail_") or bone.begins_with("fringe_") or bone == "socket_back":
+			borne.append(bone)
+	_set_figure(Physique.solve(bones, parents, joints, values, borne))
+
+func _remember_rests() -> void:
+	if _rests.is_empty():
+		for i in skeleton.get_bone_count():
+			_rests.append(skeleton.get_bone_rest(i))
+
+func _rest_of(i: int) -> Transform3D:
+	var up := skeleton.get_bone_parent(i)
+	return (_rest_of(up) if up >= 0 else Transform3D.IDENTITY) * _rests[i]
+
+## {} is the body as modelled.
+func _set_figure(figure: Dictionary) -> void:
+	_figure = figure
+	_remember_rests()
+	var made := {}
+	for i in skeleton.get_bone_count():
+		made[i] = _rest_of(i)
+		if figure:
+			made[i].origin = figure.joints[i]
+	for i in skeleton.get_bone_count():
+		var up := skeleton.get_bone_parent(i)
+		var rest: Transform3D = (made[up] as Transform3D).affine_inverse() * made[i] if up >= 0 else made[i]
+		skeleton.set_bone_rest(i, rest)
+		skeleton.set_bone_pose_position(i, rest.origin)
+	var hips := skeleton.find_bone("pelvis")
+	skeleton.motion_scale = made[hips].origin.y / _rest_of(hips).origin.y
+	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
+		if mesh.skin == null or mesh.get_parent() != skeleton:
+			continue
+		if not _skins.has(mesh):
+			_skins[mesh] = mesh.skin
+		var skin: Skin = _skins[mesh]
+		if figure:
+			skin = skin.duplicate()
+			for b in skin.get_bind_count():
+				var i := skeleton.find_bone(skin.get_bind_name(b)) if skin.get_bind_name(b) else skin.get_bind_bone(b)
+				var plain := _rest_of(i)
+				skin.set_bind_pose(b, Physique.bind(figure, i, plain.origin, plain.basis))
+		mesh.skin = skin
+	carriage.set_from(figure)
+	if feet:
+		feet.measure()
 
 func _shape(shape: String, amount: float) -> void:
 	var i := _face.find_blend_shape_by_name(shape)

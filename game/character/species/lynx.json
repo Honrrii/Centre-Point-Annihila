@@ -1,0 +1,162 @@
+{
+	"name": "Lynx Beastfolk",
+	"status": "approved",
+	"about": "Quiet-footed and expressive about the ears.",
+	"anatomy": [
+		"Feline skull, muzzle and whisker pads",
+		"Tall tufted ears and cheek ruffs",
+		"Paws, claws and a short tail"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"animal",
+				"clothing",
+				"undead",
+				"tail",
+				"ears"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "lithe",
+					"name": "Lithe"
+				},
+				{
+					"id": "lean",
+					"name": "Rangy"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "lynx",
+					"name": "Even"
+				},
+				{
+					"id": "lynx_b",
+					"name": "Broad"
+				},
+				{
+					"id": "lynx_c",
+					"name": "Fine"
+				}
+			]
+		},
+		"coat_color": {
+			"swatches": [
+				"#a5805a",
+				"#8a8480",
+				"#b8b2ac",
+				"#6e5a4c"
+			]
+		},
+		"coat_light": {
+			"swatches": [
+				"#e8dcc4",
+				"#e0d8ca",
+				"#ece6dc",
+				"#cdbda4"
+			]
+		},
+		"coat_mark": {
+			"swatches": [
+				"#3a2820",
+				"#2a2628",
+				"#4a4648",
+				"#241c1c"
+			]
+		},
+		"ear_inner": {
+			"swatches": [
+				"#a8504a",
+				"#c89a88",
+				"#8a5a50",
+				"#5a3a3a"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#b8c04a",
+				"#8fae4a",
+				"#d0a83a",
+				"#8fb0a8"
+			]
+		},
+		"wear_feet": {
+			"options": []
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"face": "lynx_c",
+				"hips": 0.35,
+				"waist": -0.25,
+				"shoulders": -0.2,
+				"neck_size": -0.2,
+				"frame": "lithe",
+				"coat_color": "#a5805a",
+				"coat_light": "#e8dcc4",
+				"coat_mark": "#3a2820"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"face": "lynx_b",
+				"shoulders": 0.35,
+				"chest": 0.3,
+				"neck_size": 0.25,
+				"frame": "lean",
+				"coat_color": "#8a8480",
+				"coat_light": "#e0d8ca",
+				"coat_mark": "#2a2628"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"face": "lynx",
+				"shoulders": 0.2,
+				"hips": -0.3,
+				"frame": "lithe",
+				"coat_color": "#b8b2ac",
+				"coat_light": "#ece6dc",
+				"coat_mark": "#4a4648"
+			}
+		}
+	],
+	"ancestries": [
+		{
+			"id": "sunplain",
+			"name": "Sunplain",
+			"about": "Golden rosettes. A suggestion in the project book, waiting for approval.",
+			"status": "proposed",
+			"values": {}
+		},
+		{
+			"id": "rainwood",
+			"name": "Rainwood",
+			"about": "Dark stripes. A suggestion in the project book, waiting for approval.",
+			"status": "proposed",
+			"values": {}
+		},
+		{
+			"id": "snowpeak",
+			"name": "Snowpeak",
+			"about": "Pale ear tufts. A suggestion in the project book, waiting for approval.",
+			"status": "proposed",
+			"values": {}
+		}
+	]
+}
