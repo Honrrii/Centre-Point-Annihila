@@ -14,7 +14,7 @@ static func of(id: String) -> AudioStreamWAV:
 
 ## Makes them all, so none is made in the middle of a fight.
 static func ready_all() -> void:
-	for id in ["swing", "swing_heavy", "thud", "wood", "steel", "parry", "cue", "cue_heavy"]:
+	for id in ["swing", "swing_heavy", "thud", "wood", "steel", "parry", "cue", "cue_heavy", "level", "spark"]:
 		of(id)
 
 
@@ -36,6 +36,10 @@ static func _make(id: String) -> AudioStreamWAV:
 			return _ring(0.16, [740.0], 18.0, 0.12)
 		"cue_heavy":
 			return _ring(0.30, [330.0, 495.0], 9.0, 0.22)
+		"level":
+			return _ring(1.5, [392.0, 523.3, 659.3, 784.0], 2.6, 0.20)
+		"spark":
+			return _ring(0.34, [1180.0, 1571.0, 2093.0], 11.0, 0.16)
 	push_error("FightSounds: no sound '%s'" % id)
 	return AudioStreamWAV.new()
 
