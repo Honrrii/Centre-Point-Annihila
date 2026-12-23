@@ -106,8 +106,8 @@ func world() -> void:
 	for i in 10:
 		await get_tree().physics_frame
 	level.camera_rig.yaw += 2.6
-	await take(1.2)
+	await take(0.6)
 	Input.action_press("move_forward")
-	await take(2.6)
+	await take(1.8)
 	Input.action_press("sprint")
-	await take(2.0)
+	await take(1.8)

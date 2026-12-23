@@ -11,7 +11,7 @@ State of branch `claude/project-thread-4vram9`, 23 December 2026. How it works a
 | 22 living lands behind title and creator | All in, from the approved paintings |
 | 12 peoples, made and played | Human, Elf, Dwarf, Lynx, Otter, Wolf, Bear, Red Deer, Highland Cattle, Strixis, Dragonborn, Aquatic people |
 | Body, face, eyes, hair, surface, clothing | 142 controls in all, shown only where the model answers to them |
-| Ancestries | Every approved one except the two listed below |
+| Ancestries | Every approved one except Abyssal dragonborn, listed below |
 | Undeath, 0 to 100 percent | Works on every people, behind the `undead` setting. Each head has its own skull inside |
 | Cameras, motions, even light, undo, chance, saved appearances | Works, with mouse, keyboard and gamepad controls |
 | Comfort | Text size, less motion, still camera, sound |
@@ -25,8 +25,6 @@ State of branch `claude/project-thread-4vram9`, 23 December 2026. How it works a
 | Voices | Recordings, a few short lines each. The page appears with the first one | Honri: which voices, and how they may be made |
 | Lamia | A serpentine skeleton, model, movement and fighting clips of her own | Characters work. Deferred by Honri |
 | Dragonborn, Abyssal | A dark iridescent scale material | Characters work |
-| Elf, Woodland | Hairstyles that leave the leaf-shaped ears in view. The slider for the ears works | Characters work, in progress |
-| Hair at close range | Temples are bare and the topknot sits too far back | Characters work, in progress |
 | Liora's undead skull | Following her new face sliders | Characters work |
 | Sharper lands | The same 22 paintings at 3840 x 1646 or larger, exported again and not newly made. Optional | Honri |
 

@@ -5,7 +5,7 @@ Written by `game/tools/species_matrix.gd` from the species files and the models.
 | People | Playable | Face | Eyes | Body | Hair | Surface | Undeath | Clothing | Ancestries shown | Starting looks | Undead skeleton |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Human | yes | 33 | 12 | 21 | 6 | 17 | 4 | 14 | Coastal, Highland, Desert, Northern | 4 | human skull |
-| Elf | yes | 34 | 12 | 21 | 6 | 17 | 4 | 14 | High, Dark, Frost, Desert, Astral | 3 | human skull |
+| Elf | yes | 34 | 12 | 21 | 6 | 17 | 4 | 14 | High, Woodland, Dark, Frost, Desert, Astral | 3 | human skull |
 | Dwarf | yes | 33 | 12 | 21 | 6 | 17 | 4 | 14 | Deepstone, Volcanic, Surface, Frost | 3 | human skull |
 | Lynx Beastfolk | yes | 19 | 7 | 23 | 0 | 8 | 4 | 13 | none | 3 | its own |
 | Otter Beastfolk | yes | 19 | 7 | 23 | 0 | 8 | 4 | 13 | none | 3 | its own |
@@ -22,7 +22,6 @@ Numbers are working controls. `tests/run.gd -- creator controls` moves every one
 
 ## Not available yet, and why
 
-- **Elf, Woodland ancestry:** Hairstyles that leave the ears in view.
 - **Lynx Beastfolk, Sunplain ancestry:** a suggestion in the book, hidden until approved.
 - **Lynx Beastfolk, Rainwood ancestry:** a suggestion in the book, hidden until approved.
 - **Lynx Beastfolk, Snowpeak ancestry:** a suggestion in the book, hidden until approved.

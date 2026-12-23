@@ -204,7 +204,7 @@
 			"values": {
 				"frame": "slender",
 				"face": "elf_m2",
-				"hair": "side_part",
+				"hair": "topknot",
 				"hair_color": "#3a2430",
 				"hips": -0.4,
 				"chest": -0.5,
@@ -238,8 +238,9 @@
 			"name": "Woodland",
 			"about": "Leaf-shaped ear tips.",
 			"status": "approved",
-			"values": {},
-			"needs": "Hairstyles that leave the ears in view."
+			"values": {
+				"ear_shape": 0.9
+			}
 		},
 		{
 			"id": "dark",
