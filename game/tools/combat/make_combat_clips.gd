@@ -10,7 +10,7 @@ const Rig := preload("res://tools/combat/combat_rig.gd")
 const Dance := preload("res://tools/combat/choreography.gd")
 const RATE := 30.0
 ## The body each family's clips are measured on.
-const FAMILIES := {"humanoid": "woman", "compact": "dwarf", "paw": "lean"}
+const FAMILIES := {"humanoid": "woman", "compact": "dwarf", "paw": "lean", "hoof": "graceful", "large": "bear"}
 
 
 func _ready() -> void:
