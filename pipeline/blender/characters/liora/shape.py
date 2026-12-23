@@ -1,7 +1,9 @@
 """Liora's body and head in her rest pose -> shape.npz (V: figure, V0: head frame)."""
 import numpy as np
 
-from heads import blend, canonical, joint, liora, macro, register, ss, v
+import form
+from bodies import ORDER, RIG, SKIN
+from heads import G, blend, canonical, joint, liora, macro, register, ss, v
 
 HEAD = 1.16  # heads run a little large, as in painted heroes
 
@@ -26,4 +28,14 @@ B = U + body
 hang = np.array([0, joint(B, "neck")[1] - joint(U, "neck")[1] - 0.15, 0])
 t = (ss(5.05, 6.05, U[:, 1] + 0.30 * (U[:, 2] < 0.5)) * (np.abs(U[:, 0]) < 1.6))[:, None]
 V = B * (1 - t) + (V0 + hang) * t
-np.savez("shape.npz", V=V, V0=V0, rig=hang, N=canonical(), scale=HEAD / 1.085)
+# Everything above fixes her skeleton. What follows only models the flesh on it:
+# a drawn-in waist and fuller hips, then the muscles of someone who climbs and carries.
+bones = np.unique(np.concatenate([np.array(q).ravel() for g, q in G.items() if g.startswith("joint-")]))
+rest = V[bones].copy()
+trim = blend({"torso/measure-waist-circ-decr": 0.45, "torso/measure-hips-circ-incr": 0.22, "torso/measure-shoulder-dist-incr": 0.06})
+V = V + trim * (1 - t)
+J = {b: tuple(joint(V, RIG[b][e]["cube_name"][6:]) for e in ("head", "tail")) for b in ORDER}
+firm = form.sharpen(form.flex(V, J, SKIN, ORDER, 1.0), 0.8, cap=0.045)
+V = V * t + firm * (1 - t)
+V[bones] = rest
+np.savez("shape.npz", V=V, V0=V0, rig=hang, N=canonical(), scale=HEAD / 1.085, J=J)

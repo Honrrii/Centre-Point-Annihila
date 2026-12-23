@@ -91,6 +91,19 @@ val += mt * (f - 0.42) * 0.40
 hgt = np.where(mt, 0.3 + 0.5 * f, hgt)
 mt = pid == 9
 val = np.where(mt, 0.52 + 0.12 * n[..., 1] + (ao - 0.8) * 0.5 + (b1 - 0.5) * 0.13, val)
+if not PACK:
+    # hands: tendons catch the light, knuckles are warm and dark at the crease, nails pale
+    import form
+
+    fig = np.load("shape.npz", allow_pickle=True)["J"].item()
+    raised, knuckle, tendon, nail = form.tone(pos, fig, 10.0)
+    val += mt * (0.34 * tendon - 0.24 * knuckle + 0.42 * nail - 0.10 + 0.55 * (np.minimum(ao, 0.95) - 0.85))
+    warm = mt * np.clip(knuckle, 0, 1) * 0.65
+    # and the body under the cloth: limbs modelled, shade under the ribs and in the waist
+    limb = np.clip(2.2 * (raised - 0.045), -0.15, 0.17)
+    val += np.isin(pid, (1, 2)) * limb * (y < -0.4) + (pid == 0) * (np.abs(x) > 1.9) * limb * 0.8
+    side = ss(0.35, 1.15, np.abs(x)) * (np.abs(x) < 1.9)
+    val += (pid == 0) * (y > 0.7) * (-0.16 * side * np.exp(-(((y - 1.75) / 0.75) ** 2)) + 0.10 * np.exp(-(((np.abs(x) - 0.62) / 0.42) ** 2) - ((y - 3.35) / 0.42) ** 2) * (zz > 0.4) - 0.13 * np.exp(-(((np.abs(x) - 0.55) / 0.55) ** 2) - ((y - 2.62) / 0.24) ** 2) * (zz > 0.4))
 # painterly: value steps with broken, brushed edges
 e = (b2 - 0.5) * 0.16 + (fine - 0.5) * 0.06
 v5 = (val + e) * 6
@@ -102,6 +115,8 @@ for k, c in tri.items():
     M = pid == k
     if M.any():
         img[M] = shade(c, val[M])
+if not PACK:
+    img = img * (1 - warm[..., None]) + shade(((92, 26, 32), (186, 78, 58), (232, 150, 112)), val) * warm[..., None]
 # teal chest panel with gold edge, worn under the scarf
 fr = (pid == 0) & (not PACK) & (zz > 0.2) & (y > 0.7)
 w_ = 0.62 + 0.10 * (y - 1)

@@ -7,6 +7,8 @@ import numpy as np
 from numba import njit, prange
 
 import bones as skulls
+import coats
+import form
 import cloth
 from cloth import noise
 from hairs import Hair, spline
@@ -760,6 +762,8 @@ def write(pk, heads, builds, built):
     for kind in ("fur", "scale", "feather", "stone"):
         L = pk.layer("limbs_" + kind)
         for name, b in pk.BAKES.items():
+            raised, knuckle, _, _ = form.tone(b["pos"], built["woman"][0].J, built["woman"][0].size)
+            locks = coats.pelt(b["pos"], built["woman"][0], kind) if kind in ("fur", "feather") else None
             b = dict(b, pos=b["pos"] * 10.0, open=0.80 + np.clip(b["cav"] * 60, -0.35, 0.25))
             fig = built["woman"][0]
             tips = np.concatenate([[fig.J[f"{f}_03_{s}"][1] for f in ("index", "middle", "ring", "pinky", "thumb")] for s in "lr"]) * 10
@@ -768,8 +772,8 @@ def write(pk, heads, builds, built):
             to_hand = np.abs(b["pos"][..., 0]) - abs(hand[0])
             if kind in ("fur", "feather"):
                 val, st = fur(b, (0, 40, 0), 1.6 if kind == "fur" else 0.8)
-                if kind == "feather":
-                    val = val + 0.10 * np.abs(((b["pos"][..., 1] * 2.2 + 0.5 * np.abs(np.sin(b["pos"][..., 0] * 9))) % 1) - 0.5)
+                hold = ss(0.9, -0.1, to_hand)  # locks shorten into plain fur over the hand
+                val = val * (1 - 0.8 * hold) + 0.8 * hold * locks
                 dark = 0.75 * ss(-0.5, 0.6, to_hand + 0.4 * st)
             elif kind == "scale":
                 val, _ = scales(b, 0.10)
@@ -778,6 +782,7 @@ def write(pk, heads, builds, built):
                 g = noise(b["pos"], 2.2, 1) + 0.5 * noise(b["pos"], 6, 2)
                 val = 0.48 + 0.5 * g + 0.6 * (b["open"] - 0.8) - 0.2 * ss(0.03, 0, np.abs(noise(b["pos"], 1.6, 4)))
                 dark = 0 * val
+            val = val + np.clip(1.3 * (raised - 0.045), -0.11, 0.14) - 0.06 * knuckle
             claw = ss(0.20, 0.13, d) * (kind != "stone")
             val = val * (1 - 0.35 * claw)
             pk.LAYERS[L][1][b["cell"]] = np.clip(np.stack([val, 0 * val, np.maximum(dark, claw)], -1), 0, 1)[b["cell"]]

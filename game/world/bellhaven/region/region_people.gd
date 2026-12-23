@@ -38,6 +38,8 @@ class Resident:
 	var body: Villager
 	var talk: Interactable
 	var solid: AnimatableBody3D
+	var routine: VillagerRoutine
+	var settled := -1
 	var distance := INF
 
 
@@ -213,6 +215,8 @@ func _embody(r: Resident, at_once := false) -> void:
 	r.talk.add_child(_capsule(0.75, 2.0))
 	r.talk.interacted.connect(_talk.bind(r))
 	r.body.add_child(r.talk)
+	r.routine = VillagerRoutine.new(r.body, r.data.job, int(r.data.age), absi(hash(r.data.name)) % 100000)
+	r.settled = -1
 	if at_once:
 		r.body.finish()
 
@@ -230,6 +234,8 @@ static func _capsule(radius: float, height: float) -> CollisionShape3D:
 func _disembody(r: Resident) -> void:
 	if r == _speaking:
 		return
+	r.routine.clear()
+	r.routine = null
 	r.body.queue_free()
 	r.body = null
 	r.talk = null
@@ -311,20 +317,35 @@ func _move(delta: float) -> void:
 			else:
 				r.lag = maxf(0.0, r.lag - delta * 2.0) if before == r.place else r.lag
 		_step_aside(r, delta)
+		var life := r.routine
+		var company := VillagerRoutine.ALONE
+		if r.speed > 0.0 or r.act == "walk":
+			if r.settled >= 0:
+				life.clear()
+				r.settled = -1
+			life.walk_on(delta)
+		else:
+			if r.settled != r.place:
+				life.settle(r.act, r.at, r.yaw)
+				r.settled = r.place
+			company = _company(r)
+			life.step(delta, company, r == _speaking or near < NOTICE)
 		var right := Vector3(cos(r.yaw), 0, -sin(r.yaw)) * r.side
 		var body := r.body
-		body.global_position = r.at + right + Vector3.UP * _lift(r)
-		var facing := r.yaw
-		if held or (r.speed == 0.0 and near < NOTICE and r.act in ["idle", "talk"]):
-			facing = atan2(-to.x, -to.z)
+		body.global_position = r.at + life.offset + right + Vector3.UP * _lift(r)
+		var facing := life.yaw if r.settled >= 0 else r.yaw
+		if held or r == _speaking:
+			var here := player - body.global_position
+			facing = atan2(-here.x, -here.z)
 		body.rotation.y = lerp_angle(body.rotation.y, facing, clampf(delta * 6.0, 0.0, 1.0)) if delta < 0.25 else facing
-		var doing := "carry" if r.act == "walk" and r.data.trade == "porter" else ("idle" if r.act == "walk" else r.act)
+		var doing := life.doing if r.settled >= 0 else ("carry" if r.data.trade == "porter" else "idle")
 		if body.activity != doing:
 			body.play(doing)
-		body.talking = r == _speaking or (r.act in ["talk", "sit"] and r.speed == 0.0 and _in_company(r))
+		var pace := maxf(r.speed, life.speed)
+		body.talking = r == _speaking or (company == VillagerRoutine.SPEAKING and pace == 0.0)
 		body.look_toward(player + Vector3.UP * 1.5 if near < 3.5 else null)
 		body.set_detail(Villager.detail_for(r.distance))
-		body.animate(delta, r.speed)
+		body.animate(delta, pace)
 
 
 ## Keep right when someone comes the other way.
@@ -339,11 +360,14 @@ func _step_aside(r: Resident, delta: float) -> void:
 
 
 ## Two people taking turns: one talks while the other listens.
-func _in_company(r: Resident) -> bool:
+func _company(r: Resident) -> int:
+	if r.act not in ["talk", "sit", "idle"]:
+		return VillagerRoutine.ALONE
 	for o in people:
-		if o.body and o != r and o.speed == 0.0 and o.at.distance_squared_to(r.at) < 6.8:
-			return (int(Game.minutes / 3.0) + int(r.data.name < o.data.name)) % 2 == 0
-	return false
+		if o.body and o != r and o.speed == 0.0 and o.act in ["talk", "sit", "idle", "work_counter"] and o.at.distance_squared_to(r.at) < 6.8:
+			var turn := (int(Game.minutes / 3.0) + int(r.data.name < o.data.name)) % 2 == 0
+			return VillagerRoutine.SPEAKING if turn else VillagerRoutine.LISTENING
+	return VillagerRoutine.ALONE
 
 
 ## Seats come in three heights and people in many more: raise the body to its seat.
@@ -352,7 +376,7 @@ func _lift(r: Resident) -> float:
 		return 0.0
 	var skeleton := r.body.skeleton
 	var hips := skeleton.find_bone("pelvis")
-	if hips < 0 or r.body.animation.current_animation not in ["sit", "sit_talk"]:
+	if hips < 0 or r.body.animation.current_animation not in VillagerRoutine.SEATED:
 		return 0.0
 	return clampf(r.seat - (skeleton.get_bone_global_pose(hips).origin.y * r.body.scale.y - 0.1), -0.1, 0.6)
 

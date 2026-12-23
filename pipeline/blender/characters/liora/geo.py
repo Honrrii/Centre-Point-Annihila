@@ -212,7 +212,7 @@ for sgn in (1, -1):
     u_ = np.unique(np.concatenate([np.array(q) for q in Fq]))
     m_ = -np.ones(len(ih), int)
     m_[u_] = np.arange(len(u_))
-    Pq, Fq = decimate(V[ih[u_]], [m_[q].tolist() for q in Fq], 0.75)
+    Pq, Fq = decimate(V[ih[u_]], [m_[q].tolist() for q in Fq], 1.0)
     add("hands", "outfit", Pq, Fq, near_w(Pq, 3), 9, organic=1.0, smart=True)
 
 # ================= TUNIC from the fitted base layer =================
@@ -293,9 +293,9 @@ def baggy(P, n, bd):
     )
 
 
-layer(leg, 0.03, 8, "trousers", 1, baggy)
+layer(leg, 0.03, 4, "trousers", 1, baggy)
 # ================= BOOTS =================
-bt = lambda c: c[1] < -5.12 and abs(c[0]) < 3.2
+bt = lambda c: c[1] < -5.0 and abs(c[0]) < 3.2
 
 
 def boot(P, n, bd):
@@ -306,7 +306,7 @@ def boot(P, n, bd):
     return P
 
 
-layer(bt, 0.10, 5, "boots", 2, boot)
+layer(bt, 0.10, 3, "boots", 2, boot)
 # bracer rims
 for s in (1, -1):
     for a_, h_, o_, pid in ((0.475, 0.055, 0.17, 4), (0.66, 0.075, 0.165, 2), (0.865, 0.055, 0.15, 4)):
@@ -671,7 +671,7 @@ TAIL = [tail0 + [0, 0.9 - 5 * k, -0.02 - 0.1 * k] for k in (0.12, 0.42, 0.70, 0.
 T_ = next(p for p in parts if p["name"] == "tunic")
 KS = cKDTree(SP[:, 9:-5].reshape(-1, 3))
 cen_ = np.array([T_["P"][q].mean(0) for q in T_["F"]])
-keep_ = ~((KS.query(cen_)[0] < 0.20) & (cen_[:, 1] > 3.9))
+keep_ = ~((KS.query(cen_)[0] < np.where(cen_[:, 1] > 4.6, 0.45, 0.20)) & (cen_[:, 1] > 3.9))
 KA = cKDTree(P)
 dq, iq = KA.query(T_["P"])
 off_ = T_["P"] - P[iq]
@@ -732,7 +732,7 @@ for s in (1, -1):
         o = np.array([x, 3.35, 0.1])
         hh = bvh.ray_cast(Vector(o + dv * 5), Vector(-dv), 5)
         p = np.array(hh[0]) if hh[0] else o + dv
-        pts.append(p + dv * 0.23)
+        pts.append(p + dv * 0.27)
         nn.append(dv)
     Pq, Fq, uq = tube(pts, 0.17, 0.05, 4, np.array(nn))
     q = tris(Fq[:-2])
