@@ -8,10 +8,10 @@ title = "Lighthouse Coast"
 description = "Fishing cottages and a lit tower against a rough grey sea."
 horizon = 0.2500
 sun_at = Vector2(0.8038, 0.0625)
-sun_color = Color(1.000, 0.965, 0.854, 1)
-sun_energy = 2.26
-key_color = Color(1.000, 0.967, 0.892, 1)
-key_energy = 0.61
+sun_color = Color(1.000, 0.972, 0.887, 1)
+sun_energy = 2.80
+key_color = Color(1.000, 0.971, 0.909, 1)
+key_energy = 0.81
 ambient_color = Color(0.983, 0.989, 0.932, 1)
 ambient_energy = 0.39
 mist_color = Color(0.467, 0.506, 0.490, 1)
@@ -20,6 +20,7 @@ stars = 0
 aurora = 0
 crystal = 0
 underwater = 0
+facing_degrees = 7
 air = Dictionary[String, float]({
 "spray": 1.1
 })

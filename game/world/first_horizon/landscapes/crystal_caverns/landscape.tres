@@ -8,10 +8,10 @@ title = "Crystal Caverns"
 description = "An underground lake lit by great violet and blue crystals."
 horizon = 0.4531
 sun_at = Vector2(0.5358, 0.3359)
-sun_color = Color(0.740, 0.931, 1.000, 1)
-sun_energy = 1.92
-key_color = Color(0.870, 0.950, 0.965, 1)
-key_energy = 0.52
+sun_color = Color(0.810, 0.951, 1.000, 1)
+sun_energy = 2.40
+key_color = Color(0.905, 0.960, 0.965, 1)
+key_energy = 0.70
 ambient_color = Color(0.842, 0.940, 0.971, 1)
 ambient_energy = 0.32
 mist_color = Color(0.318, 0.388, 0.408, 1)
@@ -21,6 +21,8 @@ aurora = 0
 crystal = 1.0
 surf = 0
 underwater = 0
+specials = Array[String](["crystals"])
+facing_degrees = -6
 air = Dictionary[String, float]({
 "spores": 0.6,
 "motes": 0.5

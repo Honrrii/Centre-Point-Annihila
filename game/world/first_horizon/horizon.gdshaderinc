@@ -4,7 +4,7 @@
 //
 // Everything is worked out in the picture's own display colours, then put through
 // the inverse of the game's tone curve (untone), so on screen the painting is the
-// painting. pipeline/horizon/README.md says how each file is made.
+// painting. docs/first-horizon.md says how each file is made.
 
 uniform sampler2D picture : filter_linear_mipmap, repeat_disable;
 uniform sampler2D sky_behind : filter_linear, repeat_disable;
@@ -81,6 +81,17 @@ vec3 carried(vec2 uv, vec2 way, float beat, float blur, float at) {
 	return mix(one, two, abs(2. * a - 1.));
 }
 
+// The same for falling water, taking up only water: a bridge or roof in front of
+// a fall must not be washed down with it.
+vec3 poured(vec2 uv, vec2 way, float blur, float at) {
+	float a = fract(clock / 1.15 + at), b = fract(clock / 1.15 + at + .5);
+	vec2 ua = uv - way * (a - .5), ub = uv - way * (b - .5);
+	vec3 here = painted(uv, blur);
+	vec3 one = mix(here, painted(ua, blur), smoothstep(.3, .7, textureLod(maps, fold(ua), 0.).a));
+	vec3 two = mix(here, painted(ub, blur), smoothstep(.3, .7, textureLod(maps, fold(ub), 0.).a));
+	return mix(here, mix(one, two, abs(2. * a - 1.)), smoothstep(.15, .6, textureLod(maps, fold(uv), 0.).a));
+}
+
 vec3 heavens(vec2 uv) {
 	float free = (textureLod(sky_behind, fold(uv), 0.).a * 255. - 8.) / 247.;
 	// Higher clouds are nearer, so they pass faster.
@@ -155,7 +166,8 @@ vec3 scene(vec2 uv, float blur) {
 	if (flowing > 0.) {
 		float quick = map.a;
 		vec2 far = way * vec2(1., picture_size.x / picture_size.y) * mix(.05, .024 * falls, quick);
-		c = carried(p, far, mix(16., 1.15, step(.05, quick)), blur, field(at * mix(14., 90., quick)) * .7);
+		if (quick > .05) c = poured(p, far, blur, field(at * 90.) * .7);
+		else c = carried(p, far, 16., blur, field(at * 14.) * .7);
 		if (quick > .02) {
 			// Threads of falling water, brighter and darker, in the fall's own colour.
 			vec2 q = at * picture_size;

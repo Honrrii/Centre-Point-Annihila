@@ -1047,6 +1047,18 @@
           ]
         }
       }
+    },
+    "res://assets/first_horizon/cliff.glb": {
+      "kind": "asset",
+      "status": "Claude's First Horizon cliff, 2026-12-23. Not reviewed yet by Henry, so not approved art",
+      "apply_ranges": false,
+      "groups": {
+        "cliff": {
+          "category": "landmark",
+          "pieces": "*"
+        }
+      },
+      "notes": "The one piece of ground in the character creator, seen from as near as 0.6 m, and the only cliff in view: a landmark, not a building."
     }
   }
 }

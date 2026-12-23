@@ -8,10 +8,10 @@ title = "Volcanic Terraces"
 description = "Farms, forges and hot springs in the shadow of living volcanoes."
 horizon = 0.2656
 sun_at = Vector2(0.7234, 0.2188)
-sun_color = Color(1.000, 0.833, 0.666, 1)
-sun_energy = 2.26
-key_color = Color(1.000, 0.902, 0.798, 1)
-key_energy = 0.57
+sun_color = Color(1.000, 0.871, 0.741, 1)
+sun_energy = 2.80
+key_color = Color(1.000, 0.920, 0.835, 1)
+key_energy = 0.76
 ambient_color = Color(0.946, 0.832, 0.760, 1)
 ambient_energy = 0.36
 mist_color = Color(0.565, 0.459, 0.404, 1)
@@ -21,6 +21,7 @@ aurora = 0
 crystal = 0
 surf = 0
 underwater = 0
+facing_degrees = 9
 air = Dictionary[String, float]({
 "embers": 0.8,
 "ash": 0.9

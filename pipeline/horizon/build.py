@@ -149,6 +149,17 @@ def build(name, d, pictures, models, cache):
         # Foam is brighter than the rock around it.
         local = cv2.GaussianBlur(luma, (0, 0), max(width * .9, 8))
         m *= .25 + .75 * step(-.06, .07, luma - local)
+        # Whatever stands in front of the fall, a bridge or a roof, stays put.
+        core = m > .7
+        if core.sum() > 40:
+            yy = np.mgrid[:h, :w][0]
+            rows = np.unique(yy[core])
+            middle = [np.median(near[y][core[y]]) for y in rows]
+            run = cv2.blur(cv2.medianBlur(np.float32(middle)[:, None], 5), (1, 41))[:, 0]
+            level = np.interp(np.arange(h), rows, run)[:, None]
+            solid = (np.abs(near - level) > .07).astype(np.uint8)
+            solid = cv2.dilate(cv2.morphologyEx(solid, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)), np.ones((3, 3), np.uint8))
+            m *= 1 - cv2.GaussianBlur(solid.astype(np.float32), (0, 0), 1)
         fall = np.maximum(fall, m)
         flow += way * m[..., None] * (.55 + .45 * min(abs(y1 - y0) / 120., 1))
     for x0, y0, x1, y1, width in d.get("smoke", []):
@@ -207,6 +218,8 @@ def first_look(name, d, f, near, sky, w, h):
     x, y = int(np.clip(sx, 30, w - 30)), int(np.clip(sy, 30, h - 30))
     sun = f[y - 30:y + 30, x - 30:x + 30].reshape(-1, 3).mean(0)
     sun = sun / sun.max()
+    sun = sun * .75 + .25 * sun.mean() + .25 * (1 - sun.mean()) * np.array([1, .9, .8])
+    sun = sun / sun.max()
     far = f[(near > .1) & (near < .35)]
     mist = np.median(far, 0) if len(far) > 500 else f.reshape(-1, 3).mean(0)
     whole = f[:int(h * .8)].reshape(-1, 3).mean(0)
@@ -226,9 +239,9 @@ order = {order}
 horizon = {d['horizon'] / h:.4f}
 sun_at = Vector2({sx / w:.4f}, {sy / h:.4f})
 sun_color = {col(sun)}
-sun_energy = {.9 + 1.7 * strength:.2f}
+sun_energy = {1.2 + 2. * strength:.2f}
 key_color = {col(sun * .5 + .5 * np.array([1, .97, .93]))}
-key_energy = {.40 + .45 * whole.mean():.2f}
+key_energy = {.55 + .55 * whole.mean():.2f}
 ambient_color = {col(shade)}
 ambient_energy = {.22 + .36 * whole.mean():.2f}
 mist_color = {col(mist)}

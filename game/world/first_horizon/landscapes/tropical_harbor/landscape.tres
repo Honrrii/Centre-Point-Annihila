@@ -8,10 +8,10 @@ title = "Tropical Harbor"
 description = "Painted houses, waterfalls and a domed lighthouse on a warm turquoise bay."
 horizon = 0.2234
 sun_at = Vector2(0.8908, 0.0625)
-sun_color = Color(1.000, 0.987, 0.910, 1)
-sun_energy = 2.09
-key_color = Color(1.000, 0.979, 0.920, 1)
-key_energy = 0.64
+sun_color = Color(1.000, 0.990, 0.931, 1)
+sun_energy = 2.60
+key_color = Color(1.000, 0.980, 0.930, 1)
+key_energy = 0.85
 ambient_color = Color(0.915, 0.981, 0.940, 1)
 ambient_energy = 0.41
 mist_color = Color(0.443, 0.576, 0.541, 1)
@@ -21,6 +21,7 @@ aurora = 0
 crystal = 0
 surf = 0
 underwater = 0
+facing_degrees = 10
 air = Dictionary[String, float]({
 "motes": 0.7,
 "petals": 0.25
