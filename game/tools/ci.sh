@@ -57,6 +57,10 @@ run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd --
 for part in residents talk shops weather saving doors south north city water giant grounded steady; do
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
 done
+run progress 120 --headless --script tests/run.gd -- progress
+for part in rules keys bouts; do
+	run "combat_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat "$part"
+done
 run assets 600 --headless --script tests/run.gd -- assets
 run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd
 

@@ -32,7 +32,9 @@ Press **F1** in the game. The adapter line should say **AMD Radeon RX 6800M**. I
 | Mouse wheel | Camera distance |
 | C | Character panel: body type and decay |
 | R | Reset the market (the catch can be found again) |
-| Esc | Pause menu (resume, reset, quit) |
+| F | Raise or lower your weapon (see Fighting below) |
+| K | Skills: spend the points that levels give |
+| Esc | Pause menu (resume, reset, save, go to the training yard, quit) |
 | F1 | Performance overlay |
 | F2, F3 | Step through times of day, return to the clock |
 | F5 | Graphics quality: Low, Medium, High, Ultra |
@@ -45,6 +47,21 @@ Press **F1** in the game. The adapter line should say **AMD Radeon RX 6800M**. I
 | F9 | 30-second benchmark |
 | F10 | Realm-jump test, and back |
 | F11 | Fullscreen |
+
+### Fighting
+
+Press **F** to raise your hands. Full description: [martial-combat.md](../docs/martial-combat.md).
+
+| Input | Gamepad | Action |
+| --- | --- | --- |
+| F | Right stick click | Raise or lower the weapon |
+| Left mouse | RB | Light blow; three in a row make a combination |
+| Q | RT | Heavy blow |
+| Right mouse, held | LB | Guard. Raised just before a blow lands it turns the blow aside |
+| Ctrl with a direction | B | Dodge |
+| 1 2 3 4 5 | D-pad left, right | Bare hands, dagger, longsword, spear, staff |
+| Tab | LT | Slow time, on and off |
+| Shift | Left stick click | Run with the weapon in hand |
 
 A gamepad works too: left stick moves, right stick looks, A jumps, X interacts, Y opens the character panel, Start pauses.
 
@@ -92,6 +109,8 @@ Numbers from the cloud container used to build this (software rendering, no GPU)
 | `npc/` | NPC body, facing, patrol and dialogue data (`dialogues/*.tres`) |
 | `world/` | The market, its streamed harbor cell, the realm test space, region streamer, brass thread and water shaders |
 | `ui/` | HUD, dialogue, pause menu, character panel |
+| `combat/` | Moves and their numbers, the fighting rules, weapons, the training yard and its partners |
+| `progress/` | Experience, levels, skill points and the skills panel (`Progress`) |
 | `debug/` | Performance overlay, logs and benchmark (`Perf`) |
 | `assets/` | Imported art. `pipeline_test/` holds the Blender import test crate |
 | `tools/` | Scripts that generate the graybox scenes and the input map |
@@ -109,6 +128,8 @@ godot --headless --script tests/run.gd -- characters   # body types, decay slide
 godot --headless --script tests/run.gd -- regions      # streaming, realm jump and return
 godot --headless --script tests/run.gd -- outskirts    # North Road: seam, brook, road, walks, bounds
 godot --headless --script tests/run.gd -- interaction  # cooldown on game time (hitch, pause, slow motion)
+godot --headless --script tests/run.gd -- progress     # experience, levels, skill points, the saved record
+godot --headless --fixed-fps 60 --script tests/run.gd -- combat [rules|keys|bouts]  # fighting
 godot --headless --script tests/run.gd -- leaks        # object count flat over repeated realm jumps and streams
 godot --headless --script tests/run.gd -- scenes       # every import present, every scene loads and runs
 godot --headless --script tests/import_check.gd        # Blender crate import

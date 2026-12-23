@@ -28,6 +28,7 @@ var _legs: Array[Node3D] = []
 var _body: Node3D
 var _liora: LioraBody
 var _stride := 0.0
+var _lunge := 0.0  # the quadruped has no fighting clips yet, so it leans into a blow
 
 func _ready() -> void:
 	build(plan)
@@ -155,6 +156,33 @@ func reach() -> void:
 	if _liora:
 		_liora.reach()
 
+# --- Fighting, see combat/player_combat.gd ---------------------------------------------
+
+## "" puts the weapon away. The placeholder quadruped has no hands to hold one.
+func arm(weapon: String) -> void:
+	if _liora:
+		_liora.arm(weapon)
+
+func can_hold_weapons() -> bool:
+	return _liora != null
+
+func held() -> MeshInstance3D:
+	return _liora.held() if _liora else null
+
+func blow(clip: String, fade: float) -> void:
+	if _liora:
+		_liora.blow(clip, fade)
+	else:
+		_lunge = {"light1": 0.5, "light2": 0.5, "light3": 0.7, "heavy": 1.0, "flinch": -0.4, "stagger": -0.8, "block": -0.2}.get(clip, 0.0)
+
+func rest() -> void:
+	if _liora:
+		_liora.rest()
+
+func hold_stance(delta: float, way: Vector2, guarding: bool, running: bool, tempo: float) -> void:
+	if _liora:
+		_liora.hold_stance(delta, way, guarding, running, tempo)
+
 func animate(delta: float, speed: float, airborne: bool) -> void:
 	if _liora:
 		_liora.animate(delta, speed, airborne)
@@ -165,4 +193,6 @@ func animate(delta: float, speed: float, airborne: bool) -> void:
 	for i in _legs.size():
 		var phase := PI if i in [1, 2] else 0.0
 		_legs[i].rotation.x = 0.5 if airborne else sin(_stride + phase) * amount
+	_lunge = move_toward(_lunge, 0.0, delta * 3.0)
+	_body.position.z = lerpf(_body.position.z, -_lunge * 0.6, minf(1.0, delta * 16.0))
 	_body.position.y = absf(sin(_stride)) * 0.04 * minf(speed, 1.0)

@@ -66,6 +66,28 @@ func _ground(far: bool) -> ShaderMaterial:
 	return m
 
 
+## Treads the grass off along lines of [from, to, half width], for places added
+## without a new bake. The meadow keeps off trodden ground by itself.
+func tread(paths: Array) -> void:
+	var map: Image = cover_a.get_image()
+	for path: Array in paths:
+		var from: Vector2 = path[0]
+		var to: Vector2 = path[1]
+		var half: float = path[2]
+		var box := Rect2(from, Vector2.ZERO).expand(to).grow(half + 2.0)
+		for z in range(floori(box.position.y), ceili(box.end.y)):
+			for x in range(floori(box.position.x), ceili(box.end.x)):
+				var at := Vector2i(x, z) - bank.area.position
+				if not Rect2i(Vector2i.ZERO, map.get_size()).has_point(at):
+					continue
+				var here := Vector2(x, z)
+				var gone := here.distance_to(Geometry2D.get_closest_point_to_segment(here, from, to))
+				var c := map.get_pixelv(at)
+				c.g = maxf(c.g, 1.0 - smoothstep(half - 0.9, half + 0.9, gone))
+				map.set_pixelv(at, c)
+	cover_a.update(map)
+
+
 func area4() -> Vector4:
 	return Vector4(bank.area.position.x, bank.area.position.y, bank.area.size.x, bank.area.size.y)
 

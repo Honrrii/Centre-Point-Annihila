@@ -69,6 +69,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	look /= maxf(Engine.time_scale, 0.05)  # slowed time slows the world, not the eye
 	yaw -= look.x * stick_speed * delta
 	pitch = clampf(pitch - look.y * stick_speed * delta, min_pitch, max_pitch)
 	_apply_rotation()

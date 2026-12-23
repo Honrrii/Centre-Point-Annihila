@@ -12,6 +12,12 @@ func _ready() -> void:
 	Game.flag_changed.connect(func(_f, _v): _update_objective())
 	Game.reset_requested.connect(_on_reset)
 	_update_objective()
+	if GreaterBellhaven.wanted():
+		add_child(TrainingYard.new())
+	# Whoever finished the lake's story before experience existed gets theirs now.
+	var song := get_node_or_null("LakeSong")
+	if song and song.seen("letter"):
+		Progress.award.call_deferred(&"lake_that_sings")
 	Perf.record_load("Launch to market ready", Time.get_ticks_msec())
 
 func _on_reset() -> void:
@@ -30,5 +36,6 @@ func _physics_process(_delta: float) -> void:
 	if not _reached_end and Game.has_flag(Tintinnel.FLAG) and thread_end \
 			and player.global_position.distance_to(thread_end.global_position) < 3.0:
 		_reached_end = true
+		Progress.award(&"brass_thread")
 		Game.say("The brass thread runs on beneath the water. This is as far as the slice goes for now.", 6.0)
 		_update_objective()
