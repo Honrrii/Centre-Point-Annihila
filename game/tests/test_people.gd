@@ -1,9 +1,12 @@
 # xvfb-run godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> <what> [names]
 # Studio pictures of the townspeople kit. Needs a renderer; not a pass/fail test.
 #   crowd [species] [seed]      twelve varied people
-#   trades                      one of each occupation at work
+#   trades [species]                   one of each occupation at work
 #   heads <id,id>               portraits: front, three-quarter, side, rear
-#   face <head>                one face: open, blinking, talking
+#   face <head or recipe>      one face: open, blinking, talking
+#   recipes <id,id>            saved people from npc/recipes
+#   village <orren|nell|iva|jo|mina> [frame] [--quality=medium]   in Bellhaven at 11:45
+#   undead <species|recipe,..>  six stages of DecayProfile
 #   clips <build,head> <clip,clip>
 extends Node3D
 
@@ -66,14 +69,46 @@ func pose(v: Villager, clip: String, t: float) -> void:
 	v.animate(0.4)
 	v.animation.seek(t, true)
 
+## One neighbour where they work, with Liora beside them.
+func village(who: String) -> void:
+	get_window().size = Vector2i(960, 540)
+	var market: Node3D = load("res://world/bellhaven/market.tscn").instantiate()
+	get_tree().root.add_child(market)
+	get_tree().current_scene = market
+	market.hud.visible = false
+	Game.minutes = 705
+	Game.clock_running = false
+	await frames(2)
+	var neighbors := market.get_node("Neighbors")
+	neighbors.caption.visible = false
+	market.get_node("GoldenHours").label.visible = false
+	var body: Villager = neighbors.people[who.capitalize()] if who in ["jo", "mina"] else neighbors.bodies[who.capitalize()]
+	body.finish()
+	var at := body.global_position
+	var ahead := -body.global_basis.z
+	var side := ahead.cross(Vector3.UP)
+	market.player.global_position = at + ahead * 1.5 + side * 0.9
+	market.player.avatar.look_at(at + Vector3.UP * market.player.avatar.global_position.y)
+	market.player.set_physics_process(false)
+	camera.reparent(market)
+	camera.make_current()
+	look(at + ahead * 4.2 - side * 1.6 + Vector3.UP * 1.75, at + ahead * 0.4 + side * 0.3 + Vector3.UP * 1.05, 38)
+	await frames(2)
+	await shot("village_" + who)
+
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 1:
 		out = args[1]
 	DirAccess.make_dir_recursive_absolute(out)
-	studio()
 	var what := args[2] if args.size() > 2 else "crowd"
 	var extra := args[3] if args.size() > 3 else ""
+	if what == "village":
+		add_child(camera)
+		await village(extra)
+		get_tree().quit()
+		return
+	studio()
 	match what:
 		"crowd":
 			var kinds := extra.split(",") if extra else PackedStringArray(["human"])
@@ -89,14 +124,19 @@ func _ready() -> void:
 		"trades":
 			var i := 0
 			for id: String in VillagerCasting.TRADES:
-				var v := place(VillagerCasting.varied(40 + i, id, "human"), Vector3((i % 5 - 2) * 1.5, 0, (i / 5) * -1.9 + 1.0), 25)
+				var v := place(VillagerCasting.varied(40 + i, id, extra if extra else "human"), Vector3((i % 5 - 2) * 1.5, 0, (i / 5) * -1.9 + 1.0), 25)
 				pose(v, VillagerCasting.activity_for(id), 0.5)
+				v._place_tool() if v._tool.visible else null
 				i += 1
 			look(Vector3(0, 2.2, -11), Vector3(0, 0.95, 0), 20)
 			await shot("trades")
 		"face":  # <head>: one face large, then blinking, then talking
-			var r := VillagerCasting.varied(3, "resident", PeopleKit.shared().heads[extra].kin)
-			r.head = extra
+			var r: VillagerRecipe
+			if ResourceLoader.exists("res://npc/recipes/%s.tres" % extra):
+				r = load("res://npc/recipes/%s.tres" % extra)
+			else:
+				r = VillagerCasting.varied(3, "resident", PeopleKit.shared().heads[extra].kin)
+				r.head = extra
 			var v := place(r, Vector3.ZERO, 20)
 			v.play("idle")
 			v.animate(0.1)
@@ -106,8 +146,39 @@ func _ready() -> void:
 			v._blink = -0.07
 			v._small_motions(0.0)
 			await shot("face_blink")
-			v.skeleton.set_bone_pose_rotation(v._bones.jaw, Quaternion(Vector3.RIGHT, -float(v._head.jaw_turn)))
+			v.skeleton.set_bone_pose_rotation(v._bones.jaw, Quaternion(Vector3.RIGHT, -float(v._head.get("jaw_turn", 0.085))))
 			await shot("face_talk")
+		"recipes":  # saved people, front and three-quarter: orren,nell,...
+			var i := 0
+			var names := extra.split(",")
+			for id in names:
+				var r: VillagerRecipe = load("res://npc/recipes/%s.tres" % id)
+				pose(place(r, Vector3((names.size() * 0.5 - 0.5 - i) * 1.15, 0, 0), -18), "idle", 0.5 + i * 0.4)
+				i += 1
+			look(Vector3(0, 1.5, -9.0), Vector3(0, 0.92, 0), 22)
+			await shot("recipes")
+			look(Vector3(0, 1.75, -9.0), Vector3(0, 1.60, 0), 7.2)
+			get_window().size = Vector2i(1600, 500)
+			await shot("recipes_faces")
+		"undead":  # <species or recipe,...>: six stages, a row each
+			var y := 0
+			for id in extra.split(","):
+				for k in 6:
+					var r: VillagerRecipe
+					if VillagerCasting.SPECIES.has(id):
+						r = VillagerCasting.varied(7, "resident", id)
+					else:
+						r = (load("res://npc/recipes/%s.tres" % id) as VillagerRecipe).duplicate()
+					r.decay = DecayProfile.STAGES[k].decay
+					pose(place(r, Vector3((2.5 - k) * 0.8, 0, y * 8.0), -20), "idle", 0.5)
+				var head := (PeopleKit.shape("builds", VillagerCasting.varied(7, "resident", id).build).joints as PackedVector3Array)[PeopleKit.shared().bones.find("head")].y if VillagerCasting.SPECIES.has(id) else 1.5
+				look(Vector3(0, head, y * 8.0 - 6.0), Vector3(0, head - 0.02, y * 8.0), 13)
+				get_window().size = Vector2i(1800, 560)
+				await shot("undead_" + id)
+				look(Vector3(0, 1.3, y * 8.0 - 7.0), Vector3(0, 0.95, y * 8.0), 19)
+				get_window().size = Vector2i(1800, 900)
+				await shot("undead_full_" + id)
+				y += 1
 		"heads":
 			var ids := extra.split(",")
 			var y := 0

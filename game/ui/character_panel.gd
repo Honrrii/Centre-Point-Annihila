@@ -95,4 +95,4 @@ func _on_decay(value: float) -> void:
 
 func _update_state() -> void:
 	var d := _slider.value
-	_state.text = "%d%%  %s" % [d, "living" if d < 5 else ("gaunt" if d < 45 else ("partly bone" if d < 90 else "skeletal"))]
+	_state.text = "%d%%  %s" % [d, DecayProfile.stage_name(d / 100.0)]

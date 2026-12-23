@@ -4,7 +4,7 @@ class_name VillagerRecipe
 extends Resource
 
 ## Colour groups. Every piece belongs to one, and takes three colours from it.
-enum Slot { TOP, OVER, LEGS, LEATHER, SKIN, HAIR, METAL, EYES, WRAP, FUR, FUR_LIGHT, EAR, HORN }
+enum Slot { TOP, OVER, LEGS, LEATHER, SKIN, HAIR, METAL, EYES, WRAP, FUR, FUR_LIGHT, EAR, HORN, HAT, BONE }
 
 @export var species := "human"
 ## A key of PeopleKit.builds, which sets proportions and the skeleton family.
@@ -13,6 +13,8 @@ enum Slot { TOP, OVER, LEGS, LEATHER, SKIN, HAIR, METAL, EYES, WRAP, FUR, FUR_LI
 @export var head := "f_soft"
 @export var hair := "bun"
 @export var beard := ""
+## straw, baker, bonnet, cap, headscarf or nothing. For heads that can wear hair.
+@export var hat := ""
 ## Painted face: face_woman, face_man, face_elder. Empty keeps the head's own.
 @export var face := ""
 @export var outfit: PackedStringArray = ["shirt", "trousers", "boots", "belt", "arms"]
@@ -21,13 +23,15 @@ enum Slot { TOP, OVER, LEGS, LEATHER, SKIN, HAIR, METAL, EYES, WRAP, FUR, FUR_LI
 @export var occupation := ""
 ## 1 is the build's own height.
 @export_range(0.85, 1.15) var stature := 1.0
+## 0 living, 1 bare bone: see DecayProfile.STAGES.
 @export_range(0.0, 1.0) var decay := 0.0
+@export var undead: DecayProfile
 @export var seed := 0
 
 func palette(slot: int) -> PackedColorArray:
 	if colors.has(slot):
 		return colors[slot]
-	return DEFAULTS[slot]
+	return DEFAULTS.get(slot, DEFAULTS[Slot.WRAP])
 
 const DEFAULTS := {
 	Slot.TOP: [Color("d9cdb4"), Color("b09a72"), Color("8a6a3c")],
@@ -42,5 +46,6 @@ const DEFAULTS := {
 	Slot.FUR: [Color("8a7a68"), Color("b0a08a"), Color("4a3a30")],
 	Slot.FUR_LIGHT: [Color("d8cdb8"), Color("e8e0d0"), Color("8a7a68")],
 	Slot.EAR: [Color("8a7a68"), Color("b8786a"), Color("2e2628")],
+	Slot.BONE: [Color("cfc2a2"), Color("94805e"), Color("2e2420")],
 	Slot.HORN: [Color("5a4a3c"), Color("c8b894"), Color("2e2628")],
 }

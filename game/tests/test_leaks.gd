@@ -30,6 +30,9 @@ func _ready() -> void:
 	Game.clock_running = false
 	var player: PlayerController = market.player
 	var streamer: RegionStreamer = market.get_node("HarborStreamer")
+	# The first line of village chatter, a few seconds in, creates its font objects
+	# once. Have it happen before counting, not somewhere in the middle.
+	market.get_node("Neighbors").say("Counting")
 	await frames(10)
 	while streamer.state != RegionStreamer.State.LOADED:
 		await get_tree().process_frame
