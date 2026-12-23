@@ -4,7 +4,7 @@
 # outskirts, env004, hours, assets, route_plan, interaction, scenes, leaks,
 # villagers, greater [part], interiors [part], wild [part], armory [part], progress, horizon, combat [part],
 # foes [part], creator [part],
-# creator_speed; and with a renderer tour, fight_pictures, fight_scene,
+# creator_speed; and with a renderer tour, fight_pictures, fight_scene, wild_pictures,
 # horizon_pictures and creator_pictures.
 extends SceneTree
 

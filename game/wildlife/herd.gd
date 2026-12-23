@@ -142,11 +142,12 @@ func _fits(p: Vector2) -> bool:
 
 
 ## Can one of them go there?
-func suits(at: Vector3) -> bool:
+## `spare` metres shallower than it could bear, to turn round in time.
+func suits(at: Vector3, spare := 0.0) -> bool:
 	if _need == "shallow":
-		return region.water_over(at + Vector3.UP * (region.height(at.x, at.z) - at.y)) < 0.5
+		return region.water_over(at + Vector3.UP * (region.height(at.x, at.z) - at.y)) < 0.5 - spare
 	# Frogs cross the shallows on the bottom.
-	return region.water_over(Vector3(at.x, region.height(at.x, at.z), at.z)) < (0.05 if _need == "dry" else 0.8)
+	return region.water_over(Vector3(at.x, region.height(at.x, at.z), at.z)) < (0.05 if _need == "dry" else 0.8 - spare)
 
 
 ## Where the company is now, by the hour.
@@ -171,14 +172,24 @@ func _plan() -> void:
 ## A place for one of them to go to, or INF.
 func spot(rng: RandomNumberGenerator) -> Vector3:
 	if not _spots.is_empty():
-		var s := _spots[rng.randi() % _spots.size()]
-		return Vector3(s.x, region.height(s.x, s.y), s.y)
+		for i in 6:
+			var s := _spots[rng.randi() % _spots.size()]
+			if _open_above(s):
+				return Vector3(s.x, region.height(s.x, s.y), s.y)
+		return Vector3.INF
 	var wide := (0.22 if resting or drinking else 0.5) * float(row.roam)
 	for i in 8:
 		var p := centre + Vector2.from_angle(rng.randf() * TAU) * wide * sqrt(rng.randf())
-		if _fits(p):
+		if _fits(p) and _open_above(p):
 			return Vector3(p.x, region.height(p.x, p.y), p.y)
 	return Vector3.INF
+
+
+## Nothing built or grown over it: no landing stage, trunk or boulder.
+func _open_above(p: Vector2) -> bool:
+	var y := region.height(p.x, p.y)
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 4.0, p.y), Vector3(p.x, y + 0.3, p.y), 1)
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 ## How far outside its company an animal is; 0 when with them.
