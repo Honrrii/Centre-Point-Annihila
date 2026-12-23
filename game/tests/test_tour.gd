@@ -68,6 +68,7 @@ func _ready() -> void:
 		camera.rotation = Vector3(deg_to_rad(v[4]), deg_to_rad(v[3]), 0)
 		if region:
 			region.weather.call_up(RegionWeather.KINDS[int(v[6])] if v.size() > 6 else "clear", true)
+			market.get_node("GoldenHours").apply_time()
 			region.settle(at)
 			region.colossus.tend(camera, 0.1, true)
 			for i in 200:

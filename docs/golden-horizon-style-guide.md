@@ -49,7 +49,7 @@ Plants follow reasons: willows and reeds near water, pines up high and in the co
 
 ## People
 
-Characters come from the people kit (`game/npc/people/`). Trade decides clothes, species decides body, and neither decides personality. Town constructs stand 2 to 3 m; giants belong to the open wilds. Faces and hands get the detail, and cloth stays in large folds.
+Characters come from the people kit (`game/npc/people/`). Trade decides clothes, species decides body, and neither decides personality. Town constructs stand 2 to 3 m; huge ones belong to the open wilds. Faces and hands get the detail, and cloth stays in large folds.
 
 ## Composition
 

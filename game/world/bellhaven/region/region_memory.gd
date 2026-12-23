@@ -12,7 +12,7 @@ const DISTRICTS := [
 	["The Bell Terrace", -62.0, -640.0, 40.0], ["The Farmlands", -260.0, 320.0, 130.0], ["Bellhaven Wilds", -330.0, -110.0, 130.0],
 ]
 const FINDS := [
-	["the old tower", -334.0, -56.0, 13.0], ["the hollow tree", -398.0, -120.0, 9.0], ["the cave", -478.0, -150.0, 16.0], ["the sleeping giant of stone", -462.0, 82.0, 18.0],
+	["the old tower", -334.0, -56.0, 13.0], ["the hollow tree", -398.0, -120.0, 9.0], ["the cave", -478.0, -150.0, 16.0], ["the stone sleeper", -462.0, 82.0, 18.0],
 	["the ring of cairns", -214.0, -44.0, 11.0], ["the still pond", -346.0, -124.0, 21.0],
 ]
 const LANDMARKS := [

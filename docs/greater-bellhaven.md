@@ -30,7 +30,7 @@ F5 still sets graphics quality. Start with `-- --no-region` to get the village a
 | Artisan Quarter | 18 | 10 | Smithy, carpenter, tailor, leatherworker, baker, alchemist, jeweler, guildhall |
 | Upper Bellhaven | 29 | 10 | Four terraces, library, concert hall, academy, council house, great bell |
 | Farmlands | 15 | 9 | Fields, orchard, barns, two mills, animals |
-| Bellhaven Wilds | 11 | 2, and a cave | Ruins, stream and pond, ranger hut, hollow tree, resting giant, walking giant |
+| Bellhaven Wilds | 11 | 2, and a cave | Ruins, stream and pond, ranger hut, hollow tree, resting stone construct, walking huge construct |
 | **All** | **97** | **39** | Plus the grand bridge and about 2,100 placed props |
 
 **People.** 120 inhabitants: the five villagers and 115 new residents, 80% nonhuman, in the numbers Honri set. Each has a home, a job, a schedule, traits, interests, ties and lines of their own. **Every new name, age, tie and line is provisional until Honri approves it**; they are all in `pipeline/region/residents.txt`, one person per line. "Estuary" is the working name for the aquatic people. Lamia are left out until they can move convincingly.
@@ -48,7 +48,7 @@ F5 still sets graphics quality. Start with `-- --no-region` to get the village a
 | `region.gd` | Joins the region to the village and owns the rest |
 | `region_land.gd`, `region_growth.gd`, `region_places.gd` | Land, plants and buildings, each loaded and dropped by distance |
 | `region_people.gd` | Finds where each resident is from the clock. Only the nearest 26 at most (31 on Ultra) get a body |
-| `region_life.gd`, `region_colossus.gd` | Herds, birds, butterflies, and the walking giant |
+| `region_life.gd`, `region_colossus.gd` | Herds, birds, butterflies, and the huge walking construct |
 | `region_shops.gd`, `region_memory.gd` | Stock and supply; saving |
 | `region_weather.gd`, `region_sound.gd` | Weather and wet ground; a pool of 12 moving voices, and the great bell |
 
@@ -84,7 +84,23 @@ Headless, in a cloud container, Godot 4.8:
 
 **Frame rate is unknown until it runs on the RX 6800M laptop.** The target is 60 FPS at 1080p. Counts below hold on any machine.
 
-COUNTS
+| View (1600×900, Medium unless noted) | Draw calls | Triangles |
+| --- | --- | --- |
+| Waterfront, golden hour (High) | 821 | 2,323,638 |
+| Waterfront from the lake | 983 | 1,047,129 |
+| Waterfront, midday | 470 | 997,381 |
+| Waterfront from above | 570 | 837,536 |
+| Artisan Quarter | 707 | 998,384 |
+| Guildhall, supper | 1,214 | 1,217,085 |
+| Concert hall | 458 | 1,085,337 |
+| Upper market terrace | 540 | 725,748 |
+| Upper city from above | 457 | 628,764 |
+| Grand Crossing | 604 | 553,701 |
+| Farmlands | 460 | 410,228 |
+| Wilds | 795 | 404,449 |
+| Skyline across the lake | 1,157 | 954,452 |
+
+Measured on a software renderer, which gives the same counts as a real card but not the same speed. Triangle counts leave out some instanced plants, so judge plants by GPU time.
 
 The region takes about 0.3 to 0.5 s to build at start. A close resident has at most 23,400 triangles and a distant one 2,330. After walking away and back, object and memory counts return to the same numbers.
 
@@ -94,7 +110,7 @@ The region takes about 0.3 to 0.5 s to build at start. A close resident has at m
 
 1. **Laptop measurement and a hand-played pass.** These come before anything else.
 2. **Residents hold no tools yet.** The smith hammers without a hammer.
-3. **The walking giant** borrows the town construct's body, clothes included. A body of its own is planned with the character work.
+3. **The huge walking construct** borrows the town construct's body, clothes included. A body of its own is planned with the character work.
 4. **No economy.** `take()` and `supply_of()` in `region_shops.gd` are where one would attach.
 5. **Talk is short:** two personal lines each, then lines about the day, their ties and interests.
 6. **Weather doesn't change schedules.** Residents stay out in the rain.
@@ -109,6 +125,30 @@ The region takes about 0.3 to 0.5 s to build at start. A close resident has at m
 
 ## Pictures
 
-PICTURES
+**Waterfront: concept and engine**
+
+![Waterfront: concept and engine](images/golden-horizon/waterfront-concept.jpg)
+
+**Light and weather**
+
+![Light and weather](images/golden-horizon/day-night.jpg)
+
+**Districts**
+
+![Districts](images/golden-horizon/districts.jpg)
+
+**Residents**
+
+![Residents](images/golden-horizon/residents.jpg)
+
+**Indoors**
+
+![Indoors](images/golden-horizon/interiors.jpg)
+
+**Distant views**
+
+![Distant views](images/golden-horizon/distant-views.jpg)
+
+Pictures were taken at Medium, except the golden-hour waterfront, which is at High.
 
 Style rules: [golden-horizon-style-guide.md](golden-horizon-style-guide.md). Assets and licences: [golden-horizon-assets.md](golden-horizon-assets.md).

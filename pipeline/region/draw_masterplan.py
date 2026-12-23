@@ -15,7 +15,7 @@ from plan import DISTRICTS, X0, X1, Z0, Z1  # noqa: E402
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 WORK, OUT = sys.argv[1], sys.argv[2]
 S = 1.5
-NOTES = [("The great bell", -62, -662), ("Sky ring (far landmark)", -300, -800), ("Ruins", -300, -50), ("Resting giant", -440, 88), ("Mill pond", -346, -96),
+NOTES = [("The great bell", -62, -662), ("Sky ring (far landmark)", -300, -800), ("Ruins", -300, -50), ("Stone sleeper", -440, 88), ("Mill pond", -346, -96),
          ("Cave", -478, -170), ("Windmills", -330, 196), ("Orchard", -236, 412), ("Lake", 190, -120), ("Gorge", -240, -318), ("South road", -60, 470),
          ("North Road", -128, -206)]
 
