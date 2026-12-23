@@ -319,7 +319,7 @@ func blow(clip: String, fade: float) -> void:
 	(graph.get_node(last) as AnimationNodeOneShot).fadeout_time = fade
 	(graph.get_node("blow_" + slot) as AnimationNodeOneShot).fadein_time = fade
 	(graph.get_node("blow_" + slot) as AnimationNodeOneShot).fadeout_time = 0.14
-	_fighting["blow_" + slot].animation = "fight/" + Moves.clip_name(weapon, clip, shielded)
+	_fighting["blow_" + slot].animation = "fight/" + Moves.clip_name(weapon if weapon else "fists", clip, shielded)
 	tree["parameters/%s/request" % last] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
 	tree["parameters/tempo_%s/scale" % slot] = 1.0
 	tree["parameters/blow_%s/request" % slot] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE

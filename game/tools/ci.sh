@@ -77,6 +77,9 @@ done
 for part in rows senses fight_people fight_dead fight_rest record world defeat; do
 	run "foes_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- foes "$part"
 done
+for part in records pack loot trade wield shots panels finds loop; do
+	run "armory_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- armory "$part"
+done
 run assets 600 --headless --script tests/run.gd -- assets
 run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd
 

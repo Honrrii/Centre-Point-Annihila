@@ -39,7 +39,8 @@ var facing := Callable()
 var side := Sides.PLAYER
 var weapon := "fists"
 ## What the very thing in hand does to its family's moves, as multipliers:
-## damage, speed, reach, stamina, poise, guard. Anything left out is 1.
+## damage, speed, reach, stamina, poise, guard. Anything left out is 1. It may
+## also bring its own `kind` of harm (see Arsenal.arm_of).
 var arm := {}
 ## Moves of a body that does not fight with a weapon from Moves, in the same
 ## shape: {reach, guard, guard_cost, kind, light = [...], heavy = {...}}.
@@ -112,7 +113,7 @@ func reach() -> float:
 
 
 func kind_of_harm() -> String:
-	return handling().get("kind", "blunt")
+	return arm.get("kind", handling().get("kind", "blunt"))
 
 
 func next_move(heavy := false) -> Dictionary:
