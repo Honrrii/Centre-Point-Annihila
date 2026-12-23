@@ -42,8 +42,8 @@ const KINDS := {
 
 ## Those that come in numbers, drawn together and never touched: see swarm.gd.
 const SWARMS := {
-	"trout": {swims = true, pace = 0.55, spell = 7.0, seen = 34.0, beat = 2.2, reach = 0.10, deep = 0.24, shy = 3.4, size = Vector2(0.8, 1.25)},
-	"moss_carp": {swims = true, pace = 0.22, spell = 15.0, seen = 36.0, beat = 0.8, reach = 0.10, deep = 0.42, shy = 2.4, size = Vector2(0.85, 1.35)},
+	"trout": {swims = true, pace = 0.55, spell = 7.0, seen = 34.0, beat = 2.2, reach = 0.10, deep = 0.24, shy = 3.4, size = Vector2(1.15, 1.8)},
+	"moss_carp": {swims = true, pace = 0.22, spell = 15.0, seen = 36.0, beat = 0.8, reach = 0.10, deep = 0.42, shy = 2.4, size = Vector2(1.0, 1.5)},
 	"dragonfly": {pace = 2.6, spell = 2.4, seen = 30.0, beat = 26.0, reach = 34.0, low = 0.35, high = 1.5, size = Vector2(0.9, 1.15), hours = [8.0, 19.0], dry = true},
 	"firefly": {pace = 0.5, spell = 6.0, seen = 70.0, beat = 22.0, reach = 40.0, low = 0.4, high = 2.4, size = Vector2(1.3, 1.9), hours = [19.2, 1.5], dry = true, blinks = true},
 	"glow_moth": {pace = 0.7, spell = 4.0, seen = 60.0, beat = 4.0, reach = 52.0, low = 0.6, high = 2.8, size = Vector2(0.9, 1.4), hours = [20.0, 5.0], dry = true},

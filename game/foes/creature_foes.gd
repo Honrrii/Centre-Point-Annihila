@@ -124,6 +124,6 @@ const DENS := [
 		about = "Four cairns by the path to the cave. Three metres off, they are not cairns."},
 	{id = "spire_watch", x = -470.0, z = -110.0, roam = 0.4, who = [&"shard_sentinel"], back = 0.0,
 		about = "Crystal set to watch the spires. It wakes, and gives you time to leave."},
-	{id = "sleeping_grove", x = -462.0, z = 82.0, roam = 0.4, who = [&"hollow_grove"], back = 0.0,
-		about = "A thicket on a knoll, with roots that were not there last year."},
+	{id = "sleeping_grove", x = -444.0, z = 106.0, roam = 0.4, who = [&"hollow_grove"], back = 0.0,
+		about = "A thicket below the old walls, with roots that were not there last year."},
 ]

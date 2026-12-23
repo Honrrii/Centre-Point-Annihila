@@ -10,7 +10,7 @@
 4. Be near (-335, -2) when the hour changes. The **bell keeper** rings it.
 5. Walk slowly toward the deer at (-466, 214), then run at them. They notice a standing person at half the distance, a runner at one and a half times.
 6. Wade into the pond at (-346, -124): trout part around you, a heron leaves, frogs go under. Come back after 8 PM for fireflies, and to the glowing caps at (-440, -200) for moths.
-7. To fight: boar at (-398, 112), rakes at (-498, 168), cairns at (-446, -132) by the cave path, the shard sentinel at (-470, -110), the sleeping grove at (-462, 82), Old Thornback at (-500, 292). After dark: gloomcrawlers at (-474, -158) and the hollow stag at (-400, -248).
+7. To fight: boar at (-398, 112), rakes at (-498, 168), cairns at (-446, -132) by the cave path, the shard sentinel at (-470, -110), the sleeping grove at (-444, 106), Old Thornback at (-500, 292). After dark: gloomcrawlers at (-474, -158) and the hollow stag at (-400, -248).
 
 Coordinates are x and z in metres. The controls are the ones you know; nothing new was added.
 
@@ -23,7 +23,7 @@ The rule was that none of them is a person in a costume. No construct wears clot
 | Tor warden | 12.2 m | A hill on its knuckles: basalt forearms, turf, standing stones and one bent pine on its back | No head. Small lights in a hollow of the chest, which gather toward what it watches | Walks the western clearing. Peaceful |
 | Ruin walker | 10.4 m | Four columns, a piece of roof, and a door arch carried low in front | Asleep it is a ruin; only its drums don't quite line up | Sleeps as the old gate. Curious, peaceful |
 | Bell keeper | 6.8 m | A bronze bell gliding on six short legs, with turning rings and a shuttered lamp | The lamp looks at one thing at a time. It rakes the ground and rings the hours | Tends the old ground east of the clearing. Peaceful |
-| Hollow grove | 15.2 m | Roots that lifted the stones they grew round: three long legs, a cage of ribs, a seed the size of a cart | The seed swings toward whatever it is minding | Dormant on a knoll. Warns, then defends |
+| Hollow grove | 15.2 m | Roots that lifted the stones they grew round: three long legs, a cage of ribs, a seed the size of a cart | The seed swings toward whatever it is minding | Dormant below the old walls. Warns, then defends |
 | Shard sentinel | 7.5 m | A split geode whose pieces do not touch | Struck, the pieces drift; spent, they drop | Dormant by the spires. Warns, then defends |
 | Cairnling | 1.1 m | Five stones and two feet | The stones float a little apart | Four by the cave path. They look like cairns until 3 m |
 
