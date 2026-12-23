@@ -102,6 +102,8 @@ static func _coat(r: VillagerRecipe, p: Dictionary) -> void:
 
 static func _eyes(r: VillagerRecipe, p: Dictionary) -> void:
 	r.colors[S.EYES] = PackedColorArray([_pick(p, "eye_white", Color("e6dccf")), Color(p.eye as String), Color("101018")])
+	if p.get("eye_other", ""):
+		r.eye_right = PackedColorArray([r.colors[S.EYES][0], Color(p.eye_other as String), Color("101018")])
 
 
 static func _dead(c: Dictionary) -> DecayProfile:

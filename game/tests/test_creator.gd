@@ -1,9 +1,11 @@
-# godot --headless --fixed-fps 60 --script tests/run.gd -- creator [record|controls|screen|journey|bodies]
+# godot --headless --fixed-fps 60 --script tests/run.gd -- creator [record|controls|screen|haste|bodies|journey]
 # The character record, every control on every people, the creator's screen, and a
 # whole journey from the title into Bellhaven and back.
 extends Node
 
 const FOLDER := "user://creator_test/"
+## What the skin shader is told about one person.
+const SHOWN := ["decay", "flesh_tint", "socket_light", "undead_course", "marks_on", "marks_a", "marks_b", "marks_c", "marks_d", "marks_ink"]
 var failures := 0
 
 
@@ -18,7 +20,7 @@ func check(ok: bool, what: String) -> void:
 func _ready() -> void:
 	var parts := OS.get_cmdline_user_args().slice(1)
 	if parts.is_empty():
-		parts = ["record", "controls", "screen", "bodies", "journey"]
+		parts = ["record", "controls", "screen", "haste", "bodies", "journey"]
 	for part in parts:
 		print(part.capitalize())
 		await call(part)
@@ -122,7 +124,7 @@ func print_of(a: Avatar) -> int:
 	if figure is PlayerBody:
 		var v: Villager = figure.villager
 		all.append_array([v.scale, v.decay, v.body.mesh.surface_get_arrays(0)])
-		for n in ["decay", "flesh_tint", "socket_light", "undead_course"]:
+		for n in SHOWN:
 			all.append(v.body.get_instance_shader_parameter(n))
 	elif a.look:
 		all.append(a.look.value("decay"))
@@ -165,6 +167,8 @@ func controls() -> void:
 					"color": values = [c.swatches[0], "#13579b"]
 					"toggle": values = [false, true]
 				var l := base.copy()
+				if c.id == "ink":
+					l.set_value("tattoo_lines", 1.0)
 				if c.category == "undead" and c.id != "decay":
 					l.set_value("decay", 0.9)  # they colour what undeath uncovers
 				for r: String in {"cloth_over": "wear_over", "cloth_wrap": "wear_drape"}.values():
@@ -325,6 +329,54 @@ func screen() -> void:
 	check(o.title.visible and Traveler.look == null, "leaving goes back to the title and keeps nobody")
 	o.queue_free()
 	await frames(3)
+
+
+## However quickly it was arrived at, the same record is the same body.
+func haste() -> void:
+	var room := FittingRoom.new()
+	add_child(room)
+	var off := []
+	for id in SpeciesLibrary.playable():
+		for steps: Array in [[["decay", 0.66]], [["decay", 0.66], ["fat", 0.7], ["head_size", 0.5], ["wear_over", "vest"], ["age", 0.8], ["eye_size", 0.6]]]:
+			var l := dressed(id)
+			room.show_look(dressed("human" if id != "human" else "elf"))
+			room.finish()
+			room.show_look(l)
+			OS.delay_msec(12)  # the worker is well under way, and before that body has arrived:
+			for step: Array in steps:
+				if SpeciesLibrary.species(id).control(step[0], "kit"):
+					l.set_value(step[0], step[1])
+					room.show_look(l)
+				if step[0] == "head_size":
+					await get_tree().process_frame
+			room.finish()
+			for i in 3:
+				await get_tree().process_frame
+			room.finish()
+			var fresh := Avatar.new()
+			add_child(fresh)
+			fresh.wear(CharacterLook.from_dict(l.to_dict()))
+			fresh.figure().finish()
+			if drawn(room.avatar) != drawn(fresh):
+				off.append(id)
+			fresh.queue_free()
+	check(off.is_empty(), "changes made in a hurry end in the same body as the finished record %s" % str(off))
+	room.queue_free()
+	await frames(2)
+
+
+## What the mesh, its binds and its paint are, leaving out the pose.
+func drawn(a: Avatar) -> int:
+	var v: Villager = a.figure().villager
+	var all := [v.scale, v.body.mesh.surface_get_arrays(0), v.body.mesh.surface_get_material(0).get_instance_id()]
+	for n in SHOWN:
+		var told: Variant = v.body.get_instance_shader_parameter(n)
+		if told == null:  # what the shader takes when nothing was said
+			told = {"marks_on": Vector4(-1, 0, 0, 0), "marks_ink": Color(0.10, 0.16, 0.22)}.get(n, Vector3.ZERO)
+		all.append("%.3v" % told if told is Vector3 or told is Vector4 else str(told))
+	for i in v.body.skin.get_bind_count():
+		all.append(v.body.skin.get_bind_pose(i))
+	return hash(all)
 
 
 # --- Bodies at their limits ---------------------------------------------------------------------------

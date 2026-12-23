@@ -534,8 +534,12 @@ func _make_animation() -> void:
 ## away from the living rebuilds the body once, with bones inside.
 func set_decay(value: float) -> void:
 	decay = value
-	if not is_inside_tree() or _task >= 0:
-		return  # the mesh being made will pick it up
+	if not is_inside_tree():
+		return
+	if _task >= 0:  # the mesh being made may have been started without bones
+		if value > 0.0 and not _has_bones and _head.kin not in BONELESS:
+			_again = "all"
+		return
 	if value > 0.0 and not _has_bones and is_built:
 		_start(_merge_all)
 	_show_decay()

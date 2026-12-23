@@ -74,14 +74,21 @@ for id, name, group, low, high in [
     ("beak_length", "Beak length", "Beak", "Short", "Long"), ("beak_curve", "Beak curve", "Beak", "Straight", "Hooked"),
     ("ear_size", "Ear size", "Ears", "Small", "Large"), ("ear_turn", "Ear angle", "Ears", "Back", "Forward"),
     ("horn_length", "Length", "Horns", "Short", "Long"), ("horn_spread", "Spread", "Horns", "Close", "Wide"), ("horn_thickness", "Thickness", "Horns", "Slim", "Thick"),
+    ("head_height", "Head height", "Head", "Low", "High"), ("head_shape", "Head shape", "Head", "Round", "Square"), ("forehead_curve", "Forehead curve", "Head", "Flat", "Rounded"), ("temple_width", "Temples", "Head", "Narrow", "Wide"),
+    ("jaw_angle", "Jaw angle", "Jaw", "Soft", "Square"), ("underbite", "Bite", "Jaw", "Upper teeth forward", "Lower teeth forward"),
+    ("nose_hump", "Hump", "Nose", "Hollow", "Arched"), ("nose_forward", "Reach", "Nose", "Flat", "Forward"), ("nostril_width", "Nostrils", "Nose", "Narrow", "Wide"), ("mouth_corners", "Mouth corners", "Mouth", "Down", "Up"),
+    ("muzzle_height", "Muzzle height", "Muzzle", "Shallow", "Deep"), ("nose_size", "Nose", "Muzzle", "Small", "Large"), ("whisker_pads", "Whisker pads", "Muzzle", "Flat", "Full"), ("whisker_length", "Whiskers", "Muzzle", "Short", "Long"),
+    ("beak_width", "Beak width", "Beak", "Narrow", "Wide"), ("disc_size", "Facial disc", "Head", "Small", "Large"),
+    ("horn_curve", "Curve", "Horns", "Straight", "Curled"), ("antler_branches", "Branches", "Horns", "Few", "Many"), ("lure_length", "Brow lure", "Head", "Short", "Long"),
     ("ruff", "Cheek ruff", "Head", "Close", "Full"), ("crest", "Crest", "Head", "Low", "High"), ("fin_size", "Fins", "Head", "Small", "Large"),
 ]:
     C[id] = slider(name, "face", group, "shape:" + id, "portrait", low, high)
-for id, name, low, high in [("eye_size", "Eye size", "Small", "Large"), ("eye_spacing", "Spacing", "Close", "Wide"), ("eye_height", "Eye height", "Low", "High"), ("eye_depth", "Depth", "Deep", "Forward"), ("eye_tilt", "Tilt", "Down", "Up")]:
+for id, name, low, high in [("eye_size", "Eye size", "Small", "Large"), ("eye_spacing", "Spacing", "Close", "Wide"), ("eye_height", "Eye height", "Low", "High"), ("eye_depth", "Depth", "Deep", "Forward"), ("eye_tilt", "Tilt", "Down", "Up"), ("eye_open", "Opening", "Narrow", "Wide"), ("eyelid", "Eyelids", "Light", "Heavy"), ("brow_tilt", "Brow tilt", "Down", "Up")]:
     C[id] = slider(name, "eyes", "Shape", "shape:" + id, "eyes", low, high)
 
 # --- Eyes, hair, surface --------------------------------------------------------------
 C["eye_color"] = color("Iris", "eyes", "Colour", "color:eye", "eyes")
+C["eye_other"] = color("Right eye", "eyes", "Colour", "color:eye_other", "eyes", ["#5a7a4a", "#4a3524", "#4f7288", "#7a6a3a", "#c9a03a", "#8a9aa0"], auto=True, auto_name="Same as the left")
 C["eye_white"] = color("Around the iris", "eyes", "Colour", "color:eye_white", "eyes", ["#e6dccf", "#d8c8a8", "#c8b8b0", "#8a8088", "#3a343c"])
 C["hair"] = choice("Hairstyle", "hair", "Hair", "piece:hair", "portrait")
 C["beard"] = choice("Facial hair", "hair", "Facial hair", "piece:beard", "portrait", [o("", "None"), o("moustache", "Moustache"), o("beard_short", "Short beard"), o("beard_full", "Full beard"), o("beard_braided", "Braided beard")])
@@ -97,6 +104,17 @@ C["coat_mark"] = color("Markings", "surface", "Colour", "color:coat_mark", "uppe
 C["ear_inner"] = color("Inner ear", "surface", "Colour", "color:ear_inner", "portrait")
 C["horn_color"] = color("Horns", "surface", "Horns", "color:horn", "portrait", ["#5a4a3c", "#6a4e38", "#3a3438", "#d8ccb0", "#9a8060", "#2e2628"])
 C["horn_tip"] = color("Horn tips", "surface", "Horns", "color:horn_tip", "portrait", ["#c8b894", "#d8c8a4", "#b8a88c", "#4a3e36", "#1c181c"])
+
+# --- Marks painted into the skin or coat: Villager.mark_ids() --------------------------
+MARKS = {
+    "person": [("freckles", "Freckles", "Marks"), ("moles", "Moles", "Marks"), ("birthmark", "Birthmark", "Marks"), ("age", "Years", "Marks"), ("stubble", "Stubble", "Marks"),
+               ("scar_brow", "Scar through the brow", "Scars"), ("scar_cheek", "Scar on the cheek", "Scars"), ("scar_lip", "Scar at the lip", "Scars"),
+               ("tattoo_lines", "Lines", "Ink"), ("tattoo_brow", "Brow", "Ink"), ("tattoo_cheek", "Cheek", "Ink"), ("eye_paint", "Eye paint", "Ink")],
+    "animal": [("stripes", "Stripes", "Marks"), ("spots", "Spots", "Marks"), ("scar_face", "Scar", "Marks"), ("age", "Years", "Marks")],
+}
+for id, name, group in MARKS["person"] + MARKS["animal"][:3]:
+    C[id] = slider(name, "surface", group, "mark:" + id, "portrait", "None", "Strong", min=0.0, max=1.0, percent=True)
+C["ink"] = color("Ink", "surface", "Ink", "ink", "portrait", ["#2a3a48", "#1c1c20", "#5a2a2a", "#2f5a4a", "#5a3f6a", "#8a6a2a"])
 
 # --- Undeath --------------------------------------------------------------------------
 C["decay"] = slider("Undeath", "undead", "Undeath", "decay", "upper", "Living", "Bare bone", min=0.0, max=1.0, percent=True)
@@ -123,8 +141,8 @@ CLOTHES = [c for c in C if C[c]["category"] == "clothing"]
 SETS = {
     "body": BODY,
     "tail": ["tail_length", "tail_size"],
-    "person": ["face", "complexion", "eye_color", "eye_white", "hair", "beard", "hat", "hair_color", "hair_light", "brow_color", "skin_color", "blush"],
-    "animal": ["face", "eye_color", "eye_white", "coat_color", "coat_light", "coat_mark"],
+    "person": ["face", "complexion", "eye_color", "eye_other", "eye_white", "hair", "beard", "hat", "hair_color", "hair_light", "brow_color", "skin_color", "blush", "ink"] + [m[0] for m in MARKS["person"]],
+    "animal": ["face", "eye_color", "eye_other", "eye_white", "coat_color", "coat_light", "coat_mark"] + [m[0] for m in MARKS["animal"]],
     "ears": ["ear_inner"],
     "horns": ["horn_color", "horn_tip"],
     "clothing": CLOTHES,

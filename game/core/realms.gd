@@ -103,6 +103,13 @@ func enter(scene_path: String, settle := Callable(), words := "") -> bool:
 	await _fade_to(1.0)
 	_label.text = words if words else "Travelling…"
 	_label.visible = true
+	await get_tree().process_frame
+	# Scripts, and the shaders they bring, are read here while the screen is dark:
+	# Godot 4.8 leaves an object behind for every shader first read on another thread.
+	var scripts := []
+	for d in ResourceLoader.get_dependencies(scene_path):
+		if d.get_slice("::", d.get_slice_count("::") - 1).get_extension() in ["gd", "gdshader"]:
+			scripts.append(load(d.get_slice("::", d.get_slice_count("::") - 1)))
 	var err := ResourceLoader.load_threaded_request(scene_path, "PackedScene", false)
 	while err == OK and ResourceLoader.load_threaded_get_status(scene_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await get_tree().process_frame

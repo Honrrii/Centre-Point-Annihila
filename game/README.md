@@ -13,7 +13,7 @@ The campaign atlas in the repository root is separate and still opens on its own
 1. Download **Godot 4.8 Standard** for Windows from godotengine.org (not the .NET build). Unzip it anywhere; there is no installer.
 2. Extract the playtest archive into a new folder.
 3. Run `Godot_v4.8-stable_win64.exe`. In the Project Manager choose **Import**, select `game\project.godot`, then **Import & Edit**. The first import takes a minute.
-4. Press **F5** to play. The market opens in a 1600×900 window. **F11** switches to fullscreen.
+4. Press **F5** to play. The title opens in a 1600×900 window: **New game** makes a character, **Continue** goes back to one. See [character-creator.md](../docs/character-creator.md). **F11** switches to fullscreen.
 
 ### Use the RX 6800M, not the integrated GPU
 
