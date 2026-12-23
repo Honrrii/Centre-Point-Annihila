@@ -144,19 +144,19 @@ def claws(fig, length=0.026, r=0.0052, hook=0.35):
 MAKE = {
     # name: (coat, place, slot, what the game's undead shader should think of it, levels, maker)
     "shaggy_arm": ("shaggy", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.0, 0.17, 0.34, 0.51, 0.68), 5, (-165, 40), 0.095, 0.0155, 0.012, 21) + locks(f, "upperarm", (0.62, 0.84), 5, (-160, -20), 0.100, 0.0150, 0.014, 22)),
-    "shaggy_leg": ("shaggy", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.05, 0.25, 0.45, 0.65), 5, (-180, 0), 0.115, 0.0180, 0.014, 23)),
+    "shaggy_leg": ("shaggy", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.54, 0.68), 5, (-180, 0), 0.115, 0.0180, 0.014, 23)),
     "shaggy_cuff": ("shaggy", "cuff", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.90,), 7, (-160, 160), 0.050, 0.0110, 0.010, 24)),
     "shaggy_hock": ("shaggy", "hock", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.84,), 9, (-180, 180), 0.075, 0.0135, 0.016, 25)),
     "short_arm": ("short", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.02, 0.24, 0.46), 4, (-150, -10), 0.050, 0.0095, 0.006, 26) + locks(f, "upperarm", (0.86,), 4, (-140, -40), 0.055, 0.010, 0.008, 27)),
-    "short_leg": ("short", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.10, 0.36, 0.60), 4, (-160, -20), 0.060, 0.0105, 0.007, 28)),
+    "short_leg": ("short", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.54, 0.70), 4, (-160, -20), 0.060, 0.0105, 0.007, 28)),
     "wool_arm": ("wool", "arm", FUR, 0.85, (1,), lambda f: fleece(f, "lowerarm", (0.03, 0.18, 0.33, 0.47), 7, 0.0235, 29) + fleece(f, "upperarm", (0.78, 0.92), 7, 0.0260, 30)),
-    "wool_leg": ("wool", "leg", FUR, 0.85, (1,), lambda f: fleece(f, "calf", (0.04, 0.17, 0.30), 8, 0.0285, 31)),
+    "wool_leg": ("wool", "leg", FUR, 0.85, (1,), lambda f: fleece(f, "calf", (0.54, 0.66), 8, 0.0285, 31)),
     "feather_arm": ("feather", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.0, 0.17, 0.34, 0.51, 0.68), 4, (-150, 10), 0.095, 0.0170, 0.016, 32, thick=0.16, jitter=0.4) + locks(f, "upperarm", (0.60, 0.84), 4, (-140, -10), 0.100, 0.0180, 0.018, 33, thick=0.16, jitter=0.4)),
-    "feather_leg": ("feather", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.02, 0.22, 0.42), 7, (-180, 180), 0.085, 0.0170, 0.014, 34, thick=0.16, jitter=0.5)),
+    "feather_leg": ("feather", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.52, 0.68), 7, (-180, 180), 0.085, 0.0170, 0.014, 34, thick=0.16, jitter=0.5)),
     "scale_arm": ("scale", "arm", HORN, 0.0, (1,), lambda f: fins(f, "lowerarm", ((0.02, 1.25), (0.20, 1.1), (0.38, 0.95), (0.55, 0.8), (0.71, 0.65)), -78, 0.034, 0.0125, point=1.5) + fins(f, "upperarm", ((0.70, 0.8), (0.87, 1.0)), -80, 0.032, 0.0125, point=1.5)),
-    "scale_leg": ("scale", "leg", HORN, 0.0, (1,), lambda f: fins(f, "calf", ((0.10, 0.8), (0.30, 1.0), (0.50, 0.9), (0.68, 0.7)), -88, 0.032, 0.0125, point=1.5)),
+    "scale_leg": ("scale", "leg", HORN, 0.0, (1,), lambda f: fins(f, "calf", ((0.54, 0.9), (0.70, 0.7)), -88, 0.032, 0.0125, point=1.5)),
     "fin_arm": ("fin", "arm", EAR, 0.95, (1,), lambda f: fins(f, "lowerarm", ((0.10, 1.0), (0.32, 1.15), (0.54, 0.9)), -80, 0.062, 0.030, point=0.6)),
-    "fin_leg": ("fin", "leg", EAR, 0.95, (1,), lambda f: fins(f, "calf", ((0.24, 0.9), (0.46, 1.1), (0.68, 0.9)), -88, 0.058, 0.030, point=0.6)),
+    "fin_leg": ("fin", "leg", EAR, 0.95, (1,), lambda f: fins(f, "calf", ((0.54, 1.1), (0.70, 0.9)), -88, 0.058, 0.030, point=0.6)),
     "stone_arm": ("stone", "arm", 4, 0.0, (1,), lambda f: slabs(f, "lowerarm", ((0.22, -20, (0.030, 0.040, 0.013), 0.15), (0.30, 75, (0.024, 0.034, 0.011), -0.2), (0.26, -110, (0.026, 0.038, 0.012), 0.1), (0.62, 10, (0.026, 0.034, 0.012), -0.1), (0.66, -90, (0.022, 0.030, 0.010), 0.2), (0.60, 120, (0.020, 0.030, 0.010), 0.0)))),
 }
 

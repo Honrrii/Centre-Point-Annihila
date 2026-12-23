@@ -55,17 +55,20 @@ static func marks(head: String) -> Array:
 	var kin: String = KIN.get(shared().heads[head].kin, shared().heads[head].kin)
 	var beast := shared().layers.find("marks_" + kin)
 	if beast >= 0:
-		return [beast, 1, ["stripes", "spots", "scar_face"]]
+		var names := ["stripes", "spots", "scar_face"]
+		if shared().layers.has("marks_%s_more" % kin):
+			return [beast, 2, names + ["star_specks", "scale_layers", "scale_edges"]]
+		return [beast, 1, names]
 	if not shared().pieces.has("human_head") or not kin in ["human", "elf", "dwarf", "orc", "goblin"]:
 		return []
-	return [shared().layers.find("marks_spots"), 4, ["freckles", "moles", "birthmark", "scar_brow", "scar_cheek", "scar_lip",
-		"tattoo_lines", "tattoo_brow", "tattoo_cheek", "age", "eye_paint", "stubble"]]
+	return [shared().layers.find("marks_spots"), 5, ["freckles", "moles", "birthmark", "scar_brow", "scar_cheek", "scar_lip",
+		"tattoo_lines", "tattoo_brow", "tattoo_cheek", "age", "eye_paint", "stubble", "constellation", "minerals"]]
 
 static func mark_ids(head: String) -> PackedStringArray:
 	var m := marks(head)
 	if m.is_empty():
 		return []
 	var out := PackedStringArray(m[2])
-	if m[1] == 1:
+	if m[1] < 3:
 		out.append("age")
 	return out

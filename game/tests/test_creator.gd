@@ -5,7 +5,7 @@ extends Node
 
 const FOLDER := "user://creator_test/"
 ## What the skin shader is told about one person.
-const SHOWN := ["decay", "flesh_tint", "socket_light", "undead_course", "marks_on", "marks_a", "marks_b", "marks_c", "marks_d", "marks_ink"]
+const SHOWN := ["decay", "flesh_tint", "socket_light", "undead_course", "marks_on", "marks_a", "marks_b", "marks_c", "marks_d", "marks_e", "marks_ink"]
 var failures := 0
 
 

@@ -17,8 +17,10 @@ PEOPLE = {
     "marks_scars": ("scar_brow", "scar_cheek", "scar_lip"),
     "marks_ink": ("tattoo_lines", "tattoo_brow", "tattoo_cheek"),
     "marks_years": ("age", "eye_paint", "stubble"),
+    "marks_lineage": ("constellation", "minerals", ""),
 }
 BEASTS = ("stripes", "spots", "scar_face")
+DRAGONS = ("star_specks", "scale_layers", "scale_edges")  # a second layer, for dragonborn
 
 
 def stroke(p, pts, w, taper=0.3):
@@ -89,13 +91,39 @@ def people(S):
     jaw = ss(6.86, 6.66, y + 0.10 * (ax < 0.2)) * ss(5.98, 6.12, y) * ss(0.05, 0.35, z)
     jaw = jaw * ss(0.0, 0.03, np.abs(y - 6.5) - 0.095 + 0.35 * np.maximum(ax - 0.12, 0))
     stub = cv2.GaussianBlur(jaw.astype("f4"), (0, 0), 1.5) * (0.62 + 0.9 * N(46, 7))
+    # small stars over the cheekbones and brow, joined by the thinnest of lines
+    figures = [
+        [(-0.62, 7.08), (-0.50, 6.98), (-0.40, 7.03), (-0.27, 6.92), (-0.34, 6.80)], [(-0.40, 7.03), (-0.44, 6.88)],
+        [(0.20, 6.94), (0.33, 7.01), (0.44, 6.93), (0.58, 7.00), (0.66, 7.14)], [(0.44, 6.93), (0.40, 6.77), (0.52, 6.70)],
+        [(-0.30, 7.62), (-0.14, 7.72), (0.02, 7.66), (0.10, 7.80), (0.26, 7.76)],
+    ]
+    constellation = np.zeros_like(x)
+    for f in figures:
+        constellation = np.maximum(constellation, 0.42 * stroke(p, f, 0.0065, 0.01))
+        for cx, cy in f:
+            r = rng.uniform(0.013, 0.021)
+            constellation = np.maximum(constellation, ss(1.35, 0.65, np.hypot(x - cx, y - cy) / r))
+    for _ in range(70):
+        cx, cy, r = rng.uniform(-0.66, 0.66), rng.choice([rng.normal(6.95, 0.08), rng.normal(7.70, 0.07)]), rng.uniform(0.005, 0.009)
+        constellation = np.maximum(constellation, 0.7 * ss(1.4, 0.6, np.hypot(x - cx, y - cy) / r))
+    minerals = np.zeros_like(x)  # angular chips, thick at the temples and jaw, few at the middle
+    for _ in range(260):
+        cx, cy, r, a = rng.uniform(-0.82, 0.82), rng.uniform(6.15, 7.95), rng.uniform(0.008, 0.022), rng.uniform(0, np.pi)
+        if rng.random() > 0.15 + 1.1 * abs(cx):
+            continue
+        near = (np.abs(x - cx) < 0.05) & (np.abs(y - cy) < 0.05)
+        u, w = x[near] - cx, y[near] - cy
+        u, w = u * np.cos(a) + w * np.sin(a), w * np.cos(a) - u * np.sin(a)
+        minerals[near] = np.maximum(minerals[near], rng.uniform(0.6, 1) * ss(1.2, 0.85, (np.abs(u) + 1.9 * np.abs(w)) / r))
+
     M = dict(
         freckles=freckles * clear * skin, moles=moles * clear, birthmark=birthmark * clear,
         scar_brow=np.clip(brow, 0, 1) * front, scar_cheek=cheek * front, scar_lip=lip * front,
         tattoo_lines=lines * front, tattoo_brow=crown * front, tattoo_cheek=swirl * ss(0.30, 0.42, z),
+        constellation=constellation * front * clear * skin, minerals=minerals * m["m"] * ss(0.1, 0.4, z) * clear * skin,
         age=age * front, eye_paint=np.maximum(0.75 * lid, wing) * front, stubble=stub,
     )
-    return {k: np.stack([np.clip(M[c], 0, 1) for c in v], -1).astype("f4") for k, v in PEOPLE.items()}
+    return {k: np.stack([np.clip(M[c], 0, 1) if c else np.zeros_like(x) for c in v], -1).astype("f4") for k, v in PEOPLE.items()}
 
 
 def beast(h, b, S):
@@ -116,3 +144,23 @@ def beast(h, b, S):
         stroke(n, [(c[0] - 0.02, c[1] - 0.30), (c[0] - 0.02, c[1] - 0.62)], 0.020),
     ]) * (z > e[2] - 0.35)
     return np.stack([np.clip(k * off, 0, 1) for k in (stripes, spots, scar)], -1).astype("f4")
+
+
+def dragon(h, b, scales):
+    """What the book's dragonborn lineages carry: specks like stars, a second row of scales, rims to tint."""
+    P = b["pos"]
+    off = ss(h.r * 1.15, h.r * 1.5, np.linalg.norm(np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1) - h.eye, axis=-1))
+    rng = np.random.default_rng(5)
+    specks = np.zeros(P.shape[:2], "f4")
+    flat = P[b["cell"]]
+    flat = flat[rng.integers(0, len(flat), 6000)]
+    stars = [flat[0]]
+    for c in flat:  # evenly over the skull, however the paint is laid out
+        if min(np.linalg.norm(np.array(stars) - c, axis=1)) > 0.17:
+            stars.append(c)
+    for c in stars:
+        r = rng.choice([0.013, 0.018, 0.028], p=[0.5, 0.35, 0.15])
+        specks = np.maximum(specks, rng.uniform(0.55, 1) * ss(1.4, 0.6, np.linalg.norm(P - c, axis=-1) / r))
+    big, _ = scales(b, 0.21)
+    _, edge = scales(b, 0.105)
+    return np.stack([np.clip(k * off, 0, 1) for k in (specks, big, ss(0.26, 0.06, edge))], -1).astype("f4")

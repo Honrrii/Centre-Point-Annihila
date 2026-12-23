@@ -1,7 +1,7 @@
 # People kit: how it is made
 
 ```
-python pack.py OUT                                                        # about 70 s
+python pack.py OUT                                                        # about 5 minutes
 godot --headless --script tools/import_people_kit.gd -- OUT               # from game/
 godot --headless --editor --import
 ```
@@ -31,3 +31,9 @@ it in `garments.py`, give it a cell in `CELL` and paint in `PAINT` in `pack.py`.
 - `form.py`: the muscle table, how it raises the mesh, and the light it hands to the painter.
 - `coats.py`: fur, wool, feathers, spines, fins, stone plates and claws, and the painted pelt.
 - `clips_life.py`: the everyday activities. Clips are cached by the contents of `clips.py` and `clips_life.py`, so do not edit them during a build.
+
+## Added in round three
+
+- `shapes.py`: what each face slider moves, as sparse offsets per people. Add a slider there; one that moves less than `SEEN` is dropped.
+- `marks.py`: masks for freckles, scars, ink, years and lineage marks. Three to a layer; the sheet has room for 64 layers and 60 are used.
+- `bones.fit_people`: the human skull drawn into each face, under its skin.

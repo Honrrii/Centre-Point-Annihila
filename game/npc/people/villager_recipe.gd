@@ -29,6 +29,8 @@ enum Slot { TOP, OVER, LEGS, LEATHER, SKIN, HAIR, METAL, EYES, WRAP, FUR, FUR_LI
 @export var ink := Color("2a3a48")
 ## The right eye, when it differs from the left: white, iris, pupil.
 @export var eye_right := PackedColorArray()
+## A second colour round the edge of the iris; transparent for none.
+@export var iris_ring := Color.TRANSPARENT
 @export var occupation := ""
 ## 1 is the build's own height.
 @export_range(0.85, 1.15) var stature := 1.0

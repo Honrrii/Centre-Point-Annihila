@@ -15,6 +15,7 @@ instance uniform vec3 marks_a = vec3(0.0);
 instance uniform vec3 marks_b = vec3(0.0);
 instance uniform vec3 marks_c = vec3(0.0);
 instance uniform vec3 marks_d = vec3(0.0);
+instance uniform vec3 marks_e = vec3(0.0);
 instance uniform vec4 marks_ink : source_color = vec4(0.10, 0.16, 0.22, 1.0);
 #ifdef UNDEAD
 // 0 living to 1 bare bone; see DecayProfile for what each value looks like.
@@ -26,6 +27,7 @@ instance uniform vec4 undead_course = vec4(0.45, 0.55, 0.25, 0.0);
 #endif
 
 varying flat vec3 main_color;
+varying flat vec4 ring_color; // round the iris; a is 0 where there is none
 varying flat vec3 trim_color;
 varying flat vec3 accent_color;
 varying flat float layer;
@@ -52,7 +54,13 @@ float value_noise(vec2 x) {
 // Freckles, scars, ink and years laid over a face, before the brushwork of light.
 vec3 marked(vec3 col, inout vec3 tex, vec2 uv, vec3 dark_color) {
 	vec3 a = texture(paint, vec3(uv, marks_on.y)).rgb * marks_a;
-	if (marks_on.z < 2.0) { // fur, scales and feathers: stripes, spots, an old wound
+	if (marks_on.z < 3.0) { // fur, scales and feathers: stripes, spots, an old wound
+		if (marks_on.z > 1.5) { // dragonborn: a second row of scales, tinted rims, specks like stars
+			vec3 more = texture(paint, vec3(uv, marks_on.y + 1.0)).rgb;
+			tex.r = clamp(tex.r + (more.g - 0.50) * marks_b.g * 1.1, 0.0, 1.0);
+			col = mix(col, marks_ink.rgb, more.b * marks_b.b * 0.75);
+			col = mix(col, vec3(0.80, 0.84, 0.92), more.r * marks_b.r * 0.85);
+		}
 		col = mix(col, dark_color, clamp(max(a.r, a.g), 0.0, 1.0) * 0.8);
 		col = mix(col, vec3(0.36, 0.17, 0.15), a.b * 0.75);
 		tex.r = mix(tex.r, 0.60, a.b * 0.6);
@@ -72,6 +80,11 @@ vec3 marked(vec3 col, inout vec3 tex, vec2 uv, vec3 dark_color) {
 	col = mix(col, col * 1.12 + mix(vec3(0.085, 0.030, 0.030), vec3(0.11, 0.055, 0.045), deep), scar * 0.85);
 	tex.r = mix(tex.r, 0.62, scar * 0.5);
 	col = mix(col, ink, clamp(c.r + c.g + c.b, 0.0, 1.0) * 0.82);
+	vec3 e = texture(paint, vec3(uv, marks_on.y + 4.0)).rgb * marks_e;
+	col = mix(col, mix(col * vec3(0.34, 0.27, 0.34), col * 1.5 + vec3(0.16, 0.17, 0.22), smoothstep(0.42, 0.20, dot(col, vec3(0.30, 0.55, 0.15)))), e.r * 0.85);
+	float pale_skin = smoothstep(0.20, 0.42, dot(col, vec3(0.30, 0.55, 0.15)));
+	col = mix(col, mix(vec3(0.52, 0.50, 0.44), vec3(0.17, 0.21, 0.25), pale_skin), e.g * 0.8);
+	tex.r = mix(tex.r, 0.66, e.g * 0.7);
 	col = mix(col, marks_ink.rgb, d.g * 0.75);
 	col = mix(col, dark_color * 0.8, d.b * 0.55);
 	tex.r -= d.r * 0.20;
@@ -86,6 +99,10 @@ void vertex() {
 	main_color = to_linear(CUSTOM0.rgb);
 	trim_color = to_linear(CUSTOM1.rgb);
 	accent_color = to_linear(CUSTOM2.rgb);
+	ring_color = vec4(0.0);
+	if (COLOR.r > 0.4 && COLOR.r < 0.6 && min(CUSTOM0.a, min(CUSTOM1.a, CUSTOM2.a)) < 0.99) {
+		ring_color = vec4(to_linear(vec3(CUSTOM0.a, CUSTOM1.a, CUSTOM2.a)), 1.0);
+	}
 	layer = floor(COLOR.a * 64.0);
 #ifdef UNDEAD
 	// COLOR.r says what a piece is made of.
@@ -102,7 +119,14 @@ void fragment() {
 	float sharper = COLOR.r > 0.4 && COLOR.r < 0.6 ? -2.2 : 0.0;
 	vec3 tex = texture(paint, vec3(UV, layer), sharper).rgb;
 	float organic = COLOR.r;
-	vec3 col = mix(mix(main_color, trim_color, tex.g), accent_color, tex.b);
+	vec3 iris = trim_color;
+	if (ring_color.a > 0.5) {
+		// Four eyes share the layer: round, slit, beast and level pupils, each its own size of iris.
+		vec2 cell = floor(UV * 2.0);
+		float edge = cell.x + cell.y < 0.5 ? 0.215 : (cell.x + cell.y > 1.5 ? 0.30 : 0.36);
+		iris = mix(iris, ring_color.rgb, smoothstep(0.62, 0.80, length(fract(UV * 2.0) - 0.5) / edge));
+	}
+	vec3 col = mix(mix(main_color, iris, tex.g), accent_color, tex.b);
 	if (marks_on.z > 0.0 && abs(layer - marks_on.x) < 0.5) {
 		col = marked(col, tex, UV, accent_color);
 	}

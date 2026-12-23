@@ -842,6 +842,9 @@ def write(pk, heads, builds, built, moves):
         flat = b["pos"].reshape(-1, 3)
         b["open"] = h.clay.shade(flat, b["nr"].reshape(-1, 3)).reshape(S, S).astype("f4")
         val, light, dark, nose = h.paint(b)
+        # the throat takes the colour of the coat where it meets the shoulders
+        base = ss(5.95, 6.45, b["pos"][..., 1])
+        light, dark = light * base, dark * base
         # the inside of the mouth and the rims of the eyes go dark
         deep = ss(0.42, 0.22, b["open"])
         d_eye = np.linalg.norm(np.stack([np.abs(b["pos"][..., 0]), b["pos"][..., 1], b["pos"][..., 2]], -1) - h.eye, axis=-1)
@@ -853,6 +856,8 @@ def write(pk, heads, builds, built, moves):
         pk.LAYERS[L][1][:] = np.clip(np.stack([val, light * (1 - nose), dark], -1), 0, 1)
         if name not in ("mushroom", "construct"):
             pk.LAYERS[pk.layer("marks_" + name)][1][:] = marks.beast(h, b, S) * b["cell"][..., None]
+        if name == "dragonborn":
+            pk.LAYERS[pk.layer("marks_dragonborn_more")][1][:] = marks.dragon(h, b, scales) * b["cell"][..., None]
         c = np.array([0, 6.98, 0.10])
         W = np.zeros((len(V), len(pk.BONES)), "f4")
         neck = ss(h.neck + 0.15, h.neck - 0.45, V[:, 1])
@@ -903,7 +908,7 @@ def write(pk, heads, builds, built, moves):
                 piece(id_, P, d["F"], d["uv"], Wf, hair, (0, 0, S), slot, (1, 0.045), organic=0.85)
         if name in skulls.NOSES:
             s_ = skulls.beast(name, h)
-            rec_, Vs, Ts = skulls.piece(pk, name + "_skull", s_, h.lo, h.hi, lambda Q: _jaw(h, Q) * (Q[:, 1] < 7.05))
+            rec_, Vs, Ts = skulls.piece(pk, name + "_skull", s_, h.lo, h.hi, lambda Q: _jaw(h, Q) * (Q[:, 1] < 7.05), (V, tris(F)))
             pcs[name + "_skull"] = (rec_, Vs, Ts)
         # eyelids: half shells that wait above the eye
         eye, lid = {}, []

@@ -156,13 +156,13 @@ from_tights("boots", "legs", 3, lambda c, q: c[1] < -5.0 and abs(c[0]) < 3.2, la
 from_tights("shoes", "legs", 3, lambda c, q: c[1] < -7.35 and abs(c[0]) < 3.2, 0.012, 4)
 from_tights("bracers", "legs", 3, lambda c, q: abs(c[0]) > 3 and 0.45 < FORE[q].mean() < 0.95, lambda i, f: 0.022 + 0.004 * ss(0.62, 0.48, FORE[i]), 4)
 # bare limbs: the body mesh itself
-from_tights("arms", "limbs", 4, lambda c, q: abs(c[0]) > 2.4 and FORE[q].mean() > -0.35, 0.0, 0, faces=BODY, organic=0.935)
+from_tights("arms", "limbs", 4, lambda c, q: abs(c[0]) > 2.4 and (c[1] > -2.5 or abs(c[0]) > 3.4) and FORE[q].mean() > -0.35, 0.0, 0, faces=BODY, organic=0.935)
 from_tights("bust", "limbs", 4, lambda c, q: 4.2 < c[1] < 6.1 and np.linalg.norm((c - NECK) * [1, 0.8, 0.95]) < 1.05, -0.002, 0, faces=BODY, organic=0.935)
 from_tights("shins", "limbs", 4, lambda c, q: c[1] < -4.6 and abs(c[0]) < 3.2, 0.0, 0, faces=BODY, organic=0.935)
 
 
 # to the raised heel of a paw or hoof, whose own piece begins in front of it
-from_tights("shanks", "limbs", 4, lambda c, q: (c[1] > -7.55 or c[2] < 0.10) and c[1] < -4.6 and abs(c[0]) < 3.2, -0.004, 0, faces=BODY, organic=0.935)
+from_tights("shanks", "limbs", 4, lambda c, q: (c[1] > -7.55 or c[2] < 0.10) and c[1] < -4.8 and abs(c[0]) < 3.2, lambda i, f: -0.004 - 0.020 * ss(-6.0, -5.35, v[i][:, 1]), 0, faces=BODY, organic=0.935)
 
 
 def weights_from(fig, P, only=None, k=6):

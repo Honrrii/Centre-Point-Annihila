@@ -215,13 +215,13 @@ func show_marks() -> void:
 		head_layer = "face_woman"
 	var age: float = recipe.marks.get("age", 0.0)
 	var on := Vector4(PeopleKit.shared().layers.find(head_layer), known[0], known[1], age)
-	var amounts := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	var amounts := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 	for i: int in known[2].size():
 		amounts[i / 3][i % 3] = recipe.marks.get(known[2][i], 0.0)
 	for m: MeshInstance3D in [body, _far]:
 		m.set_instance_shader_parameter("marks_on", on)
 		for i in int(known[1]):
-			m.set_instance_shader_parameter("marks_" + "abcd"[i], amounts[i])
+			m.set_instance_shader_parameter("marks_" + "abcde"[i], amounts[i])
 		m.set_instance_shader_parameter("marks_ink", recipe.ink)
 
 func _redo(what: String) -> void:
@@ -561,13 +561,6 @@ func _bones_inside(on_head: Transform3D) -> Array:
 			joints[kit.bones[i]] = _build.joints[i]
 	for b: Array in UndeadBones.thread(joints, _build.size):
 		out.append([b[0], kit.pieces[b[0]].shape, b[2], _bones[b[1]]])
-	if _head.has("fits"):
-		var f: Array = _head.fits.hair
-		var fit := Transform3D(Basis.from_scale(Vector3(f[0], f[1], f[2]) * 0.955), Vector3(f[3], f[4], f[5]))
-		out.append(["human_skull", kit.pieces.human_skull.shape, on_head * fit])
-		for side in [1.0, -1.0]:
-			out.append(["socket_light", kit.pieces.socket_light.shape, on_head * fit * UndeadBones.human_light(side)])
-		return out
 	for side in ["l", "r"]:
 		var e := _eye(side)
 		var at := Vector3(e[0], e[1], e[2])
@@ -734,7 +727,7 @@ func _merge(parts: Array, level: int) -> Array:
 		var shape: Array = part[1][level]
 		var xf: Transform3D = part[2]
 		var base := verts.size()
-		if shaped and (_head.pieces.has(part[0]) or piece.kind == "hair" or piece.kind == "eye" or part[0] == "human_skull"):
+		if shaped and (_head.pieces.has(part[0]) or piece.kind == "hair" or piece.kind == "eye"):
 			spans.append([part[0], base, xf])
 		verts.append_array(xf * (shape[0] as PackedVector3Array))
 		normals.append_array(Transform3D(xf.basis.orthonormalized(), Vector3.ZERO) * (shape[1] as PackedVector3Array))
@@ -768,6 +761,11 @@ func _merge(parts: Array, level: int) -> Array:
 		var three := recipe.palette(piece.slot)
 		if piece.kind == "eye" and recipe.eye_right.size() == 3 and (part[0] as String).ends_with("_r"):
 			three = recipe.eye_right
+		if piece.kind == "eye":  # the ring round the iris travels in the spare alphas
+			three = three.duplicate()
+			var ring := recipe.iris_ring
+			for c in 3:
+				three[c].a = minf(ring[c], 0.98) if ring.a > 0.0 else 1.0
 		if piece.slot == VillagerRecipe.Slot.BONE and recipe.undead:
 			three = recipe.undead.bone
 		if piece.slot == VillagerRecipe.Slot.HAT and not recipe.colors.has(piece.slot):

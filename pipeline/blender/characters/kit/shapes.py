@@ -58,8 +58,6 @@ PEOPLE = {
     "ear_size": {"ears/l-ear-scale-incr|ears/l-ear-scale-decr": 0.9},
     "ear_turn": {"ears/l-ear-wing-incr|ears/l-ear-wing-decr": 0.9},
 }
-# flesh the bones know nothing of
-SOFT = {"cheek_fullness", "eyelid", "eye_open", "eye_tilt", "brow_tilt", "nose_width", "nose_tip", "nostril_width", "lip_thickness", "mouth_width", "mouth_height", "mouth_corners", "ear_size", "ear_turn", "head_shape", "nose_length"}
 KIN_FACE = {"human": "f_soft", "elf": "elf_f", "dwarf": "dwarf_m", "orc": "orc_m", "goblin": "goblin_m"}
 SEEN = 0.03  # a slider that moves nothing further than 3 mm is no slider
 LEAST = 0.0012  # smaller offsets are not worth keeping
@@ -72,7 +70,38 @@ def eyeball(U, s):
 
 def people_offsets(name):
     """shape -> (offset of every vertex, {side: eye offset and growth})"""
-    return faces_offsets(lambda extra: faces.moved(name, extra))
+    base, out = faces_offsets(lambda extra: faces.moved(name, extra))
+    kin = name.split("_")[0]
+    if kin in ("elf", "goblin"):
+        still = {s: [0.0] * 4 for s in "lr"}
+        out["ear_shape"] = leaf(base, *faces.EARS[kin]), still
+    return base, out
+
+
+def leaf(U, out, up, back):
+    """A long ear that swells in the middle and draws to a fine tip, like a leaf."""
+    N = canonical()
+    D = np.zeros_like(U)
+    for s in (1, -1):
+        on = ss(0.80, 0.90, N[:, 0] * s) * (N[:, 1] > 6.75) * (N[:, 1] < 7.75) * (np.abs(N[:, 2]) < 0.55)
+        k = np.flatnonzero(on > 0)
+        P = U[k]
+        tip = P[np.argmax(P @ [s * out, up, back])]
+        root = P[np.argsort(P[:, 1])[:12]].mean(0)
+        L = np.linalg.norm(tip - root)
+        ax = (tip - root) / L
+        t = (P - root) @ ax / L
+        side = P - root - (t * L)[:, None] * ax
+        # its two rims at every height, and how wide a leaf would be there
+        steps = np.linspace(0.1, 1, 10)
+        near = [side[np.argsort(np.abs(t - x))[:9]] for x in steps]
+        mid = np.array([(q.min(0) + q.max(0)) / 2 for q in near])
+        half = np.array([np.linalg.norm(q.max(0) - q.min(0)) / 2 for q in near])
+        want = half.max() * np.array([0.95, 1.0, 1.10, 1.22, 1.25, 1.12, 0.86, 0.54, 0.24, 0.02])
+        grow = np.interp(t, steps, np.clip(want / half, 0.3, 1.75) - 1)
+        c = np.stack([np.interp(t, steps, mid[:, a]) for a in range(3)], 1)
+        D[k] = ((side - c) * grow[:, None] + ax * (0.06 * ss(0.8, 1, t))[:, None]) * on[k][:, None]
+    return D
 
 
 def faces_offsets(with_, base=None):
@@ -155,31 +184,31 @@ class Beast:
         F = {}
         F["head_width"] = lambda P, q: vec(0.13 * P[:, 0] * up(P), 0 * P[:, 0], 0 * P[:, 0])
         F["head_height"] = lambda P, q: vec(0 * P[:, 0], 0.13 * np.maximum(P[:, 1] - e[1] - 0.1, 0), 0 * P[:, 0])
-        F["head_length"] = lambda P, q: vec(0 * P[:, 0], 0 * P[:, 0], 0.17 * np.minimum(P[:, 2] - 0.1, 0) * up(P))
-        F["cheek_fullness"] = lambda P, q: (lambda w: vec(0.16 * sg(P) * w, -0.02 * w, 0.05 * w))(blob(P, (0.55, e[1] - 0.38, 0.35), (0.40, 0.34, 0.45)) * (q != "skull"))
-        F["eye_spacing"] = lambda P, q: vec(0.055 * sg(P) * o.eye_near(P)[1], 0 * P[:, 0], 0 * P[:, 0])
+        F["head_length"] = lambda P, q: vec(0 * P[:, 0], 0 * P[:, 0], 0.21 * np.minimum(P[:, 2] - 0.1, 0) * up(P))
+        F["cheek_fullness"] = lambda P, q: (lambda w: vec(0.16 * sg(P) * w, -0.02 * w, 0.05 * w))(blob(P, (0.55, e[1] - 0.38, 0.35), (0.40, 0.34, 0.45)))
+        F["eye_spacing"] = lambda P, q: vec(0.072 * sg(P) * o.eye_near(P)[1], 0 * P[:, 0], 0 * P[:, 0])
         F["eye_height"] = lambda P, q: vec(0 * P[:, 0], 0.075 * o.eye_near(P)[1], 0 * P[:, 0])
-        F["eye_size"] = lambda P, q: (lambda c, w: 0.20 * (P - c) * w[:, None])(*o.eye_near(P))
+        F["eye_size"] = lambda P, q: (lambda c, w: 0.25 * (P - c) * w[:, None])(*o.eye_near(P))
         if name not in ("mushroom", "construct"):
-            F["jaw_width"] = lambda P, q: vec(0.24 * P[:, 0] * ss(e[1] - 0.20, e[1] - 0.55, P[:, 1]) * ss(5.9, 6.4, P[:, 1]) * ss(0.0, 0.35, P[:, 2]), 0 * P[:, 0], 0 * P[:, 0])
-            F["brow_depth"] = lambda P, q: (lambda w: vec(0.03 * sg(P) * w, 0.015 * w, 0.085 * w))(blob(P, (e[0] * 0.95, e[1] + r * 1.25, e[2] + 0.03), (0.26, 0.13, 0.30)))
-            F["brow_height"] = lambda P, q: vec(0 * P[:, 0], 0.075 * blob(P, (e[0] * 0.95, e[1] + r * 1.35, e[2] + 0.03), (0.30, 0.18, 0.35)), 0 * P[:, 0])
+            F["jaw_width"] = lambda P, q: vec(0.33 * P[:, 0] * ss(e[1] - 0.20, e[1] - 0.55, P[:, 1]) * ss(5.9, 6.4, P[:, 1]) * ss(0.0, 0.35, P[:, 2]), 0 * P[:, 0], 0 * P[:, 0])
+            F["brow_depth"] = lambda P, q: (lambda w: vec(0.04 * sg(P) * w, 0.02 * w, 0.125 * w))(blob(P, (e[0] * 0.95, e[1] + r * 1.25, e[2] + 0.03), (0.26, 0.13, 0.30)))
+            F["brow_height"] = lambda P, q: vec(0 * P[:, 0], 0.105 * blob(P, (e[0] * 0.95, e[1] + r * 1.35, e[2] + 0.03), (0.30, 0.18, 0.35)), 0 * P[:, 0])
             F["neck_fur"] = None
         if name == "strixis":
             beak = lambda P: ss(0.24, 0.12, np.abs(P[:, 0])) * ss(0.86, 1.10, P[:, 2]) * ss(7.25, 7.05, P[:, 1]) * ss(6.4, 6.6, P[:, 1])
-            F["beak_length"] = lambda P, q: vec(0 * P[:, 0], -0.10 * beak(P) * ss(7.15, 6.75, P[:, 1]), 0.15 * beak(P))
-            F["beak_curve"] = lambda P, q: (lambda w: vec(0 * w, -0.09 * w, -0.09 * w))(beak(P) * ss(6.98, 6.72, P[:, 1]))
+            F["beak_length"] = lambda P, q: vec(0 * P[:, 0], -0.14 * beak(P) * ss(7.15, 6.75, P[:, 1]), 0.21 * beak(P))
+            F["beak_curve"] = lambda P, q: (lambda w: vec(0 * w, -0.12 * w, -0.12 * w))(beak(P) * ss(6.98, 6.72, P[:, 1]))
             F["beak_width"] = lambda P, q: vec(0.55 * P[:, 0] * ss(0.22, 0.14, np.abs(P[:, 0])) * ss(0.84, 0.95, P[:, 2]) * ss(7.3, 7.1, P[:, 1]) * ss(6.4, 6.6, P[:, 1]), 0 * P[:, 0], 0 * P[:, 0])
             F["disc_size"] = lambda P, q: (lambda w: vec(0.13 * (P[:, 0] - sg(P) * 0.3) * w, 0.13 * (P[:, 1] - 7.2) * w, 0 * w))(ss(0.15, 0.4, P[:, 2]) * ss(0.45, 0.70, np.hypot(np.abs(P[:, 0]) - 0.36, P[:, 1] - 7.22)) * ss(6.2, 6.5, P[:, 1]))
         elif name not in ("mushroom", "construct"):
-            F["muzzle_length"] = lambda P, q: vec(0 * P[:, 0], 0 * P[:, 0], 0.24 * (o.tip[2] - o.root) * front(P) * (q not in ("horns", "ears")))
-            F["muzzle_width"] = lambda P, q: vec(0.24 * P[:, 0] * front(P) ** 0.5 * (q not in ("horns", "ears")), 0 * P[:, 0], 0 * P[:, 0])
-            F["muzzle_height"] = lambda P, q: vec(0 * P[:, 0], 0.22 * (P[:, 1] - 6.85) * front(P) ** 0.5 * (q not in ("horns", "ears")), 0 * P[:, 0])
-            F["nose_size"] = lambda P, q: 0.30 * (P - o.tip * [0, 1, 1] + [0, 0, 0.08]) * (blob(P, (0, o.tip[1], o.tip[2] - 0.03), (0.30, 0.20, 0.16)) * (q == "head"))[:, None]
-            F["nose_bridge"] = lambda P, q: vec(0 * P[:, 0], 0.085 * blob(P, (0, e[1] + 0.02, (o.root + o.tip[2]) / 2 - 0.05), (0.24, 0.26, 0.34)), 0 * P[:, 0])
-            F["chin_length"] = lambda P, q: vec(0 * P[:, 0], -0.10 * blob(P, (0, 6.62, o.tip[2] - 0.25), (0.30, 0.18, 0.35)), 0 * P[:, 0])
+            F["muzzle_length"] = lambda P, q: vec(0 * P[:, 0], 0 * P[:, 0], 0.31 * (o.tip[2] - o.root) * front(P) * (q not in ("horns", "ears")))
+            F["muzzle_width"] = lambda P, q: vec(0.34 * P[:, 0] * front(P) ** 0.5 * (q not in ("horns", "ears")), 0 * P[:, 0], 0 * P[:, 0])
+            F["muzzle_height"] = lambda P, q: vec(0 * P[:, 0], 0.32 * (P[:, 1] - 6.85) * front(P) ** 0.5 * (q not in ("horns", "ears")), 0 * P[:, 0])
+            F["nose_size"] = lambda P, q: 0.48 * (P - o.tip * [0, 1, 1] + [0, 0, 0.08]) * (blob(P, (0, o.tip[1], o.tip[2] - 0.03), (0.30, 0.20, 0.16)) * (q == "head"))[:, None]
+            F["nose_bridge"] = lambda P, q: vec(0 * P[:, 0], 0.12 * blob(P, (0, e[1] + 0.02, (o.root + o.tip[2]) / 2 - 0.05), (0.24, 0.26, 0.34)), 0 * P[:, 0])
+            F["chin_length"] = lambda P, q: vec(0 * P[:, 0], -0.15 * blob(P, (0, 6.62, o.tip[2] - 0.25), (0.30, 0.18, 0.35)), 0 * P[:, 0])
         if name in ("lynx", "otter"):
-            F["whisker_pads"] = lambda P, q: (lambda w: vec(0.06 * sg(P) * w, 0 * w, 0.045 * w))(blob(P, (0.20, 6.85, o.tip[2] - 0.15), (0.17, 0.16, 0.22)))
+            F["whisker_pads"] = lambda P, q: (lambda w: vec(0.085 * sg(P) * w, 0 * w, 0.065 * w))(blob(P, (0.20, 6.85, o.tip[2] - 0.15), (0.17, 0.16, 0.22)))
             pad = lambda P: ss(0.02, 0.08, o.away(P)[1]) * (P[:, 2] > 0.95) * (np.abs(P[:, 1] - 6.8) < 0.35) * ss(0.22, 0.34, np.abs(P[:, 0]))
             F["whisker_length"] = lambda P, q: 0.6 * (P - vec(sg(P) * 0.26, np.full(len(P), 6.86), np.full(len(P), 1.24))) * (pad(P) * (q == "light"))[:, None]
         if h.ears:
@@ -247,7 +276,7 @@ class Beast:
                 if not hairy(q):
                     return np.zeros_like(P)
                 d, _ = o.away(P)
-                return 0.55 * d * (ss(7.55, 7.25, P[:, 1]) * whisk(P) * tuft(P, q) * (1 - fringe(P)))[:, None]
+                return 0.55 * d * (ss(7.55, 7.25, P[:, 1]) * ss(5.95, 6.55, P[:, 1]) * whisk(P) * tuft(P, q) * (1 - fringe(P)))[:, None]
 
             fringe = lambda P: (name in ("deer", "highland")) * ss(0.35, 0.6, P[:, 2]) * ss(6.95, 7.1, P[:, 1]) * ss(0.75, 0.6, np.abs(P[:, 0]))
 
@@ -270,7 +299,7 @@ def beast_shapes(pk, name, h, V, pcs):
         eye, moved, most = {}, {}, 0.0
         c = h.eye[None]
         d = fn(c, "head")[0] if id_.startswith(("eye", "head", "brow")) else np.zeros(3)
-        grow = 0.20 * h.r if id_ == "eye_size" else 0.0
+        grow = 0.25 * h.r if id_ == "eye_size" else 0.0
         for s, k in (("l", 1), ("r", -1)):
             eye[s] = [*(d * [k, 1, 1]), grow]
         for key, (rec, P, T) in pcs.items():
@@ -314,6 +343,9 @@ def write(pk):
         for id_, (D, eye) in moved.items():
             Dn = (vnormals(base + D, Tb) - n0)[ids]
             pcs = {"human_head": offsets(pk, rec, D[ids], Dn)}
+            skull = pk.SKULL_IN[name]
+            d = carried(skull, D[ids], cKDTree(base[ids]), 12, 1.0, 2.0)
+            pcs["human_skull"] = offsets(pk, pk.PIECES["human_skull"], d, np.zeros_like(d))
             if kin == "orc":
                 r = pk.PIECES["tusks"]
                 i = np.argmin(np.linalg.norm(N - [0.19, 6.52, 1.2], axis=1))
@@ -326,10 +358,10 @@ def write(pk):
             for id_, (D, _) in moved.items():
                 pcs = {}
                 for key, (P, Tq) in pk.ON_HEAD.items():
-                    if key == "human_skull" and id_ in SOFT:
-                        continue
+                    if key == "human_skull":
+                        continue  # each head has its own
                     d = carried(P, D[ids], tree)
-                    if key != "human_skull" and id_.startswith(("eye", "nose", "mouth", "lip", "ear")):
+                    if id_.startswith(("eye", "nose", "mouth", "lip", "ear")):
                         continue
                     if np.abs(d).max() > 0.006:
                         pcs[key] = offsets(pk, pk.PIECES[key], d, vnormals(P + d, Tq) - vnormals(P, Tq))

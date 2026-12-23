@@ -6,6 +6,7 @@
 #   face <head or recipe>      one face: open, blinking, talking
 #   recipes <id,id>            saved people from npc/recipes
 #   village <orren|nell|iva|jo|mina> [frame] [--quality=medium]   in Bellhaven at 11:45
+#   eyes <head,head>          close: plain, a ring in the iris, two colours
 #   undead <species|recipe,..>  six stages of DecayProfile
 #   shapes <head,head> [all|decay]  every face slider at -1 and +1; with all: faces
 #                              where all of them are drawn at random, alive or undead
@@ -189,6 +190,27 @@ func _ready() -> void:
 			look(Vector3(0, 1.75, -9.0), Vector3(0, 1.60, 0), 7.2)
 			get_window().size = Vector2i(1600, 500)
 			await shot("recipes_faces")
+		"eyes":  # <head,head>: plain, with a ring round the iris, and two colours
+			for id in extra.split(","):
+				for k in 3:
+					var r := wearer(id)
+					if k == 1:
+						r.iris_ring = Color("c06a28")
+					if k == 2:
+						r.eye_right = PackedColorArray([r.colors[VillagerRecipe.Slot.EYES][0], Color("4f7288"), Color("101018")])
+					var v := place(r, Vector3((1 - k) * 0.42, 0, 0), 0.0)
+					pose(v, "idle", 0.3)
+					var at := v.skeleton.global_transform * v.skeleton.get_bone_global_pose(v._bones.head).origin
+					v.position += Vector3(v.position.x - at.x, 1.6 - at.y, 0)
+				get_window().size = Vector2i(1500, 500)
+				camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+				camera.size = 0.42
+				look(Vector3(0, 1.67, -4.0), Vector3(0, 1.67, 0))
+				await shot("eyes_" + id)
+				for v in get_children():
+					if v is Villager:
+						v.queue_free()
+				await frames(1)
 		"undead":  # <species or recipe,...>: six stages, a row each
 			var y := 0
 			for id in extra.split(","):
@@ -314,12 +336,12 @@ func _ready() -> void:
 				get_window().size = Vector2i(330 * 3 * outfits.size(), 640)
 				camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 				camera.size = 2.05
-				look(Vector3(0, 1.15, -8.0), Vector3(0, 0.98, 0))
+				look(Vector3(0, 1.06, -4.0), Vector3(0, 0.98, 0))
 				await shot("wardrobe_%s" % build)
 				if clip == "idle":  # and the legs from behind, close
 					camera.size = 0.72
 					get_window().size = Vector2i(1500, 640)
-					look(Vector3(cast[2].position.x, 0.4, -8.0), Vector3(cast[2].position.x, 0.36, 0))
+					look(Vector3(cast[2].position.x, 0.4, -4.0), Vector3(cast[2].position.x, 0.36, 0))
 					await shot("legs_%s" % build)
 				for v in cast:
 					v.queue_free()

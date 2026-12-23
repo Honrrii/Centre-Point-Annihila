@@ -106,7 +106,7 @@ class Hair:
                 a = np.radians(az)
                 P[i, j] = c + r * np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)])
         if o.on_scalp and line is not None:
-            P = over(P, 0.028)
+            P = over(P, 0.045)
         for i in range(nu):
             for j in range(nv - 1):
                 q = [(i, j), (i, j + 1), ((i + 1) % nu, j + 1), ((i + 1) % nu, j)]
@@ -124,9 +124,9 @@ class Hair:
 
 
 def hairline(front=40, temple=22, ear=4, nape=-46):
-    """Elevation of the hairline by azimuth: forehead, temples, over the ear, nape."""
-    x = [0, 28, 52, 78, 95, 115, 180]
-    y = [front - 13, front - 15, temple - 18, temple - 36, ear - 26, nape * 0.95, nape - 4]
+    """Elevation of the hairline by azimuth: forehead, temples, sideburns, over the ear, nape."""
+    x = [0, 22, 40, 54, 64, 76, 86, 98, 114, 180]
+    y = [front - 17, front - 18, front - 21, temple - 16, temple - 38, ear - 40, ear - 25, ear - 24, nape * 0.92, nape - 4]
     return lambda az: float(np.interp(abs(az), x, y))
 
 
@@ -138,20 +138,24 @@ def style(fn):
     return fn
 
 
-def swept(h, line, side=20, up=0.06, w=0.17, back=165, end=-30, tip=0.2, rows=9, part=None):
+def swept(h, line, up=0.06, w=0.18, back=165, end=-30, tip=0.2, rows=9):
     """Locks from the hairline back over the skull, both sides of a parting."""
     for k in range(rows):
         t = (k + 0.5) / rows
         for s in (1, -1):
-            az = s * (4 + 92 * t)
+            az = s * (2 + 76 * t)
             e0 = line(az) + 1
-            a1 = s * (30 + 95 * t)
-            a2 = s * (105 + 50 * t)
-            crown = 78 - 62 * t
             h.lock(
-                [on(az, e0, 0.03), on(az * 1.02, e0 + 11 * (1 - t), 0.08 + up * (1 - t)), on(a1, crown, 0.09 + 0.02 * (k % 2)), on(a2, (crown + end) * 0.45, 0.09), on(s * (back - 22 * (1 - t)), end - 8 * (k % 2), 0.05)],
+                [
+                    on(az, e0, 0.0),
+                    on(az + s * (2 + 14 * t), e0 + 14 - 2 * t, 0.07 + up * (1 - t)),
+                    on(s * (24 + 88 * t), 80 - 78 * t, 0.09 + 0.02 * (k % 2)),
+                    on(s * (168 - 30 * t), max(44 - 58 * t, end + 12), 0.09),
+                    on(s * (back - 14 * t), end - 8 * (k % 2), 0.05),
+                ],
                 w * (0.9 + 0.2 * (k % 2)),
                 n=9,
+                root=0.32,
                 tip=tip,
             )
 
@@ -179,15 +183,21 @@ def side_part():
     h = Hair(True)
     line = hairline(44, 26, 6, -42)
     h.cap(line, 0.03)
-    for k in range(7):  # the big sweep across
-        t = k / 6
-        h.lock([on(28, 40 + 9 * t, 0.05), on(2 - 10 * t, 50 + 20 * t, 0.17 - 0.03 * t), on(-46 - 20 * t, 34 + 16 * t, 0.13), on(-88 - 22 * t, 12 + 2 * t, 0.08), on(-118 - 20 * t, -14 - 6 * t, 0.04)], 0.20, n=9, tip=0.12)
+    for k in range(8):  # the big sweep across, from the parting
+        t = k / 7
+        a = 26 + 34 * t * t
+        h.lock([on(a, line(26) + 4 + 44 * t, 0.02), on(2 - 60 * t, 46 + 30 * t, 0.17 - 0.05 * t), on(-40 - 62 * t, 34 + 12 * t, 0.14 - 0.02 * t), on(-68 - 60 * t, 4 + 4 * t, 0.09), on(-86 - 56 * t, -16 - 14 * t, 0.04)], 0.20, n=9, root=0.4, tip=0.12)
     for k in range(6):
         t = k / 5
-        h.lock([on(30 + 18 * t, 42 - 12 * t, 0.05), on(62 + 14 * t, 40 - 16 * t, 0.10), on(100 + 12 * t, 12 - 10 * t, 0.07), on(130 + 10 * t, -22 - 4 * t, 0.04)], 0.18, n=7, tip=0.12)
+        a = 30 + 34 * t * t
+        h.lock([on(a, line(30) + 4 + 40 * t, 0.02), on(54 + 40 * t, 24 + 18 * t, 0.09), on(74 + 46 * t, -2 + 6 * t, 0.07), on(92 + 48 * t, -20 - 12 * t, 0.03)], 0.18, n=7, root=0.4, tip=0.12)
+    for s in (1, -1):  # temples and sideburns
+        for k in range(3):
+            az = s * (57 + 9 * k)
+            h.lock([on(az, line(az) + 3, 0.0), on(az + s * 14, line(az) + 15, 0.05), on(s * 104, -8 - 3 * k, 0.05), on(s * 128, -30 - 4 * k, 0.03)], 0.15, 0.08, n=6, root=0.35, tip=0.1)
     for i in range(9):
         az = 180 + (i - 4) * 17
-        h.lock([on(az, 52, 0.09), on(az, 12, 0.11), on(az, -26, 0.07), on(az, -46, 0.02)], 0.20, n=6, tip=0.1)
+        h.lock([on(az, 66, 0.07), on(az, 14, 0.11), on(az, -26, 0.07), on(az, -46, 0.02)], 0.20, n=6, tip=0.1)
     return h.done()
 
 
@@ -209,11 +219,12 @@ def falls(h, bottom, wave=0.03, spread=1.0, n=11, front=True):
         for k in range(11):
             t = k / 10
             az = s * (34 + 146 * t)
-            e0 = 60 - 10 * np.sin(t * np.pi)
+            near = max(0.0, 1 - 3.3 * t)  # the first locks part at the hairline itself
+            e0 = 60 - 10 * np.sin(t * np.pi) - 17 * near
             foot = on(az, 0, 0.10 * spread)
             back = ss(0.3, 0.8, t)
             y = bottom + 0.12 * (k % 2) + (0.10 if k == 0 else 0)
-            pts = [on(s * 6 + az * 0.10, 66 - 8 * (1 - t), 0.05), on(az * 0.85, e0, 0.12), foot + [0, 0.05, 0.02]]
+            pts = [on(s * 4 + az * 0.10, 66 - 8 * (1 - t) - 26 * near, 0.05), on(az * 0.85, e0, 0.12), foot + [0, 0.05, 0.02]]
             for j, u in enumerate((0.45, 0.75, 1.0)):
                 yy = foot[1] + (y - foot[1]) * u
                 r = 1 - 0.10 * u * back
@@ -224,7 +235,7 @@ def falls(h, bottom, wave=0.03, spread=1.0, n=11, front=True):
 @style
 def long_loose():
     h = Hair(True)
-    h.cap(hairline(44, 24, -4, -50), 0.03)
+    h.cap(hairline(44, 24, -4, -50), 0.055)
     falls(h, 5.55, 0.05)
     return h.done()
 
@@ -232,11 +243,11 @@ def long_loose():
 @style
 def bob():
     h = Hair(True)
-    h.cap(hairline(42, 22, -4, -50), 0.03)
+    h.cap(hairline(42, 22, -4, -50), 0.055)
     falls(h, 6.42, 0.015, 1.25, 9)
     for k in range(5):  # fringe
         t = k / 4
-        h.lock([on(10 - 10 * t, 64, 0.06), on(20 - 40 * t, 50, 0.13), on(26 - 56 * t, 24 + 4 * abs(t - 0.5), 0.10)], 0.15, 0.08, n=6, tip=0.15)
+        h.lock([on(10 - 10 * t, 64, 0.06), on(20 - 40 * t, 50, 0.13), on(24 - 52 * t, 26 + 4 * abs(t - 0.5), 0.10), on(26 - 56 * t, 5 + 8 * abs(t - 0.5), 0.07)], 0.16, 0.08, n=6, tip=0.15)
     return h.done()
 
 
@@ -303,7 +314,10 @@ def twin_braids():
         for k in range(8):
             t = k / 7
             az = s * (10 + 160 * t)
-            h.lock([on(s * 2 + az * 0.05, 74 - 26 * (1 - t) if t < 0.6 else 60, 0.05), on(az * 0.8, 46 - 6 * t, 0.11), on(s * (70 + 40 * t), 8, 0.10), [s * 0.86, 6.78, -0.05]], 0.19, n=8, tip=0.45)
+            h.lock([on(s * 2 + az * 0.05, 32 + 50 * t, 0.03), on(s * (26 + 60 * t), 32 + 16 * t, 0.10), on(s * (70 + 40 * t), 8, 0.10), [s * 0.86, 6.78, -0.05]], 0.19, n=8, tip=0.45)
+        for k in range(6):  # the back, drawn forward to the braids
+            t = k / 5
+            h.lock([on(s * 178, 72 - 110 * t, -0.03), on(s * 156, 64 - 102 * t, 0.075), on(s * (112 + 14 * t), 22 - 50 * t, 0.10), [s * 0.86, 6.78, -0.05]], 0.20, 0.075, n=7, root=0.45, tip=0.45)
         plait(h, [[s * 0.86, 6.82, -0.05], [s * 1.00, 6.40, 0.15], [s * 0.98, 5.85, 0.62], [s * 0.86, 5.10, 1.16], [s * 0.80, 4.60, 1.28]], 0.17, 6)
     return h.done()
 
@@ -367,8 +381,8 @@ def crest():
     for k in range(5):
         for s in (-1, 0, 1):
             t = k / 4
-            h.lock([on(s * (10 + 8 * t), 48 + 30 * t, 0.04), on(s * (12 + 10 * t), 62 + 26 * t, 0.36 - 0.05 * abs(s)), on(180 - s * 26, 78 - 34 * t, 0.42), on(180 - s * 20, 52 - 40 * t, 0.36)], 0.21, n=8, tip=0.05)
-    swept(h, line, w=0.14, end=-10, rows=6)
+            h.lock([on(s * (10 + 8 * t), 48 + 30 * t, 0.04), on(s * (12 + 10 * t), 62 + 26 * t, 0.27 - 0.05 * abs(s)), on(180 - s * 26, 78 - 34 * t, 0.22), on(180 - s * 20, 52 - 40 * t, 0.14)], 0.21, n=8, tip=0.05)
+    swept(h, line, w=0.15, end=-10, rows=6)
     return h.done()
 
 

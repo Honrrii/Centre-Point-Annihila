@@ -79,7 +79,7 @@ func wear(to: CharacterLook) -> bool:
 
 ## Everything the merged mesh depends on.
 static func _mesh_key(r: VillagerRecipe) -> String:
-	return var_to_str([r.hair, r.beard, r.hat, r.face, r.outfit, r.colors, r.eye_right, r.undead.bone, r.undead.socket_light, r.undead.flesh_tint])
+	return var_to_str([r.hair, r.beard, r.hat, r.face, r.outfit, r.colors, r.eye_right, r.iris_ring, r.undead.bone, r.undead.socket_light, r.undead.flesh_tint])
 
 
 func finish() -> void:

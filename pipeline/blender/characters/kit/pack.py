@@ -532,6 +532,7 @@ def main(out):
     heads, eye = write_heads()
     print("heads", len(heads), time.time() - T0, flush=True)
     bones.write(sys.modules[__name__])
+    bones.fit_people(sys.modules[__name__], heads)
     moves = {}
     beasts.write(sys.modules[__name__], heads, builds, built, moves)
     coats.write(sys.modules[__name__], heads, builds, built)

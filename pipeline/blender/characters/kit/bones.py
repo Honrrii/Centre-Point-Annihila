@@ -235,10 +235,49 @@ def place(pk):
     return L, (i % 4 % 2 * H + 3, i % 4 // 2 * H + 3, H - 6)
 
 
-def piece(pk, name, s, lo, hi, jaw):
+def under(P, V, F, gap):
+    """Bone that comes nearer to the skin than `gap`, or through it, goes back in."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    skin = BVHTree.FromPolygons([Vector(p) for p in V], [list(map(int, q)) for q in F])
+    P = np.array(P, float)
+    for _ in range(2):
+        for p in P:
+            at, n, _, _ = skin.find_nearest(Vector(p))
+            deep = -(Vector(p) - at).dot(n)
+            if deep < gap:
+                p -= np.array(n) * min(gap - deep, 0.25)
+    return P
+
+
+def fit_people(pk, heads):
+    """The shared human skull drawn into each person's own face."""
+    import faces
+    import shapes
+    from heads import canonical, joint
+    from scipy.spatial import cKDTree
+
+    V, T = pk.ON_HEAD["human_skull"]
+    ids, F = pk.head_topology()
+    N = canonical()
+    tree = cKDTree(N[ids])
+    pk.SKULL_IN = {}
+    for n in faces.PEOPLE:
+        U = faces.person(n)
+        P = V + shapes.carried(V, (U - N)[ids], tree, 12, 2.0, 3.0)
+        P = under(P, U[ids], tris(F), 0.045)
+        pk.SKULL_IN[n] = P
+        c = np.array([0, joint(U, "head")[1], joint(U, "head")[2]])
+        heads[n]["pieces"]["human_skull"] = pk.shapes(pk.PIECES["human_skull"], P - c, vnormals(P, T))
+
+
+def piece(pk, name, s, lo, hi, jaw, skin=None):
     V, F = s.mesh(lo, hi)
     V, F = pk.simplify(V, F, 3600)
     F = [list(map(int, q)) for q in F]
+    if skin:
+        V = under(V, *skin, 0.03)
     uv = pk.unwrap(V, F)
     L, rect = place(pk)
     COUNT[0] += 1
