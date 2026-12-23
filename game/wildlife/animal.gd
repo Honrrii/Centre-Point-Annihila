@@ -199,7 +199,7 @@ func _stand(delta: float, far: float) -> void:
 	if _lean_in <= 0.0:
 		_lean_in = 0.08 if far < 30.0 else 0.35
 		var long := maxf(0.2, float(kind.radius) * 2.6)
-		_lean = Basis(Vector3.UP, -rotation.y) * CreatureModel.lean(region, global_position, rotation.y, long, long * 0.6)
+		_lean = Basis(Vector3.UP, -rotation.y) * CreatureModel.lean(region, global_position, rotation.y, long, long * 0.6, 0.5 if float(kind.height) < 0.7 else 0.24)
 	model.basis = Basis(model.basis.get_rotation_quaternion().slerp(_lean.get_rotation_quaternion(), minf(1.0, delta * 7.0))).scaled(model.scale)
 
 
