@@ -34,7 +34,6 @@ func _ready() -> void:
 		body.tree.active = false
 		body.feet.active = false
 		player = body.find_child("AnimationPlayer", true, false)
-		player.add_animation_library("fight", load(LioraBody.ART + "liora_combat.res"))
 		skeleton = body.skeleton
 		to_figure = Basis(Vector3.UP, PI)
 	else:
