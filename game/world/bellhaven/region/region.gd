@@ -137,10 +137,26 @@ func _join_village() -> void:
 	for part: Node in [surroundings, level.get_node("Outskirts")]:
 		for it: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
 			_clear_path(it)
+	_settle_village()
 	var collision := level.get_node("Collision")
 	_open_wall(collision, collision.get_node("BoundSouthCol"), SOUTH_GATE)
 	var bounds := level.get_node("Outskirts/Bounds")
 	_open_wall(bounds, bounds.get_node("North"), NORTH_GATE)
+
+
+## The older village set its trees and stones by one point each; on a slope that
+## left one side in the air. Everything goes down until its whole base is in.
+func _settle_village() -> void:
+	var older := get_tree().get_nodes_in_group(Flora.GROUP).filter(func(it: Node) -> bool: return not is_ancestor_of(it))
+	Footing.settle(older, _core_height)
+	for it: MeshInstance3D in level.get_node("Outskirts").find_children("*", "MeshInstance3D", true, false):
+		var kind := String(it.name).to_snake_case().rstrip("0123456789_")
+		if Footing.RULES.has(kind):
+			it.position.y -= maxf(Footing.gap(kind, it.global_transform, _core_height), 0.0)
+
+
+func _core_height(x: float, z: float) -> float:
+	return land.height(x, z) if Rect2(bank.core).has_point(Vector2(x, z)) else INF
 
 
 ## Small plants give way where North Road now runs on to the gate.
@@ -218,9 +234,9 @@ func _process(delta: float) -> void:
 		_clock = 0.25
 		_light(eye)
 		places.share_smoke(eye, surroundings)
-		var flow: float = Looks.brook().get_shader_parameter("daylight")
 		for it in get_tree().get_nodes_in_group(&"region_running_water"):
-			it.material_override.set_shader_parameter("daylight", flow)
+			for name_: String in ["daylight", "sky_rim", "detail"]:
+				it.material_override.set_shader_parameter(name_, Looks.brook().get_shader_parameter(name_))
 
 
 func _light(eye: Vector3) -> void:

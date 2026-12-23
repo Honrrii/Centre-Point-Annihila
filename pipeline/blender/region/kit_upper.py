@@ -535,12 +535,13 @@ def garden_pieces():
             k = r / 4.6
             p.lathe([(r + .5, 0), (r + .5, .14), (r, .16), (r, .62), (r + .16, .66), (r + .16, .78), (r - .3, .78), (r - .36, .2)], ASHLAR, PALE, s, caps=False, vary=.02)
             p.lathe([(r - .33, .62), (.01, .62)], METAL, W_, s, caps=False)
-            y = .3
+            y, pool, wide = .3, .62, r - .36  # height and width of the water each tier falls into
             for t in range(tiers - 1):
                 q = r * (.46 if t == 0 else .25)
                 p.lathe([(q * .3, y), (q * .22, y + 1.0 * k + .4), (q * .5, y + 1.2 * k + .5), (q, y + 1.35 * k + .7), (q * 1.02, y + 1.42 * k + .75), (q * .9, y + 1.36 * k + .72)], CARVED if t else ASHLAR, IVORY, s, caps=False, vary=.02)
                 p.lathe([(q * .94, y + 1.36 * k + .72), (.01, y + 1.36 * k + .74)], METAL, W_, s, caps=False)
-                p.info.setdefault("falls", []).append([0, round(y + 1.4 * k + .74, 2), 0, round(q, 2), .62 if t == 0 else round(y - .1, 2)])
+                p.info.setdefault("falls", []).append([0, round(y + 1.4 * k + .74, 2), 0, round(q, 2), round(pool, 2), round(wide, 2)])
+                pool, wide = y + 1.36 * k + .73, q * .9
                 y += 1.2 * k + .6
             bell(p, 0, y + .7 * k, 0, 3.2 * k + 1, False)
             p.lathe([(.12, y), (.1, y + .8 * k), (.3 * k, y + .85 * k)], GOLD, PLAIN, 8, caps=False)

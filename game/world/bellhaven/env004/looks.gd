@@ -8,6 +8,7 @@ static var _ground: ShaderMaterial
 static var _repaint := {}
 static var _brook: ShaderMaterial
 static var _lake: ShaderMaterial
+static var _basin: ShaderMaterial
 static var _indoors: ShaderMaterial
 
 
@@ -55,6 +56,15 @@ static func brook() -> ShaderMaterial:
 	return _brook
 
 
+## Fountain basins and the pools under falls.
+static func basin() -> ShaderMaterial:
+	if _basin == null:
+		_basin = ShaderMaterial.new()
+		_basin.shader = preload("res://world/bellhaven/region/basin.gdshader")
+		_basin.set_shader_parameter("ripples", preload("res://assets/bellhaven/env004/ripples.png"))
+	return _basin
+
+
 static func lake() -> ShaderMaterial:
 	if _lake == null:
 		_lake = ShaderMaterial.new()
@@ -79,7 +89,9 @@ static func indoors() -> ShaderMaterial:
 ## Everything that changes colour with the time of day (called by hours.gd).
 static func set_time(glow: float, daylight: float, rim: Color, top: Color) -> void:
 	painted().set_shader_parameter("glow", glow)
-	brook().set_shader_parameter("daylight", daylight)
+	for running: ShaderMaterial in [brook(), basin()]:
+		running.set_shader_parameter("daylight", daylight)
+		running.set_shader_parameter("sky_rim", Vector3(rim.r, rim.g, rim.b))
 	lake().set_shader_parameter("daylight", daylight)
 	lake().set_shader_parameter("sky_rim", Vector3(rim.r, rim.g, rim.b))
 	lake().set_shader_parameter("sky_top", Vector3(top.r, top.g, top.b))
@@ -89,5 +101,6 @@ static func release() -> void:
 	_ground = null
 	_brook = null
 	_lake = null
+	_basin = null
 	_indoors = null
 	_repaint.clear()

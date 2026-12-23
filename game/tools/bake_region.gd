@@ -75,7 +75,7 @@ func _land() -> void:
 	for b: Dictionary in places.buildings:
 		bank.buildings.append([b.piece, _at(b.at[0], b.at[1], b.at[2], b.yaw, 1.0, 0.0), b.district])
 	for p: Array in places.props:
-		var t := _at(p[1], p[2], p[3], p[4], p[5], p[6])
+		var t := _at(p[1], p[2], p[3], p[4], p[5], p[6], p[7] if p.size() > 7 else 0.0)
 		if p[0] == "terrace_wall":  # stretched a touch to meet its neighbours
 			t.basis = Basis(Vector3.UP, deg_to_rad(p[4])).scaled_local(Vector3(p[5], 1, 1))
 		if p[0] in SINGLE:
@@ -99,5 +99,5 @@ func _land() -> void:
 	print("land: %.1f MB" % (FileAccess.get_file_as_bytes(BANK_OUT).size() / 1e6))
 
 
-func _at(x: float, y: float, z: float, yaw: float, by: float, tilt: float) -> Transform3D:
-	return Transform3D((Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, deg_to_rad(tilt))).scaled_local(Vector3.ONE * by), Vector3(x, y, z))
+func _at(x: float, y: float, z: float, yaw: float, by: float, tilt: float, pitch := 0.0) -> Transform3D:
+	return Transform3D((Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, deg_to_rad(tilt)) * Basis(Vector3.RIGHT, deg_to_rad(pitch))).scaled_local(Vector3.ONE * by), Vector3(x, y, z))

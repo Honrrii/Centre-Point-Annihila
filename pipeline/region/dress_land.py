@@ -17,6 +17,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plan import *  # noqa: E402,F403
+import footing  # noqa: E402
 
 WORK = sys.argv[1] if len(sys.argv) > 1 else "/tmp/region"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -24,6 +25,7 @@ F = {k: np.nan_to_num(v, nan=0.0, posinf=99.0, neginf=-99.0) for k, v in np.load
 L = json.load(open(os.path.join(WORK, "layout.json")))
 KIT = json.load(open(os.path.join(ROOT, "game", "assets", "bellhaven", "region", "region_kit.json")))
 H = F["h"]
+MODELS = footing.models(WORK)
 R = np.random.default_rng(912)
 
 
@@ -33,6 +35,9 @@ def at(name, x, z):
     x, z = np.clip(np.asarray(x, float) - X0, 0, g.shape[1] - 1.001), np.clip(np.asarray(z, float) - Z0, 0, g.shape[0] - 1.001)
     i, j = np.floor(x).astype(int), np.floor(z).astype(int)
     u, v = x - i, z - j
+    if name == "h":  # the same two triangles the game draws and walks on (RegionBank.height)
+        a, b, c, d = g[j, i], g[j, i + 1], g[j + 1, i], g[j + 1, i + 1]
+        return np.where(u + v < 1, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
     return (g[j, i] * (1 - u) + g[j, i + 1] * u) * (1 - v) + (g[j + 1, i] * (1 - u) + g[j + 1, i + 1] * u) * v
 
 
@@ -40,12 +45,37 @@ def ground(x, z):
     return float(at("h", x, z))
 
 
-props, flora = [], {}
+props, flora, dropped = [], {}, {}
 
 
-def prop(piece, x, z, yaw=0.0, y=None, scale=1.0, tilt=0.0):
+# Things that lean with their ground; the rest stand upright and go down to the lowest point under them.
+LEANS = ("cart", "caravan", "trough", "crop_cabbage", "crop_pumpkin", "fish_rack", "net_rack", "beehives", "cargo_a", "cargo_b", "bench_broad", "fence_farm", "dry_wall", "kitchen_garden", "skiff_rack")
+BASES = {}
+hanging = []
+
+
+def rest(piece, x, z, yaw):
+    """Height, roll and pitch at which a piece stands on its ground with nothing in the air."""
+    if piece not in BASES:
+        BASES[piece] = footing.base(MODELS[piece], 1, .05)
+    p, a = BASES[piece], math.radians(yaw)
+    h = at("h", x + p[:, 0] * math.cos(a) + p[:, 2] * math.sin(a), z - p[:, 0] * math.sin(a) + p[:, 2] * math.cos(a))
+    roll = pitch = 0.0
+    if piece in LEANS:
+        fit = np.linalg.lstsq(np.stack([p[:, 0], p[:, 2], np.ones(len(p))], 1), h, rcond=None)[0]
+        roll, pitch = np.clip(np.arctan(fit[:2]), -.35, .35)
+    y = float((h - p[:, 1] - p[:, 0] * math.tan(roll) - p[:, 2] * math.tan(pitch)).min())
+    y = min(y, ground(x, z))  # pieces with a footing of their own keep it below the ground
+    if ground(x, z) - y > .45:
+        hanging.append((piece, round(x, 1), round(z, 1), round(ground(x, z) - y, 2)))
+    return max(y, ground(x, z) - .8), math.degrees(roll), -math.degrees(pitch)
+
+
+def prop(piece, x, z, yaw=0.0, y=None, scale=1.0, tilt=0.0, pitch=0.0):
     assert piece in KIT, piece
-    props.append([piece, round(float(x), 3), round(float(ground(x, z) if y is None else y), 3), round(float(z), 3), round(float(yaw), 1), scale, round(tilt, 2)])
+    if y is None:
+        y, tilt, pitch = rest(piece, x, z, yaw)
+    props.append([piece, round(float(x), 3), round(float(ground(x, z) if y is None else y), 3), round(float(z), 3), round(float(yaw), 1), scale, round(tilt, 2), round(pitch, 2)])
 
 
 # --- Built things that are taken: keep plants and lamps out of them ---------------------
@@ -73,10 +103,10 @@ def clear(x, z, pad=0.0):
     return ok
 
 
-for b in L["buildings"]:
-    claim(b["piece"], b["at"][0], b["at"][2], b["yaw"])
+for b in L["buildings"]:  # out in the woods, a clearing round each
+    claim(b["piece"], b["at"][0], b["at"][2], b["yaw"], 2.6 if b["district"] == "wilds" else .6)
 for row in STALLS + PIECES:
-    claim(row[0], *row[1:4])
+    claim(row[0], *row[1:4]) if row[0] != "quarter_gate" else None
     prop(*row)
 
 # --- Harbor ---------------------------------------------------------------------------------
@@ -97,6 +127,12 @@ for i in range(n):
 for z in (92, 104, 126, 140, 156):
     p = along(quay, run, np.interp(z, quay[:, 1], run))
     prop("lamp_harbor", p[0] - .9, p[1], 0, QY)
+p = along(quay, run, np.interp(144.5, quay[:, 1], run))
+prop("harbor_crane", p[0] - 3.6, p[1], 90, QY)
+claim("harbor_crane", p[0] - 3.6, p[1], 90)
+for deg in (100, 330):  # fishing stands reach from the bank out over the pond
+    a = math.radians(deg)
+    prop("pond_jetty", POND[0] + math.cos(a) * (POND[2] - 2.2), POND[1] + math.sin(a) * (POND[2] - 2.2), math.degrees(math.atan2(-math.cos(a), -math.sin(a))), L["pond"][1] + .05)
 boats, cog = [], []
 for z, k, cross in PIERS:
     x0 = float(np.interp(z, quay[:, 1], quay[:, 0]))
@@ -130,7 +166,8 @@ def lay(road, piece, every, off, start=6, skip=lambda x, z: False, alternate=Tru
         t = (q - p) / max(np.hypot(*(q - p)), 1e-6)
         nrm = np.array([-t[1], t[0]]) * side
         c = p + nrm * off
-        if not skip(*c) and (not keep or bool(clear(c[0], c[1], .3))):
+        level = np.ptp(at("h", c[0] + np.array([-.6, .6, 0, 0]), c[1] + np.array([0, 0, -.6, .6])))
+        if not skip(*c) and (not keep or bool(clear(c[0], c[1], .3))) and level < .4:
             prop(piece, c[0], c[1], math.degrees(math.atan2(-nrm[0], -nrm[1])) + yaw_add)
         d += every
         side = -side if alternate else side
@@ -148,9 +185,9 @@ for road in ("west_ramp", "east_ramp", "north_ramp"):
 for x, z in ((-86, -604), (-38, -604), (-92, -650), (-32, -650), (-46, -660), (-78, -660)):
     prop("lamp_upper", x, z)
 for z in (86, 110, 134):
-    prop("bunting", -19, z, 0, 5.6)
+    prop("bunting", -19, z, 0, ground(-19, z) + 4.7)
 for x in (-164, -140):
-    prop("bunting", x, 72, 0, 6.2)
+    prop("bunting", x, 72, 0, ground(x, 72) + 4.7)
 for x, z in ((-52, -372 - 8), (-28, -380), (-76, -494), (-48, -494), (-76, -470), (-48, -470), (-74, -628), (-50, -628), (-70, -550), (-54, -550)):
     prop("banner_pole", x, z)
 
@@ -239,9 +276,7 @@ def fence(x, z, w, d, yaw, gate=1):
             if at("road", px, pz) < 2.2 or not clear(px, pz, .8):
                 continue
             yy = yaw + (0 if nz else 90)
-            r = math.radians(yy)
-            rise = ground(px + 2 * math.cos(r), pz - 2 * math.sin(r)) - ground(px - 2 * math.cos(r), pz + 2 * math.sin(r))
-            prop("fence_farm", px, pz, yy, None, 1.0, math.degrees(math.atan2(rise, 4)))
+            prop("fence_farm", px, pz, yy)
 
 
 for crop, x, z, w, d, yaw in FIELDS:
@@ -255,9 +290,27 @@ for crop, x, z, w, d, yaw in FIELDS:
                 u, v = -w / 2 + 1.2 + i * 2.1, -d / 2 + 1.2 + j * 2.1
                 px, pz = x + u * math.cos(a) + v * math.sin(a), z - u * math.sin(a) + v * math.cos(a)
                 if at("road", px, pz) > 1.6 and clear(px, pz, .5):
-                    prop("crop_" + crop, px, pz, yaw + 90 * int(R.integers(0, 2)) * 2, ground(px, pz) - .02)
+                    prop("crop_" + crop, px, pz, yaw + 90 * int(R.integers(0, 2)) * 2)
 for x, z, w, d in PASTURE:
     fence(x, z, w, d, 0)
+
+# --- Dry-stone walls along the lanes, broken where people and carts turn off ---------------------------
+for road, start, stop, off in (("farm_road", 14, 190, 4.2), ("orchard_track", 20, 200, 3.6), ("south_road", 60, 330, 4.8), ("quarter_to_farms", 60, 150, 4.0), ("wilds_south", 60, 150, 3.8)):
+    line = np.array(L["roads"][road])[:, [0, 2]]
+    r = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+    for side in (-1, 1):
+        for i, d in enumerate(np.arange(start, min(stop, r[-1] - 6), 4.0)):
+            if math.sin(d * .045 + side * 1.7) < .25:
+                continue
+            p, q = along(line, r, d), along(line, r, d + 1)
+            t = (q - p) / np.hypot(*(q - p))
+            c = p + np.array([-t[1], t[0]]) * side * off
+            u = np.stack([c - t * 2, c, c + t * 2])
+            if at("road", u[:, 0], u[:, 1]).min() < 1.2 or not clear(u[:, 0], u[:, 1], 1.0).all() or at("field_m", u[:, 0], u[:, 1]).max() > .05:
+                continue
+            yaw = math.degrees(math.atan2(-t[1], t[0]))
+            if ground(*c) - rest("dry_wall", c[0], c[1], yaw)[0] < .4:
+                prop("dry_wall", c[0], c[1], yaw)
 
 # --- Footbridges where paths meet the stream ----------------------------------------------------------
 stream = np.array(L["stream"])
@@ -273,6 +326,14 @@ for road in ("wilds_ruins", "wilds_cave", "wilds_east"):
         prop("footbridge", line[i, 0], line[i, 2], yaw, y - .18)
         print("footbridge on", road)
 
+# --- Everything built so far keeps plants out of it ------------------------------------------------------
+for q in props:
+    if q[0] in ("bunting", "pier", "quay") or q[0].startswith("crop_") or q[0] in {row[0] for row in STALLS + PIECES}:
+        continue
+    claim(q[0], q[1], q[3], q[4], {"fence_farm": .3, "dry_wall": .2, "terrace_wall": .8, "grand_bridge": 2.0}.get(q[0], .6))
+for piece, x, z, y in STAIRS:  # and the flights stay open at both ends
+    TAKEN.append((x, z - 14, 8.5, 21, 0.0))
+
 # --- Plants --------------------------------------------------------------------------------------------
 
 
@@ -283,15 +344,24 @@ def grid(step, seed):
     return x.ravel(), z.ravel(), r
 
 
-def put(kind, x, z, scale, r, sink=.06, shade=(.5, .5, .5), spread=.07, tilt=0.0):
-    n = len(x)
-    if not n:
+def put(kind, x, z, scale, r, sink=.06, shade=(.5, .5, .5), spread=.07, placed=False):
+    if not len(x):
         return
-    y, yaw = at("h", x, z) - sink * scale, r.uniform(0, math.tau, n)
-    w = r.uniform(-1, 1, n) * spread
-    c, s_ = np.cos(yaw) * scale, np.sin(yaw) * scale
-    o = np.zeros(n)
-    row = np.stack([c, o, s_, x, o, scale * np.ones(n), o, y, -s_, o, c, z, shade[0] + w, shade[1] + w * .2, shade[2] - w * .6, np.ones(n)], 1).astype("<f4")
+    x, z, scale = (np.broadcast_to(np.asarray(v, float), np.shape(x)).copy() for v in (x, z, scale))
+    yaw, w = r.uniform(0, math.tau, len(x)), r.uniform(-1, 1, len(x)) * spread
+    basis, y, keep = footing.seat(kind, x, z, scale, yaw, lambda a, b: at("h", a, b), MODELS)
+    # Room for all of it, not only for its middle. What was placed by hand is meant to be there.
+    keep &= placed | ((at("cobble_m", x, z) < .25) & (at("flag_m", x, z) < .25))  # nothing pushes up through paving
+    reach = footing.RULES[kind][5] * scale
+    rock = kind in footing.ROCKS
+    keep &= placed or clear(x, z, np.minimum(reach, 4.5) if kind in footing.TRUNK or rock else .35)
+    if rock:
+        keep &= at("h", x, z) < 74  # the high faces are bare: loose stones there read as specks
+        keep &= (at("road", x, z) > reach + .6) & (at("core_d", x, z) > reach)
+        keep &= (at("city", x + reach, z) < 0) & (at("city", x - reach, z) < 0) & (at("city", x, z + reach) < 0) & (at("city", x, z - reach) < 0)
+    dropped[kind] = dropped.get(kind, 0) + int((~keep).sum())
+    row = np.concatenate([np.concatenate([basis, np.stack([x, y - sink * scale * (.3 if rock else 1), z], 1)[:, :, None]], 2).reshape(-1, 12),
+                          np.stack([shade[0] + w, shade[1] + w * .2, shade[2] - w * .6, np.ones(len(x))], 1)], 1).astype("<f4")[keep]
     flora.setdefault(kind, []).append(row)
 
 
@@ -373,17 +443,27 @@ x, z, r = grid(2.3, 17)
 shore = ((at("inland", x, z) > -1.6) & (at("inland", x, z) < .7)) | (np.abs(at("sd", x, z) - 2.1) < .5) | (np.abs(at("pd", x, z) - POND[2]) < 1.6)
 m = shore & (r.random(len(x)) < .55) & (np.sin(x * .09) + np.sin(z * .07 + 1) > -.3) & (at("core_d", x, z) > 2) & ~((x > -30) & (x < 12) & (z > 60) & (z < 174)) & (at("h", x, z) < 25) & (at("h", x, z) > -1.05) & (at("slope", x, z) < .8) & (at("road", x, z) > 1.5) & clear(x, z, .4)
 put("reeds", x[m], z[m], r.uniform(.8, 1.25, m.sum()), r, sink=.2)
+# Stones the stream breaks round, off the middle, more where it runs fast
+r = np.random.default_rng(29)
+st = np.array(L["stream"])
+for i in range(3, len(st) - 6, 2):
+    if r.random() < .55 and np.hypot(st[i, 0] - POND[0], st[i, 2] - POND[1]) > POND[2] + 3 and at("road", st[i, 0], st[i, 2]) > 3.5:
+        d = st[i + 1] - st[i - 1]
+        o = r.uniform(.4, 1.5) * r.choice([-1, 1]) / max(np.hypot(d[0], d[2]), 1e-6)
+        put(str(r.choice(["boulder_a", "boulder_b"])), np.array([st[i, 0] - d[2] * o]), np.array([st[i, 2] + d[0] * o]), np.array([r.uniform(.35, .75)]), r, placed=True)
 r = np.random.default_rng(23)
 for kind, spots in (("crystals", [(-470, -141), (-486, -160), (-466, -163)]), ("bell_lily", [(-214 + 9 * math.cos(i), -44 + 9 * math.sin(i)) for i in range(7)] + [(-346 + 20 * math.cos(i * .7), -124 + 20 * math.sin(i * .7)) for i in range(9)]),
                     ("mushrooms", [(-398 + 7 * math.cos(i * .9), -120 + 7 * math.sin(i * .9)) for i in range(7)] + [(-462 + 14 * math.cos(i), 82 + 12 * math.sin(i)) for i in range(6)]),
                     ("bell_tree", [(-222, -30), (-330, -70), (-140, 60 - 26), (-62 + 34, -640)]), ("horn_fern", [(-318 + 12 * math.cos(i), -44 + 14 * math.sin(i)) for i in range(8)])):
     p = np.array(spots, float)
-    put(kind, p[:, 0], p[:, 1], r.uniform(.8, 1.2, len(p)), r)
+    put(kind, p[:, 0], p[:, 1], r.uniform(.8, 1.2, len(p)), r, placed=True)
 
 for x, y, z, k in FAR_TOWNS:
     props.append(["far_town", x, y, z, 30.0, k, 0])
 props.append(["sky_ring", SKY_RING[0], SKY_RING[1], SKY_RING[2], 0.0, SKY_RING[3], 0])
 
+print("props that had to go far down:", hanging)
+print("left out for want of room or footing:", dropped)
 total = 0
 for kind, rows in flora.items():
     a = np.vstack(rows)

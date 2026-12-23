@@ -58,6 +58,11 @@ void fragment() {
 	vec3 clear = exp(-through * vec3(.62, .24, .27));
 	vec3 body = mix(shallow, deep, smoothstep(.1, 3.2, drop)) * mix(vec3(.10, .16, .26), vec3(1.), daylight);
 	vec3 seen = textureLod(screen, bend, 0.).rgb;
+	if (detail > 0 && away < 60.) {  // light gathered by the ripples plays on the shallow bed
+		vec2 g = (INV_VIEW_MATRIX * vec4(floor_view, 1.)).xz;
+		float net = texture(ripples, g * .33 + TIME * .022).a * texture(ripples, g * .27 - TIME * .018).a;
+		seen *= 1. + vec3(1.1, 1., .75) * smoothstep(.22, .5, net) * daylight * (1. - smoothstep(.3, 2.2, drop)) * (1. - smoothstep(30., 60., away));
+	}
 
 	vec3 view = normalize(VERTEX);
 	float fresnel = .02 + .9 * pow(1. - clamp(dot(-view, n), 0., 1.), 5.);
@@ -86,9 +91,13 @@ void fragment() {
 	// Foam: a lapping line at the edge, thinning lace a little further out.
 	float lap = .5 + .5 * sin(TIME * .8 + a.b * 9. + p.y * .35);
 	float lace = c.a * .55 + texture(ripples, p * .21 - TIME * .008).a * .6;
-	float edge = 1. - smoothstep(.0, .10 + .12 * lap, drop);
-	float foam = clamp(edge + lace * (1. - smoothstep(.12, .62 + .25 * lap, drop)) * .75, 0., 1.);
+	float edge = 1. - smoothstep(.0, .05 + .09 * lap, drop);
+	float foam = clamp(edge + lace * (1. - smoothstep(.08, .42 + .2 * lap, drop)) * .75, 0., 1.);
 	foam = max(foam, smoothstep(.8, .95, a.b * .6 + b.b * .55) * lace * .5 * rough);
+	// Small waves roll in over the shallows and break along the shore.
+	float set_ = drop * 7.5 + TIME * .85 + b.b * 5. + a.r * 2.2;
+	float crest = smoothstep(.72, 1., sin(set_)) * smoothstep(1.25, .15, drop) * smoothstep(.02, .12, drop);
+	foam = max(foam, crest * smoothstep(.25, .75, lace + crest * .3));
 	foam *= 1. - smoothstep(60., 130., away);
 
 	NORMAL = n;

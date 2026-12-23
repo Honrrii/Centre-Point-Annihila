@@ -212,6 +212,7 @@ def harbor():
             p.box((-4 + (i + .5) * 8 / n, -.1, -.2), (8 / n - .03, .34, .8), ASHLAR, HONEY, along=0, jitter=.02, grime=.4)
         for x in (-3.4, .6):
             p.lathe([(.17, 0), (.15, .5), (.24, .58), (.22, .74), (0, .78)], METAL if x > 0 else TIMBER, IRON if x > 0 else OLD_OAK, 9, (x, 0, -.3))
+        p.box((0, -1.9, -.32), (8, 3.3, .5), ASHLAR, (.62, .6, .54), along=0, vary=.03, grime=.6)  # the wall it stands on
         if not p.far:
             for x in (-2.0, 2.2):
                 p.beam((x, .0, .12), (x, -2.6, .12), .24, .18, tint=DARK_OAK)
@@ -417,6 +418,10 @@ def harbor():
             x, y = -6 + 12 * t, f(t)
             for o in (1, -1):
                 p.flat([(x - .16, y, 0), (x + .16, y, 0), (x, y - .42, 0)], CLOTH, [TEAL, OCHRE, RED, CREAM][i % 4], (0, 0, o), kind=SWING)
+        for x in (-6, 6):  # the poles that hold it
+            p.beam((x, -4.9, 0), (x, .16, 0), .13, .13, tint=DARK_OAK)
+            p.box((x, -4.6, 0), (.42, .36, .42), STONE, PLAIN, along=0, jitter=.02, grime=.5)
+            p.solid((x, -3.6, 0), (.34, 2.4, .34))
     pair("bunting", 655, bunting, float=True)
 
 
