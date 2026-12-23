@@ -18,10 +18,11 @@ The first milestone of The Living Frontier, 23 December 2026. All titles, places
 | Road thief | knife | 8 | Circles, dodges, runs when hurt |
 | Toll breaker | sledge or beaked hammer | 14 | Slow, hard to shake |
 | Ridge spear | spear | 11 | Sees far and calls the others |
+| Ridge archer | bow | 12 | Shoots from 8 to 24 m, gives ground for a moment, then stands |
 | Captain of the ruin | wave-edged greatsword | 70 | Guards and turns blows aside. One of a kind |
 | Bone walker | old short blade | 9 | Blunt weapons break it, points slip through |
 | Grave-bound | hands | 12 | Never flinches. Fire and edges hurt it most |
-| Cairn warden | halberd | 45 | Warns first, stays by its cairns. One of a kind |
+| Cairn warden | dusk scythe | 45 | Warns first, stays by its cairns. One of a kind |
 | Hollow shade | shadow of a knife | 18 | Fades when it draws back. Night only |
 | Wandering light | sparks | 10 | Harmless until you come close. Night only |
 
@@ -37,7 +38,7 @@ A foe that falls and a foe that gives up pay the same, so mercy costs nothing. E
 
 Finding a hidden place pays 12 XP, once. Harmless animals and peaceful people pay nothing.
 
-When the traveler falls: darkness, then the inn, seven hours later. The night costs 8 coins and 3 more a level, or whatever is left in the purse. Nothing else is lost.
+When the traveler falls: darkness, then the inn, seven hours later. The night costs 8 coins and 3 more a level, or whatever is in the purse if that is less. Nothing else is lost.
 
 ## Where things are
 
@@ -53,7 +54,6 @@ How other parts plug in: [living-frontier-contracts.md](living-frontier-contract
 
 ## Not there yet
 
-- Nobody shoots back. A crossbow in the ruin follows once shots exist.
 - Beasts and constructs come from their own part of the mission.
 - Sounds are made in code and nobody has judged them by ear.
 - No frame rate has been measured with foes about on a graphics card.

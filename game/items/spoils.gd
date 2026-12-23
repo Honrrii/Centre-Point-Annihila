@@ -15,7 +15,7 @@ const FINDS := [
 	[&"cairn_ring", &"cairn_gift", "stone", -210.0, -41.2, 210.0],
 	[&"stone_sleeper", &"sleeper_gift", "stone", -452.0, 90.0, 20.0],
 	[&"still_pond", &"ferry_find", "satchel", -330.0, -110.0, 200.0],
-	[&"south_trail", &"wild_cache", "satchel", -262.0, 34.0, 120.0],
+	[&"south_trail", &"wild_cache", "satchel", -260.0, 34.0, 120.0],
 	[&"far_mill", &"wild_cache", "chest", -404.0, 252.0, 300.0],
 	[&"orchard_wall", &"wild_cache", "satchel", -222.6, 383.0, 180.0],
 	[&"rangers_woods", &"wild_cache", "stone", -296.0, -196.0, 0.0],

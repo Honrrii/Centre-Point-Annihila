@@ -364,23 +364,10 @@ func _process(_delta: float) -> void:
 	if swinging:
 		effects.trail(player.avatar.held(), weapon, Belongings.id_of(holding))
 	if weapon == "bow" and raised():
-		_bend()
+		player.avatar.arms().bend(fighter)
 	if _let_go and not fighter.busy():
 		_let_go = false
 		wield("")
-
-
-## The string follows the drawing hand until the arrow goes.
-func _bend() -> void:
-	var arms: HeldArms = player.avatar.arms()
-	if arms == null:
-		return
-	var m := fighter.move
-	if fighter.state != Fighter.STRIKE or not m.has("shot") or fighter.since > m.from:
-		arms.draw_string(0.0)
-		return
-	var u: float = fighter.since / m.from
-	arms.draw_string(smoothstep(0.35, 0.72, u), u > 0.22)
 
 
 # --- Whom to face ----------------------------------------------------------------------------

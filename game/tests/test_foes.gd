@@ -113,6 +113,8 @@ func rows() -> void:
 			var o := c + Vector2.from_angle(TAU * i / 8) * minf(d.roam, 5.0)
 			steep = maxf(steep, absf(region.height(o.x, o.y) - y))
 		check(y > region.wade_line(Vector3(c.x, 0, c.y)) and steep < 3.0, "%s: dry and level enough (%.1f m over 5)" % [d.id, steep])
+		var ground := region.habitat(c.x, c.y)
+		check(not ground.water and ground.slope < 0.7, "%s: ground anything could live on (%.2f steep, %.0f m from water)" % [d.id, ground.slope, minf(ground.fresh, ground.shore)])
 		var near := INF
 		for p: Vector2 in at_home:
 			near = minf(near, p.distance_to(c))
@@ -202,6 +204,19 @@ func duel(f: Foe, most := 90.0, passive := false) -> float:
 
 func fight_people() -> void:
 	await fight(func(side: int) -> bool: return side == Sides.OUTLAW)
+	await go(GLADE + Vector2(0, 17), GLADE)
+	combat.fighter.fill()
+	var f := await bring(&"ridge_archer", GLADE, PI)
+	f.mind.told(combat)
+	var hits := [0]
+	combat.fighter.hurt.connect(func(_r: String, _by: Node3D, _much: float) -> void: hits[0] += 1)
+	var nearest := INF
+	for i in 14 * 60:
+		await ticks(1)
+		combat.fighter.fill()
+		nearest = minf(nearest, f.global_position.distance_to(player.global_position))
+	check(hits[0] >= 2 and nearest > 8.0, "an archer hits from afar (%d arrows) and keeps its distance (%.0f m at the nearest)" % [hits[0], nearest])
+	f.queue_free()
 
 
 func fight_dead() -> void:
@@ -214,7 +229,10 @@ func fight_rest() -> void:
 
 func fight(which: Callable) -> void:
 	Game.minutes = 12 * 60.0
+	var only := OS.get_environment("KIND")  # one kind alone, while tuning it
 	for id: StringName in Bestiary.kinds():
+		if only and only != id:
+			continue
 		if not which.call(int(Bestiary.kinds()[id].side)):
 			continue
 		await go(GLADE + Vector2(0, 6), GLADE)

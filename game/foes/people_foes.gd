@@ -39,6 +39,13 @@ const KINDS := {
 		senses = {sight = 34.0, cone = 82.0, near = 3.0, hearing = 1.2, night = 0.6},
 		temper = {plan = "band", gap = Vector2(1.3, 2.3), guard = 0.30, sharp = 0.05, dodge = 0.20, follow = 0.5, heavy = 0.22, warn = 0.38, enough = 3, keep = 1.0, flee = 0.24, yields = 0.5, leash = 60.0, calls = 34.0},
 	},
+	&"ridge_archer": {
+		title = "Ridge archer", side = Sides.OUTLAW, body = PERSON, weapon = "bow", items = [&"ash_shortbow", &"horn_recurve"], loot = "ridge_spear", xp = 12,
+		health = 56.0, poise = 22.0, harm = 0.75, pace = 0.72, walk = 1.5, run = 4.7, radius = 0.33, height = 1.75, matter = "flesh",
+		cast = {species = PEOPLES, looks = [24, 48, 66, 90, 111], outfit = ROUGH, dye = RAGS}, doing = ["idle", "idle", "sit_ground"],
+		senses = {sight = 38.0, cone = 82.0, near = 2.6, hearing = 1.1, night = 0.6},
+		temper = {plan = "band", gap = Vector2(1.5, 2.8), shoots = Vector2(8.0, 24.0), miss = 0.025, guard = 0.0, dodge = 0.35, follow = 0.0, heavy = 0.15, warn = 0.42, enough = 1, keep = 9.0, flee = 0.35, yields = 0.6, leash = 58.0, calls = 34.0},
+	},
 	&"ruin_captain": {
 		title = "Captain of the ruin", side = Sides.OUTLAW, body = PERSON, weapon = "greatsword", items = [&"cinder_flamberge"], loot = "ruin_captain", xp = 70, leads = true,
 		health = 210.0, poise = 66.0, harm = 0.82, pace = 0.88, walk = 1.5, run = 4.6, radius = 0.36, height = 1.85, matter = "flesh",
@@ -63,8 +70,8 @@ const KINDS := {
 		temper = {plan = "mindless", gap = Vector2(1.2, 2.4), follow = 0.5, heavy = 0.4, warn = 0.55, leash = 30.0, calls = 8.0},
 	},
 	&"cairn_warden": {
-		title = "Cairn warden", side = Sides.DEAD, body = PERSON, weapon = "halberd", items = [&"watch_halberd"], loot = "cairn_warden", xp = 45, leads = true,
-		health = 190.0, poise = 85.0, harm = 1.1, pace = 0.85, walk = 1.1, run = 3.6, radius = 0.36, height = 1.95, matter = "bone", voice = 0.72,
+		title = "Cairn warden", side = Sides.DEAD, body = PERSON, weapon = "scythe", items = [&"dusk_scythe"], loot = "cairn_warden", xp = 45, leads = true,
+		health = 190.0, poise = 85.0, harm = 0.72, pace = 0.85, walk = 1.1, run = 3.6, radius = 0.36, height = 1.95, matter = "bone", voice = 0.72,
 		resist = {blunt = 1.3, pierce = 0.5, cut = 0.8},
 		cast = {species = "elf", looks = [31], occupation = "traveller", decay = 0.82, light = "9fd0ff", dye = {S.TOP: "3e4a52", S.OVER: "27323c", S.LEGS: "2a2e33", S.WRAP: "56707c", S.LEATHER: "262322"}, stature = 1.12}, doing = ["idle"],
 		senses = {sight = 22.0, cone = 90.0, near = 5.0, hearing = 1.0, night = 1.0},
@@ -95,7 +102,7 @@ const DENS := [
 	{id = "road_ruin", x = -289.0, z = 3.0, roam = 9.0, who = [&"road_thief", &"toll_breaker", &"road_thief"], back = 3.0,
 		props = [["cargo_a", 5.5, 3.5, 20.0, 0.8], ["cargo_b", -5.8, 2.4, -35.0, 0.8]],
 		about = "Thieves watch the south trail from the roofless hall beside it."},
-	{id = "ruin_camp", x = -442.0, z = -11.0, roam = 11.0, who = [&"ruin_captain", &"ridge_spear", &"toll_breaker", &"road_thief", &"ridge_spear"], back = 5.0,
+	{id = "ruin_camp", x = -442.0, z = -11.0, roam = 11.0, who = [&"ruin_captain", &"ridge_spear", &"toll_breaker", &"road_thief", &"ridge_archer"], back = 5.0,
 		props = [["ranger_camp", -9.0, 11.0, 150.0, 1.0], ["ranger_camp", 9.5, 9.0, 215.0, 1.0], ["banner_pole", 0.0, 13.0, 0.0, 1.0], ["cargo_a", 11.0, -4.0, 60.0, 0.9], ["cargo_b", -11.5, -2.0, 10.0, 0.9], ["timber_store", 14.0, 1.5, 90.0, 0.8]],
 		about = "The band's own camp, in the far ruin. Its captain never returns once beaten."},
 	{id = "west_cairns", x = -499.0, z = -60.0, roam = 8.0, who = [&"cairn_warden", &"bone_walker", &"bone_walker", &"grave_bound", &"bone_walker"], back = 4.0,

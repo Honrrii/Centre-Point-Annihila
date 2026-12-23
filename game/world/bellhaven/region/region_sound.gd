@@ -17,8 +17,7 @@ const PLACES := [
 	["forge", Vector3(-154, 10.5, 41), -5.0, 46.0, 7.0, 16.0], ["fire", Vector3(-154, 10, 40), -11.0, 14.0, 6.0, 18.0], ["workshop", Vector3(-138, 10.5, 42), -9.0, 34.0, 7.0, 16.0], ["workshop", Vector3(-12, 2, 154), -10.0, 34.0, 7.0, 16.0],
 	["fountain", Vector3(-152, 10, 72), -12.0, 24.0, 0.0, 24.0], ["fountain", Vector3(-62, 51, -482), -8.0, 40.0, 0.0, 24.0], ["fountain", Vector3(-10, 39, -424), -13.0, 22.0, 0.0, 24.0], ["fountain", Vector3(-92, 77, -626), -13.0, 22.0, 0.0, 24.0], ["fountain", Vector3(-32, 77, -626), -13.0, 22.0, 0.0, 24.0],
 	["falls", Vector3(-147, 60, -560), -4.0, 95.0, 0.0, 24.0], ["falls", Vector3(-40, 2, -326), -11.0, 90.0, 0.0, 24.0], ["bells", Vector3(-46, 52, -400), -17.0, 46.0, 6.0, 21.0],
-	["brook", Vector3(-346, 17, -128), -10.0, 34.0, 0.0, 24.0], ["brook", Vector3(-306, 17, -128), -9.0, 30.0, 0.0, 24.0], ["brook", Vector3(-250, 17, -136), -9.0, 30.0, 0.0, 24.0], ["brook", Vector3(-196, 14, -128), -9.0, 30.0, 0.0, 24.0], ["brook", Vector3(-420, 17, -206), -9.0, 34.0, 0.0, 24.0],
-	["brook", Vector3(-128, 10, -106), -9.0, 30.0, 0.0, 24.0], ["frogs", Vector3(-346, 17, -112), -15.0, 36.0, 18.5, 4.0], ["frogs", Vector3(16, 0, 178), -17.0, 30.0, 18.5, 4.0], ["birds", Vector3(-280, 48, -130), -11.0, 90.0, 5.0, 19.0],
+	["frogs", Vector3(-346, 29, -112), -15.0, 36.0, 18.5, 4.0], ["frogs", Vector3(16, 0, 178), -17.0, 30.0, 18.5, 4.0], ["birds", Vector3(-280, 48, -130), -11.0, 90.0, 5.0, 19.0],
 	["owl", Vector3(-390, 46, -130), -13.0, 110.0, 20.5, 4.5], ["sheep", Vector3(-384, 8, 396), -8.0, 80.0, 6.0, 20.5], ["cattle", Vector3(-352, 8, 388), -8.0, 95.0, 5.0, 21.0], ["cattle", Vector3(-272, 5, 300), -13.0, 50.0, 5.0, 21.0],
 	["hens", Vector3(-228, 5, 308), -14.0, 26.0, 5.5, 20.0], ["hens", Vector3(-123, 9, 257), -14.0, 26.0, 5.5, 20.0], ["hens", Vector3(-326, 6, 350), -14.0, 24.0, 5.5, 20.0], ["mill", Vector3(-330, 12, 204), -9.0, 50.0, 7.0, 16.0], ["mill", Vector3(-412, 12, 262), -9.0, 50.0, 7.0, 15.0],
 	["crickets", Vector3(-230, 5, 330), -17.0, 150.0, 19.0, 5.0],
@@ -26,6 +25,8 @@ const PLACES := [
 const BELL := Vector3(-62, 104, -650)
 
 var region: GreaterBellhaven
+## PLACES, and one for each fall and quick reach of the rivers.
+var places: Array = []
 var voices: Array[AudioStreamPlayer3D] = []
 var rain := AudioStreamPlayer.new()
 var bell := AudioStreamPlayer3D.new()
@@ -40,7 +41,9 @@ var _clock := 0.0
 
 func setup(of: GreaterBellhaven) -> void:
 	region = of
-	for row: Array in PLACES:
+	places = PLACES.duplicate()
+	_waters()
+	for row: Array in places:
 		if not _streams.has(row[0]):
 			var path := NEW % row[0]
 			_streams[row[0]] = load(path if ResourceLoader.exists(path) else Ambience.FOLDER % row[0])
@@ -72,6 +75,25 @@ func setup(of: GreaterBellhaven) -> void:
 func quiet() -> bool:
 	var neighbors: Node = region.level.get_node_or_null("Neighbors")
 	return (neighbors != null and neighbors.mute) or region.level.player.global_position.y < -10.0
+
+
+## Water is heard where it is drawn: every fall by its height, and running water
+## every forty metres.
+func _waters() -> void:
+	var moving: RegionWater = region.land.get_node("RunningWater")
+	for f: Array in moving.falls:
+		places.append(["falls", f[0], -13.0 + minf(f[1], 20.0) * 0.4, 45.0 + f[1] * 3.0, 0.0, 24.0])
+	places.append(["falls", Vector3(-374, 10, -352), -3.0, 130.0, 0.0, 24.0])
+	var runs: Array = [_points(region.bank.plan.stream)]
+	for id: String in region.bank.plan.rivers:
+		runs.append(_points(region.bank.plan.rivers[id].points))
+	for run: Array in runs:
+		for i in range(10, run.size(), 20):
+			places.append(["brook", run[i], -9.0, 32.0, 0.0, 24.0])
+
+
+static func _points(rows: Array) -> Array:
+	return rows.map(func(p: Array) -> Vector3: return Vector3(p[0], p[1], p[2]))
 
 
 ## How many strokes an hour gets: 1 to 12, and never one more.
@@ -113,8 +135,8 @@ func _share(ear: Vector3, elapsed: float) -> void:
 	var hour := fmod(Game.minutes / 60.0, 24.0)
 	var best := []
 	if not quiet():
-		for i in PLACES.size():
-			var row: Array = PLACES[i]
+		for i in places.size():
+			var row: Array = places[i]
 			var d: float = ear.distance_to(row[1]) / float(row[3])
 			if d < 1.0:
 				var there := Ambience.presence(hour, row[4], row[5])
@@ -127,13 +149,13 @@ func _share(ear: Vector3, elapsed: float) -> void:
 	for v in VOICES:
 		var i := _held[v]
 		var level: float = wanted.get(i, 0.0)
-		if i >= 0 and PLACES[i][0] == "murmur":
-			level *= _crowd(PLACES[i][1])
-		if i >= 0 and region.places.inside_of.is_empty() == false and ear.distance_to(PLACES[i][1]) > 14.0:
+		if i >= 0 and places[i][0] == "murmur":
+			level *= _crowd(places[i][1])
+		if i >= 0 and region.places.inside_of.is_empty() == false and ear.distance_to(places[i][1]) > 14.0:
 			level *= 0.35  # walls
 		_levels[v] = move_toward(_levels[v], level, elapsed * 1.2)
 		if i >= 0:
-			voices[v].volume_db = maxf(-80.0, float(PLACES[i][2]) + linear_to_db(maxf(_levels[v], 0.0001)))
+			voices[v].volume_db = maxf(-80.0, float(places[i][2]) + linear_to_db(maxf(_levels[v], 0.0001)))
 		if _levels[v] <= 0.001 and not wanted.has(i):
 			if voices[v].playing:
 				voices[v].stop()
@@ -146,10 +168,10 @@ func _share(ear: Vector3, elapsed: float) -> void:
 			break
 		_held[v] = i
 		var p := voices[v]
-		p.stream = _streams[PLACES[i][0]]
-		p.position = PLACES[i][1]
-		p.max_distance = PLACES[i][3]
-		p.unit_size = float(PLACES[i][3]) * 0.22
+		p.stream = _streams[places[i][0]]
+		p.position = places[i][1]
+		p.max_distance = places[i][3]
+		p.unit_size = float(places[i][3]) * 0.22
 		p.volume_db = -80.0
 		if DisplayServer.get_name() != "headless":
 			p.play(fmod(i * 3.7, p.stream.get_length()))

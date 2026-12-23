@@ -68,6 +68,11 @@ func held_item() -> String:
 	return _item
 
 
+func work_weapon(fighter: Fighter) -> void:
+	if kind.weapon == "bow":
+		_arms.bend(fighter)
+
+
 func warn_point(_move: Dictionary) -> Vector3:
 	return villager.skeleton.global_transform * villager.skeleton.get_bone_global_pose(villager.skeleton.find_bone("hand_r")).origin
 

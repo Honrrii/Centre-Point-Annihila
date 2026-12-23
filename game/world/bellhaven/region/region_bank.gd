@@ -11,6 +11,11 @@ extends Resource
 @export var cover_a: Image
 ## r pale paving, g ploughed field, b furrow direction (half turns), a crop.
 @export var cover_b: Image
+## Metres from the edge of fresh water, 0 to 1 from 3 m inside it to 5 m outside.
+@export var shore: Image
+## fresh, shore, level, forest, road, building: images of one number every 4 m,
+## read through GreaterBellhaven.habitat().
+@export var habitat: Dictionary = {}
 @export var far_heights := PackedFloat32Array()
 ## x, z of the first corner, metres per step, steps.
 @export var far_grid := Vector4.ZERO
@@ -20,7 +25,7 @@ extends Resource
 @export var props: Dictionary = {}
 ## kind -> MultiMesh buffers, one per 32 m cell.
 @export var flora: Dictionary = {}
-## Roads, stream, quay, boats, crops, falls, pond: plain numbers from the plan.
+## Roads, stream, rivers, tarns, quay, boats, crops, falls, pond: plain numbers from the plan.
 @export var plan: Dictionary = {}
 ## What each kit piece carries: solids, spots, lights, smoke (region_kit.json).
 @export var kit: Dictionary = {}

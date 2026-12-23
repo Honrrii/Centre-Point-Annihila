@@ -77,6 +77,16 @@ func shield() -> MeshInstance3D:
 	return _left if _left and _left.mesh and family in Moves.ONE_HANDED else null
 
 
+## The string follows the drawing hand until the arrow goes. Call each frame.
+func bend(fighter: Fighter) -> void:
+	var m := fighter.move
+	if fighter.state != Fighter.STRIKE or not m.has("shot") or fighter.since > m.from:
+		draw_string(0.0)
+		return
+	var u: float = fighter.since / m.from
+	draw_string(smoothstep(0.35, 0.72, u), u > 0.22)
+
+
 ## `pull` 0 at rest, 1 with the string in the other hand. `nocked` shows an arrow.
 func draw_string(pull: float, nocked := false) -> void:
 	if _string == null or not _string.visible or _left.mesh == null:

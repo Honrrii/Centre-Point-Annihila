@@ -58,6 +58,12 @@ void fragment() {
 #ifdef REGION
 	vec4 more = texture(cover_b, clamp(at, 0., 1.)) * inside;
 	facing = region_normal(at, inside, world_normal);
+	// A sheer drop spans one metre of the map: there the face itself says how
+	// steep it is, or turf and snow would hang down it in teeth.
+	vec3 face = normalize(cross(dFdy(world), dFdx(world)));
+	face *= face.y < 0. ? -1. : 1.;
+	float sheer = far_land ? 0. : smoothstep(.46, .66, 1. - face.y) * (1. - smoothstep(70., 150., away));
+	facing = normalize(mix(facing, face, sheer * .8));
 #endif
 	float n1 = field(p * .09), n2 = field(p * .43 + 9.), n3 = field(p * 1.9 + 3.);
 	float steep = 1. - facing.y;
@@ -96,13 +102,30 @@ void fragment() {
 		vec3 stone = vec3(0.), bump = vec3(0.);
 		vec2 planes[3] = {world.zy, world.xz, world.xy};
 #ifdef REGION
-		tile = away > 260. ? .04 : .21;
-		planes[0] *= vec2(.34, 1.25);  // rock lies in long, low beds
-		planes[2] *= vec2(.34, 1.25);
+		// The same faces twice over: whole buttresses, and the breaks on them near by.
+		float near_ = 1. - smoothstep(90., 210., away);
+		planes[0] *= vec2(.72, 1.);  // rock lies in long beds
+		planes[2] *= vec2(.72, 1.);
+		tile = .17;
 #endif
 		for (int i = 0; i < 3; i++) {
 			if (side[i] < .04) continue;
 			vec2 ruv = planes[i] * tile;
+#ifdef REGION
+			vec2 far_uv = planes[i] * .031 + .37;
+			vec3 broad = textureGrad(surface_colour, vec3(far_uv, ROCK), dFdx(far_uv), dFdy(far_uv)).rgb;
+			vec3 broad_bump = textureGrad(surface_relief, vec3(far_uv, ROCK), dFdx(far_uv), dFdy(far_uv)).rgb;
+			if (near_ < .01) {
+				stone += side[i] * broad;
+				bump += side[i] * broad_bump;
+				continue;
+			}
+			vec3 fine = textureGrad(surface_colour, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
+			vec3 fine_bump = textureGrad(surface_relief, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
+			stone += side[i] * mix(broad, fine * (.45 + broad * 2.2), near_);
+			bump += side[i] * mix(broad_bump, vec3((fine_bump.rg + broad_bump.rg) * .5, fine_bump.b), near_);
+			continue;
+#endif
 			stone += side[i] * textureGrad(surface_colour, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
 			bump += side[i] * textureGrad(surface_relief, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
 		}
@@ -120,6 +143,12 @@ void fragment() {
 	float trod = smoothstep(.45, .8, map.r);
 	colour *= 1. - .22 * trod * smoothstep(.52, .8, n1 * .5 + n2 * .5);
 	float moist = 1. - smoothstep(-.5, -.12, world.y);
+#ifdef REGION
+	// The same beside streams and tarns: wet stones, then moss a little higher.
+	float dry = mix(5., texture(shore, clamp(at, 0., 1.)).r * 8. - 3., inside) + (n3 - .5) * .7;
+	colour = mix(colour, colour * vec3(.62, .82, .44) + vec3(.0, .012, .0), smoothstep(3.4, .9, dry) * smoothstep(-.2, .5, dry) * (.35 + .5 * n2) * (1. - snow));
+	moist = max(moist, 1. - smoothstep(.1, .75, dry));
+#endif
 	colour *= mix(1., .55, moist * inside);
 	// Below the surface the bed goes green and quiet.
 	colour = mix(colour, vec3(.05, .13, .11), smoothstep(-.6, -2.6, world.y) * .8);

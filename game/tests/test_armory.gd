@@ -375,6 +375,9 @@ func idle_out() -> void:
 
 
 func wield() -> void:
+	# The ruin's archers can see this far, and an arrow spoils a draw.
+	market.get_node("Frontier").set_physics_process(false)
+	market.get_node("Frontier").clear()
 	await stand()
 	combat.reach_for(2)
 	check(combat.weapon == "longsword" and combat.holding == Belongings.belt[1], "key 3 takes the longsword from the belt")
