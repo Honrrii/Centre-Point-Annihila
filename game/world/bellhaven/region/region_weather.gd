@@ -8,7 +8,7 @@ extends Node3D
 
 const KINDS := ["clear", "overcast", "rain", "fog"]
 ## cloud, rain, fog
-const FEEL := {"clear": Vector3(0, 0, 0), "overcast": Vector3(0.85, 0, 0.12), "rain": Vector3(1, 1, 0.3), "fog": Vector3(0.45, 0, 1)}
+const FEEL := {"clear": Vector3(0, 0, 0), "overcast": Vector3(0.85, 0, 0.12), "rain": Vector3(1, 1, 0.3), "fog": Vector3(0.95, 0, 1)}
 const SPELL := 360.0  # minutes one spell lasts
 const TURN := 45.0    # minutes the change takes
 

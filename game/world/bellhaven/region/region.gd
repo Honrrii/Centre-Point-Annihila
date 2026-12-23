@@ -11,6 +11,7 @@ const BANK := "res://world/bellhaven/region/baked/region.res"
 ## Where the village's south wall and North Road's north wall open: x from, x to.
 const SOUTH_GATE := Vector2(-0.6, 2.4)
 const NORTH_GATE := Vector2(-17.0, -9.0)
+const NORTH_PATH: Array[Vector2] = [Vector2(-15.5, -95), Vector2(-15.8, -106), Vector2(-13.5, -117), Vector2(-12, -126), Vector2(-12, -135)]
 const HAZE := 0.0006
 ## Deepest water anyone wades into before turning back.
 const WADE := -1.15
@@ -22,6 +23,8 @@ var growth: RegionGrowth
 var people: RegionPeople
 var weather: RegionWeather
 var memory: RegionMemory
+var life: RegionLife
+var sound: RegionSound
 var build_ms := 0.0
 var _clock := 0.0
 var _dry := Vector3.INF
@@ -67,6 +70,14 @@ func _ready() -> void:
 	people.name = "People"
 	add_child(people)
 	people.setup(level, memory)
+	life = RegionLife.new()
+	life.name = "Life"
+	add_child(life)
+	life.setup(self)
+	sound = RegionSound.new()
+	sound.name = "Sound"
+	add_child(sound)
+	sound.setup(self)
 	hours.haze = HAZE
 	settle(level.player.global_position)
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
@@ -83,10 +94,28 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 	growth.tend(eye, true)
 	growth.firm(at)
 	people.gather(eye, true)
+	hours.roofed = 0.0 if places.inside_of.is_empty() else 1.0
+	_light(eye)
 
 
 func height(x: float, z: float) -> float:
 	return land.height(x, z)
+
+
+## True when everything in view has loaded.
+func settled() -> bool:
+	return places.settled()
+
+
+func _enter_tree() -> void:
+	if wanted():
+		Looks.ground().set_shader_parameter("ground_map", preload("res://world/bellhaven/region/baked/ground_map_joined.png"))
+
+
+func _exit_tree() -> void:
+	# The ground material is shared; hand it back as the village had it.
+	Looks.ground().set_shader_parameter("ground_map", preload("res://world/bellhaven/env004/baked/ground_map.png"))
+	RenderingServer.global_shader_parameter_set("wet", 0.0)
 
 
 # --- Joining the older land -------------------------------------------------------------
@@ -100,10 +129,33 @@ func _join_village() -> void:
 			var first: Vector3 = item.multimesh.get_instance_transform(0).origin
 			if not Rect2(bank.core).grow(2.0).has_point(Vector2(first.x, first.z)):
 				item.hide()
+	for part: Node in [surroundings, level.get_node("Outskirts")]:
+		for it: MultiMeshInstance3D in part.find_children("*", "MultiMeshInstance3D", true, false):
+			_clear_path(it)
 	var collision := level.get_node("Collision")
 	_open_wall(collision, collision.get_node("BoundSouthCol"), SOUTH_GATE)
 	var bounds := level.get_node("Outskirts/Bounds")
 	_open_wall(bounds, bounds.get_node("North"), NORTH_GATE)
+
+
+## Small plants give way where North Road now runs on to the gate.
+func _clear_path(it: MultiMeshInstance3D) -> void:
+	var items := it.multimesh
+	if items == null or items.transform_format != MultiMesh.TRANSFORM_3D:
+		return
+	var place := it.global_transform
+	if not it.get_aabb().grow(4.0).intersects(place.affine_inverse() * AABB(Vector3(-20, -20, -136), Vector3(12, 60, 43))):
+		return
+	for i in items.instance_count:
+		var t := items.get_instance_transform(i)
+		var at := place * t.origin
+		if at.z > -93.0 or at.z < -136.0 or at.x < -20.0 or at.x > -8.0:
+			continue
+		for j in range(1, NORTH_PATH.size()):
+			var near := Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), NORTH_PATH[j - 1], NORTH_PATH[j])
+			if near.distance_to(Vector2(at.x, at.z)) < 1.9:
+				items.set_instance_transform(i, Transform3D(t.basis.scaled(Vector3.ONE * 0.001), t.origin - Vector3(0, 3, 0)))
+				break
 
 
 ## Splits a wall box along x, leaving a gap.
@@ -155,15 +207,21 @@ func _process(delta: float) -> void:
 	land.look_from(eye)
 	places.tend(eye, walker)
 	growth.tend(eye)
+	hours.roofed = move_toward(hours.roofed, 0.0 if places.inside_of.is_empty() else 1.0, delta * 1.6)
 	_clock -= delta
 	if _clock <= 0.0:
 		_clock = 0.25
-		places.lit = smoothstep(0.02, 0.6, _warmth())
-		places.share_light(eye)
+		_light(eye)
 		places.share_smoke(eye, surroundings)
 		var flow: float = Looks.brook().get_shader_parameter("daylight")
 		for it in get_tree().get_nodes_in_group(&"region_running_water"):
 			it.material_override.set_shader_parameter("daylight", flow)
+
+
+func _light(eye: Vector3) -> void:
+	places.lit = smoothstep(0.02, 0.6, _warmth())
+	places.share_light(eye)
+	places.set_outside(hours.outside)
 
 
 static func _warmth() -> float:

@@ -34,6 +34,15 @@ func _ready() -> void:
 	while streamer.state != RegionStreamer.State.LOADED:
 		await get_tree().process_frame
 
+	# Greater Bellhaven keeps loading what is in view for a while; count once it is done.
+	var region := market.get_node_or_null("Region") as GreaterBellhaven
+	if region:
+		for spot: Vector3 in [Vector3(-50, 7, 8), Vector3(5, 0, -36), player.global_position]:
+			region.settle(spot)
+			while not region.settled():
+				region.settle(spot)
+				await get_tree().process_frame
+
 	print("Realm jump and return, %d times" % CYCLES)
 	var counts: Array[int] = []
 	for k in CYCLES:
@@ -48,6 +57,10 @@ func _ready() -> void:
 	print("       objects after each cycle: ", counts)
 	check(counts[-1] == counts[1], "object count steady after the first cycle (%d then %d)" % [counts[1], counts[-1]])
 
+	# The region hands bodies and near models back and forth as the player moves;
+	# test_greater.gd counts those. This is about the harbor alone.
+	if region:
+		region.process_mode = Node.PROCESS_MODE_DISABLED
 	print("Harbor stream out and in, %d times" % CYCLES)
 	counts.clear()
 	for k in CYCLES:

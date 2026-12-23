@@ -33,7 +33,7 @@ func _ready() -> void:
 	await ticks(3)
 	region = market.get_node("Region")
 	Game.clock_running = false
-	for part: String in ["residents", "talk", "shops", "weather", "saving", "doors", "south", "north", "city", "water"]:
+	for part: String in ["residents", "talk", "shops", "weather", "saving", "doors", "south", "north", "city", "water", "steady"]:
 		if only == "" or only == part:
 			print("-- ", part)
 			await call("_" + part)
@@ -265,3 +265,17 @@ func _water() -> void:
 	await _stand(Vector3(8, 1.2, 182))
 	await _walk([Vector3(60, 0, 176)], 25.0)
 	check(market.player.global_position.y > -1.8, "the lake turns a wader back (y %.1f)" % market.player.global_position.y)
+
+
+## Going back and forth between districts must not pile anything up.
+func _steady() -> void:
+	var counts: Array[int] = []
+	for i in 6:
+		for at: Vector3 in [Vector3(-152, 9, 70), Vector3(-19, 0.9, 110), Vector3(-62, 49, -470)]:
+			await _stand(at)
+			while not region.settled():
+				region.settle(at)
+				await get_tree().process_frame
+			await ticks(3)
+		counts.append(int(Performance.get_monitor(Performance.OBJECT_COUNT)))
+	check(counts[5] <= counts[2] + 60, "touring the districts leaves nothing behind %s" % str(counts))

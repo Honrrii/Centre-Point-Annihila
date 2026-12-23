@@ -191,4 +191,5 @@ def main():
         print(f"{make.__name__}.ogg  {len(x) / RATE:.0f} s  {os.path.getsize(path) / 1024:.0f} KB  rms {np.sqrt((x ** 2).mean()):.3f}")
 
 
-main()
+if __name__ == "__main__":
+    main()
