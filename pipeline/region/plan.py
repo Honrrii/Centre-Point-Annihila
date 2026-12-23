@@ -72,6 +72,18 @@ RIVER = [(60, -292), (20, -300), (-20, -316), (-60, -326), (-120, -342), (-190, 
 STREAM = [(-486, -238), (-452, -216), (-420, -206), (-384, -150), (-346, -128), (-306, -128), (-250, -136), (-196, -128), (-146, -112), (-104, -100), (-72, -88)]
 STREAM_Y = [40, 38, 35.5, 31, 29.5, 28, 25, 21.5, 18.2, 17, 16.2]  # its surface at each of those points
 POND = (-346, -124, 17)
+# Where all of it comes from and goes. Between its points a river finds its own way
+# down the valleys (waterways.py). Snow lies above about 110 m; two tarns gather it.
+# A ford is a shallow bar anyone can wade.
+# name: half width, points from source to end, height of its end, radius of the pool it rises in
+RIVERS = {
+    "tarn_brook": {"half": 1.6, "way": [(-592, -306), (-512, -262), (-486, -238)], "end": 40.0, "rise": 13, "tallest": 15},
+    "snow_river": {"half": 3.6, "way": [(-560, -500), (-430, -362), (-392, -353), (-384, -353)], "end": 34.0, "rise": 17, "tallest": 13},
+    # The lake drains south and is gone behind the hills.
+    "outflow": {"half": 6.0, "way": [(236, 196), (236, 258), (214, 330), (236, 420), (224, 512)], "end": -2.2, "level": (256, -0.55), "tallest": 4, "ford": (216, 300)},
+    # A spring under the southern hills, gone into the outflow.
+    "meadow_brook": {"half": 1.3, "way": [(40, 452), (120, 392), (214, 330)], "end": None, "rise": 4, "tallest": 3},
+}
 
 # --- Level ground: (name, x, z, half width, half depth, height, soft edge)
 TERRACES = [
@@ -95,6 +107,10 @@ PASTURE = [(-372, 392, 52, 38), (-330, 306, 26, 16)]
 
 # Where the walking giant circles (region_colossus.gd): x, z, half width, half depth of open grass
 GLADE = (-430, 46, 24, 20)
+# Kept open and gentle whatever the hills do round it: x, z, radius and,
+# where given, a height to settle to. The first five are where large things live;
+# the last lets the ranger's lodge down to the path.
+CLEARINGS = [(-430, 46, 24, 27.0), (-462, 82, 12), (-470, -110, 12), (-330, -40, 12), (-240, 20, 12), (-264, -182, 24, 35.0)]
 
 # --- Buildings: (piece, x, z, yaw degrees). Fronts face +z (south) before turning.
 # A piece name ending in _o opens: its door stands open and it has rooms inside.
@@ -201,5 +217,5 @@ PIECES = [
     ("kitchen_garden", -244, 288, 10), ("kitchen_garden", -326, 326, 20), ("hen_house", -241.7, 302.9, 30), ("hen_house", -338.5, 345, 30), ("hen_house", -166, 336, 0),
     ("wayside_rest", -93.5, 194, -60), ("wayside_rest", -134.3, 423, -100), ("wayside_rest", -254.6, 59.9, 140),
 ]
-FAR_TOWNS = [(760, 40, 250, 1.6), (980, 26, -420, 2.0), (-1150, 120, 760, 2.2), (240, 24, 1050, 1.8), (640, 60, -1100, 2.0)]  # x, y, z, scale
+FAR_TOWNS = [(760, 250, 1.6), (980, -420, 2.0), (-1150, 760, 2.2), (150, 1050, 1.8), (640, -1100, 2.0)]  # x, z, scale; the far land levels itself under them
 SKY_RING = (120, 560, -2300, 2.6)  # a landmark to look at; what it means is Honri's to say

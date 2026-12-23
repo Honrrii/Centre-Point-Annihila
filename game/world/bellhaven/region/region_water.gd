@@ -6,6 +6,9 @@ extends Node3D
 
 const ACROSS := 6  # quads across a ribbon, enough for its waves
 
+## [middle, drop] of every fall of a river, for the sound of it.
+var falls: Array = []
+
 var _spray_rule := {}
 var _spray_look: QuadMesh
 
@@ -30,8 +33,12 @@ func setup(bank: RegionBank) -> void:
 		var end := Vector3(lip.x, f[5], lip.z) + d * 1.4
 		_ribbon("CityFall", [lip - d * 1.6, lip, lip + d * 0.5 + Vector3.DOWN * 1.4, end], f[4] * 0.55, 1.0, 400.0)
 		_landing(end, 1.2)
-	# The gorge river starts as a fall off the western cliff.
-	_ribbon("GorgeFall", [Vector3(-392, 34, -353), Vector3(-383, 33, -353), Vector3(-379, 28, -353), Vector3(-375.5, 14, -352), Vector3(-372, -0.5, -352)], 6.5, 1.0, 700.0)
+	for id: String in bank.plan.rivers:
+		_river(id.to_pascal_case(), bank.plan.rivers[id].points, bank.plan.rivers[id].half)
+	var beyond: Array = bank.plan.beyond.map(func(p: Array) -> Vector3: return Vector3(p[0], p[1], p[2]))
+	_ribbon("Beyond", beyond, bank.plan.rivers.outflow.half, 0.0, 0.0, 22.0)
+	# The snow river leaves its valley over the head of the gorge.
+	_ribbon("GorgeFall", [Vector3(-386, 34, -353), Vector3(-383, 33.7, -353), Vector3(-379.5, 31.5, -353), Vector3(-376.5, 24, -353), Vector3(-374, 12, -352.6), Vector3(-372.4, -0.5, -352)], 3.6, 1.0, 700.0, 6.0)
 	for side in [-4.0, 0.0, 4.0]:
 		_landing(Vector3(-371.4, -0.45, -352.0 + side), 3.2)
 	for piece: String in bank.kit:
@@ -39,8 +46,34 @@ func setup(bank: RegionBank) -> void:
 			_fountains(bank, piece)
 
 
-## Water along points, `half` metres to each side; white 1 is a free fall.
-func _ribbon(id: String, points: Array, half: float, white: float, reach: float) -> void:
+## A river from its source down: calm reaches and rapids, and between them falls.
+func _river(id: String, points: Array, half: float) -> void:
+	var from := 0
+	var churn := 0.0  # metres of white water still to come from the last fall
+	for i in range(1, points.size() + 1):
+		var last := i == points.size()
+		if not last and points[i][3] == points[from][3] and (i - from < 40 or points[from][3] == 1.0):
+			continue
+		var falling: bool = points[from][3] == 1.0
+		var part: Array = points.slice(maxi(from - 1, 0), i).map(func(p: Array) -> Vector3: return Vector3(p[0], p[1], p[2]))
+		if falling:
+			var foot: Array = points[i - 1]
+			var size := minf(half * 0.75 + (part[0].y - foot[1]) * 0.05, 4.5)
+			_ribbon(id + "Fall", part, half * 0.94, 1.0, 750.0, half * 1.15)
+			_landing(Vector3(foot[0], foot[1], foot[2]), size)
+			churn = 6.0 + (part[0].y - foot[1]) * 0.7
+			falls.append([part[0].lerp(Vector3(foot[0], foot[1], foot[2]), 0.7), part[0].y - foot[1]])
+		elif part.size() > 1:
+			# Wider than its bed, so the land draws the shoreline; it fades in from the lake.
+			_ribbon(id, part, half * 1.3 + 0.5, 0.0, 420.0, 0.0, 30.0 if id == "Outflow" and from == 0 else 0.0, churn)
+			churn = 0.0
+		from = i
+
+
+## Water along points, `half` metres to each side; white 1 is a free fall. It
+## widens to `half_end` when that is given, and fades in over `dawn` metres;
+## `churn` is how far below a fall it still runs white.
+func _ribbon(id: String, points: Array, half: float, white: float, reach: float, half_end := 0.0, dawn := 0.0, churn := 0.0) -> void:
 	points = _smooth(points)
 	var rows: Array = []
 	var run := 0.0
@@ -54,11 +87,14 @@ func _ribbon(id: String, points: Array, half: float, white: float, reach: float)
 		if up.y < 0.0:
 			up = -up
 		var rapid := smoothstep(0.06, 0.5, -ahead.y)
+		if churn > 0.0:
+			rapid = maxf(rapid, 0.9 * (1.0 - smoothstep(0.0, churn, run)))
+		var here := half if half_end == 0.0 else lerpf(half, half_end, i / float(points.size() - 1))
 		var row: Array = []
 		for k in ACROSS + 1:
 			var s := k * 2.0 / ACROSS - 1.0
 			# A fall bulges in the middle and closes in as it drops.
-			row.append([p + side * s * half + up * (1.0 - s * s) * 0.12 * white, up, side, Vector2(s, run), rapid])
+			row.append([p + side * s * here + up * (1.0 - s * s) * 0.12 * white, up, side, Vector2(s, run), rapid, 0.0 if dawn == 0.0 else 1.0 - smoothstep(0.0, dawn, run)])
 		rows.append(row)
 	_sheet(id, rows, white, half, 1.0, reach)
 
@@ -83,7 +119,7 @@ func _sheet(id: String, rows: Array, white: float, half: float, edges: float, re
 	for row: Array in rows:
 		for v: Array in row:
 			tool.set_uv(v[3])
-			tool.set_uv2(Vector2(v[4], 0))
+			tool.set_uv2(Vector2(v[4], v[5] if v.size() > 5 else 0.0))
 			tool.set_normal(v[1])
 			tool.set_tangent(Plane(v[2], 1.0))
 			tool.add_vertex(v[0])

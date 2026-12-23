@@ -47,6 +47,7 @@ func setup(from: RegionBank, on: RegionLand) -> void:
 		var piece: String = Flora.KINDS[TREES[kind]][0][0] if TREES[kind].begins_with("far_") else TREES[kind]
 		for key: Vector2i in _sectors(kind):
 			_far.get_or_add(key, []).append(_batch(piece, _sectors(kind)[key]))
+	_beyond()
 	for kind: String in LANDMARKS:
 		Flora.plant_buffers(self, kind, _sectors(kind).values())
 	for kind: String in MEADOW:
@@ -70,6 +71,22 @@ func _sectors(kind: String) -> Dictionary:
 		out[key].append_array(bank.flora[kind][cell])
 	_by_sector[kind] = out
 	return out
+
+
+## Woods on the far land, in quarters so that those behind the eye cost nothing.
+func _beyond() -> void:
+	var middle := Vector2(bank.area.get_center())
+	for kind: String in bank.plan.far_woods:
+		var all: PackedFloat32Array = bank.plan.far_woods[kind]
+		var parts := {}
+		for i in range(0, all.size(), 16):
+			var way := (Vector2(all[i + 3], all[i + 11]) - middle).angle()
+			var key := wrapi(floori((way + PI) / TAU * 8.0), 0, 8)
+			if not parts.has(key):
+				parts[key] = PackedFloat32Array()
+			parts[key].append_array(all.slice(i, i + 16))
+		for key: int in parts:
+			_batch(Flora.KINDS[TREES[kind]][0][0], parts[key]).name = "Beyond_%s_%d" % [kind, key]
 
 
 func _batch(piece: String, buffer: PackedFloat32Array) -> MultiMeshInstance3D:
