@@ -147,6 +147,6 @@ func _ready() -> void:
 	check(missed.is_empty() and player.is_on_floor() and absf(player.global_position.y) < 0.2, "walks back over the crossing to the plaza%s" % ("" if missed.is_empty() else ": missed " + ", ".join(missed)))
 
 	print("PASS outskirts" if failures == 0 else "FAILED %d check(s)" % failures)
-	get_tree().quit(1 if failures else 0)
+	get_tree().leave(1 if failures else 0)
 
 const LAKE_SHORE_TEST := Vector2(NorthRoad.LAKE_X, -90.0)

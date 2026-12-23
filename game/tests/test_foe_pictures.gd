@@ -32,7 +32,7 @@ func _ready() -> void:
 			"line": await line(parts[1].split("+"))
 			"fight": await fight(StringName(parts[1]))
 			_: await den(shot)
-	get_tree().quit()
+	get_tree().leave()
 
 
 func stand(at: Vector2, eye: Vector3) -> void:

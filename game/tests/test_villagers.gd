@@ -66,7 +66,7 @@ func _ready() -> void:
 	_undead()
 	await get_tree().process_frame
 	print("villagers: ", "all passed" if failures == 0 else "%d failed" % failures)
-	get_tree().quit(1 if failures else 0)
+	get_tree().leave(1 if failures else 0)
 
 func _facing() -> void:
 	var v := Villager.new()

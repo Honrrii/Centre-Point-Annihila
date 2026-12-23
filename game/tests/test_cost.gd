@@ -37,4 +37,4 @@ func _ready() -> void:
 			sum += s
 		print("COST %-18s average %5.2f ms   worst in a hundred %5.2f ms   nodes %d" % [place, sum / FRAMES, spans[int(FRAMES * 0.99)], Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 	print("COST memory %.0f MB" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))
-	get_tree().quit()
+	get_tree().leave()

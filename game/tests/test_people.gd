@@ -113,7 +113,7 @@ func _ready() -> void:
 	if what == "village":
 		add_child(camera)
 		await village(extra)
-		get_tree().quit()
+		get_tree().leave()
 		return
 	studio()
 	match what:
@@ -459,7 +459,7 @@ func _ready() -> void:
 				look(Vector3(-0.78, top + 0.10, y * 6.0 - 4.4), Vector3(-0.78, top + 0.06, y * 6.0), 17)
 				await shot("head_" + id)
 				y += 1
-	get_tree().quit()
+	get_tree().leave()
 
 ## Somebody who could have this head, in plain clothes. HAIR=bun shows ears and nape.
 func wearer(head_id: String) -> VillagerRecipe:

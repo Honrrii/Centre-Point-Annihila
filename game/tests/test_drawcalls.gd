@@ -93,7 +93,7 @@ func _ready() -> void:
 	f.store_string("\n".join(lines) + "\n")
 	f.close()
 	print("PASS drawcalls written to ", out)
-	get_tree().quit()
+	get_tree().leave()
 
 
 func _print_inventory() -> void:

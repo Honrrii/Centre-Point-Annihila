@@ -58,7 +58,7 @@ func _ready() -> void:
 	while Time.get_ticks_msec() < until:
 		await get_tree().process_frame
 	print("PASS" if failures == 0 else "FAIL: %d" % failures)
-	get_tree().quit(mini(failures, 1))
+	get_tree().leave(mini(failures, 1))
 
 
 func fresh() -> void:

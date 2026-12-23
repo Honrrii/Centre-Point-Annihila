@@ -57,4 +57,4 @@ func _ready() -> void:
 		shot.convert(Image.FORMAT_RGB8)
 		sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, cell), Vector2i(i % columns, i / columns) * cell)
 	sheet.save_jpg(args[1], 0.9)
-	get_tree().quit()
+	get_tree().leave()

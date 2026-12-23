@@ -70,7 +70,7 @@ func _ready() -> void:
 				shot.convert(Image.FORMAT_RGB8)
 				sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, size), Vector2i(size.x * i, size.y * row))
 		sheet.save_jpg(out.path_join("%s_%s.jpg" % [weapon, who]), 0.88)
-	get_tree().quit()
+	get_tree().leave()
 
 
 func _studio() -> void:

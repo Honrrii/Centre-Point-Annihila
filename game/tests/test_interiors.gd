@@ -47,7 +47,7 @@ func _ready() -> void:
 	print("%d checks, %d failed" % [checks, failures])
 	market.queue_free()
 	await ticks(3)
-	get_tree().quit(1 if failures else 0)
+	get_tree().leave(1 if failures else 0)
 
 
 func _stand(at: Vector3) -> void:

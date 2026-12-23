@@ -65,7 +65,7 @@ func _ready() -> void:
 		await _shoot(region, camera, h, d.at * Vector3(0.5, 1.7, 4.2), d.at * Vector3(0, 1.4, -1), "%s/%s_door.jpg" % [out, h.id])
 	market.queue_free()
 	await frames(3)
-	get_tree().quit()
+	get_tree().leave()
 
 
 func _shoot(region: GreaterBellhaven, camera: Camera3D, h: RegionInteriors.Home, eye: Vector3, to: Vector3, path: String) -> void:

@@ -49,4 +49,4 @@ func _ready():
 	# The song is worth a level, and the level's chime outlasts the test.
 	for effects:BlowEffects in market.find_children("*","BlowEffects",true,false):effects.hush()
 	await get_tree().create_timer(.5).timeout
-	get_tree().quit(errors)
+	get_tree().leave(errors)

@@ -29,3 +29,23 @@ func _initialize() -> void:
 		root.get_node("Traveler").look = who
 		print("Played as ", who.species)
 	root.add_child.call_deferred(test)
+
+
+var _leaving := false
+
+## How every test ends, instead of quit(). A sound cut off by the program's end
+## counts as a leak, and by now almost anything may be making one: chimes, doors,
+## frogs. So the world is stopped, then hushed, then given a moment to let go.
+func leave(code := 0) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	Engine.time_scale = 1.0
+	paused = true
+	for kind: String in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D"]:
+		for player in root.find_children("*", kind, true, false):
+			player.stop()
+	var until := Time.get_ticks_msec() + 400
+	while Time.get_ticks_msec() < until:
+		await process_frame
+	quit(code)

@@ -43,7 +43,7 @@ func _ready() -> void:
 			"spoils": await lying()
 			"find": await find(parts[1])
 			_: await use(parts[0])
-	get_tree().quit()
+	get_tree().leave()
 
 
 func screen(which: String) -> void:

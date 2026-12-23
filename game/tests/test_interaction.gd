@@ -68,4 +68,4 @@ func _ready() -> void:
 	check(not thing.interact(null), "disabled refuses even when cooled down")
 
 	print("PASS interaction" if failures == 0 else "FAILED %d check(s)" % failures)
-	get_tree().quit(1 if failures else 0)
+	get_tree().leave(1 if failures else 0)

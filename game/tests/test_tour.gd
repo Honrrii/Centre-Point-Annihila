@@ -84,4 +84,4 @@ func _ready() -> void:
 		print("TOUR %s draws %d tris %d" % [id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 	market.queue_free()
 	await frames(3)
-	get_tree().quit()
+	get_tree().leave()
