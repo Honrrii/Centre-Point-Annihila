@@ -156,7 +156,7 @@ func _show(delta: float, off: float) -> void:
 		tempo = 0.0
 	figure.show_motion(delta, figure.global_basis.inverse() * velocity, mood, fighter.guarding, fighter.busy(), tempo)
 	if fighter.state == Fighter.STRIKE and fighter.since > float(fighter.move.from) - 0.08 and fighter.since < float(fighter.move.to) + 0.06:
-		effects.trail(figure.held(), fighter.weapon)
+		effects.trail(figure.held(), fighter.weapon, figure.held_item())
 
 
 # --- What happens ---------------------------------------------------------------------------------

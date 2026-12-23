@@ -3,6 +3,7 @@
 ##
 ## In the row: cast = {species, occupation, looks (seeds to pick from), decay,
 ## outfit, dye (slot -> colour), light (in dead sockets), stature, hat}, weapon,
+## items (shapes from the Armory to pick from; without them the plain one),
 ## and doing: activities for quiet hours.
 class_name PersonBody
 extends FoeBody
@@ -10,7 +11,8 @@ extends FoeBody
 const WALK := 1.9
 
 var villager := Villager.new()
-var _held := MeshInstance3D.new()
+var _arms := HeldArms.new()
+var _item := &""
 var _clip := ""
 var _saved := 0.0
 var _mood := ""
@@ -24,11 +26,11 @@ func _ready() -> void:
 	villager.recipe = recipe()
 	add_child(villager)
 	villager.animation.add_animation_library("fight", load(PeopleKit.PATH + "combat/%s.res" % villager._build.family))
-	if kind.weapon != "fists":
-		_held.mesh = WeaponArt.mesh(kind.weapon)
-	_held.transform = WeaponArt.grip(villager.skeleton, "r")
-	_held.visibility_range_end = 70.0
-	villager.socket("hand_r").add_child(_held)
+	var items: Array = kind.get("items", [&""])
+	_item = items[absi(dice / 11) % items.size()]
+	_arms.show_on(villager.skeleton, Basis.IDENTITY, kind.weapon, _item)
+	if held():
+		held().visibility_range_end = 70.0
 
 
 func recipe() -> VillagerRecipe:
@@ -59,7 +61,11 @@ func recipe() -> VillagerRecipe:
 
 
 func held() -> MeshInstance3D:
-	return _held if _held.mesh else null
+	return _arms.weapon()
+
+
+func held_item() -> String:
+	return _item
 
 
 func warn_point(_move: Dictionary) -> Vector3:
@@ -77,7 +83,7 @@ func set_detail(level: int) -> void:
 func play(clip: String, fade: float) -> void:
 	if clip == "threaten":
 		clip = "guard"
-	_start("fight/%s_%s" % [kind.weapon, clip], fade)
+	_start("fight/" + Moves.clip_name(kind.weapon, clip), fade)
 
 
 func _start(clip: String, fade: float) -> void:
@@ -111,7 +117,7 @@ func show_motion(delta: float, way: Vector3, mood: String, guarding: bool, busy:
 		if speed > 0.25:
 			want = "step_" + (("f" if way.z < 0.0 else "b") if absf(way.z) >= absf(way.x) else ("r" if way.x > 0.0 else "l"))
 			rate = clampf(speed / WALK, 0.5, 1.7)
-		want = "fight/%s_%s" % [kind.weapon, want]
+		want = "fight/" + Moves.clip_name(kind.weapon, want)
 		if _clip != want:
 			_start(want, 0.18)
 	_saved += delta

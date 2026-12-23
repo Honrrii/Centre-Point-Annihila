@@ -74,7 +74,7 @@ run horizon 300 --headless --fixed-fps 60 --script tests/run.gd -- horizon
 for part in rules keys bouts; do
 	run "combat_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat "$part"
 done
-for part in rows senses fight record world defeat; do
+for part in rows senses fight_people fight_dead fight_rest record world defeat; do
 	run "foes_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- foes "$part"
 done
 run assets 600 --headless --script tests/run.gd -- assets
