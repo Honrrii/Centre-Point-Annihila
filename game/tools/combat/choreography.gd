@@ -36,6 +36,14 @@ const STANCE := {
 		re = Vector3(0.9, -0.4, 0.8), le = Vector3(0.6, -1, 0)},
 	"staff": {r = Vector3(0.17, -0.36, 0.16), ra = Vector3(-0.45, 0.68, 0.58), rp = Vector3(-0.8, -0.3, 0.3), on = 0.44, lp = Vector3(0.8, 0.3, -0.4), rc = 74.0, lc = 74.0,
 		re = Vector3(0.8, -0.8, 0.5), le = Vector3(0.8, -0.8, 0)},
+	"shortsword": {r = Vector3(0.19, -0.22, 0.30), ra = Vector3(-0.16, 0.60, 0.78), rp = Vector3(-0.95, 0.1, 0), rc = 74.0, re = Vector3(0.6, -1, 0.3),
+		l = Vector3(-0.13, -0.10, 0.28), lc = 46.0, left_straight = 1.0, lp = Vector3(0.8, -0.1, 0.4)},
+	"shield": {turn = -16.0, lean = Vector3(9, 0, -2), look = Vector3(-5, 0, 18), r = Vector3(0.24, -0.24, 0.22), ra = Vector3(-0.10, 0.62, 0.76), rp = Vector3(-0.95, 0.1, 0), rc = 74.0, re = Vector3(0.7, -1, 0.4),
+		l = Vector3(-0.17, -0.20, 0.30), la = Vector3(0.05, 1, 0.05), lp = Vector3(0.62, 0, -0.78), lc = 80.0, le = Vector3(0.9, -0.8, 0.1)},
+	"bow": {turn = -56.0, lean = Vector3(4, 0, -6), look = Vector3(-3, 0, 60), r = Vector3(0.10, -0.24, 0.26), rc = 58.0, ra = Vector3(-0.2, 0.9, 0.2), rp = Vector3(-0.8, -0.2, -0.4), re = Vector3(0.8, -0.8, 0.4),
+		l = Vector3(-0.10, -0.24, 0.42), la = Vector3(0.34, 0.92, 0.10), lp = Vector3(1, -0.3, 0), lc = 78.0, le = Vector3(0.6, -1, 0)},
+	"crossbow": {turn = -34.0, lean = Vector3(8, 0, -4), r = Vector3(0.13, -0.24, 0.16), ra = Vector3(-0.22, -0.12, 0.97), rp = Vector3(-0.95, 0.1, 0), on = 0.30, lp = Vector3(0.3, 0.95, 0), rc = 70.0, lc = 66.0,
+		re = Vector3(0.9, -0.7, 0.5), le = Vector3(0.5, -1, 0)},
 }
 
 const GUARD := {
@@ -47,6 +55,139 @@ const GUARD := {
 		re = Vector3(1, -0.6, 0.1), le = Vector3(0.5, -1, 0)},
 	"spear": {hip = Vector3(0, -0.10, -0.03), lean = Vector3(11, 0, -4), r = Vector3(0.24, -0.26, 0.26), ra = Vector3(-0.72, 0.68, 0.10), rp = Vector3(-0.3, -0.3, -0.9), on = 0.52, lp = Vector3(0.2, 0.2, 0.9)},
 	"staff": {hip = Vector3(0, -0.10, -0.03), lean = Vector3(11, 0, -4), r = Vector3(0.26, -0.20, 0.32), ra = Vector3(-0.80, 0.60, 0.05), rp = Vector3(-0.3, -0.3, -0.9), on = 0.54, lp = Vector3(0.2, 0.2, 0.9)},
+	"shortsword": {hip = Vector3(0, -0.10, -0.03), lean = Vector3(12, 0, -4), r = Vector3(0.14, 0.00, 0.35), ra = Vector3(-0.74, 0.64, 0.18), rp = Vector3(-0.3, -0.5, -0.8), l = Vector3(-0.12, 0.00, 0.26), lp = Vector3(0.3, 0.1, 1.0), lc = 40.0},
+	"shield": {hip = Vector3(0, -0.12, 0.0), turn = -8.0, lean = Vector3(14, 0, 0), look = Vector3(-6, 0, 8), l = Vector3(-0.03, -0.04, 0.38), la = Vector3(0.08, 1, -0.05), lp = Vector3(0.10, 0.05, -1), le = Vector3(0.9, -0.5, 0),
+		r = Vector3(0.28, -0.12, 0.14), ra = Vector3(-0.15, 0.80, 0.56)},
+	"bow": {hip = Vector3(0, -0.10, -0.03), lean = Vector3(10, 0, -4), l = Vector3(-0.06, 0.0, 0.40), la = Vector3(0.70, 0.70, 0.05), r = Vector3(0.10, -0.04, 0.28)},
+	"crossbow": {hip = Vector3(0, -0.10, -0.03), lean = Vector3(11, 0, -4), r = Vector3(0.22, -0.18, 0.28), ra = Vector3(-0.80, 0.55, 0.15), rp = Vector3(-0.3, -0.3, -0.9), on = 0.32, lp = Vector3(0.2, 0.2, 0.9)},
+}
+
+## Strokes that several families share, in phases instead of seconds: 0 the
+## start, 1 the moment it lands, 2 the end of the move. Each family's own times
+## (Moves) stretch them. USES says who does what.
+const STROKES := {
+	"cut_down": [  # one hand, right shoulder to left hip
+		{t = 0.55, hip = Vector3(0.02, -0.06, -0.03), turn = -50.0, lean = Vector3(4, 0, -18), look = Vector3(-4, 0, 62), r = Vector3(0.34, 0.14, 0.06), ra = Vector3(0.35, 0.85, -0.45), rp = Vector3(-0.5, 0, 0.85), re = Vector3(1, -0.2, 0.4)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.12, 0.12), turn = 6.0, lean = Vector3(15, 0, 14), look = Vector3(-7, 0, -16), r = Vector3(0.03, -0.08, 0.58), ra = Vector3(-0.12, 0.25, 0.96), rp = Vector3(-0.9, 0.35, 0), fl = Vector3(-0.12, 0, 0.34), pr = 34.0},
+		{t = 1.24, ease = "o", turn = 20.0, lean = Vector3(18, -4, 22), look = Vector3(-9, 0, -32), r = Vector3(-0.24, -0.36, 0.34), ra = Vector3(-0.80, -0.40, 0.45), rp = Vector3(-0.4, 0.85, 0), re = Vector3(0.4, -0.8, -0.3)}],
+	"cut_back": [  # one hand, level, left to right
+		{t = 0.55, turn = 18.0, lean = Vector3(8, 0, 22), look = Vector3(-4, 0, -32), r = Vector3(-0.26, 0.02, 0.24), ra = Vector3(-0.90, 0.40, -0.15), rp = Vector3(0, -0.85, -0.5), re = Vector3(0.5, -0.4, -0.4)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.12, 0.11), turn = -22.0, lean = Vector3(12, 0, -8), look = Vector3(-5, 0, 26), r = Vector3(0.10, -0.04, 0.58), ra = Vector3(0.05, 0.12, 1), rp = Vector3(0.1, -1, 0.1), fl = Vector3(-0.12, 0, 0.32)},
+		{t = 1.24, ease = "o", turn = -44.0, r = Vector3(0.44, -0.04, 0.30), ra = Vector3(0.90, 0.15, 0.40), rp = Vector3(0.1, -1, 0.2), re = Vector3(1, -0.4, 0.3)}],
+	"cut_rise": [  # one hand, from the right hip up across
+		{t = 0.55, hip = Vector3(0.02, -0.14, -0.02), turn = -48.0, lean = Vector3(14, 4, -14), look = Vector3(-8, 0, 58), r = Vector3(0.36, -0.44, 0.06), ra = Vector3(0.45, -0.70, -0.35), rp = Vector3(-0.5, 0.2, 0.8), re = Vector3(0.8, -0.5, 0.6)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.09, 0.12), turn = 4.0, lean = Vector3(9, 0, 12), look = Vector3(-4, 0, -14), r = Vector3(0.05, -0.04, 0.58), ra = Vector3(-0.10, 0.05, 1), rp = Vector3(0.1, 1, 0), fl = Vector3(-0.12, 0, 0.32), pr = 36.0},
+		{t = 1.24, ease = "o", hip = Vector3(0, -0.05, 0.12), turn = 22.0, lean = Vector3(3, -4, 20), look = Vector3(2, 0, -36), r = Vector3(-0.22, 0.20, 0.36), ra = Vector3(-0.62, 0.74, 0.25), rp = Vector3(0.1, 0.5, -0.85), re = Vector3(0.6, -0.3, -0.2)}],
+	"chop": [  # one hand, over the head
+		{t = 0.62, hip = Vector3(0, -0.03, -0.06), turn = -44.0, lean = Vector3(-6, 0, -12), look = Vector3(4, 0, 52), r = Vector3(0.24, 0.32, 0.04), ra = Vector3(0.10, 0.50, -0.86), rp = Vector3(-1, 0, 0.1), re = Vector3(0.9, 0.2, -0.3), fl = Vector3(-0.12, 0.03, 0.14), pl = 16.0},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.17, 0.16), turn = 2.0, lean = Vector3(22, 0, 10), look = Vector3(-12, 0, -10), r = Vector3(0.04, -0.10, 0.56), ra = Vector3(0, 0.22, 1), rp = Vector3(-1, 0, 0), re = Vector3(0.8, -0.8, 0), fl = Vector3(-0.13, 0, 0.42), pl = 0.0, pr = 40.0},
+		{t = 1.20, ease = "o", hip = Vector3(0, -0.20, 0.16), lean = Vector3(28, 0, 12), look = Vector3(-15, 0, -10), r = Vector3(0, -0.38, 0.42), ra = Vector3(-0.06, -0.42, 0.90)},
+		{t = 1.40, r = Vector3(0, -0.38, 0.42)}],
+	"thrust": [
+		{t = 0.55, hip = Vector3(0, -0.12, -0.05), turn = -50.0, lean = Vector3(8, 0, -12), look = Vector3(-5, 0, 56), r = Vector3(0.26, -0.18, 0.02), ra = Vector3(-0.12, 0.08, 1), rp = Vector3(-1, -0.1, 0), re = Vector3(0.7, -0.2, 1)},
+		{t = 1.0, ease = "a", hip = Vector3(-0.02, -0.17, 0.22), turn = 14.0, lean = Vector3(15, 0, 18), look = Vector3(-10, 0, -28), r = Vector3(0.02, -0.02, 0.70), ra = Vector3(-0.02, 0.02, 1), rp = Vector3(-0.6, -0.8, 0), re = Vector3(0.8, -0.6, 0),
+			fl = Vector3(-0.13, 0, 0.48), pr = 46.0, yr = -24.0, l = Vector3(-0.26, -0.10, -0.08)},
+		{t = 1.25, ease = "o", r = Vector3(0.02, -0.02, 0.70)}],
+	"thrust_high": [
+		{t = 0.5, turn = -44.0, lean = Vector3(6, 0, -10), look = Vector3(-4, 0, 48), r = Vector3(0.24, 0.06, 0.12), ra = Vector3(-0.14, -0.02, 1), rp = Vector3(-0.7, -0.7, 0), re = Vector3(1, 0.0, 0.6)},
+		{t = 1.0, ease = "a", hip = Vector3(-0.01, -0.12, 0.16), turn = 4.0, lean = Vector3(11, 0, 14), look = Vector3(-6, 0, -14), r = Vector3(0.03, 0.10, 0.68), ra = Vector3(-0.02, -0.05, 1), rp = Vector3(-0.2, -1, 0), re = Vector3(0.9, -0.3, 0),
+			fl = Vector3(-0.12, 0, 0.38), pr = 38.0, l = Vector3(-0.24, -0.06, -0.02)},
+		{t = 1.2, ease = "o", r = Vector3(0.03, 0.10, 0.68)}],
+	"lunge": [
+		{t = 0.5, hip = Vector3(0.02, -0.16, -0.10), turn = -58.0, lean = Vector3(8, 0, -14), look = Vector3(-6, 0, 66), r = Vector3(0.28, -0.12, -0.04), ra = Vector3(-0.14, 0.04, 1), rp = Vector3(-1, -0.1, 0), re = Vector3(0.7, -0.1, 1), l = Vector3(-0.10, 0.02, 0.36)},
+		{t = 0.76, ease = "a", hip = Vector3(0, -0.15, 0.08), fl = Vector3(-0.12, 0.13, 0.40), pl = -12.0},
+		{t = 1.0, ease = "a", hip = Vector3(-0.02, -0.30, 0.36), turn = 22.0, lean = Vector3(18, 0, 20), look = Vector3(-14, 0, -36), r = Vector3(0.02, 0.02, 0.74), ra = Vector3(0, 0.04, 1), rp = Vector3(-0.4, -0.9, 0), re = Vector3(0.8, -0.6, 0),
+			fl = Vector3(-0.13, 0, 0.72), pl = 0.0, fr = Vector3(0.15, 0, -0.36), pr = 54.0, yr = -26.0, l = Vector3(-0.34, 0.02, -0.16)},
+		{t = 1.35, ease = "o", r = Vector3(0.02, 0.02, 0.74)}],
+	"moulinet": [  # the blade circles behind the head first
+		{t = 0.34, turn = -30.0, lean = Vector3(4, 0, -6), look = Vector3(-4, 0, 38), r = Vector3(0.06, 0.24, 0.26), ra = Vector3(-0.75, 0.35, -0.55), rp = Vector3(-0.4, -0.8, 0.3), re = Vector3(0.9, 0.1, -0.2)},
+		{t = 0.66, hip = Vector3(0.02, -0.07, -0.03), turn = -56.0, lean = Vector3(3, 0, -20), look = Vector3(-4, 0, 70), r = Vector3(0.36, 0.22, 0.02), ra = Vector3(0.66, 0.15, -0.74), rp = Vector3(-0.6, 0.2, 0.75), re = Vector3(1, 0.0, 0.3)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.15, 0.16), turn = 8.0, lean = Vector3(16, 0, 16), look = Vector3(-8, 0, -20), r = Vector3(0.02, -0.08, 0.60), ra = Vector3(-0.12, 0.10, 1), rp = Vector3(-0.6, 0.8, 0), fl = Vector3(-0.13, 0, 0.42), pr = 40.0, l = Vector3(-0.30, -0.06, 0.00)},
+		{t = 1.26, ease = "o", turn = 32.0, lean = Vector3(18, -4, 28), look = Vector3(-9, 0, -48), r = Vector3(-0.32, -0.26, 0.26), ra = Vector3(-0.96, -0.20, -0.05), rp = Vector3(-0.1, 0.95, -0.2), re = Vector3(0.3, -0.7, -0.5)}],
+	"great_right": [  # two hands, level, right to left, from far behind
+		{t = 0.62, hip = Vector3(0.03, -0.08, -0.06), turn = -62.0, lean = Vector3(6, 2, -26), look = Vector3(-4, 0, 80), r = Vector3(0.30, -0.10, 0.06), ra = Vector3(0.60, 0.30, -0.74), rp = Vector3(-0.4, 0.3, 0.85), re = Vector3(1, -0.3, 0.4), le = Vector3(0.2, -1, -0.3)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.15, 0.14), turn = 0.0, lean = Vector3(14, 0, 8), look = Vector3(-7, 0, -6), r = Vector3(0.05, -0.16, 0.48), ra = Vector3(-0.05, 0.05, 1), rp = Vector3(-0.3, 0.95, 0), fl = Vector3(-0.13, 0, 0.40), pr = 36.0},
+		{t = 1.28, ease = "o", hip = Vector3(-0.02, -0.15, 0.14), turn = 34.0, lean = Vector3(13, -4, 28), look = Vector3(-6, 0, -52), r = Vector3(-0.20, -0.16, 0.28), ra = Vector3(-0.95, 0.10, 0.10), rp = Vector3(-0.1, 0.95, -0.3), re = Vector3(0.4, -0.7, -0.4), le = Vector3(0.9, -0.5, 0.4)}],
+	"great_left": [
+		{t = 0.60, hip = Vector3(-0.03, -0.10, 0.02), turn = 32.0, lean = Vector3(8, 0, 28), look = Vector3(-4, 0, -48), r = Vector3(-0.20, -0.08, 0.20), ra = Vector3(-0.80, 0.35, -0.48), rp = Vector3(0, -0.85, -0.5), re = Vector3(0.6, -0.3, -0.4), le = Vector3(0.9, -0.5, 0.3)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.14, 0.14), turn = -20.0, lean = Vector3(13, 0, -8), look = Vector3(-6, 0, 24), r = Vector3(0.08, -0.12, 0.48), ra = Vector3(0, 0.08, 1), rp = Vector3(0.1, -1, 0), fl = Vector3(-0.13, 0, 0.38)},
+		{t = 1.28, ease = "o", turn = -54.0, lean = Vector3(10, 2, -28), look = Vector3(-5, 0, 76), r = Vector3(0.32, -0.12, 0.22), ra = Vector3(0.92, 0.12, -0.10), rp = Vector3(0.1, -1, 0), re = Vector3(1, -0.4, 0.5), le = Vector3(0.1, -1, -0.5)}],
+	"pole_left": [  # a long arm swung back, left to right
+		{t = 0.60, hip = Vector3(-0.02, -0.12, 0.0), turn = 22.0, lean = Vector3(12, 0, 24), look = Vector3(-5, 0, -38), r = Vector3(0.0, -0.28, 0.30), ra = Vector3(-0.86, 0.10, 0.50), rp = Vector3(-0.5, -0.5, -0.7), on = 0.36, le = Vector3(0.9, -0.5, 0.5)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.14, 0.10), turn = -22.0, lean = Vector3(14, 0, -4), look = Vector3(-6, 0, 24), r = Vector3(0.14, -0.26, 0.28), ra = Vector3(0, 0.05, 1), rp = Vector3(-0.6, -0.8, 0), on = 0.36, fl = Vector3(-0.13, 0, 0.32), pr = 30.0},
+		{t = 1.26, ease = "o", turn = -56.0, lean = Vector3(9, 0, -24), look = Vector3(-4, 0, 78), r = Vector3(0.24, -0.28, 0.10), ra = Vector3(0.78, 0.10, 0.60), rp = Vector3(-0.4, -0.6, 0.6), re = Vector3(0.7, -0.6, 0.8), le = Vector3(0.1, -0.7, -0.8)}],
+	"mow": [  # low and wide, right to left
+		{t = 0.62, hip = Vector3(0.03, -0.14, -0.04), turn = -66.0, lean = Vector3(16, 0, -26), look = Vector3(-10, 0, 84), r = Vector3(0.26, -0.30, 0.04), ra = Vector3(0.85, 0.02, 0.40), rp = Vector3(-0.5, 0, 0.8), on = 0.40, lp = Vector3(0, 0.9, 0.3), le = Vector3(0.1, -0.7, -0.8), re = Vector3(0.7, -0.6, 0.8)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.19, 0.12), turn = 2.0, lean = Vector3(22, 0, 8), look = Vector3(-11, 0, -6), r = Vector3(0.10, -0.32, 0.32), ra = Vector3(0, -0.10, 1), rp = Vector3(-0.9, 0.3, 0), fl = Vector3(-0.13, 0, 0.34), pr = 38.0},
+		{t = 1.28, ease = "o", turn = 34.0, lean = Vector3(18, 0, 28), look = Vector3(-8, 0, -54), r = Vector3(-0.06, -0.30, 0.28), ra = Vector3(-0.93, -0.06, 0.32), le = Vector3(0.9, -0.6, 0.6)}],
+	"hook": [  # out past them, then hauled back
+		{t = 0.62, hip = Vector3(0, -0.10, 0.12), turn = -10.0, lean = Vector3(16, 0, 6), look = Vector3(-8, 0, 6), r = Vector3(0.10, -0.12, 0.36), ra = Vector3(-0.10, 0.42, 0.90), rp = Vector3(-0.9, 0, 0), on = 0.30, fl = Vector3(-0.12, 0, 0.34)},
+		{t = 0.80, r = Vector3(0.10, -0.16, 0.38), ra = Vector3(-0.10, 0.16, 0.98)},
+		{t = 1.12, ease = "a", hip = Vector3(0.02, -0.17, -0.08), turn = -52.0, lean = Vector3(4, 0, -16), look = Vector3(-4, 0, 64), r = Vector3(0.26, -0.32, -0.10), ra = Vector3(-0.22, 0.10, 0.97), on = 0.46, re = Vector3(0.7, -0.4, 1), pr = 6.0},
+		{t = 1.35, ease = "o", r = Vector3(0.26, -0.33, -0.12)}],
+	"swing_up": [  # a heavy head from beside the knee to over the shoulder
+		{t = 0.60, hip = Vector3(0.03, -0.17, -0.02), turn = -56.0, lean = Vector3(20, 4, -20), look = Vector3(-12, 0, 74), r = Vector3(0.24, -0.40, 0.04), ra = Vector3(0.66, -0.55, 0.30), rp = Vector3(-0.4, 0.5, 0.7), on = 0.38, le = Vector3(0.1, -0.7, -0.6), re = Vector3(0.7, -0.6, 0.8)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.12, 0.12), turn = 2.0, lean = Vector3(10, 0, 10), look = Vector3(-6, 0, -8), r = Vector3(0.10, -0.28, 0.34), ra = Vector3(-0.05, 0.05, 1), rp = Vector3(-0.3, 0.95, 0), fl = Vector3(-0.13, 0, 0.34), pr = 36.0},
+		{t = 1.28, ease = "o", hip = Vector3(0, -0.06, 0.10), turn = 26.0, lean = Vector3(-3, 0, 20), look = Vector3(5, 0, -40), r = Vector3(-0.02, -0.14, 0.32), ra = Vector3(-0.50, 0.82, 0.28), le = Vector3(0.9, -0.4, 0.5)}],
+	"flick": [  # a wand cracked like a whip
+		{t = 0.55, turn = -44.0, lean = Vector3(5, 0, -10), look = Vector3(-4, 0, 52), r = Vector3(0.24, 0.08, 0.12), ra = Vector3(0.10, 0.80, -0.55), rp = Vector3(-1, 0, 0), re = Vector3(0.9, -0.5, 0.2)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.10, 0.08), turn = -6.0, lean = Vector3(11, 0, 8), look = Vector3(-6, 0, -2), r = Vector3(0.04, 0.03, 0.60), ra = Vector3(0, 0.12, 1), rp = Vector3(-1, -0.2, 0), fl = Vector3(-0.12, 0, 0.28), pr = 26.0},
+		{t = 1.2, ease = "o", r = Vector3(0.03, -0.03, 0.60), ra = Vector3(-0.06, -0.08, 1)}],
+	"flick_back": [
+		{t = 0.55, turn = 6.0, lean = Vector3(6, 0, 16), look = Vector3(-4, 0, -18), r = Vector3(-0.18, 0.06, 0.24), ra = Vector3(-0.70, 0.65, -0.20), rp = Vector3(0, -0.8, -0.6), re = Vector3(0.6, -0.5, -0.3)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.10, 0.08), turn = -20.0, lean = Vector3(10, 0, -4), look = Vector3(-5, 0, 22), r = Vector3(0.10, 0.03, 0.58), ra = Vector3(0.03, 0.10, 1), rp = Vector3(0, -1, 0), fl = Vector3(-0.12, 0, 0.28)},
+		{t = 1.2, ease = "o", r = Vector3(0.16, 0.02, 0.56), ra = Vector3(0.18, 0.05, 1)}],
+	"gather": [  # drawn back to the heart with the free hand over it, then given
+		{t = 0.45, hip = Vector3(0, -0.10, -0.06), turn = -50.0, lean = Vector3(2, 0, -14), look = Vector3(-3, 0, 60), r = Vector3(0.18, -0.08, 0.16), ra = Vector3(-0.30, 0.92, 0.10), rp = Vector3(-1, 0, 0), l = Vector3(-0.02, 0.06, 0.24), lp = Vector3(0.6, -0.6, -0.3), lc = 20.0},
+		{t = 0.78, r = Vector3(0.24, -0.04, 0.08), ra = Vector3(-0.25, 0.95, -0.10), l = Vector3(0.04, 0.10, 0.20)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.15, 0.18), turn = 6.0, lean = Vector3(15, 0, 14), look = Vector3(-9, 0, -18), r = Vector3(0.03, 0.02, 0.66), ra = Vector3(0, 0.10, 1), rp = Vector3(-1, -0.2, 0), fl = Vector3(-0.13, 0, 0.42), pr = 40.0, l = Vector3(-0.30, -0.08, -0.04)},
+		{t = 1.35, ease = "o", r = Vector3(0.03, 0.02, 0.66)}],
+	"staff_point": [  # the head of the staff dips toward them
+		{t = 0.55, turn = -42.0, lean = Vector3(4, 0, -10), look = Vector3(-4, 0, 50), r = Vector3(0.20, -0.32, 0.10), ra = Vector3(0.02, 0.99, -0.10), on = 0.44},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.10, 0.09), turn = -8.0, lean = Vector3(11, 0, 4), look = Vector3(-6, 0, 4), r = Vector3(0.13, -0.28, 0.24), ra = Vector3(-0.10, 0.55, 0.83), on = 0.40, fl = Vector3(-0.12, 0, 0.30), pr = 26.0},
+		{t = 1.25, ease = "o", r = Vector3(0.13, -0.28, 0.25), ra = Vector3(-0.10, 0.48, 0.87)}],
+	"staff_wide": [
+		{t = 0.58, turn = 6.0, lean = Vector3(4, 0, 16), look = Vector3(-3, 0, -18), r = Vector3(0.10, -0.28, 0.22), ra = Vector3(-0.72, 0.68, 0.05), on = 0.42},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.12, 0.08), turn = -26.0, lean = Vector3(11, 0, -4), look = Vector3(-5, 0, 28), r = Vector3(0.14, -0.28, 0.24), ra = Vector3(0.06, 0.50, 0.86), on = 0.40, fl = Vector3(-0.12, 0, 0.28)},
+		{t = 1.28, ease = "o", turn = -42.0, look = Vector3(-4, 0, 50), r = Vector3(0.20, -0.28, 0.18), ra = Vector3(0.45, 0.55, 0.70)}],
+	"staff_call": [  # lifted, held, and brought down to point
+		{t = 0.45, hip = Vector3(0, -0.02, -0.05), turn = -28.0, lean = Vector3(-8, 0, -6), look = Vector3(8, 0, 32), r = Vector3(0.14, -0.10, 0.24), ra = Vector3(-0.08, 0.99, -0.06), on = 0.32, re = Vector3(0.9, -0.5, 0), le = Vector3(0.9, -0.3, 0), fl = Vector3(-0.12, 0.02, 0.16), pl = 12.0},
+		{t = 0.80, r = Vector3(0.14, -0.06, 0.22), ra = Vector3(-0.08, 0.97, -0.22)},
+		{t = 1.0, ease = "a", hip = Vector3(0, -0.16, 0.14), turn = -6.0, lean = Vector3(18, 0, 2), look = Vector3(-10, 0, 4), r = Vector3(0.11, -0.30, 0.26), ra = Vector3(-0.08, 0.42, 0.90), on = 0.38, fl = Vector3(-0.13, 0, 0.40), pl = 0.0, pr = 38.0},
+		{t = 1.40, ease = "o", r = Vector3(0.11, -0.30, 0.26)}],
+	"loose": [  # nock, draw to the cheek, let go
+		{t = 0.32, hip = Vector3(0, -0.06, 0), turn = -64.0, lean = Vector3(3, 0, -8), look = Vector3(-3, 0, 70), l = Vector3(-0.05, 0.02, 0.56), la = Vector3(0.10, 1, 0), lp = Vector3(1, 0, 0), r = Vector3(-0.01, -0.01, 0.40), ra = Vector3(-0.1, 1, 0), rp = Vector3(-0.7, 0, -0.7), rc = 86.0, re = Vector3(1, -0.3, 0.4)},
+		{t = 0.80, l = Vector3(-0.05, 0.05, 0.60), la = Vector3(0.06, 1, 0), r = Vector3(0.05, 0.09, 0.05), ra = Vector3(-0.15, 0.95, 0.1), re = Vector3(1, 0.05, 0.5), fl = Vector3(-0.12, 0, 0.24)},
+		{t = 1.0, r = Vector3(0.05, 0.09, 0.04)},
+		{t = 1.10, ease = "o", r = Vector3(0.18, 0.09, -0.08), rc = 26.0},
+		{t = 1.35, r = Vector3(0.20, 0.04, -0.06)}],
+	"bolt": [  # level it, loose, tip it down, span it again
+		{t = 0.60, turn = -40.0, lean = Vector3(8, 0, -6), look = Vector3(2, 6, 44), r = Vector3(0.09, -0.03, 0.16), ra = Vector3(-0.05, 0.02, 1), re = Vector3(1, -0.4, 0.3), on = 0.30},
+		{t = 1.0, r = Vector3(0.09, -0.03, 0.17)},
+		{t = 1.05, ease = "o", r = Vector3(0.09, -0.01, 0.11), lean = Vector3(5, 0, -8)},
+		{t = 1.28, turn = -30.0, lean = Vector3(18, 0, -2), look = Vector3(14, 0, 24), r = Vector3(0.12, -0.24, 0.20), ra = Vector3(-0.22, -0.62, 0.75), on = 0.40},
+		{t = 1.55, r = Vector3(0.13, -0.18, 0.16), on = 0.13},
+		{t = 1.72, on = 0.32}],
+}
+
+## family -> clip -> a stroke above, or another family's blow as "family/clip".
+const USES := {
+	"shortsword": {"light1": "cut_down", "light2": "cut_back", "light3": "thrust", "heavy": "chop"},
+	"sabre": {"light1": "cut_down", "light2": "cut_rise", "light3": "moulinet", "heavy": "moulinet"},
+	"rapier": {"light1": "thrust_high", "light2": "thrust", "light3": "lunge", "heavy": "lunge"},
+	"greatsword": {"light1": "great_right", "light2": "great_left", "light3": "longsword/heavy", "heavy": "longsword/heavy"},
+	"axe": {"light1": "cut_down", "light2": "cut_back", "light3": "chop", "heavy": "chop"},
+	"greataxe": {"light1": "staff/light1", "light2": "pole_left", "light3": "staff/heavy", "heavy": "staff/heavy"},
+	"mace": {"light1": "chop", "light2": "cut_back", "light3": "cut_rise", "heavy": "chop"},
+	"club": {"light1": "cut_down", "light2": "cut_rise", "light3": "cut_back", "heavy": "moulinet"},
+	"warhammer": {"light1": "swing_up", "light2": "staff/light1", "light3": "staff/heavy", "heavy": "staff/heavy"},
+	"halberd": {"light1": "spear/light1", "light2": "staff/heavy", "light3": "spear/light3", "heavy": "hook"},
+	"glaive": {"light1": "spear/light3", "light2": "pole_left", "light3": "spear/heavy", "heavy": "spear/light3"},
+	"scythe": {"light1": "mow", "light2": "pole_left", "light3": "hook", "heavy": "mow"},
+	"catalyst": {"light1": "staff_point", "light2": "staff_wide", "light3": "staff_call", "heavy": "staff_call"},
+	"wand": {"light1": "flick", "light2": "flick_back", "light3": "flick", "heavy": "gather"},
+	"bow": {"light1": "loose", "heavy": "loose"},
+	"crossbow": {"light1": "bolt", "heavy": "bolt"},
 }
 
 ## Blows. The last key always returns to the stance.
@@ -164,7 +305,7 @@ static func pose(weapon: String, clip: String, t: float, length: float) -> Dicti
 	var stance := stance_of(weapon)
 	match clip:
 		"stance", "guard":
-			var p := stance if clip == "stance" else merged(stance, GUARD[weapon])
+			var p := stance if clip == "stance" else merged(stance, GUARD[Moves.HELD_LIKE.get(weapon, weapon)])
 			return breathe(p, t / length)
 		"step_f", "step_b", "step_l", "step_r":
 			return step(stance, clip.right(1), t / length)
@@ -174,7 +315,7 @@ static func pose(weapon: String, clip: String, t: float, length: float) -> Dicti
 
 
 static func stance_of(weapon: String) -> Dictionary:
-	return merged(BASE, STANCE[weapon])
+	return merged(BASE, STANCE[Moves.HELD_LIKE.get(weapon, weapon)])
 
 
 static func merged(a: Dictionary, b: Dictionary) -> Dictionary:
@@ -236,7 +377,7 @@ static func dodge(p: Dictionary, way: String) -> Array:
 
 ## Moves with one shape for every weapon, and the weapon's own blows.
 static func shared(weapon: String, clip: String, p: Dictionary, length: float) -> Array:
-	var guard := merged(p, GUARD[weapon])
+	var guard := merged(p, GUARD[Moves.HELD_LIKE.get(weapon, weapon)])
 	var away := Vector3(0.02, -0.05, -0.08)
 	match clip:
 		"block":
@@ -291,7 +432,31 @@ static func shared(weapon: String, clip: String, p: Dictionary, length: float) -
 		"draw":
 			return [{t = 0.0, r = Vector3(0.20, -0.50, -0.02), l = Vector3(-0.18, -0.48, 0.04), on = NO, hip = Vector3(0, -0.02, 0), turn = -8.0, look = Vector3(-2, 0, 10), lean = Vector3(4, 0, 0)},
 				{t = 0.20, r = p.r + Vector3(0.10, 0.06, -0.06), hip = Vector3(0, -0.05, 0)}]
-	return BLOWS[weapon][clip]
+	return _stroke(weapon, clip) if USES.has(weapon) else BLOWS[weapon][clip]
+
+
+static func _row(weapon: String, clip: String) -> Dictionary:
+	return Moves.HEAVY[weapon] if clip == "heavy" else Moves.LIGHT[weapon][int(clip.right(1)) - 1]
+
+
+## A stroke, or another family's blow, stretched to this family's times.
+static func _stroke(weapon: String, clip: String) -> Array:
+	var use: String = USES[weapon][clip]
+	var move := _row(weapon, clip)
+	var lands: float = move.from if move.has("shot") else (move.from + move.to) * 0.5
+	var keys: Array
+	if use.contains("/"):
+		var whose := use.get_slice("/", 0)
+		var theirs := _row(whose, use.get_slice("/", 1))
+		var mid: float = (theirs.from + theirs.to) * 0.5
+		for k: Dictionary in BLOWS[whose][theirs.clip]:
+			keys.append(merged(k, {t = k.t / mid if k.t <= mid else 1.0 + (k.t - mid) / (theirs.time - mid)}))
+	else:
+		keys = STROKES[use]
+	var out := []
+	for k: Dictionary in keys:
+		out.append(merged(k, {t = k.t * lands if k.t <= 1.0 else lands + (k.t - 1.0) * (move.time - lands)}))
+	return out
 
 
 static func _kneeling(p: Dictionary) -> Dictionary:
