@@ -1,5 +1,7 @@
-## The player's body, in two plans: an upright biped (Liora, see liora.gd) and a
-## quadruped that is still a placeholder built from primitives. Both wear the same
+## The player's body. A traveler made in the character creator is worn with
+## wear(), from the same record the creator edited (see PlayerBody). Without one
+## there are two plans: an upright biped (Liora, see liora.gd) and a quadruped
+## that is still a placeholder built from primitives. All wear the same
 ## shared equipment item (a travel pack on a "back" socket) and share the
 ## decomposition slider. The controller, camera and interaction code do not care
 ## which plan is active.
@@ -7,6 +9,11 @@ class_name Avatar
 extends Node3D
 
 const DECAY_SHADER := preload("res://character/decay.gdshader")
+
+## The gameplay body is one width for everyone (DR-04.22) and as tall as the
+## traveler, within what doors and the camera were made for.
+const RADIUS := 0.34
+const HEIGHTS := [1.05, 2.15]
 
 ## name: [capsule radius, capsule height, label]
 const PLANS := {
@@ -20,13 +27,15 @@ const PLANS := {
 		decay = value
 		for m in _materials:
 			m.set_shader_parameter("decay", decay)
-		if _liora:
-			_liora.set_decay(decay)
+		if _figure:
+			_figure.set_decay(decay)
 
+## Who this is, when made in the creator; null for the two plans.
+var look: CharacterLook
 var _materials: Array[ShaderMaterial] = []
 var _legs: Array[Node3D] = []
 var _body: Node3D
-var _liora: LioraBody
+var _figure: Node3D  # LioraBody or PlayerBody; they answer to the same calls
 var _stride := 0.0
 var _lunge := 0.0  # the quadruped has no fighting clips yet, so it leans into a blow
 
@@ -36,16 +45,70 @@ func _ready() -> void:
 func plan_label() -> String:
 	return PLANS[plan][2]
 
-func build(new_plan: String) -> void:
-	plan = new_plan
+## Puts on a created character. The same record always gives the same body.
+func wear(new_look: CharacterLook) -> void:
+	look = new_look.copy()
+	plan = "biped"
+	_clear()
+	if look.model() == "liora":
+		_build_biped()
+		(_figure as LioraBody).set_physique(LookRecipe.only("physique", look, "liora"))
+		(_figure as LioraBody).set_shapes(LookRecipe.only("shape", look, "liora"))
+		_figure.scale = Vector3.ONE * LookRecipe.stature(look.value("height"))
+	else:
+		var body := PlayerBody.new(look)
+		body.name = "Traveler"
+		_figure = body
+		_body.add_child(body)
+		if look.value("wear_bag") == "pack":
+			_attach_pack(body.back_socket(Transform3D.IDENTITY))
+	decay = look.value("decay")
+	var controller := get_parent() as PlayerController
+	if controller:
+		controller.set_capsule(RADIUS, clampf(figure_height(), HEIGHTS[0], HEIGHTS[1]))
+
+## Changes what is worn without a new body, when the change allows it. Returns
+## false, with nothing changed, when it does not: then wear() is the way.
+func adjust(to: CharacterLook) -> bool:
+	if look == null or to.species != look.species or to.model() != look.model():
+		return false
+	if _figure is PlayerBody:
+		if to.value("wear_bag") != look.value("wear_bag") or not _figure.wear(to):
+			return false
+	else:
+		(_figure as LioraBody).set_physique(LookRecipe.only("physique", to, "liora"))
+		(_figure as LioraBody).set_shapes(LookRecipe.only("shape", to, "liora"))
+		_figure.scale = Vector3.ONE * LookRecipe.stature(to.value("height"))
+	look = to.copy()
+	decay = look.value("decay")
+	return true
+
+## Shows an activity by name while standing; "" ends it.
+func perform(activity: String) -> void:
+	if _figure is PlayerBody:
+		_figure.perform(activity)
+
+## Crown to sole, in metres.
+func figure_height() -> float:
+	return _figure.height() if _figure is PlayerBody else float(PLANS[plan][1]) * (_figure.scale.y if _figure else 1.0)
+
+func figure() -> Node3D:
+	return _figure
+
+func _clear() -> void:
 	for child in get_children():
 		child.free()
 	_materials.clear()
 	_legs.clear()
-	_liora = null
+	_figure = null
 	_body = Node3D.new()
 	_body.name = "Body"
 	add_child(_body)
+
+func build(new_plan: String) -> void:
+	plan = new_plan
+	look = null
+	_clear()
 	if plan == "quadruped":
 		_build_quadruped()
 	else:
@@ -115,11 +178,11 @@ func _attach_pack(socket: Node3D) -> void:
 	_materials.append(m)
 
 func _build_biped() -> void:
-	_liora = LioraBody.new()
-	_liora.name = "Liora"
-	_body.add_child(_liora)
-	_materials.append_array(_liora.materials)
-	_attach_pack(_liora.back_socket(Transform3D(Basis.IDENTITY, Vector3(0, 1.17, 0.085))))
+	_figure = LioraBody.new()
+	_figure.name = "Liora"
+	_body.add_child(_figure)
+	_materials.append_array(_figure.materials)
+	_attach_pack(_figure.back_socket(Transform3D(Basis.IDENTITY, Vector3(0, 1.17, 0.085))))
 
 func _build_quadruped() -> void:
 	var fur := _material("b98a54")
@@ -153,39 +216,39 @@ func _build_quadruped() -> void:
 
 ## Called when the player uses something in reach.
 func reach() -> void:
-	if _liora:
-		_liora.reach()
+	if _figure:
+		_figure.reach()
 
 # --- Fighting, see combat/player_combat.gd ---------------------------------------------
 
 ## "" puts the weapon away. The placeholder quadruped has no hands to hold one.
 func arm(weapon: String) -> void:
-	if _liora:
-		_liora.arm(weapon)
+	if _figure:
+		_figure.arm(weapon)
 
 func can_hold_weapons() -> bool:
-	return _liora != null
+	return _figure is LioraBody or (_figure is PlayerBody and _figure.motion.can_fight)
 
 func held() -> MeshInstance3D:
-	return _liora.held() if _liora else null
+	return _figure.held() if _figure else null
 
 func blow(clip: String, fade: float) -> void:
-	if _liora:
-		_liora.blow(clip, fade)
+	if _figure:
+		_figure.blow(clip, fade)
 	else:
 		_lunge = {"light1": 0.5, "light2": 0.5, "light3": 0.7, "heavy": 1.0, "flinch": -0.4, "stagger": -0.8, "block": -0.2}.get(clip, 0.0)
 
 func rest() -> void:
-	if _liora:
-		_liora.rest()
+	if _figure:
+		_figure.rest()
 
 func hold_stance(delta: float, way: Vector2, guarding: bool, running: bool, tempo: float) -> void:
-	if _liora:
-		_liora.hold_stance(delta, way, guarding, running, tempo)
+	if _figure:
+		_figure.hold_stance(delta, way, guarding, running, tempo)
 
 func animate(delta: float, speed: float, airborne: bool) -> void:
-	if _liora:
-		_liora.animate(delta, speed, airborne)
+	if _figure:
+		_figure.animate(delta, speed, airborne)
 		return
 	# The quadruped still walks procedurally.
 	_stride += delta * speed * 2.8

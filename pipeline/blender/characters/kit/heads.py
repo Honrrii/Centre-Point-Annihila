@@ -112,8 +112,11 @@ HERO = {
 }
 
 
-def liora():
-    return make({**macro(), **HERO})
+def liora(extra=None):
+    w = {**macro(), **HERO}
+    for k, a in (extra or {}).items():
+        w[k] = w.get(k, 0) + a
+    return make(w)
 
 
 def canonical():

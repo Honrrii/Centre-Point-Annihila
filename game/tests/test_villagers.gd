@@ -57,6 +57,7 @@ func _ready() -> void:
 	check(most_far <= FAR, "%d triangles far away" % most_far)
 	times.sort()
 	print("adding one to the scene: median %.1f ms on the main thread, worst %.1f" % [times[times.size() / 2], times[-1]])
+	_faces()
 	await _facing()
 	await _routines()
 	_tools_and_hats()
@@ -90,6 +91,84 @@ func _facing() -> void:
 	v.set_detail(0)
 	check(v.body.visible, "and back")
 	v.queue_free()
+
+func _points(v: Villager) -> PackedVector3Array:
+	v.finish()
+	return (v.body.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+
+func _furthest(a: PackedVector3Array, b: PackedVector3Array) -> float:
+	var most := 0.0
+	for i in a.size():
+		most = maxf(most, a[i].distance_squared_to(b[i]))
+	return sqrt(most)
+
+## Every slider of every head does something one can see, and lets go of it again.
+func _faces() -> void:
+	var step: Array[float] = []
+	var sliders := 0
+	for species: String in VillagerCasting.SPECIES:
+		var v := _build(VillagerCasting.varied(5, "resident", species))
+		var plain := _points(v)
+		var triangles := v.triangles(0)
+		check(v.shape_ids().size() >= 7, "%s has %d sliders" % [species, v.shape_ids().size()])
+		for id in v.shape_ids():
+			sliders += 1
+			var moved: Array[PackedVector3Array] = []
+			for value: float in [1.0, -1.0]:
+				var t := Time.get_ticks_usec()
+				v.set_shape(id, value)
+				v.finish()
+				step.append((Time.get_ticks_usec() - t) / 1000.0)
+				moved.append(_points(v))
+				var far := _furthest(plain, moved[-1])
+				var hair_only := id in ["ruff", "crest", "horn_length", "horn_spread", "horn_curve", "antler_branches", "ear_size", "ear_turn", "ear_shape", "whisker_length", "lure_length", "fin_size", "cap_width", "cap_height"]
+				check(far > 0.002 and far < (0.35 if hair_only else 0.06), "%s %s at %d moves the head %.1f mm" % [species, id, value, far * 1000.0])
+			check(_furthest(moved[0], moved[1]) > 0.004, "%s %s: its ends differ" % [species, id])
+			v.set_shape(id, 0.0)
+		check(_furthest(plain, _points(v)) < 0.0001, "%s: all sliders at 0 is the head as modelled" % species)
+		check(v.triangles(0) == triangles, "%s keeps its triangles" % species)
+		var all := {}
+		for id in v.shape_ids():
+			all[id] = 1.0 if hash(id) % 2 else -1.0
+		v.set_shapes(all)
+		var worn := _points(v)
+		v.set_decay(0.7)
+		v.finish()
+		check(species in ["mushroom", "construct"] or v.triangles(0) > triangles, "%s has bones under a changed face" % species)
+		v.set_decay(0.0)
+		v.set_shapes(all)
+		check(_furthest(worn, _points(v)) < 0.0001, "%s keeps its face through undeath" % species)
+		for id in v.mark_ids():
+			v.set_mark(id, 1.0)
+		check(v.mark_ids().is_empty() or v.body.get_instance_shader_parameter("marks_on").z > 0.0, "%s carries marks" % species)
+		var other := VillagerCasting.varied(5, "resident", species)
+		other.shapes = v.recipe.shapes.duplicate()
+		v.change(other)
+		check(_furthest(worn, _points(v)) < 0.0001, "%s keeps its face in other clothes" % species)
+		v.queue_free()
+	# a ring round the iris travels in alphas nothing else uses
+	var ringed := VillagerCasting.varied(5, "resident", "elf")
+	var spare := func(v: Villager) -> int:
+		var custom: PackedByteArray = v.body.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+		var low := 0
+		for i in range(3, custom.size(), 4):
+			low += int(custom[i] < 250)
+		return low
+	var plain_eyes := _build(ringed)
+	ringed = ringed.duplicate()
+	ringed.iris_ring = Color(0.8, 0.5, 0.1)
+	var ringed_eyes := _build(ringed)
+	check(spare.call(plain_eyes) == 0 and spare.call(ringed_eyes) > 50, "an iris ring is drawn in the eyes and nowhere without one")
+	plain_eyes.queue_free()
+	ringed_eyes.queue_free()
+	for id: String in PeopleKit.shared().builds:  # bare arms are arms: no strip of leg among them
+		var build: Dictionary = PeopleKit.shape("builds", id)
+		var low := 10.0
+		for p: Vector3 in build.pieces.arms[0][0]:
+			low = minf(low, p.y)
+		check(low > 0.35 * float(build.height), "%s: arms end above the knee (%.2f m)" % [id, low])
+	step.sort()
+	print("%d sliders; one step is drawn in %.1f ms (median), %.1f at worst" % [sliders, step[step.size() / 2], step[-1]])
 
 func _build(r: VillagerRecipe) -> Villager:
 	var v := Villager.new()

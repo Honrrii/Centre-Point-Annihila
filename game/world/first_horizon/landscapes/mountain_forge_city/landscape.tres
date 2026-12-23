@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Mountain Forge City"
+description = "Stone gates, bridges and furnaces between waterfalls."
+horizon = 0.2891
+sun_at = Vector2(0.4689, 0.0938)
+sun_color = Color(0.855, 0.938, 1.000, 1)
+sun_energy = 2.20
+key_color = Color(0.928, 0.954, 0.965, 1)
+key_energy = 0.77
+ambient_color = Color(0.973, 0.994, 0.996, 1)
+ambient_energy = 0.36
+mist_color = Color(0.478, 0.541, 0.588, 1)
+zenith_color = Color(0.427, 0.489, 0.543, 1)
+stars = 0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+facing_degrees = 6
+air = Dictionary[String, float]({
+"motes": 0.5,
+"embers": 0.35,
+"spray": 0.4
+})
+flock = 10
+mist = 0.5
+rock_color = Color(0.784, 0.800, 0.847, 1)
+growth = 0.8
+flowers = 0.4
+moss_color = Color(0.298, 0.353, 0.188, 1)
+plant_wash = Color(0.812, 0.847, 0.753, 1)
+flicker = 0.6
+ambience = Dictionary[String, float]({
+"falls": 0.45,
+"forge": 0.25,
+"high_wind": 0.3
+})
+order = 7

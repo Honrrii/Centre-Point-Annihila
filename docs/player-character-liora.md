@@ -79,3 +79,7 @@ No Tripo3D mesh is used: it could not be exported.
 ## Round two (23 Dec 2026)
 
 Her face, hair and clothes are unchanged. Waist, hips, shoulders, arms and legs are modelled more firmly, her hands kept all their detail and gained knuckles, tendons and nails, and her neck shows its cords and throat. Bone names, parents and rest poses are identical to the previous file (compared node by node), so clips made elsewhere keep working. About 43,000 triangles.
+
+## Round three (23 Dec 2026)
+
+39 face shapes are in the file as blend shapes on Head, Hair and Eyes. `LioraBody.shape_ids()` lists them and `set_shape(id, -1..1)` moves one; 0 is Liora as she is. Pictures of each: `-- figure <out_dir> shapes`. The file grew from 2.6 to 3.5 MB. Her undead skull is still the shared one and does not follow the sliders.

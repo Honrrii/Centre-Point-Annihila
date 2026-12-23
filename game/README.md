@@ -2,6 +2,8 @@
 
 The Bellhaven fish market and village you can walk around in. Find the ringing catch, hum to it, and follow the brass thread to the harbor. It also carries the feasibility tests approved on 17 December 2026: performance monitoring, two body types with an undead decay slider, and region streaming plus a realm jump.
 
+The cliff and the 22 living lands behind the character creator: see [first-horizon.md](../docs/first-horizon.md), which also says how to add a land.
+
 Bellhaven now opens onto a whole region: see [greater-bellhaven.md](../docs/greater-bellhaven.md).
 
 The campaign atlas in the repository root is separate and still opens on its own. The upright player body is Liora, built from Honri's headshots: see [player-character-liora.md](../docs/player-character-liora.md). Other characters and dialogue are placeholders. The village, land, water, light and sound are ENV-004: see [env-004-bellhaven-environment.md](../docs/env-004-bellhaven-environment.md).
@@ -11,7 +13,7 @@ The campaign atlas in the repository root is separate and still opens on its own
 1. Download **Godot 4.8 Standard** for Windows from godotengine.org (not the .NET build). Unzip it anywhere; there is no installer.
 2. Extract the playtest archive into a new folder.
 3. Run `Godot_v4.8-stable_win64.exe`. In the Project Manager choose **Import**, select `game\project.godot`, then **Import & Edit**. The first import takes a minute.
-4. Press **F5** to play. The market opens in a 1600×900 window. **F11** switches to fullscreen.
+4. Press **F5** to play. The title opens in a 1600×900 window: **New game** makes a character, **Continue** goes back to one. See [character-creator.md](../docs/character-creator.md). **F11** switches to fullscreen.
 
 ### Use the RX 6800M, not the integrated GPU
 

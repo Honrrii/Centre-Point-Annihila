@@ -1,0 +1,410 @@
+{
+	"name": "Human",
+	"status": "approved",
+	"about": "Found in every district of Bellhaven, in every trade.",
+	"anatomy": [
+		"Hands and feet like most furniture was made for",
+		"The widest spread of hair, beards and builds"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"person",
+				"clothing",
+				"undead"
+			],
+			"add": [
+				"model"
+			]
+		},
+		"liora": {
+			"name": "Liora",
+			"shapes": [
+				"head_width",
+				"head_length",
+				"head_height",
+				"head_shape",
+				"forehead_height",
+				"forehead_curve",
+				"temple_width",
+				"cheekbone_height",
+				"cheekbone_width",
+				"cheek_fullness",
+				"jaw_width",
+				"jaw_angle",
+				"chin_length",
+				"chin_width",
+				"chin_forward",
+				"underbite",
+				"eye_size",
+				"eye_open",
+				"eye_spacing",
+				"eye_height",
+				"eye_depth",
+				"eye_tilt",
+				"eyelid",
+				"brow_height",
+				"brow_depth",
+				"brow_tilt",
+				"nose_bridge",
+				"nose_hump",
+				"nose_width",
+				"nose_length",
+				"nose_forward",
+				"nose_tip",
+				"nostril_width",
+				"lip_thickness",
+				"mouth_width",
+				"mouth_height",
+				"mouth_corners",
+				"ear_size",
+				"ear_turn"
+			],
+			"sets": [
+				"undead"
+			],
+			"add": [
+				"model",
+				"height",
+				"fat",
+				"muscle",
+				"posture",
+				"shoulders",
+				"chest",
+				"waist",
+				"hips",
+				"torso_length",
+				"neck_length",
+				"neck_size",
+				"head_size",
+				"arm_length",
+				"arm_size",
+				"forearm_size",
+				"hand_size",
+				"leg_length",
+				"thigh_size",
+				"calf_size",
+				"foot_size"
+			],
+			"remove": [
+				"socket_light",
+				"dead_flesh",
+				"bone_color"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "woman",
+					"name": "Curved, light"
+				},
+				{
+					"id": "woman_full",
+					"name": "Curved, full"
+				},
+				{
+					"id": "man",
+					"name": "Straight, lean"
+				},
+				{
+					"id": "man_broad",
+					"name": "Straight, broad"
+				},
+				{
+					"id": "man_stout",
+					"name": "Straight, heavy"
+				},
+				{
+					"id": "slender",
+					"name": "Long, curved"
+				},
+				{
+					"id": "slender_man",
+					"name": "Long, straight"
+				},
+				{
+					"id": "elder",
+					"name": "Weathered, lean"
+				},
+				{
+					"id": "elder_woman",
+					"name": "Weathered, small"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "f_soft",
+					"name": "Soft"
+				},
+				{
+					"id": "f_keen",
+					"name": "Keen"
+				},
+				{
+					"id": "f_calm",
+					"name": "Calm"
+				},
+				{
+					"id": "f_warm",
+					"name": "Warm"
+				},
+				{
+					"id": "f_strong",
+					"name": "Strong"
+				},
+				{
+					"id": "m_open",
+					"name": "Open"
+				},
+				{
+					"id": "m_keen",
+					"name": "Sharp"
+				},
+				{
+					"id": "m_broad",
+					"name": "Broad"
+				},
+				{
+					"id": "m_calm",
+					"name": "Steady"
+				},
+				{
+					"id": "m_round",
+					"name": "Round"
+				},
+				{
+					"id": "f_old",
+					"name": "Lined, gentle"
+				},
+				{
+					"id": "f_old2",
+					"name": "Lined, wry"
+				},
+				{
+					"id": "m_old",
+					"name": "Lined, stern"
+				},
+				{
+					"id": "m_old2",
+					"name": "Lined, kind"
+				}
+			]
+		},
+		"hair": {
+			"options": [
+				{
+					"id": "",
+					"name": "Shaved"
+				},
+				{
+					"id": "cropped",
+					"name": "Cropped"
+				},
+				{
+					"id": "side_part",
+					"name": "Side part"
+				},
+				{
+					"id": "swept_back",
+					"name": "Swept back"
+				},
+				{
+					"id": "long_loose",
+					"name": "Long and loose"
+				},
+				{
+					"id": "bob",
+					"name": "Bob"
+				},
+				{
+					"id": "bun",
+					"name": "Bun"
+				},
+				{
+					"id": "braid",
+					"name": "Braid"
+				},
+				{
+					"id": "twin_braids",
+					"name": "Twin braids"
+				},
+				{
+					"id": "curls",
+					"name": "Curls"
+				},
+				{
+					"id": "thin",
+					"name": "Thinning"
+				},
+				{
+					"id": "topknot",
+					"name": "Topknot"
+				},
+				{
+					"id": "crest",
+					"name": "Crest"
+				}
+			]
+		},
+		"skin_color": {
+			"swatches": [
+				"#d9a583",
+				"#e8bd9c",
+				"#c08a64",
+				"#9a6644",
+				"#74482f",
+				"#563323",
+				"#f0cdb2",
+				"#3f2519"
+			]
+		},
+		"hair_color": {
+			"swatches": [
+				"#5a3524",
+				"#2b1d1c",
+				"#4a2c20",
+				"#6e4226",
+				"#9a6432",
+				"#c79a58",
+				"#7c3322",
+				"#c9c4c0",
+				"#e8e4dc"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#5a7a4a",
+				"#4a3524",
+				"#4f7288",
+				"#7a6a3a",
+				"#3a2a20",
+				"#8a9aa0"
+			]
+		}
+	},
+	"presets": [
+		{
+			"id": "liora",
+			"name": "Liora",
+			"about": "The traveler who has walked Bellhaven until now.",
+			"values": {
+				"model": "liora"
+			}
+		},
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"frame": "woman",
+				"face": "f_warm",
+				"complexion": "face_woman",
+				"hair": "braid",
+				"hair_color": "#4a2c20",
+				"skin_color": "#c08a64",
+				"wear_top": "shirt",
+				"wear_over": "vest",
+				"wear_legs": "short_skirt",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#2f6a70",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#b5532f"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"frame": "man",
+				"face": "m_calm",
+				"complexion": "face_man",
+				"hair": "swept_back",
+				"beard": "beard_short",
+				"hair_color": "#2b1d1c",
+				"skin_color": "#9a6644",
+				"wear_top": "rolled",
+				"wear_over": "jerkin",
+				"wear_legs": "trousers",
+				"wear_waist": "belt",
+				"wear_drape": "",
+				"wear_bag": "pack",
+				"wear_wrists": "bracers",
+				"cloth_top": "#b9ab8e",
+				"cloth_over": "#3f5238",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#8a5a2c"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"frame": "woman",
+				"face": "f_keen",
+				"complexion": "face_woman",
+				"hair": "side_part",
+				"hair_color": "#7c3322",
+				"hips": -0.4,
+				"shoulders": 0.15,
+				"chest": -0.5,
+				"wear_top": "shirt",
+				"wear_over": "coat",
+				"wear_legs": "breeches",
+				"wear_waist": "buckle",
+				"wear_drape": "collar",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#33506e",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#c08a34"
+			}
+		}
+	],
+	"ancestries": [
+		{
+			"id": "coastal",
+			"name": "Coastal",
+			"about": "Salt-white streaks in the hair.",
+			"status": "approved",
+			"values": {
+				"hair_light": "#f0ece4"
+			}
+		},
+		{
+			"id": "highland",
+			"name": "Highland",
+			"about": "Dense freckles.",
+			"status": "approved",
+			"values": {
+				"freckles": 0.9
+			}
+		},
+		{
+			"id": "desert",
+			"name": "Desert",
+			"about": "Gold-flecked irises.",
+			"status": "approved",
+			"values": {
+				"iris_ring": "#d8a840"
+			}
+		},
+		{
+			"id": "northern",
+			"name": "Northern",
+			"about": "Pale rims to the irises.",
+			"status": "approved",
+			"values": {
+				"iris_ring": "#dce6ea"
+			}
+		}
+	]
+}

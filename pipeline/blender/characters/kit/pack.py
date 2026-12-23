@@ -17,6 +17,10 @@ import cv2
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from scipy.ndimage import distance_transform_edt
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 
 import beasts
 import bones
@@ -27,7 +31,9 @@ import face
 import faces
 import garments as GA
 import hairs
+import marks
 import props
+import shapes as face_shapes
 from bodies import BUILDS, K, ORDER, RIG
 from heads import G as MH, canonical, corner_uv, huv, joint, ss
 from rast import raster, tris, vnormals
@@ -101,6 +107,161 @@ def unwrap(P, F, margin=0.006):
     return out
 
 
+def islands(T, U):
+    """Which pieces of a layout hang together: one number for each triangle."""
+    a, b = T, np.roll(T, -1, 1)
+    ends = np.concatenate([np.round(U, 5), np.round(np.roll(U, -1, 1), 5)], 2)
+    edge = {}
+    links = []
+    for t in range(len(T)):
+        for k in range(3):
+            e = ends[t, k]
+            key = tuple(sorted([(a[t, k], e[0], e[1]), (b[t, k], e[2], e[3])]))
+            links.append((t, edge.setdefault(key, t)))
+    i, j = np.array(links).T
+    return connected_components(coo_matrix((np.ones(len(i)), (i, j)), (len(T), len(T))), directed=False)[1]
+
+
+def mend(P, F, uv, S=1024, crumb=12):
+    """Crumbs of a few faces, and slivers that land on another face's paint, would
+    show as chips. They give up their place and are folded out beside a neighbour,
+    or laid by themselves where the layer is empty."""
+    P, uv = np.asarray(P, float), [np.array(q, float) for q in uv]
+    T, U = np.array(F), np.array(uv)
+    assert T.shape[1] == 3, "mend() wants triangles"
+    n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    size = np.linalg.norm(n, axis=1)
+    n /= size[:, None] + 1e-12
+    big = np.ptp(P, 0).max()
+    grid = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)]) / 6.0
+    grid = grid * 0.94 + 0.02
+    part = islands(T, U)
+    gone = np.bincount(part)[part] <= crumb
+    if gone.all():
+        return U.tolist()
+    U[gone] = 0
+    real = np.einsum("gk,tkc->tgc", grid, P[T])
+    for _ in range(8):
+        X = np.concatenate([U * S, np.zeros((len(T), 3, 1))], 2).reshape(-1, 3)
+        _, pos, ID = raster(X, np.arange(len(X)).reshape(-1, 3), P[T], S, S)
+        i = distance_transform_edt(ID < 0, return_distances=False, return_indices=True)
+        bled, near = pos[i[0], i[1]], ID[i[0], i[1]]  # as the paint runs past its islands
+        at = np.einsum("gk,tkc->tgc", grid, U) * S
+        x, y = np.clip(at[..., 0].astype(int), 0, S - 1), np.clip(at[..., 1].astype(int), 0, S - 1)
+        won = near[y, x]
+        far = np.linalg.norm(bled[y, x] - real, axis=2) / big
+        turned = np.einsum("tgk,tk->tg", n[won], n) < 0.4  # the inside of a socket behind its own rim
+        t, g = np.nonzero(((far > 0.012) | (far > 0.0025) & turned) & ~gone[:, None])
+        w = won[t, g]
+        lose = np.where(size[t] < size[w], t, w)
+        # islands that touch would run into each other wherever the paint is softened
+        count = np.bincount(part[~gone], minlength=len(part))
+        for dy, dx in ((0, 5), (5, 0), (4, 4), (4, -4), (0, 2), (2, 0), (0, 1), (1, 0)):
+            a, b = ID[: S - dy, max(0, -dx) : S - max(0, dx)], ID[dy:, max(0, dx) : S + min(0, dx)]
+            pa, pb = pos[: S - dy, max(0, -dx) : S - max(0, dx)], pos[dy:, max(0, dx) : S + min(0, dx)]
+            apart = np.linalg.norm(pa - pb, axis=2) / big
+            y, x = np.nonzero((a >= 0) & (b >= 0) & (apart > np.where(part[a] == part[b], 0.036, 0.010)))
+            a, b = a[y, x], b[y, x]
+            less = np.where(part[a] == part[b], size[a] < size[b], count[part[a]] < count[part[b]])
+            lose = np.r_[lose, np.where(less, a, b)]
+        lose = np.unique(lose)
+        if not len(lose):
+            break
+        gone[lose] = True
+        U[lose] = 0
+    crumbs = gone.sum()
+    own = np.where(ID >= 0, part[ID], -1)
+    unfold(P, T, U, part, gone, own)
+    park(P, T, U, gone, own)
+    print(f"mended {crumbs} of {len(T)} faces, {gone.sum()} without paint of their own")
+    return U.tolist()
+
+
+def park(P, T, U, gone, own, gap=5):
+    """Lay what is still loose on empty parts of the layer, face by face."""
+    S = len(own)
+    ok = ~gone
+    span = lambda Q: np.linalg.norm(Q[:, 1] - Q[:, 0], axis=1)
+    scale = np.median(span(U[ok]) * S / (span(P[T[ok]]) + 1e-9))
+    taken = own >= 0
+    taken[[0, -1]] = taken[:, [0, -1]] = True
+    flat = {}
+    for t in np.flatnonzero(gone):
+        a, b, c = P[T[t]] * scale
+        e = b - a
+        w = np.linalg.norm(e) + 1e-9
+        s = (c - a) @ e / w
+        q = np.array([[0, 0], [w, 0], [s, np.linalg.norm(c - a - e / w * s)]])
+        flat[t] = q - (q.max(0) + q.min(0)) / 2
+    todo = sorted(flat, key=lambda t: -np.abs(flat[t]).max())
+    while todo:
+        room = distance_transform_edt(~taken)
+        order = np.argsort(-room.ravel())[::7]
+        left, busy, at = [], np.zeros((0, 3)), 0
+        for t in todo:
+            r = np.linalg.norm(flat[t], axis=1).max() + gap
+            while at < len(order):
+                y, x = divmod(order[at], S)
+                near = len(busy) and (np.hypot(busy[:, 0] - x, busy[:, 1] - y) < busy[:, 2] + r).any()
+                if room[y, x] < r or not near:
+                    break
+                at += 1
+            if at >= len(order) or room.ravel()[order[at]] < r:
+                left.append(t)
+                continue
+            busy = np.r_[busy, [[x, y, r]]]
+            U[t], gone[t] = (flat[t] + [x + 0.5, y + 0.5]) / S, False
+            q = np.rint(np.array([(i, j, 12 - i - j) for i in range(13) for j in range(13 - i)]) / 12 @ flat[t] + [x, y]).astype(int)
+            taken[q[:, 1], q[:, 0]] = True
+        if len(left) == len(todo):
+            break
+        todo = left
+
+
+def unfold(P, T, U, part, gone, own, gap=4):
+    """Hinge loose faces out of the edge of an island, wherever its layer is free."""
+    S = len(own)
+    grid = np.array([(i, j, 30 - i - j) for i in range(31) for j in range(31 - i)]) / 30.0  # finer than a texel
+    around = np.array([(i, j) for i in (-gap, 0, gap) for j in (-gap, 0, gap)])
+    beside = {}
+    for t in range(len(T)):
+        for k in range(3):
+            beside.setdefault(frozenset((T[t, k], T[t, (k + 1) % 3])), []).append((t, k))
+    found = True
+    while found:
+        found = False
+        for t in np.flatnonzero(gone):
+            for k in range(3):
+                a, b, c = T[t, k], T[t, (k + 1) % 3], T[t, (k + 2) % 3]
+                for n, j in beside[frozenset((a, b))]:
+                    if gone[n] or n == t:
+                        continue
+                    ua, ub, un = U[n][list(T[n]).index(a)], U[n][list(T[n]).index(b)], U[n, (j + 2) % 3]
+                    e, eu = P[b] - P[a], ub - ua
+                    s = (P[c] - P[a]) @ e / (e @ e)
+                    high = np.linalg.norm(P[c] - P[a] - s * e) / np.sqrt(e @ e)
+                    side = np.array([-eu[1], eu[0]])
+                    side = side if side @ (un - ua) < 0 else -side
+                    uc = ua + s * eu + side * high
+                    q = np.array([ua, ub, uc])
+                    x = np.rint((grid @ q)[:, None] * S - 0.5 + around).astype(int).reshape(-1, 2)
+                    if x.min() < 0 or x.max() >= S:
+                        continue
+                    there = own[x[:, 1], x[:, 0]]
+                    if ((there >= 0) & (there != part[n])).any():
+                        continue
+                    inner = np.rint((grid[(grid > 0.09).all(1)] @ q) * S - 0.5).astype(int)
+                    if (own[inner[:, 1], inner[:, 0]] >= 0).any():
+                        continue  # it would fold back over its own island
+                    U[t, k], U[t, (k + 1) % 3], U[t, (k + 2) % 3] = q
+                    part[t], gone[t], found = part[n], False, True
+                    put = np.rint((grid @ q) * S - 0.5).astype(int)
+                    own[put[:, 1], put[:, 0]] = part[n]
+                    break
+                if not gone[t]:
+                    break
+
+
 def reduce(P, F, uv, ratio, blend=True, keep=None):
     """Fewer triangles. Returns triangles, their UVs, and each new vertex as a
     blend of three old ones, so the result can follow any other build. `keep`
@@ -163,6 +324,9 @@ def simplify(P, F, target):
 
 
 PIECES = {}
+PLAITS = {}  # braids in each hairstyle, see hairs.plait
+ON_HEAD = {}  # what sits on a person's head by its fit: (points, triangles)
+TUSK = 48
 BAKES = {}  # the bare limbs, to be painted again in fur, scales and stone
 
 
@@ -240,7 +404,10 @@ CELL = {  # piece: (layer, column, row, cells per side)
     "strap": ("drape", 3, 2, 4), "buckle": ("drape", 0, 3, 4), "pouch": ("drape", 1, 3, 4), "satchel": ("drape", 2, 3, 4),
 }
 def bare(b):
-    return cloth.skin(b, fig=GA.figure("woman"))
+    fig = GA.figure("woman")
+    val, red, dark = cloth.skin(b, fig=fig)
+    collar = ss(0.125, 0.08, np.linalg.norm(b["pos"] - (fig.J["neck_01"][0] + [0, 0.02, 0]), axis=-1))
+    return val + (face.NECK_TONE - val) * collar, red * (1 - collar), dark
 
 
 PAINT = {
@@ -309,6 +476,45 @@ def write_builds(built):
             pieces={k: shapes(PIECES[k], q["P"], q["n"]) for k, q in pcs.items()},
         )
     return out
+
+
+# Whose head a build carries when its braids are laid.
+WEARER = dict(
+    woman="f_soft", woman_full="f_strong", man="m_calm", man_broad="orc_m", man_stout="m_round", elder="m_old", elder_woman="f_old",
+    youth="m_open", slender="elf_f", slender_man="elf_m", dwarf="dwarf_m", dwarf_woman="dwarf_f", goblin="goblin_m",
+)
+
+
+def lay_braids(builds, heads, built):
+    """A braid lies on the shoulder and chest of each build instead of running through them."""
+    from scipy.ndimage import gaussian_filter1d
+    from scipy.spatial import cKDTree
+
+    for b, h in WEARER.items():
+        fig, pcs = built[b]
+        fit, s = np.array(heads[h]["fits"]["hair"]), builds[b]["head_scale"]
+        k, o, c = fit[:3], game(fit[3:]), fig.J["head"][0]
+        cloth_ = [(BVHTree.FromPolygons([Vector(p) for p in pcs[g]["P"]], [list(map(int, t)) for t in tris(GA.PIECES[g]["F"])]), m) for g, m in (("shirt", 0.026), ("vest", 0.014))]
+        for name in ("hair_braid", "hair_twin_braids"):
+            P, T = ON_HEAD[name]
+            Q = P.copy()
+            for line, own in PLAITS[name]:
+                C = (line * k + o) * s + c
+                t = np.linspace(0, 1, len(C))
+                off = np.zeros_like(C)
+                for step in range(8):
+                    push = np.zeros_like(C)
+                    for tree, room in cloth_:
+                        for i, p in enumerate(C + off):
+                            at, n, _, far = tree.find_nearest(Vector(p))
+                            deep = room * (1 - 0.35 * t[i]) - (Vector(p) - at).dot(n)
+                            if far < 0.10 and deep > 0:
+                                push[i] += np.array(n) * min(deep, 0.05)
+                    off = gaussian_filter1d(off + push, 1.6 if step < 6 else 0.8, axis=0) * ss(0.0, 0.12, t)[:, None]
+                near = cKDTree(line).query(P[own], k=3)
+                w = 1 / (near[0] + 1e-3)
+                Q[own] += np.einsum("ij,ijk->ik", w / w.sum(1, keepdims=True), off[near[1]]) / (s * k)
+            builds[b]["pieces"][name] = shapes(PIECES[name], Q, vnormals(Q, T))
 
 
 # --------------------------------------------------------------------- heads
@@ -394,6 +600,8 @@ def write_heads():
     full = (0, 0, S)
     for n, st in FACES.items():
         layer(n, face.paint(S, masks=True, **st).astype("f4") / 255)
+    for n, img in marks.people(S).items():
+        layer(n, img)
     p = N[ids]
     rec = add_piece("human_head", p, F, uv, head_weights(N, ids), "head", layer("face_woman"), full, 4, (0.60, 0.045), organic=1.0)
     L = layer("eyes", cloth.eyes(S))
@@ -414,6 +622,8 @@ def write_heads():
         far = 0.08
         r = add_piece("hair_" + n, d["P"], d["F"], d["uv"], W, "hair", H, full, 5, (1, far))
         r["shape"] = shapes(r, d["P"], vnormals(d["P"], tris(d["F"])))
+        ON_HEAD["hair_" + n] = d["P"], tris(d["F"])
+        PLAITS["hair_" + n] = d["plaits"]
     tk = [tooth(np.array([s * 0.19, 0, 0]), 0.17, 0.036) for s in (1, -1)]
     Pt = np.concatenate([t[0] for t in tk])
     Ft = tk[0][1] + [[a + len(tk[0][0]) for a in q] for q in tk[1][1]]
@@ -525,10 +735,15 @@ def main(out):
     heads, eye = write_heads()
     print("heads", len(heads), time.time() - T0, flush=True)
     bones.write(sys.modules[__name__])
-    beasts.write(sys.modules[__name__], heads, builds, built)
+    bones.fit_people(sys.modules[__name__], heads)
+    lay_braids(builds, heads, built)
+    moves = {}
+    beasts.write(sys.modules[__name__], heads, builds, built, moves)
     coats.write(sys.modules[__name__], heads, builds, built)
     props.write(sys.modules[__name__])
     print("beasts", time.time() - T0, flush=True)
+    moves = face_shapes.to_game({**moves, **face_shapes.write(sys.modules[__name__])}, sys.modules[__name__])
+    print("shapes", time.time() - T0, flush=True)
     cl = write_clips(built)
     print("clips", time.time() - T0, flush=True)
     for i, (n, im) in enumerate(LAYERS):
@@ -537,7 +752,7 @@ def main(out):
         r.pop("_")
     open(out + "/kit.bin", "wb").write(b"".join(blob.data))
     json.dump(
-        dict(bones=BONES, parents=[BI.get(PARENT[b], -1) for b in BONES], moving=[BI[b] for b in MOVING], layers=[n for n, _ in LAYERS], pieces=PIECES, eye=eye, builds=builds, heads=heads, clips=cl),
+        dict(bones=BONES, parents=[BI.get(PARENT[b], -1) for b in BONES], moving=[BI[b] for b in MOVING], layers=[n for n, _ in LAYERS], pieces=PIECES, eye=eye, builds=builds, heads=heads, shapes=moves, clips=cl),
         open(out + "/kit.json", "w"),
     )
     print("bytes", blob.at)

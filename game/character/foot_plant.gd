@@ -24,8 +24,13 @@ func _ready() -> void:
 		var leg := {height = 0.0, normal = Vector3.UP}
 		for bone in ["thigh", "calf", "foot"]:
 			leg[bone] = skeleton.find_bone(bone + "_" + side)
-		leg.rest = skeleton.get_bone_global_rest(leg.foot).origin.y
 		_legs.append(leg)
+	measure()
+
+## After the legs change length.
+func measure() -> void:
+	for leg in _legs:
+		leg.rest = get_skeleton().get_bone_global_rest(leg.foot).origin.y
 
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton := get_skeleton()

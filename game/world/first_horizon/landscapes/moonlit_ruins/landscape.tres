@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Moonlit Ruins"
+description = "Quiet temples, pale trees and a silver river under the full moon."
+horizon = 0.3359
+sun_at = Vector2(0.5827, 0.1547)
+sun_color = Color(0.858, 0.931, 1.000, 1)
+sun_energy = 2.80
+key_color = Color(0.929, 0.951, 0.965, 1)
+key_energy = 0.72
+ambient_color = Color(0.769, 0.838, 0.948, 1)
+ambient_energy = 0.33
+mist_color = Color(0.306, 0.353, 0.431, 1)
+zenith_color = Color(0.131, 0.172, 0.252, 1)
+stars = 1.0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+specials = Array[String](["bell_lily"])
+lift_degrees = 2
+air = Dictionary[String, float]({
+"fireflies": 0.8,
+"petals": 0.35
+})
+air_color = Color(0.769, 0.831, 1.000, 1)
+flock = 0
+rays = 0.12
+rock_color = Color(0.769, 0.796, 0.902, 1)
+plant_wash = Color(0.722, 0.784, 0.910, 1)
+plant_bleach = 0.3
+moss_color = Color(0.298, 0.361, 0.337, 1)
+mist = 0.5
+ambience = Dictionary[String, float]({
+"crickets": 0.4,
+"owl": 0.35,
+"wind": 0.3,
+"brook": 0.2
+})
+order = 8

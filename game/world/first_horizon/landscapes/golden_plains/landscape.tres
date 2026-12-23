@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Golden Plains"
+description = "Open grassland, standing stones and grazing herds."
+horizon = 0.3672
+sun_at = Vector2(0.8038, 0.0781)
+sun_color = Color(1.000, 0.942, 0.837, 1)
+sun_energy = 3.00
+key_color = Color(1.000, 0.956, 0.884, 1)
+key_energy = 0.86
+ambient_color = Color(0.951, 0.883, 0.748, 1)
+ambient_energy = 0.42
+mist_color = Color(0.616, 0.525, 0.318, 1)
+zenith_color = Color(0.684, 0.686, 0.668, 1)
+stars = 0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+air = Dictionary[String, float]({
+"motes": 1.0,
+"dust": 0.4,
+"petals": 0.2
+})
+flock = 20
+rays = 0.3
+cloud_drift = 1.4
+plant_wash = Color(1.000, 0.894, 0.604, 1)
+moss_color = Color(0.486, 0.455, 0.188, 1)
+wind = 1.5
+fallen_leaves = 0.25
+ambience = Dictionary[String, float]({
+"wind": 0.7,
+"birds": 0.35
+})
+order = 12

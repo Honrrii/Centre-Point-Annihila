@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Undersea City"
+description = "Coral towers and drifting fish in blue light from above."
+horizon = 0.3359
+sun_at = Vector2(0.4990, 0.0000)
+sun_color = Color(0.806, 0.982, 1.000, 1)
+sun_energy = 3.20
+key_color = Color(0.903, 0.976, 0.965, 1)
+key_energy = 0.77
+ambient_color = Color(0.546, 0.815, 0.916, 1)
+ambient_energy = 0.36
+mist_color = Color(0.176, 0.545, 0.702, 1)
+zenith_color = Color(0.292, 0.553, 0.642, 1)
+stars = 0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 1.0
+specials = Array[String](["coral"])
+facing_degrees = 6
+air = Dictionary[String, float]({
+"bubbles": 1.0,
+"spores": 0.4
+})
+flock = 24
+flock_color = Color(0.561, 0.769, 0.863, 1)
+rays = 0.55
+mist = 0.25
+rock_color = Color(0.659, 0.816, 0.847, 1)
+growth = 0.75
+flowers = 0
+moss = 0.5
+moss_color = Color(0.247, 0.478, 0.439, 1)
+plant_wash = Color(0.659, 0.863, 0.784, 1)
+plant_bleach = 0.35
+fallen_leaves = 0
+wind = 0.6
+cloud_drift = 0.4
+ambience = Dictionary[String, float]({
+"undersea": 0.9
+})
+order = 16

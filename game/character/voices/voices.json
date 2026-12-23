@@ -1,0 +1,4 @@
+{
+	"about": "Each voice: id, name, preview (a res:// path to a recording). See docs/character-creator.md.",
+	"voices": []
+}

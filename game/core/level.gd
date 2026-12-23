@@ -21,6 +21,8 @@ var _bench_index := 0
 
 func _ready() -> void:
 	player.add_to_group("player")
+	if Traveler.look:
+		player.avatar.wear(Traveler.look)
 	player.sensor.focus_changed.connect(_on_focus_changed)
 	player.add_child(PlayerCombat.new())
 	hud.add_child(FightHud.new(player.combat))

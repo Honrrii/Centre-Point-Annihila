@@ -91,6 +91,63 @@ func jump(scene_path: String) -> void:
 	busy = false
 	arrived.emit(scene)
 
+## Leaves everything behind and starts afresh somewhere: from the opening into the
+## world, or back to the opening. `settle` is called on the new scene while the
+## screen is still dark. Returns false, with everything as it was, if it fails.
+func enter(scene_path: String, settle := Callable(), words := "") -> bool:
+	if busy:
+		return false
+	busy = true
+	var began := Time.get_ticks_usec()
+	get_tree().paused = false
+	await _fade_to(1.0)
+	_label.text = words if words else "Travelling…"
+	_label.visible = true
+	await get_tree().process_frame
+	# Scripts, and the shaders they bring, are read here while the screen is dark:
+	# Godot 4.8 leaves an object behind for every shader first read on another thread.
+	var scripts := []
+	for d in ResourceLoader.get_dependencies(scene_path):
+		if d.get_slice("::", d.get_slice_count("::") - 1).get_extension() in ["gd", "gdshader"]:
+			scripts.append(load(d.get_slice("::", d.get_slice_count("::") - 1)))
+	var err := ResourceLoader.load_threaded_request(scene_path, "PackedScene", false)
+	while err == OK and ResourceLoader.load_threaded_get_status(scene_path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	var packed: PackedScene
+	if err == OK and ResourceLoader.load_threaded_get_status(scene_path) == ResourceLoader.THREAD_LOAD_LOADED:
+		packed = ResourceLoader.load_threaded_get(scene_path) as PackedScene
+	if packed == null:
+		push_error("Could not enter %s" % scene_path)
+		_label.visible = false
+		await _fade_to(0.0)
+		busy = false
+		return false
+	var load_ms := (Time.get_ticks_usec() - began) / 1000.0
+	var tree := get_tree()
+	for old: Node in stack + [tree.current_scene]:
+		if is_instance_valid(old):
+			if old.is_inside_tree():
+				old.get_parent().remove_child(old)
+			old.queue_free()
+	stack.clear()
+	await tree.process_frame  # let go of the last place before building the next
+	var scene := packed.instantiate()
+	tree.root.add_child(scene)
+	tree.current_scene = scene
+	if settle.is_valid():
+		settle.call(scene)
+	for i in 3:
+		await tree.process_frame
+	var total_ms := (Time.get_ticks_usec() - began) / 1000.0
+	last_report = {"load_ms": load_ms, "swap_ms": total_ms - load_ms, "worst_frame_ms": 0.0, "total_ms": total_ms}
+	Perf.record_load("Entered %s: load %.0f ms, set up %.0f ms" % [scene.name, load_ms, total_ms - load_ms], total_ms)
+	_label.visible = false
+	_label.text = "Travelling…"
+	await _fade_to(0.0)
+	busy = false
+	arrived.emit(scene)
+	return true
+
 ## Returns to the region you came from. It never left memory, so no loading.
 func back() -> void:
 	if busy or stack.is_empty():

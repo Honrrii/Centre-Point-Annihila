@@ -6,7 +6,14 @@
 #   face <head or recipe>      one face: open, blinking, talking
 #   recipes <id,id>            saved people from npc/recipes
 #   village <orren|nell|iva|jo|mina> [frame] [--quality=medium]   in Bellhaven at 11:45
+#   alive <head,head>         eight moments of standing about
+#   eyes <head,head>          close: plain, a ring in the iris, two colours
 #   undead <species|recipe,..>  six stages of DecayProfile
+#   shapes <head,head> [all|decay]  every face slider at -1 and +1; with all: faces
+#                              where all of them are drawn at random, alive or undead
+#   marks <head,head>          freckles, scars, ink, years, each alone
+#   wardrobe <build,build> <piece+piece,..> [clip] [t] [hair]   outfits from the
+#                              front, the side and behind
 #   acts <clip,clip> [species]   activities, four moments of each
 extends Node3D
 
@@ -184,6 +191,46 @@ func _ready() -> void:
 			look(Vector3(0, 1.75, -9.0), Vector3(0, 1.60, 0), 7.2)
 			get_window().size = Vector2i(1600, 500)
 			await shot("recipes_faces")
+		"alive":  # <head,head>: standing for twelve seconds, a picture every second and a half
+			var heads := extra.split(",")
+			get_window().size = Vector2i(320 * heads.size(), 320)
+			camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+			camera.size = 0.75
+			var cast: Array[Villager] = []
+			for i in heads.size():
+				var v := place(wearer(heads[i]), Vector3(((heads.size() - 1) * 0.5 - i) * 0.75, 0, 0), 15.0)
+				v.play("idle")
+				v.animate(0.01)
+				var at := v.skeleton.global_transform * v.skeleton.get_bone_global_pose(v._bones.head).origin
+				v.position.y += 1.6 - at.y
+				cast.append(v)
+			look(Vector3(0, 1.68, -5.0), Vector3(0, 1.68, 0))
+			for k in 8:
+				for f in 45:
+					for v in cast:
+						v.animate(1.0 / 30.0)
+				await shot("alive_%d" % k)
+		"eyes":  # <head,head>: plain, with a ring round the iris, and two colours
+			for id in extra.split(","):
+				for k in 3:
+					var r := wearer(id)
+					if k == 1:
+						r.iris_ring = Color("c06a28")
+					if k == 2:
+						r.eye_right = PackedColorArray([r.colors[VillagerRecipe.Slot.EYES][0], Color("4f7288"), Color("101018")])
+					var v := place(r, Vector3((1 - k) * 0.42, 0, 0), 0.0)
+					pose(v, "idle", 0.3)
+					var at := v.skeleton.global_transform * v.skeleton.get_bone_global_pose(v._bones.head).origin
+					v.position += Vector3(v.position.x - at.x, 1.6 - at.y, 0)
+				get_window().size = Vector2i(1500, 500)
+				camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+				camera.size = 0.42
+				look(Vector3(0, 1.67, -4.0), Vector3(0, 1.67, 0))
+				await shot("eyes_" + id)
+				for v in get_children():
+					if v is Villager:
+						v.queue_free()
+				await frames(1)
 		"undead":  # <species or recipe,...>: six stages, a row each
 			var y := 0
 			for id in extra.split(","):
@@ -247,6 +294,121 @@ func _ready() -> void:
 				look(Vector3(1.8, tall * 2.4, y * 14.0 - 6.0), Vector3(1.8, tall * 2.35, y * 14.0), 9)
 				await shot("body_arm_" + kin)
 				y += 1
+		"hair":  # <head,head> [scarf]: every hairstyle on each head, from the front, the side and behind
+			var styles := ["cropped", "side_part", "swept_back", "long_loose", "bob", "bun", "braid", "twin_braids", "curls", "thin", "topknot", "crest"]
+			for head_id in extra.split(","):
+				for row in 3:
+					var top := 0.0
+					for i in styles.size():
+						var r := wearer(head_id)
+						r.hair = styles[i]
+						r.beard = ""
+						if args.size() > 4:
+							r.outfit.append(args[4])
+						var v := place(r, Vector3((5.5 - i) * 0.42, 0, 0), [38, 90, 160][row])
+						v.play("idle")
+						top = v.skeleton.get_bone_global_rest(v._bones.head).origin.y * v.scale.y
+					get_window().size = Vector2i(2400, 300)
+					camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+					camera.size = 0.64
+					look(Vector3(0, top + 0.02, -6), Vector3(0, top + 0.02, 0), 20)
+					await shot("hair_%s_%d" % [head_id, row])
+					for c in get_children():
+						if c is Villager:
+							c.free()
+		"shapes", "marks":
+			var mode := args[4] if args.size() > 4 else ""
+			for head_id in extra.split(","):
+				var looks := []  # [shapes, marks, decay]
+				var ids := PeopleKit.shape_ids(head_id) if what == "shapes" else PeopleKit.mark_ids(head_id)
+				if mode == "":
+					for id in ids:
+						looks.append_array([[{id: -1.0}, {}, 0.0], [{id: 1.0}, {}, 0.0]] if what == "shapes" else [[{}, {id: 1.0}, 0.0]])
+				else:
+					var rng := RandomNumberGenerator.new()
+					rng.seed = hash(head_id)
+					for i in 12:
+						var all := {}
+						for id in ids:
+							all[id] = rng.randf_range(-1.0, 1.0)
+						looks.append([all, {}, DecayProfile.STAGES[i % 6].decay if mode == "decay" else 0.0])
+				for row in range(0, looks.size(), 12):
+					var cast: Array[Villager] = []
+					for i in mini(12, looks.size() - row):
+						var r := wearer(head_id)
+						r.shapes.assign(looks[row + i][0])
+						r.marks.assign(looks[row + i][1])
+						r.decay = looks[row + i][2]
+						var v := place(r, Vector3((5.5 - i) * 0.36, 0, 0), 30)
+						v.play("idle")
+						cast.append(v)
+					var top := cast[0].skeleton.get_bone_global_rest(cast[0]._bones.head).origin.y * cast[0].scale.y
+					get_window().size = Vector2i(2400, 320)
+					camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+					camera.size = 0.58
+					look(Vector3(0, top + 0.08, -6.0), Vector3(0, top + 0.08, 0))
+					await shot("%s_%s%s_%d" % [what, head_id, mode, row / 12])
+					for v in cast:
+						v.queue_free()
+					await frames(1)
+				print(head_id, ": ", ", ".join(ids))
+		"collars":  # <head,head> <piece+piece,...>: neck and shoulders from three sides
+			var outfits := args[4].split(",")
+			for head_id in extra.split(","):
+				var top := 0.0
+				for i in outfits.size() * 3:
+					var r := wearer(head_id)
+					if not OS.has_environment("HAIR"):
+						r.hair = "cropped"
+					r.beard = ""
+					r.outfit = (outfits[i / 3] + "+arms").split("+")
+					var v := place(r, Vector3((outfits.size() * 1.5 - 0.5 - i) * 0.62, 0, 0), [12.0, 38.0, 168.0][i % 3])
+					v.play("idle")
+					top = v.skeleton.get_bone_global_rest(v._bones.head).origin.y * v.scale.y
+				get_window().size = Vector2i(620 * outfits.size() * 3 / 2, 300)
+				camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+				camera.size = 0.60
+				look(Vector3(0, top + 0.2, -6), Vector3(0, top - 0.08, 0), 20)
+				await shot("collars_" + head_id)
+				for c in get_children():
+					if c is Villager:
+						c.free()
+		"wardrobe":
+			var clip := args[5] if args.size() > 5 else "idle"
+			var kins := {}
+			for c in 400:
+				for kin: String in VillagerCasting.SPECIES:
+					var r := VillagerCasting.varied(c, "resident", kin)
+					if not kins.has(r.build) and extra.split(",").has(r.build):
+						kins[r.build] = r
+			for build in extra.split(","):
+				var outfits := args[4].split(",")
+				var cast: Array[Villager] = []
+				for i in outfits.size():
+					for side in 3:
+						var r: VillagerRecipe = kins[build].duplicate()
+						r.outfit = outfits[i].split("+")
+						r.outfit.append("arms")
+						r.hat = ""
+						if args.size() > 7:
+							r.hair = args[7]
+						r.colors[VillagerRecipe.Slot.TOP] = PackedColorArray([Color("c9b893"), Color("a8926a"), Color("8a6a3c")])
+						var v := place(r, Vector3((outfits.size() * 1.5 - 0.5 - i * 3 - side) * 1.05, 0, 0), [12.0, 75.0, 170.0][side])
+						pose(v, clip, float(args[6]) if args.size() > 6 else 0.4)
+						cast.append(v)
+				get_window().size = Vector2i(330 * 3 * outfits.size(), 640)
+				camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+				camera.size = 2.05
+				look(Vector3(0, 1.06, -4.0), Vector3(0, 0.98, 0))
+				await shot("wardrobe_%s" % build)
+				if clip == "idle":  # and the legs from behind, close
+					camera.size = 0.72
+					get_window().size = Vector2i(1500, 640)
+					look(Vector3(cast[2].position.x, 0.4, -4.0), Vector3(cast[2].position.x, 0.36, 0))
+					await shot("legs_%s" % build)
+				for v in cast:
+					v.queue_free()
+				await frames(1)
 		"feet":  # five kinds of body and Liora on steps and on a slope
 			var kin := ["human", "dwarf", "wolf", "deer", "bear"]
 			for y in 2:
@@ -298,6 +460,19 @@ func _ready() -> void:
 				await shot("head_" + id)
 				y += 1
 	get_tree().quit()
+
+## Somebody who could have this head, in plain clothes. HAIR=bun shows ears and nape.
+func wearer(head_id: String) -> VillagerRecipe:
+	for s in 200:
+		for kin: String in VillagerCasting.SPECIES:
+			var c := VillagerCasting.varied(s, "resident", kin)
+			if c.head == head_id:
+				c.outfit = PackedStringArray(["shirt", "trousers", "arms", "boots"])
+				c.hat = ""
+				if OS.has_environment("HAIR"):
+					c.hair = OS.get_environment("HAIR")
+				return c
+	return VillagerRecipe.new()
 
 var feet_people: Array[Node3D] = []
 

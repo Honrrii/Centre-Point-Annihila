@@ -83,13 +83,13 @@ class Pose:
         o.W["foot_" + s] = R3("Z", yaw) @ R3("X", pitch)
         o.W["ball_" + s] = o.W["foot_" + s] @ R3("X", toe)
 
-    def arm(o, s, down=33, swing=0.0, flex=15, out=0.0, twist=0.0, curl=22, wrist=0.0, pron=26):
+    def arm(o, s, down=33, swing=0.0, flex=15, out=0.0, twist=0.0, curl=22, wrist=0.0, pron=26, tuck=0.0):
         sg = 1 if s == "l" else -1
         du = H["lowerarm_" + s] - H["upperarm_" + s]
         df = H["hand_" + s] - H["lowerarm_" + s]
         hinge = unit(np.cross(du, df))
         o.L["upperarm_" + s] = R3("X", -rad(swing)) @ R3("Z", sg * rad(twist)) @ R3("Y", sg * rad(down - out))
-        o.L["lowerarm_" + s] = axrot(hinge, rad(flex))
+        o.L["lowerarm_" + s] = R3("Y", sg * rad(tuck)) @ axrot(hinge, rad(flex))
         pn = curl_axis(s)
         turn = axrot(df, sg * rad(pron) * 0.5)  # forearm and wrist share the turn of the palm
         o.L["lowerarm_" + s] = o.L["lowerarm_" + s] @ turn
@@ -172,12 +172,13 @@ def idle(t):
         R3("Y", rad(1.5 * sin(2 * pi * t + 1))),
     )
     stand(o, 0.012, sway=0.018 + 0.006 * sl)
-    o.arm("l", 37 + 0.6 * br, swing=-7 + 1.5 * sl, flex=-9, curl=24)
-    o.arm("r", 38 + 0.6 * br, swing=-5 - 1.5 * sl, flex=-6, curl=28)
+    o.arm("l", 28 + 0.6 * br, swing=-7 + 1.5 * sl, flex=-9, curl=24)
+    o.arm("r", 26 + 0.6 * br, swing=-5 - 1.5 * sl, flex=-6, curl=28)
     return o
 
 
-def gait(t, v, f, st, lift, bob, lean, arm_sw, elbow, twist, width, drop, heel=0.0, tuck=0.0):
+def gait(t, v, f, st, lift, bob, lean, arm_sw, elbow, twist, width, drop, heel=0.0, tuck=0.0,
+         clear=0.0, behind=0.0, forward=0.0):
     o = Pose()
     trav = v * st / f
     ph = 2 * pi * t
@@ -218,9 +219,11 @@ def gait(t, v, f, st, lift, bob, lean, arm_sw, elbow, twist, width, drop, heel=0
         w = cos(ph + (pi if s == "l" else 0))
         o.arm(
             s,
-            33 + (3 if v > 2 else 0),
-            swing=arm_sw * w + (4 if v > 2 else 2),
+            30,
+            swing=arm_sw * w + forward,
             flex=elbow + (14 if v > 2 else 7) * w,
+            out=clear + behind * (1 - w) / 2,  # elbows pass outside the coat and the pack
+            tuck=10,  # and the hands come back in below them
             curl=30 if v > 2 else 20,
             twist=(8 if v > 2 else 0),
         )
@@ -228,9 +231,9 @@ def gait(t, v, f, st, lift, bob, lean, arm_sw, elbow, twist, width, drop, heel=0
     return o
 
 
-walk = lambda t: gait(t, 1.5, 0.95, 0.60, 0.085, 0.014, 3, 19, 12, 9, 0.075, 0.030, heel=0.30)
-run = lambda t: gait(t, 4.2, 1.45, 0.33, 0.20, 0.028, 9, 34, 52, 15, 0.055, 0.062, heel=0.10, tuck=0.15)
-sprint = lambda t: gait(t, 7.2, 1.85, 0.26, 0.30, 0.034, 17, 50, 66, 20, 0.045, 0.085, heel=0.0, tuck=0.27)
+walk = lambda t: gait(t, 1.5, 0.95, 0.60, 0.085, 0.014, 3, 19, 12, 9, 0.075, 0.030, heel=0.30, clear=4, behind=9, forward=6)
+run = lambda t: gait(t, 4.2, 1.45, 0.33, 0.20, 0.028, 9, 34, 52, 15, 0.055, 0.062, heel=0.10, tuck=0.15, clear=9, behind=8, forward=10)
+sprint = lambda t: gait(t, 7.2, 1.85, 0.26, 0.30, 0.034, 17, 50, 66, 20, 0.045, 0.085, heel=0.0, tuck=0.27, clear=10, behind=8, forward=14)
 
 
 def mix(a, b, k):
@@ -253,8 +256,8 @@ def crouch(t=0, k=1.0):
     o.rot("head", R3("X", rad(-8 * k)))
     o.loc = np.array([0, 0.05 * k, 0])
     stand(o, 0.03 + 0.17 * k)
-    o.arm("l", 26, swing=-34 * k, flex=22)
-    o.arm("r", 26, swing=-34 * k, flex=22)
+    o.arm("l", 18, swing=-34 * k, flex=22)
+    o.arm("r", 19, swing=-34 * k, flex=22)
     return o
 
 
@@ -312,7 +315,7 @@ def reach(t=0):
     o.loc = np.array([0, 0.03, 0])
     stand(o, 0.055, lead=0.07)
     o.arm("r", 22, swing=58, flex=6, curl=8, twist=6)
-    o.arm("l", 30, swing=-14, flex=24)
+    o.arm("l", 22, swing=-14, flex=24)
     return o
 
 

@@ -1,0 +1,22 @@
+{
+	"species": [
+		"human",
+		"elf",
+		"dwarf",
+		"lynx",
+		"otter",
+		"wolf",
+		"bear",
+		"deer",
+		"highland",
+		"strixis",
+		"dragonborn",
+		"aquatic",
+		"lamia"
+	],
+	"rules": {
+		"undead": true,
+		"show_proposed_ancestries": false,
+		"about_undead": "The living, the dead and every step between. Undeath is how a body looks, not what it can do."
+	}
+}

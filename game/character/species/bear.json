@@ -1,0 +1,166 @@
+{
+	"name": "Bear Beastfolk",
+	"status": "approved",
+	"about": "A great deal of person, and often the gentlest in the room.",
+	"anatomy": [
+		"Broad skull, rounded ears",
+		"Thick limbs under heavy fur",
+		"Large hands"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"animal",
+				"clothing",
+				"undead",
+				"ears"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "bear",
+					"name": "Great"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "bear",
+					"name": "Even"
+				},
+				{
+					"id": "bear_b",
+					"name": "Broad"
+				},
+				{
+					"id": "bear_c",
+					"name": "Fine"
+				}
+			]
+		},
+		"coat_color": {
+			"swatches": [
+				"#6a4630",
+				"#3e302a",
+				"#96714a",
+				"#7a6a60"
+			]
+		},
+		"coat_light": {
+			"swatches": [
+				"#b08c62",
+				"#a07a52",
+				"#cfae7c",
+				"#bfae98"
+			]
+		},
+		"coat_mark": {
+			"swatches": [
+				"#35221a",
+				"#1c1514",
+				"#543a28",
+				"#3a302c"
+			]
+		},
+		"ear_inner": {
+			"swatches": [
+				"#7a5a48",
+				"#c89a88",
+				"#8a5a50",
+				"#5a3a3a"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#6a4424",
+				"#4a2c18",
+				"#2e1e16",
+				"#8a6a34"
+			]
+		},
+		"wear_feet": {
+			"options": []
+		},
+		"height": {
+			"amount": 0.04
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"face": "bear_c",
+				"hips": 0.35,
+				"waist": -0.25,
+				"shoulders": -0.2,
+				"neck_size": -0.2,
+				"coat_color": "#96714a",
+				"coat_light": "#cfae7c",
+				"coat_mark": "#543a28",
+				"wear_top": "shirt",
+				"wear_over": "vest",
+				"wear_legs": "short_skirt",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#2f6a70",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#b5532f"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"face": "bear_b",
+				"shoulders": 0.35,
+				"chest": 0.3,
+				"neck_size": 0.25,
+				"coat_color": "#6a4630",
+				"coat_light": "#b08c62",
+				"coat_mark": "#35221a",
+				"wear_top": "rolled",
+				"wear_over": "jerkin",
+				"wear_legs": "trousers",
+				"wear_waist": "belt",
+				"wear_drape": "",
+				"wear_bag": "pack",
+				"wear_wrists": "bracers",
+				"cloth_top": "#b9ab8e",
+				"cloth_over": "#3f5238",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#8a5a2c"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"face": "bear",
+				"coat_color": "#3e302a",
+				"coat_light": "#a07a52",
+				"coat_mark": "#1c1514",
+				"wear_top": "shirt",
+				"wear_over": "coat",
+				"wear_legs": "breeches",
+				"wear_waist": "buckle",
+				"wear_drape": "collar",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#33506e",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#c08a34"
+			}
+		}
+	],
+	"ancestries": []
+}

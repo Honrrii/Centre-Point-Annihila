@@ -1,0 +1,164 @@
+{
+	"name": "Otter Beastfolk",
+	"status": "approved",
+	"about": "Often seen by the water, and in every other part of town.",
+	"anatomy": [
+		"Broad muzzle, whisker pads, small round ears",
+		"A long torso and short limbs",
+		"A strong, tapering tail"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"animal",
+				"clothing",
+				"undead",
+				"tail",
+				"ears"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "sleek",
+					"name": "Sleek"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "otter",
+					"name": "Even"
+				},
+				{
+					"id": "otter_b",
+					"name": "Broad"
+				},
+				{
+					"id": "otter_c",
+					"name": "Fine"
+				}
+			]
+		},
+		"coat_color": {
+			"swatches": [
+				"#6a4632",
+				"#83604a",
+				"#4a3630",
+				"#7a5a3e"
+			]
+		},
+		"coat_light": {
+			"swatches": [
+				"#c4b6a4",
+				"#d8c8ac",
+				"#a8988a",
+				"#dccaa8"
+			]
+		},
+		"coat_mark": {
+			"swatches": [
+				"#3a2620",
+				"#46302a",
+				"#221a1a",
+				"#3e2a20"
+			]
+		},
+		"ear_inner": {
+			"swatches": [
+				"#8a5a50",
+				"#c89a88",
+				"#8a5a50",
+				"#5a3a3a"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#3a2418",
+				"#4a3020",
+				"#2a1c18",
+				"#6a5030"
+			]
+		},
+		"wear_feet": {
+			"options": []
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"face": "otter_c",
+				"hips": 0.35,
+				"waist": -0.25,
+				"shoulders": -0.2,
+				"neck_size": -0.2,
+				"coat_color": "#83604a",
+				"coat_light": "#d8c8ac",
+				"coat_mark": "#46302a",
+				"wear_top": "shirt",
+				"wear_over": "coat",
+				"wear_legs": "breeches",
+				"wear_waist": "buckle",
+				"wear_drape": "collar",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#33506e",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#c08a34"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"face": "otter_b",
+				"shoulders": 0.35,
+				"chest": 0.3,
+				"neck_size": 0.25,
+				"coat_color": "#6a4632",
+				"coat_light": "#c4b6a4",
+				"coat_mark": "#3a2620",
+				"wear_top": "rolled",
+				"wear_over": "vest",
+				"wear_legs": "breeches",
+				"wear_waist": "sash",
+				"wear_drape": "scarf",
+				"wear_bag": "satchel",
+				"wear_wrists": "bracers",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#7a2f34",
+				"cloth_legs": "#46424e",
+				"cloth_wrap": "#c08a34"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"face": "otter",
+				"coat_color": "#4a3630",
+				"coat_light": "#a8988a",
+				"coat_mark": "#221a1a",
+				"wear_top": "shirt",
+				"wear_over": "long_coat",
+				"wear_legs": "trousers",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#b9ab8e",
+				"cloth_over": "#3f4a52",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#7a2f34"
+			}
+		}
+	],
+	"ancestries": []
+}

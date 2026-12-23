@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Lighthouse Coast"
+description = "Fishing cottages and a lit tower against a rough grey sea."
+horizon = 0.2500
+sun_at = Vector2(0.8038, 0.0625)
+sun_color = Color(1.000, 0.972, 0.887, 1)
+sun_energy = 2.80
+key_color = Color(1.000, 0.971, 0.909, 1)
+key_energy = 0.81
+ambient_color = Color(0.983, 0.989, 0.932, 1)
+ambient_energy = 0.39
+mist_color = Color(0.467, 0.506, 0.490, 1)
+zenith_color = Color(0.655, 0.676, 0.667, 1)
+stars = 0
+aurora = 0
+crystal = 0
+underwater = 0
+facing_degrees = 7
+air = Dictionary[String, float]({
+"spray": 1.1
+})
+flock = 22
+flock_color = Color(0.875, 0.890, 0.902, 1)
+rays = 0.25
+cloud_drift = 1.7
+rock_color = Color(0.776, 0.792, 0.804, 1)
+wet = 0.6
+flowers = 0.35
+plant_wash = Color(0.863, 0.863, 0.682, 1)
+wind = 1.8
+moss_color = Color(0.353, 0.384, 0.188, 1)
+fallen_leaves = 0
+surf = 1
+ripple = 1.4
+ambience = Dictionary[String, float]({
+"sea": 0.9,
+"gulls": 0.35,
+"high_wind": 0.4
+})
+order = 13

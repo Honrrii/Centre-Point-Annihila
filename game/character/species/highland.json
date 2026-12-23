@@ -1,0 +1,197 @@
+{
+	"name": "Highland Cattle Beastfolk",
+	"status": "approved",
+	"about": "Warm, unhurried and hard to miss.",
+	"anatomy": [
+		"Broad bovine muzzle under a long fringe",
+		"Wide horns",
+		"Hooves and a tasselled tail"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"animal",
+				"clothing",
+				"undead",
+				"tail",
+				"ears",
+				"horns"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "ox",
+					"name": "Great"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "highland",
+					"name": "Even"
+				},
+				{
+					"id": "highland_b",
+					"name": "Broad"
+				},
+				{
+					"id": "highland_c",
+					"name": "Fine"
+				}
+			]
+		},
+		"coat_color": {
+			"swatches": [
+				"#a0562a",
+				"#a38a62",
+				"#3a2c28",
+				"#8a4422"
+			]
+		},
+		"coat_light": {
+			"swatches": [
+				"#d0a070",
+				"#ccc0a0",
+				"#7a6454",
+				"#c08858"
+			]
+		},
+		"coat_mark": {
+			"swatches": [
+				"#6a3018",
+				"#8a6440",
+				"#1c1514",
+				"#2c1c18"
+			]
+		},
+		"ear_inner": {
+			"swatches": [
+				"#b87868",
+				"#c89a88",
+				"#8a5a50",
+				"#5a3a3a"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#4a3020",
+				"#3a2418",
+				"#6a4a2a"
+			]
+		},
+		"horn_color": {
+			"default": "#d8ccb0"
+		},
+		"horn_tip": {
+			"default": "#4a3e36"
+		},
+		"wear_feet": {
+			"options": []
+		},
+		"height": {
+			"amount": 0.05
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"face": "highland_c",
+				"hips": 0.35,
+				"waist": -0.25,
+				"shoulders": -0.2,
+				"neck_size": -0.2,
+				"coat_color": "#a38a62",
+				"coat_light": "#ccc0a0",
+				"coat_mark": "#8a6440",
+				"wear_top": "shirt",
+				"wear_over": "long_coat",
+				"wear_legs": "trousers",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#b9ab8e",
+				"cloth_over": "#3f4a52",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#7a2f34"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"face": "highland_b",
+				"shoulders": 0.35,
+				"chest": 0.3,
+				"neck_size": 0.25,
+				"coat_color": "#a0562a",
+				"coat_light": "#d0a070",
+				"coat_mark": "#6a3018",
+				"wear_top": "shirt",
+				"wear_over": "jerkin",
+				"wear_legs": "long_skirt",
+				"wear_waist": "pouch",
+				"wear_drape": "collar",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#a8926a",
+				"cloth_over": "#5a3f5e",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#2f6a70"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"face": "highland",
+				"coat_color": "#3a2c28",
+				"coat_light": "#7a6454",
+				"coat_mark": "#1c1514",
+				"wear_top": "shirt",
+				"wear_over": "vest",
+				"wear_legs": "short_skirt",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#2f6a70",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#b5532f"
+			}
+		}
+	],
+	"ancestries": [
+		{
+			"id": "moor",
+			"name": "Moor",
+			"about": "A dark fringe. A suggestion in the project book, waiting for approval.",
+			"status": "proposed",
+			"values": {}
+		},
+		{
+			"id": "island",
+			"name": "Island",
+			"about": "Cream locks. A suggestion in the project book, waiting for approval.",
+			"status": "proposed",
+			"values": {}
+		},
+		{
+			"id": "fell",
+			"name": "Fell",
+			"about": "Smoky horn tips. A suggestion in the project book, waiting for approval.",
+			"status": "proposed",
+			"values": {
+				"horn_tip": "#4a444a"
+			}
+		}
+	]
+}

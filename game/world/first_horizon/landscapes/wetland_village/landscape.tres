@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Wetland Village"
+description = "Reed roofs and boardwalks among willows and slow water."
+horizon = 0.1688
+sun_at = Vector2(0.6765, 0.0312)
+sun_color = Color(1.000, 0.947, 0.818, 1)
+sun_energy = 2.60
+key_color = Color(1.000, 0.959, 0.874, 1)
+key_energy = 0.80
+ambient_color = Color(0.961, 0.932, 0.775, 1)
+ambient_energy = 0.38
+mist_color = Color(0.604, 0.584, 0.420, 1)
+zenith_color = Color(0.647, 0.633, 0.517, 1)
+stars = 0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+facing_degrees = 10
+air = Dictionary[String, float]({
+"fireflies": 0.8,
+"motes": 0.9
+})
+flock = 10
+mist = 0.5
+rays = 0.25
+moss = 0.9
+moss_color = Color(0.345, 0.424, 0.149, 1)
+wet = 0.35
+ambience = Dictionary[String, float]({
+"frogs": 0.4,
+"crickets": 0.25,
+"lapping": 0.35,
+"birds": 0.25
+})
+order = 11

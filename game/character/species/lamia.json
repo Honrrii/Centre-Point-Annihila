@@ -1,0 +1,15 @@
+{
+	"name": "Lamia",
+	"status": "approved",
+	"about": "Human above, serpent below.",
+	"anatomy": [
+		"A serpent's body in place of legs"
+	],
+	"models": {},
+	"controls": {},
+	"presets": [],
+	"ancestries": [],
+	"needs": [
+		"Her own serpentine skeleton, model and movement. She will not be given legs instead."
+	]
+}

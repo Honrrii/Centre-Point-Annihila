@@ -1,0 +1,196 @@
+{
+	"name": "Wolf Beastfolk",
+	"status": "approved",
+	"about": "Bakers, scholars, travelers. Long in the muzzle, not in the temper.",
+	"anatomy": [
+		"Canine skull and long muzzle",
+		"Upright ears and a heavy neck of fur",
+		"Paws, claws and a full tail"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"animal",
+				"clothing",
+				"undead",
+				"tail",
+				"ears"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "lean",
+					"name": "Rangy"
+				},
+				{
+					"id": "lithe",
+					"name": "Lithe"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "wolf",
+					"name": "Even"
+				},
+				{
+					"id": "wolf_b",
+					"name": "Broad"
+				},
+				{
+					"id": "wolf_c",
+					"name": "Fine"
+				}
+			]
+		},
+		"coat_color": {
+			"swatches": [
+				"#66727e",
+				"#8a8078",
+				"#3a3a42",
+				"#a88a66",
+				"#c4c0ba"
+			]
+		},
+		"coat_light": {
+			"swatches": [
+				"#ddd2ba",
+				"#e4dccc",
+				"#8a8684",
+				"#e8dcc4",
+				"#eeeae2"
+			]
+		},
+		"coat_mark": {
+			"swatches": [
+				"#323a46",
+				"#3a3230",
+				"#18181e",
+				"#4a3628",
+				"#77757a"
+			]
+		},
+		"ear_inner": {
+			"swatches": [
+				"#9a6a64",
+				"#c89a88",
+				"#8a5a50",
+				"#5a3a3a"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#c89a3a",
+				"#8fae4a",
+				"#6f98a8",
+				"#8a5a30"
+			]
+		},
+		"wear_feet": {
+			"options": []
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"face": "wolf_c",
+				"hips": 0.35,
+				"waist": -0.25,
+				"shoulders": -0.2,
+				"neck_size": -0.2,
+				"frame": "lithe",
+				"coat_color": "#8a8078",
+				"coat_light": "#e4dccc",
+				"coat_mark": "#3a3230",
+				"wear_top": "shirt",
+				"wear_over": "long_coat",
+				"wear_legs": "trousers",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#b9ab8e",
+				"cloth_over": "#3f4a52",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#7a2f34"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"face": "wolf_b",
+				"shoulders": 0.35,
+				"chest": 0.3,
+				"neck_size": 0.25,
+				"frame": "lean",
+				"coat_color": "#66727e",
+				"coat_light": "#ddd2ba",
+				"coat_mark": "#323a46",
+				"wear_top": "shirt",
+				"wear_over": "jerkin",
+				"wear_legs": "long_skirt",
+				"wear_waist": "pouch",
+				"wear_drape": "collar",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#a8926a",
+				"cloth_over": "#5a3f5e",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#2f6a70"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"face": "wolf",
+				"frame": "lean",
+				"coat_color": "#c4c0ba",
+				"coat_light": "#eeeae2",
+				"coat_mark": "#77757a",
+				"wear_top": "shirt",
+				"wear_over": "vest",
+				"wear_legs": "short_skirt",
+				"wear_waist": "buckle",
+				"wear_drape": "scarf",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#2f6a70",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#b5532f"
+			}
+		}
+	],
+	"ancestries": [
+		{
+			"id": "pinewood",
+			"name": "Pinewood",
+			"about": "A dark saddle. A suggestion in the project book, waiting for approval.",
+			"status": "proposed",
+			"values": {}
+		},
+		{
+			"id": "steppe",
+			"name": "Steppe",
+			"about": "Tawny limbs. A suggestion in the project book, waiting for approval.",
+			"status": "proposed",
+			"values": {}
+		},
+		{
+			"id": "polar",
+			"name": "Polar",
+			"about": "Pale guard hairs. A suggestion in the project book, waiting for approval.",
+			"status": "proposed",
+			"values": {}
+		}
+	]
+}

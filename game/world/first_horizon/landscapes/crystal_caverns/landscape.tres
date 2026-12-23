@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Crystal Caverns"
+description = "An underground lake lit by great violet and blue crystals."
+horizon = 0.4531
+sun_at = Vector2(0.5358, 0.3359)
+sun_color = Color(0.810, 0.951, 1.000, 1)
+sun_energy = 2.40
+key_color = Color(0.905, 0.960, 0.965, 1)
+key_energy = 0.70
+ambient_color = Color(0.842, 0.940, 0.971, 1)
+ambient_energy = 0.32
+mist_color = Color(0.318, 0.388, 0.408, 1)
+zenith_color = Color(0.084, 0.102, 0.115, 1)
+stars = 0
+aurora = 0
+crystal = 1.0
+surf = 0
+underwater = 0
+specials = Array[String](["crystals"])
+facing_degrees = -6
+air = Dictionary[String, float]({
+"spores": 0.6,
+"motes": 0.5
+})
+air_color = Color(0.769, 0.816, 1.000, 1)
+flock = 0
+rock_color = Color(0.604, 0.651, 0.706, 1)
+growth = 0.25
+flowers = 0.2
+moss = 0.45
+moss_color = Color(0.235, 0.353, 0.298, 1)
+plant_wash = Color(0.561, 0.753, 0.722, 1)
+plant_bleach = 0.3
+wet = 0.55
+fallen_leaves = 0
+wind = 0.15
+mist = 0.4
+ambience = Dictionary[String, float]({
+"cavern": 0.8,
+"brook": 0.2,
+"shimmer": 0.2
+})
+order = 18

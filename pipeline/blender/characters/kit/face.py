@@ -51,6 +51,9 @@ MOUTH = curve((0.0, 6.562), (0.04, 6.566), (0.12, 6.572), (0.20, 6.568), (0.275,
 SMILE_FOLD = curve((0.17, 6.84), (0.22, 6.78), (0.28, 6.68), (0.32, 6.56), (0.33, 6.46))
 
 
+NECK_TONE = 0.43  # where a neck runs into a collar, on either side of the seam
+
+
 def paint(S=2048, masks=False, **style):
     """The face as RGB, or with `masks` as (value, lips and blush, brow and beard)
     for the kit, where the game supplies the colours."""
@@ -105,6 +108,8 @@ def paint(S=2048, masks=False, **style):
     im = np.stack([np.interp(val, at, pal[:, c]) for c in range(3)], -1).astype("f4")
 
     tone = np.interp(val, at, [0.10, 0.31, 0.50, 0.68, 0.90]).astype("f4")
+    if masks:  # down to the value the shoulders meet it with
+        tone += (NECK_TONE - tone) * ss(6.05, 5.65, y)
     red_, hair_ = np.zeros_like(tone), np.zeros_like(tone)
     middle = float(np.mean(pal[2]))
 

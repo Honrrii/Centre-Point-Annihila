@@ -88,7 +88,7 @@ PEOPLE = {
     "goblin_f": F(MIX, triangle=1.0, slim_jaw=0.8, long_nose=0.6, deep_nose=0.6, wide_mouth=0.6, bones=0.8, up_eyes=0.8, wide_eyes=0.4, snub=0.4),
 }
 EYES = dict(elf=1.24, dwarf=1.08, orc=1.05, goblin=1.42)
-EARS = dict(elf=(0.62, 0.72, -0.62), goblin=(1.45, 0.60, -0.50), orc=(0.20, 0.32, -0.26))
+EARS = dict(elf=(1.10, 0.62, -0.42), goblin=(1.45, 0.60, -0.50), orc=(0.20, 0.32, -0.26))
 
 
 def ears(U, out, up, back):
@@ -112,18 +112,26 @@ def ears(U, out, up, back):
 
 
 def person(name):
+    return moved(name, {})
+
+
+def moved(name, extra):
+    """The face `name` with more targets added, still standing where it stood."""
     sex, age, anc, base, t = PEOPLE[name]
     w = {**macro(sex, age, anc, 0.6 if age == "young" else 0), **base}
     for k, a in t.items():
         w[T[k]] = w.get(T[k], 0) + a
     kin = name.split("_")[0]
-    U = bigger_eyes(v + blend(w), EYES.get(kin, 1.17))
-    U = register(U, 1.0)
+    big = EYES.get(kin, 1.17)
+    U0 = bigger_eyes(v + blend(w), big)
+    U = register(U0, 1.0)
     # same distance from eyes to chin and crown as the painted head
     c = canonical()
     head = c[:, 1] > 6.2
     k = np.ptp(c[head][:, 1]) / np.ptp(U[head][:, 1])
     U = register(U, k)
+    if extra:
+        U = (bigger_eyes(v + blend(w) + blend(extra), big) - U0[0]) * k + U[0]
     if kin in EARS:
         U = ears(U, *EARS[kin])
     return U

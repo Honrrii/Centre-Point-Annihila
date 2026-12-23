@@ -93,7 +93,7 @@ godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> [lineup|crowd <sp
 - Lamia.
 - A huge construct made for the open wilds, beyond scaling the town one.
 - Expressions other than blinking and talking on townspeople.
-- Elf ears are mostly hidden by long hair. The wolf's open mouth looks comb-like up close. A few coats are brighter than the village palette.
+- The wolf's open mouth looks comb-like up close. A few coats are brighter than the village palette.
 - Nobody has played this by hand. The evidence is automated checks and pictures from the running game.
 
 ## Round two: bodies and busy days (23 Dec 2026)
@@ -109,3 +109,21 @@ godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> [lineup|crowd <sp
 **Checked.** 31 headless checks, including three simulated minutes for eight people beside a wall. Nobody has played it by hand yet.
 
 **Known gaps.** The highest swing of the axe is right, its lowest stops just above the log on tall builds. A belt can show as small dots through an apron. Lamia and a purpose-made huge construct are still to come.
+
+## Round three: Operation Genesis (23 Dec 2026)
+
+**Arms.** Elbows no longer sink into the clothes when someone runs, sits or fights.
+
+**Faces.** Every people has its own sliders, 14 to 40 of them, that move the real mesh. Hair, beards, horns, eyes and the skull inside follow. People use MakeHuman's CC0 targets; animals have fields drawn over their own skulls (muzzle, brow, ears, antlers, ruff, beak, fins). A slider that moves nothing by more than 3 mm is left out. Liora has 39 of her own (`LioraBody.set_shape`).
+
+**Marks.** Freckles, moles, birthmark, three scars, three plain tattoos, years, eye paint and stubble for people; stripes, spots, an old wound and grey for animals. The approved lineages in the book add constellation freckles and mineral flecks (people) and star specks, layered scales and tinted scale edges (dragonborn). Tinted edges take the ink colour. `recipe.iris_ring` puts a second colour round the iris and `recipe.eye_right` gives odd eyes.
+
+**Hair and clothes.** All 12 hairstyles are laid on the real shape of the skull and fitted to each of the 28 human, elf, dwarf, orc and goblin faces. Painted roots carry the hairline from the forehead past the temples and sideburns to the nape. Braids tuck under a shawl or scarf. On the animal peoples the neck goes inside a collar, scarf or shawl, and the fur or feathers that grow above it fall over the cloth. Shirts, breeches, boots, shawls and scarves were recut. Long-eared people have an ear shape from blade to leaf.
+
+**Undead.** Each person has a skull drawn into their own face, and it follows the sliders. In pictures it stays out of sight on a living face; measured, 4 to 79 of its roughly 3,300 points per head still lie outside the nearest skin, probably inside the mouth.
+
+**Animal faces.** Eyes sit in an almond opening with a dark edge, tilted as each animal's is; the upper lid shows a little when open and meets the lower edge in a blink. The mouth is one line cut along the skin, noses are dark whatever the coat, and cheeks and crowns carry layers of short locks laid along the skin. Wolf and lynx heads are newly modelled after the approved pictures. Tufts on a lynx's ears follow the ears.
+
+**Standing still.** People shift their weight, breathe, blink and glance around. Animals turn and flick each ear on its own and lay them back at a run. Strixis cock their heads.
+
+**Not there yet.** Lamia. Iridescent scales. Scale patterns and star specks are on the head only. Expressions other than blinking and talking. Frame rate on a graphics card has not been measured.

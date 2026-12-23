@@ -23,7 +23,7 @@ func _init() -> void:
 	var from := OS.get_cmdline_user_args()[0]
 	_bin = FileAccess.get_file_as_bytes(from.path_join("kit.bin"))
 	var src: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from.path_join("kit.json")))
-	for d in ["builds", "heads"]:
+	for d in ["builds", "heads", "shapes"]:
 		DirAccess.make_dir_recursive_absolute(OUT + d)
 	var kit := PeopleKit.new()
 	kit.bones = PackedStringArray(src.bones)
@@ -65,9 +65,26 @@ func _init() -> void:
 				data[k] = {}
 				for t in h[k]:
 					data[k][t] = _shapes(h[k][t])
+			elif k == "under":
+				data[k] = {}
+				for wrap in h[k]:
+					data[k][wrap] = {}
+					for t in h[k][wrap]:
+						data[k][wrap][t] = _shapes(h[k][wrap][t])
 			elif not k in ["pivots", "pieces"]:
 				data[k] = h[k]
 		_save_shape("heads", id, h, data)
+	for kin: String in src.shapes:
+		var all := {}
+		for id: String in src.shapes[kin]:
+			var one: Dictionary = src.shapes[kin][id]
+			var pieces := {}
+			for k: String in one.pieces:
+				pieces[k] = one.pieces[k].map(func(l): return [_i(l[0]), _v3(l[1]), _v3(l[2])])
+			all[id] = {pieces = pieces, eye = one.eye}
+		var s := PeopleShape.new()
+		s.data = all
+		_check(ResourceSaver.save(s, OUT + "shapes/" + kin + ".res", ResourceSaver.FLAG_COMPRESS))
 	for family: String in src.clips:
 		kit.clips[family] = _library(src, family)
 	_check(ResourceSaver.save(kit, OUT + "kit.res", ResourceSaver.FLAG_COMPRESS))

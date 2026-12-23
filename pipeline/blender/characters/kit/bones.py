@@ -92,7 +92,7 @@ def human():
 
 
 # where the nose opens and how wide; how far the cheek is hollowed
-NOSES = {"lynx": ((0, 7.04, 1.22), 0.11), "otter": ((0, 7.10, 1.34), 0.12), "wolf": ((0, 7.06, 1.74), 0.10), "bear": ((0, 7.10, 1.58), 0.13), "deer": ((0, 6.96, 1.58), 0.11),
+NOSES = {"lynx": ((0, 7.04, 1.22), 0.11), "otter": ((0, 7.10, 1.34), 0.12), "wolf": ((0, 7.09, 1.58), 0.13), "bear": ((0, 7.10, 1.58), 0.13), "deer": ((0, 6.96, 1.58), 0.11),
          "highland": ((0, 6.92, 1.66), 0.17), "ram": ((0, 6.90, 1.52), 0.13), "strixis": None, "dragonborn": ((0.13, 7.16, 1.78), 0.07), "aquatic": None}
 
 
@@ -114,7 +114,10 @@ def beast(name, h):
     s.floor = hy - (0.36 if name != "strixis" else 0.42) + 0.25 * hz
     if name == "strixis":
         k.ball((0, 6.2, 0.2), (0.9, 0.35, 0.7), 0.1)
-    rows = np.array([r for r in h.clay.r if r[0] == 1 and r[1] == 1 and r[4] < 0.6 and r[10] < 0.04 and r[7] >= r[4] and not (r[4] == 0 and r[7] == 0)])
+        s.add.limb((0, 7.14, 0.82), (0, 6.98, 1.07), 0.105, 0.062, 0.05)  # the core of the beak
+        s.add.limb((0, 6.98, 1.07), (0, 6.77, 1.065), 0.062, 0.014, 0.03)
+    lips = zip(h.lips[:-1], h.lips[1:])
+    rows = [np.r_[np.zeros(4), a, b] for a, b in lips]
     flat = name in ("deer", "highland", "ram")
     if name not in ("strixis",):
         # the lower jaw stands apart: a bar under the teeth and a branch up to the hinge
@@ -218,6 +221,7 @@ def write(pk):
     s = human()
     r, V, T = piece(pk, "human_skull", s, (-1, 5.9, -0.7), (1, 8.7, 1.9), s.jaw)
     r["shape"] = pk.shapes(r, V, vnormals(V, T))
+    pk.ON_HEAD["human_skull"] = V, T
     r["light"] = [*pk.game(s.eye).tolist(), s.r]
 
 
@@ -234,10 +238,49 @@ def place(pk):
     return L, (i % 4 % 2 * H + 3, i % 4 // 2 * H + 3, H - 6)
 
 
-def piece(pk, name, s, lo, hi, jaw):
+def under(P, V, F, gap):
+    """Bone that comes nearer to the skin than `gap`, or through it, goes back in."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    skin = BVHTree.FromPolygons([Vector(p) for p in V], [list(map(int, q)) for q in F])
+    P = np.array(P, float)
+    for _ in range(2):
+        for p in P:
+            at, n, _, _ = skin.find_nearest(Vector(p))
+            deep = -(Vector(p) - at).dot(n)
+            if deep < gap:
+                p -= np.array(n) * min(gap - deep, 0.25)
+    return P
+
+
+def fit_people(pk, heads):
+    """The shared human skull drawn into each person's own face."""
+    import faces
+    import shapes
+    from heads import canonical, joint
+    from scipy.spatial import cKDTree
+
+    V, T = pk.ON_HEAD["human_skull"]
+    ids, F = pk.head_topology()
+    N = canonical()
+    tree = cKDTree(N[ids])
+    pk.SKULL_IN = {}
+    for n in faces.PEOPLE:
+        U = faces.person(n)
+        P = V + shapes.carried(V, (U - N)[ids], tree, 12, 2.0, 3.0)
+        P = under(P, U[ids], tris(F), 0.045)
+        pk.SKULL_IN[n] = P
+        c = np.array([0, joint(U, "head")[1], joint(U, "head")[2]])
+        heads[n]["pieces"]["human_skull"] = pk.shapes(pk.PIECES["human_skull"], P - c, vnormals(P, T))
+
+
+def piece(pk, name, s, lo, hi, jaw, skin=None):
     V, F = s.mesh(lo, hi)
     V, F = pk.simplify(V, F, 3600)
     F = [list(map(int, q)) for q in F]
+    if skin:
+        V = under(V, *skin, 0.03)
     uv = pk.unwrap(V, F)
     L, rect = place(pk)
     COUNT[0] += 1
