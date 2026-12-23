@@ -20,6 +20,8 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinat
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import waterways  # noqa: E402
+from erosion import rivers  # noqa: E402
 from plan import *  # noqa: E402,F403
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -124,9 +126,32 @@ h = lerp(h, 9 + 6.5 * roll + 1.6 * lump, farm * s(20, 90, inland))
 # High moor before the gorge, and the mountains behind everything.
 north = s(-128, -262, Z)
 h = lerp(h, 33 + 4 * roll + 2 * lump, north * s(6, 46, inland) * s(-420, -250, X))
-edge = np.maximum.reduce([s(-520, -704, X) * s(300, 60, Z), s(-660, -832, Z), s(-240, -470, X) * s(-250, -420, Z), s(-560, -704, X) * .55, s(400, 512, Z) * .32 * s(24, 90, np.abs(X + 108))])
-mountain = edge * (62 + 150 * np.clip(ridge * .5 + .5, 0, 1) ** 1.6 + 14 * crag)
+# The mountains' edge wanders, and its sides flow into each other without a crease.
+wx, wz = X + free * 58 * noise(.0042, 3, 31), Z + free * 58 * noise(.0042, 3, 32)
+sides = [s(-440, -712, wx) * s(330, 40, wz), s(-640, -840, wz), s(-215, -520, wx) * s(-232, -500, wz), s(-560, -704, wx) * .55, s(400, 512, wz) * .32 * s(24, 90, np.abs(X + 108))]
+edge = np.minimum(sum(e ** 3 for e in sides) ** (1 / 3), 1.1) ** 1.25
+peaks_ = noise(.0052, 2, 11, ridged=True)
+mountain = edge * (105 + 150 * np.clip(peaks_ * .5 + .5, 0, 1) ** 1.3 + 16 * noise(.02, 2, 45))
 h += mountain * s(8, 90, inland)
+
+# Rain and rivers wear all the open land: valleys that join, spurs between them.
+CELL = 4
+coarse = gaussian_filter(h, 3)[::CELL, ::CELL]
+sea = (inland < -2)[::CELL, ::CELL]
+hard = (1 + .6 * noise(.009, 3, 43))[::CELL, ::CELL]
+hold = (1.0 + .35 * noise(.008, 2, 41))[::CELL, ::CELL]
+start = coarse + 1.5 * np.random.default_rng(47).uniform(-1, 1, coarse.shape)  # chance decides between equal ways down
+worn, drains = rivers(start, sea, hard, CELL, .075, 30, hold)
+worn = gaussian_filter(worn, .8)
+worn = np.pad(worn[3:-3, 3:-3], 3, mode="reflect", reflect_type="odd")  # no rim left standing where the wearing stopped
+zoom = [(Z - Z0) / CELL, (X - X0) / CELL]
+high = s(.01, .2, gaussian_filter(edge, 12))  # full strength in the mountains, a touch where people live
+h += map_coordinates(worn - coarse, zoom, order=3, mode="nearest") * lerp(.28, 1, high) * s(0, 40, inland) * free
+# Broken faces where rock stands steep, in patches, with benches some way up.
+steep_rock = s(.75, 1.25, gaussian_filter(np.hypot(*np.gradient(h)), 3))
+bed = h + 9 * roll + 3 * lump
+bench = np.abs((bed / 11) % 1 - .5) * 2
+h += steep_rock * s(8, 30, inland) * (2.2 * crag + .7 * fine + 2.6 * (s(.15, .85, bench) - bench) * s(-.1, .4, noise(.014, 2, 53)))
 
 # --- 2. The gorge and its river -------------------------------------------------
 river = polyline(RIVER)
@@ -134,10 +159,11 @@ rd, _ = near(river, 90)
 rd = np.where(np.isfinite(rd), rd, 90) + 5 * lump + 2.5 * crag
 upper = np.maximum(h, 33 * s(4, 40, inland))
 wall_lo, wall_hi = 15 + 2 * roll, 33 + 5 * lump
-in_gorge = s(-404, -372, X)
+in_gorge = s(-385, -375, X + 7 * lump * s(3, 14, rd) + 2 * crag)  # a sheer head, where the snow river comes over
 cut = lerp(-3.2, upper, np.clip(s(wall_lo, wall_hi, rd) * .82 + .18 * s(wall_hi, wall_hi + 16, rd), 0, 1))
-ledge = 3.0 * np.round(cut / 3.0)
-cut = lerp(cut, ledge, .55 * s(3, 9, cut) * s(48, 38, cut))
+step_ = 5.5 + 2.2 * noise(.006, 2, 61)  # ledges of uneven height that come and go along the wall
+ledge = step_ * np.round((cut + 5 * roll) / step_) - 5 * roll
+cut = lerp(cut, gaussian_filter(ledge, .9), .5 * s(-.3, .3, noise(.02, 2, 62)) * s(3, 9, cut) * s(48, 38, cut))
 h = np.where(rd < 60, lerp(h, np.minimum(np.maximum(h, cut), upper) * 0 + cut, in_gorge * s(60, 50, rd)), h)
 
 # --- 3. Upper Bellhaven's terraces ------------------------------------------------
@@ -158,7 +184,10 @@ around = s(120, 60, city_d)
 keep_gorge = s(24, 40, rd)
 h = np.where(city > -100, city, np.where(city_d < 120, lerp(h, np.maximum(h * (1 - .0), apron), around * keep_gorge), h))
 h = np.where(inland < -3, np.minimum(h, np.maximum(-.55 + inland * .16, -5)), h)
-h = np.where((inland >= -3) & (inland < 1) & (city < -100), np.minimum(h, -.4 + np.maximum(inland, 0) * 1.5 + 0), h)
+h = np.where((inland >= -3) & (inland < 1) & (city < -100), np.minimum(h, -.55 + inland * .16), h)
+# Round the far shores the land comes down to beaches, with bluffs left between them.
+beach = s(-.35, .15, noise(.009, 2, 63)) * s(150, 210, np.maximum(X, Z)) * s(60, 90, rd)
+h = np.where(inland >= 1, lerp(h, np.minimum(h, -.4 + (inland - 1) * .13 + .5 * np.maximum(inland - 12, 0) + .1 * fine), beach), h)
 
 # --- 4. Waterfront, quarter, pond, stream ----------------------------------------
 # The quay runs along the bay; behind it the town floor is level, then rises.
@@ -201,6 +230,95 @@ for j in range(len(stream_y)):
     if np.hypot(*(stream[j] - (PX, PZ))) < PR:
         stream_y[j] = pond_y
 stream_y = np.minimum.accumulate(stream_y)
+
+
+# --- 4b. Where the water comes from and goes -------------------------------------
+print("rivers")
+fresh_d = near(stream, 46)[0]
+fresh_d = np.minimum(np.where(np.isfinite(fresh_d), fresh_d, 99) - 1.75, pd - PR)  # metres from the edge of running or standing fresh water
+
+
+def basin(h, x, z, radius, y, deep=2.2):
+    """A round pool with an uneven rim, open to the land around it."""
+    d = np.hypot(X - x, Z - z) + 2.2 * lump + .7 * fine
+    bowl = y + .12 * np.maximum(d - radius, 0) - deep * s(radius, radius * .35, d)
+    return np.where(d < radius + 26, lerp(bowl, h, s(radius + 7, radius + 26, d)), h), d - radius
+
+
+def carve(h, pts, y, falls, half, reach=34.0, side=.34, ford=None):
+    """A bed and banks for a river whose surface along pts is y, with a hollow under each fall."""
+    was = h
+    d, i = near(pts, reach + 8)
+    d = np.where(np.isfinite(d), d, 99)
+    d = d + (.5 * lump + .22 * fine) * min(half, 4) * s(0, half, d)  # the banks wander
+    wide = d + 1.4 * lump * s(half, half + 6, d)
+    level = lerp(y[i], gaussian_filter(y, 9)[i], s(half + 2, half + 13, wide))  # a fall is a notch, not a wall across the valley
+    bank = level + .35 + np.maximum(wide - half - .8, 0) * side
+    h = np.where(d < reach + 8, lerp(bank, h, s(half + 2.5, reach, wide)), h)
+    deep = .45 + half * .16
+    if ford:
+        deep = lerp(.32, deep, s(5, 15, np.hypot(X - ford[0], Z - ford[1]) - half))
+    h = np.where(d < half + 3, lerp(y[i] - deep * s(half, half * .25, d), h, s(half - .2, half + 2.4, d)), h)
+    for k, drop in falls:
+        ahead = pts[min(k + 4, len(pts) - 1)] - pts[k]
+        ahead /= max(np.hypot(*ahead), 1e-6)
+        wide = half + 1.2 + drop * .2
+        c = pts[k] + ahead * (1.5 + drop * .28)
+        q = np.hypot(X - c[0], Z - c[1]) + .5 * fine
+        low = (X - pts[k][0]) * ahead[0] + (Z - pts[k][1]) * ahead[1] > .4  # only below the lip
+        h = np.where((q < wide + 2) & low, np.minimum(h, y[k] + .1 - (.7 + .09 * drop) * s(wide, wide * .3, q)), h)
+    # Nothing is banked up where water already runs, in the lake or past the river's end.
+    ahead = pts[-1] - pts[-5]
+    past = ((X - pts[-1][0]) * ahead[0] + (Z - pts[-1][1]) * ahead[1]) / np.hypot(*ahead) + 4 * lump
+    keep = np.minimum(s(2, 18, inland), s(1, 9, fresh_d)) * s(3, -12 if name != "snow_river" else -1, past)
+    h = lerp(np.minimum(h, was), h, keep)
+    return h, d - half
+
+
+water_courses, tarns = {}, []
+level_w = np.where(fresh_d < 3, stream_y[np.maximum(near(stream, 46)[1], 0)], -99.)  # height of the fresh water at or beside each metre
+level_w = np.where(pd < PR + 3, pond_y - .12, level_w)
+for name, r in RIVERS.items():
+    pts = waterways.way(gaussian_filter(h, 3), X0, Z0, r["way"], floor=-2 if name == "outflow" else 0)
+    ground = map_coordinates(gaussian_filter(h, 2), [pts[:, 1] - Z0, pts[:, 0] - X0], order=1)
+    end = r["end"]
+    if end is None:  # it joins a river laid before it
+        main, level = (water_courses["outflow"][k] for k in ("pts", "y"))
+        end = float(level[int(np.argmin(np.hypot(*(main - pts[-1]).T)))])
+    top = float(np.median(ground[:12]))
+    calm = r["rise"] + 7 if r.get("rise") else 0  # level till it has left its pool
+    if "level" in r:  # as far as this it is still the lake
+        calm, top = int(np.argmax(pts[:, 1] > r["level"][0])), r["level"][1]
+    y, falls = waterways.steps(ground[calm:], top, end, seed=len(name), tallest=r["tallest"])
+    y, falls = np.concatenate([np.full(calm, top), y]), [(k + calm, f) for k, f in falls]
+    if name == "outflow":  # one long even slope
+        y, falls = np.interp(np.arange(len(pts)), [0, calm, len(pts) - 1], [top, top, end]), []
+    pool = None
+    if r.get("rise"):
+        h, pool = basin(h, *pts[0], r["rise"], y[0])
+        tarns.append([round(float(pts[0][0]), 2), round(float(y[0]), 2), round(float(pts[0][1]), 2), r["rise"]])
+    h, d = carve(h, pts, y, falls, r["half"], *((60.0, .2) if name == "outflow" else ()), ford=r.get("ford"))
+    for edge_d, surface_y in ((d, y[np.maximum(near(pts, 12)[1], 0)]), (pool, y[0])):
+        if edge_d is not None:
+            level_w = np.where((edge_d < 3) & (edge_d < fresh_d), surface_y, level_w)
+            fresh_d = np.minimum(fresh_d, edge_d)
+    water_courses[name] = {"half": r["half"], "pts": pts, "y": y, "falls": falls}
+    print(f"  {name:13s} {len(pts):4d} m, {y[0]:.1f} down to {y[-1]:.1f}, falls {[round(f, 1) for _, f in falls]}")
+
+
+
+def settle(h, x, z, r, level=None):
+    """Makes a place gentle for r metres round, easing into the hills about it."""
+    here = slice(z - r * 4 - Z0, z + r * 4 - Z0), slice(x - r * 4 - X0, x + r * 4 - X0)
+    d = np.hypot(X[here] - x, Z[here] - z) + 3 * lump[here]
+    calm = gaussian_filter(h[here], r * .7) if level is None else level + .5 * roll[here]
+    out = h.copy()
+    out[here] = lerp(h[here], calm, s(r * 2.2, r, d) * s(1, 6, fresh_d[here]))
+    return out
+
+
+for place in CLEARINGS:
+    h = settle(h, *place)
 
 # The landing where North Road meets the bridge.
 h = lerp(h, 32.0, s(16, 0, rect(-40, -283, 13, 8)) * s(12, 18, rd))
@@ -251,6 +369,9 @@ for name, half, kind, pts in ROADS:
     roads[name] = [[round(float(a), 2), round(at(h, a, b), 2), round(float(b), 2)] for a, b in line[::3]]
     grades = np.abs(np.diff(ys))
     print(f"  {name:16s} {len(line):4d} m, steepest {math.degrees(math.atan(grades.max())):.0f} deg, y {ys.min():.1f}..{ys.max():.1f}")
+
+for place in CLEARINGS[:5]:  # paths cross these without a cutting
+    h = lerp(h, settle(h, *place[:3]), .8)
 
 # City ramps: broad stairs on the axis and cart ramps at the sides join the terraces.
 RAMPS = [  # x, z of the foot, x, z of the head, half width, stairs?
@@ -355,7 +476,7 @@ flag_m = np.where(stair_mask, 1, flag_m)  # no turf under a flight
 soil_m = np.maximum(soft(soil, 1.6), soft(pad_d - .8, 2.4) * .62 * (~FLAT_CITY))
 soil_m = np.maximum(soil_m, soft(cob - .4, 1.8) * .7)
 sd, _ = near(stream, 12)
-pebble = np.maximum(soft(sd - 1.7, 1.6), soft(pd - PR + 1, 3))
+pebble = np.maximum(soft(sd - 1.7, 1.6), np.maximum(soft(pd - PR + 1, 3), soft(fresh_d - .6 - lump, 2.2)))
 shore_band = soft(np.abs(inland - 1.2) - 1.4, 1.8) * (~FLAT_CITY) * (h < 2.2)
 pebble = np.maximum(pebble, shore_band)
 crop_id = {"wheat": 1, "sunflower": 2, "cabbage": 3, "pumpkin": 4, "furrow": 5, "flax": 6}
@@ -429,17 +550,40 @@ seam_h = map_coordinates(h, [ez - Z0, ex - X0], order=1)
 fh = lerp(seam_h, fh, s(0, 240, far_d))
 inside = (fx > X0 + 1) & (fx < X1 - 1) & (fz > Z0 + 1) & (fz < Z1 - 1)
 fh = np.where(inside, -40, fh)
+# The outflow goes on through a valley of its own until the hills hide it.
+run_z = np.arange(Z1, Z1 + 1100, 16.0)
+run = np.stack([224 + 90 * np.sin((run_z - Z1) / 260) * s(0, 200, run_z - Z1), run_z], 1)
+run_y = water_courses["outflow"]["y"][-1] - (run_z - Z1) * .004
+gone = np.hypot(fx[..., None] - run[:, 0], fz[..., None] - run[:, 1])
+by = gone.argmin(-1)
+gone = gone.min(-1)
+fh = np.where(inside, fh, np.where(gone < 420, lerp(run_y[by] - 1.6 + .085 * gone, fh, s(30, 420, gone)), fh))
+towns = []
+for x, z, k in FAR_TOWNS:
+    d = np.hypot(fx - x, fz - z)
+    y = float(max(fh[d < 70].mean(), 6))
+    fh = np.where(inside, fh, lerp(y, fh, s(75, 230, d)))
+    towns.append([x, round(y, 1), z, k])
 fh.astype("<f4").tofile(os.path.join(WORK, "far.bin"))
+beyond = [[round(float(v), 2) for v in (a, y, b)] + [0.0] for (a, b), y in zip(run, run_y)]
 
-np.savez(os.path.join(WORK, "fields.npz"), h=h, forest=forest, slope=slope, open_=open_, inland=inland, pad_d=pad_d, field_m=field_m, sd=sd, pd=pd, rd=rd,
+# What lives here asks this: one number every 4 m.
+for name, grid in {"fresh": fresh_d, "shore": inland, "level": level_w, "forest": forest, "road": np.minimum(rd, 99), "building": np.minimum(pad_d, 99)}.items():
+    grid[::4, ::4].astype("<f2").tofile(os.path.join(WORK, f"habitat_{name}.bin"))
+# Metres from the edge of fresh water, 0 to 1 from 3 m inside it to 5 m outside.
+Image.fromarray((np.clip((fresh_d + 3) / 8, 0, 1) * 255).astype(np.uint8)).save(os.path.join(WORK, "shore.png"))
+
+np.savez(os.path.join(WORK, "fields.npz"), h=h, forest=forest, slope=slope, open_=open_, inland=inland, pad_d=pad_d, field_m=field_m, sd=sd, pd=pd, rd=rd, fresh_d=fresh_d,
          city=city, orchard_d=orchard_d, flag_m=flag_m, cobble_m=cobble_m, soil_m=soil_m, lump=lump, fine=fine, woods=woods, core_d=core_d, road=np.minimum.reduce([soil, cob, flagm]))
 st = [[round(float(a), 2), round(float(y), 2), round(float(b), 2)] for (a, b), y in zip(stream[::2], stream_y[::2])]
-json.dump({"region": [X0, X1, Z0, Z1], "core": CORE, "water": WATER, "buildings": buildings, "roads": roads, "stream": st, "pond": [PX, round(pond_y, 2), PZ, PR], "quay": quay_line.tolist(), "far": [fx0, fz0, FS, FN]},
+json.dump({"region": [X0, X1, Z0, Z1], "core": CORE, "water": WATER, "buildings": buildings, "roads": roads, "stream": st, "rivers": {k: {"half": v["half"], "points": waterways.surface(v["pts"], v["y"], v["falls"])} for k, v in water_courses.items()},
+           "tarns": tarns, "beyond": beyond, "far_towns": towns, "ford": RIVERS["outflow"]["ford"], "lake_end": RIVERS["outflow"]["level"][0], "pond": [PX, round(pond_y, 2), PZ, PR], "quay": quay_line.tolist(), "far": [fx0, fz0, FS, FN]},
           open(os.path.join(WORK, "layout.json"), "w"))
 
 # --- 10. Report and masterplan picture ----------------------------------------------------------
 land = h > WATER
-walk = land & (slope < 1.0)
+land |= Z > RIVERS["outflow"]["level"][0]  # past the lake the land may lie lower than it
+walk = land & (slope < 1.0) & ~((fresh_d < 1) & (level_w - h > .8))  # nobody wades deeper
 from scipy.ndimage import label  # noqa: E402
 lab, _ = label(walk)
 main_id = lab[int(74 - Z0), int(-19 - X0)]
@@ -458,5 +602,5 @@ paint(forest * .8, (.62, .42, .2))
 paint(field_m, (.86, .74, .4))
 paint(soil_m, (.72, .58, .4)); paint(cobble_m, (.78, .72, .62)); paint(flag_m, (.92, .87, .76))
 pic *= light[..., None]
-paint(h < WATER, (.28, .55, .62)); paint((sd < 2) | (pd < PR), (.3, .6, .68))
+paint(h < WATER, (.28, .55, .62)); paint(fresh_d < .2, (.3, .6, .68))
 Image.fromarray((np.clip(pic, 0, 1) * 255).astype(np.uint8)).save(os.path.join(WORK, "plan.png"))

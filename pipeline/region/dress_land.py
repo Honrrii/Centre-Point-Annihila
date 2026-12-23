@@ -105,6 +105,14 @@ def clear(x, z, pad=0.0):
 
 for b in L["buildings"]:  # out in the woods, a clearing round each
     claim(b["piece"], b["at"][0], b["at"][2], b["yaw"], 2.6 if b["district"] == "wilds" else .6)
+    # Nothing grows or lies within four metres of its front, where a door may be.
+    size, mid, turn = KIT[b["piece"]]["size"], KIT[b["piece"]]["centre"], math.radians(b["yaw"])
+    out = mid[2] + size[2] / 2 + 2
+    TAKEN.append((b["at"][0] + mid[0] * math.cos(turn) + out * math.sin(turn), b["at"][2] - mid[0] * math.sin(turn) + out * math.cos(turn), size[0] / 2, 2.2, turn))
+    for x, _, z, yaw, wide, *_ in KIT[b["piece"]].get("doors", []):
+        face = turn + math.radians(yaw)
+        x, z = b["at"][0] + x * math.cos(turn) + z * math.sin(turn) + 2 * math.sin(face), b["at"][2] - x * math.sin(turn) + z * math.cos(turn) + 2 * math.cos(face)
+        TAKEN.append((x, z, max(wide / 2, 1.25), 2.2, face))
 for row in STALLS + PIECES:
     claim(row[0], *row[1:4]) if row[0] != "quarter_gate" else None
     prop(*row)
@@ -386,10 +394,12 @@ def pasture(x, z):
     for px, pz, w, d in PASTURE:
         inside |= (abs(x - px) < w / 2 + 2) & (abs(z - pz) < d / 2 + 2)
     gx, gz, gw, gd = GLADE
+    for cx, cz, r, *_ in CLEARINGS[:5]:
+        inside |= np.hypot(x - cx, z - cz) < r
     return inside | (((x - gx) / gw) ** 2 + ((z - gz) / gd) ** 2 < 1)
 
 
-base = lambda x, z: ~pasture(x, z) & (at("h", x, z) > .7) & (at("core_d", x, z) > 1.5) & (at("inland", x, z) > 2.5) & (at("open_", x, z) > 2.6) & (at("city", x, z) < 0) & (at("field_m", x, z) < .05) & (at("sd", x, z) > 3) & (at("pd", x, z) > POND[2] + 2) & clear(x, z, 1.4) & ~under_bridge(x, z)
+base = lambda x, z: ~pasture(x, z) & (at("h", x, z) > .7) & (at("core_d", x, z) > 1.5) & (at("inland", x, z) > 2.5) & (at("open_", x, z) > 2.6) & (at("city", x, z) < 0) & (at("field_m", x, z) < .05) & (at("sd", x, z) > 3) & (at("fresh_d", x, z) > 1.6) & clear(x, z, 1.4) & ~under_bridge(x, z)
 x, z, r = grid(6.4, 5)
 f, sl, y = at("forest", x, z), at("slope", x, z), at("h", x, z)
 ok = base(x, z) & (sl < 1.15)
@@ -401,7 +411,7 @@ x, z, y, sl, f = x[pick], z[pick], y[pick], sl[pick], f[pick]
 roll, wood = r.random(len(x)), at("woods", x, z)
 cold = np.clip((y - 40) / 60, 0, 1) + np.clip(sl - .35, 0, .6) + .35 * (z < -150)
 pine = roll < .1 + .75 * cold
-wet = (at("sd", x, z) < 13) | (at("pd", x, z) < 34)
+wet = (at("fresh_d", x, z) < 14) & (y < 70)
 willow = ~pine & wet & (r.random(len(x)) < .45)
 birch = ~pine & ~willow & (roll > (.86 - .3 * (f < .5)))
 maple = ~pine & ~willow & ~birch & (np.sin(x * .021 + z * .013) + wood > .1)
@@ -448,15 +458,15 @@ x, z, r = grid(8.5, 13)
 sl = at("slope", x, z)
 ok = (at("core_d", x, z) > 2) & (at("open_", x, z) > 2) & (at("city", x, z) < 0) & (at("field_m", x, z) < .05) & clear(x, z, 1.5) & ~under_bridge(x, z) & (at("inland", x, z) > -3)
 roll = r.random(len(x))
-near_water = (np.abs(at("inland", x, z)) < 3) | (at("sd", x, z) < 5)
+near_water = (np.abs(at("inland", x, z)) < 3) | ((at("fresh_d", x, z) < 3.4) & (at("fresh_d", x, z) > -.6))
 for kind, m, lo, hi in (("crag", (sl > .55) & (roll < .16), .8, 1.9), ("boulder_c", (roll > .4) & (roll < .4 + .06 * (sl > .3) + .012), .7, 1.6), ("boulder_a", (roll > .6) & (roll < .62 + .25 * near_water), .5, 1.2),
                         ("boulder_b", (roll > .88) & (roll < .895 + .1 * near_water), .6, 1.3), ("gold_vein", (roll > .985) & (sl > .4), .8, 1.2)):
     m = ok & m
     put(kind, x[m], z[m], r.uniform(lo, hi, m.sum()), r, sink=.25)
 # Reeds at the water's edge, away from the quay
 x, z, r = grid(2.3, 17)
-shore = ((at("inland", x, z) > -1.6) & (at("inland", x, z) < .7)) | (np.abs(at("sd", x, z) - 2.1) < .5) | (np.abs(at("pd", x, z) - POND[2]) < 1.6)
-m = shore & (r.random(len(x)) < .55) & (np.sin(x * .09) + np.sin(z * .07 + 1) > -.3) & (at("core_d", x, z) > 2) & ~((x > -30) & (x < 12) & (z > 60) & (z < 174)) & (at("h", x, z) < 25) & (at("h", x, z) > -1.05) & (at("slope", x, z) < .8) & (at("road", x, z) > 1.5) & clear(x, z, .4)
+shore = ((at("inland", x, z) > -1.6) & (at("inland", x, z) < .7)) | (np.abs(at("fresh_d", x, z) - .3) < .7)
+m = shore & (r.random(len(x)) < .55) & (np.sin(x * .09) + np.sin(z * .07 + 1) > -.3) & (at("core_d", x, z) > 2) & ~((x > -30) & (x < 12) & (z > 60) & (z < 174)) & (at("h", x, z) < 60) & (at("h", x, z) > -2.4) & (at("slope", x, z) < .8) & (at("road", x, z) > 1.5) & clear(x, z, .4)
 put("reeds", x[m], z[m], r.uniform(.8, 1.25, m.sum()), r, sink=.2)
 # Stones the stream breaks round, off the middle, more where it runs fast
 r = np.random.default_rng(29)
@@ -466,6 +476,18 @@ for i in range(3, len(st) - 6, 2):
         d = st[i + 1] - st[i - 1]
         o = r.uniform(.4, 1.5) * r.choice([-1, 1]) / max(np.hypot(d[0], d[2]), 1e-6)
         put(str(r.choice(["boulder_a", "boulder_b"])), np.array([st[i, 0] - d[2] * o]), np.array([st[i, 2] + d[0] * o]), np.array([r.uniform(.35, .75)]), r, placed=True)
+r = np.random.default_rng(31)
+for name, river in L["rivers"].items():
+    st = np.array(river["points"])
+    for i in range(3, len(st) - 6):
+        if st[i, 3] or r.random() > (.2 if name == "outflow" else .5):
+            continue
+        d = st[i + 1] - st[i - 1]
+        o = r.uniform(.35, 1.15) * river["half"] * r.choice([-1, 1]) / max(np.hypot(d[0], d[2]), 1e-6)
+        put(str(r.choice(["boulder_a", "boulder_b"])), np.array([st[i, 0] - d[2] * o]), np.array([st[i, 2] + d[0] * o]), np.array([r.uniform(.3, .5) + .09 * river["half"]]), r, placed=True)
+fx, fz = L["ford"]  # stepping stones just below the ford
+for i in range(-4, 5):
+    put("boulder_b", np.array([fx + i * 1.7]), np.array([fz + 4.2 + r.uniform(-.4, .4)]), np.array([r.uniform(.4, .55)]), r, placed=True)
 r = np.random.default_rng(23)
 for kind, spots in (("crystals", [(-470, -141), (-486, -160), (-466, -163)]), ("bell_lily", [(-214 + 9 * math.cos(i), -44 + 9 * math.sin(i)) for i in range(7)] + [(-346 + 20 * math.cos(i * .7), -124 + 20 * math.sin(i * .7)) for i in range(9)]),
                     ("mushrooms", [(-398 + 7 * math.cos(i * .9), -120 + 7 * math.sin(i * .9)) for i in range(7)] + [(-462 + 14 * math.cos(i), 82 + 12 * math.sin(i)) for i in range(6)]),
@@ -473,7 +495,7 @@ for kind, spots in (("crystals", [(-470, -141), (-486, -160), (-466, -163)]), ("
     p = np.array(spots, float)
     put(kind, p[:, 0], p[:, 1], r.uniform(.8, 1.2, len(p)), r, placed=True)
 
-for x, y, z, k in FAR_TOWNS:
+for x, y, z, k in L["far_towns"]:
     props.append(["far_town", x, y, z, 30.0, k, 0])
 props.append(["sky_ring", SKY_RING[0], SKY_RING[1], SKY_RING[2], 0.0, SKY_RING[3], 0])
 

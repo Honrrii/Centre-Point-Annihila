@@ -113,6 +113,8 @@ func rows() -> void:
 			var o := c + Vector2.from_angle(TAU * i / 8) * minf(d.roam, 5.0)
 			steep = maxf(steep, absf(region.height(o.x, o.y) - y))
 		check(y > region.wade_line(Vector3(c.x, 0, c.y)) and steep < 3.0, "%s: dry and level enough (%.1f m over 5)" % [d.id, steep])
+		var ground := region.habitat(c.x, c.y)
+		check(not ground.water and ground.slope < 0.7, "%s: ground anything could live on (%.2f steep, %.0f m from water)" % [d.id, ground.slope, minf(ground.fresh, ground.shore)])
 		var near := INF
 		for p: Vector2 in at_home:
 			near = minf(near, p.distance_to(c))
