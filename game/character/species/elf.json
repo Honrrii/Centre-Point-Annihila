@@ -239,7 +239,7 @@
 			"about": "Leaf-shaped ear tips.",
 			"status": "approved",
 			"values": {},
-			"needs": "A leaf-shaped ear tip for the elven heads."
+			"needs": "Hairstyles that leave the ears in view."
 		},
 		{
 			"id": "dark",
@@ -273,8 +273,9 @@
 			"name": "Astral",
 			"about": "Freckles like constellations.",
 			"status": "approved",
-			"values": {},
-			"needs": "A constellation freckle marking."
+			"values": {
+				"constellation": 0.9
+			}
 		}
 	]
 }

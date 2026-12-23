@@ -51,12 +51,13 @@ static func from(look: CharacterLook) -> VillagerRecipe:
 	return r
 
 
-## Only the proportions, for a body that is not a Villager.
-static func physique(look: CharacterLook, model: String) -> Dictionary:
+## Only the proportions ("physique") or the face ("shape"), for a body that is
+## not a Villager.
+static func only(what: String, look: CharacterLook, model: String) -> Dictionary:
 	var out := {}
 	var controls := SpeciesLibrary.species(look.species).controls(model)
 	for id: String in controls:
-		if (controls[id].drives as String).begins_with("physique:"):
+		if (controls[id].drives as String).begins_with(what + ":"):
 			out[(controls[id].drives as String).get_slice(":", 1)] = look.value(id)
 	return out
 

@@ -52,7 +52,8 @@ func wear(new_look: CharacterLook) -> void:
 	_clear()
 	if look.model() == "liora":
 		_build_biped()
-		(_figure as LioraBody).set_physique(LookRecipe.physique(look, "liora"))
+		(_figure as LioraBody).set_physique(LookRecipe.only("physique", look, "liora"))
+		(_figure as LioraBody).set_shapes(LookRecipe.only("shape", look, "liora"))
 		_figure.scale = Vector3.ONE * LookRecipe.stature(look.value("height"))
 	else:
 		var body := PlayerBody.new(look)
@@ -75,7 +76,8 @@ func adjust(to: CharacterLook) -> bool:
 		if to.value("wear_bag") != look.value("wear_bag") or not _figure.wear(to):
 			return false
 	else:
-		(_figure as LioraBody).set_physique(LookRecipe.physique(to, "liora"))
+		(_figure as LioraBody).set_physique(LookRecipe.only("physique", to, "liora"))
+		(_figure as LioraBody).set_shapes(LookRecipe.only("shape", to, "liora"))
 		_figure.scale = Vector3.ONE * LookRecipe.stature(to.value("height"))
 	look = to.copy()
 	decay = look.value("decay")

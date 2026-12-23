@@ -94,6 +94,7 @@
 			"complexion",
 			"eye_color",
 			"eye_other",
+			"iris_ring",
 			"eye_white",
 			"hair",
 			"beard",
@@ -109,6 +110,8 @@
 			"birthmark",
 			"age",
 			"stubble",
+			"constellation",
+			"minerals",
 			"scar_brow",
 			"scar_cheek",
 			"scar_lip",
@@ -121,6 +124,7 @@
 			"face",
 			"eye_color",
 			"eye_other",
+			"iris_ring",
 			"eye_white",
 			"coat_color",
 			"coat_light",
@@ -132,6 +136,12 @@
 		],
 		"ears": [
 			"ear_inner"
+		],
+		"scales": [
+			"ink",
+			"scale_layers",
+			"star_specks",
+			"scale_edges"
 		],
 		"horns": [
 			"horn_color",
@@ -689,6 +699,16 @@
 			"low": "Back",
 			"high": "Forward"
 		},
+		"ear_shape": {
+			"name": "Ear tips",
+			"category": "face",
+			"group": "Ears",
+			"kind": "slider",
+			"drives": "shape:ear_shape",
+			"view": "portrait",
+			"low": "Blade",
+			"high": "Leaf"
+		},
 		"horn_length": {
 			"name": "Length",
 			"category": "face",
@@ -1046,6 +1066,24 @@
 			"auto": true,
 			"auto_name": "Same as the left"
 		},
+		"iris_ring": {
+			"name": "Ring in the iris",
+			"category": "eyes",
+			"group": "Colour",
+			"kind": "color",
+			"drives": "color:iris_ring",
+			"view": "eyes",
+			"swatches": [
+				"#d8a840",
+				"#d08a2a",
+				"#dce6ea",
+				"#6fb0a0",
+				"#7a4a8a",
+				"#2a2420"
+			],
+			"auto": true,
+			"auto_name": "None"
+		},
 		"eye_white": {
 			"name": "Around the iris",
 			"category": "eyes",
@@ -1330,6 +1368,32 @@
 			"max": 1.0,
 			"percent": true
 		},
+		"constellation": {
+			"name": "Constellations",
+			"category": "surface",
+			"group": "Marks",
+			"kind": "slider",
+			"drives": "mark:constellation",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"minerals": {
+			"name": "Mineral flecks",
+			"category": "surface",
+			"group": "Marks",
+			"kind": "slider",
+			"drives": "mark:minerals",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
 		"scar_brow": {
 			"name": "Scar through the brow",
 			"category": "surface",
@@ -1453,6 +1517,45 @@
 			"group": "Marks",
 			"kind": "slider",
 			"drives": "mark:scar_face",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"scale_layers": {
+			"name": "Layered scales",
+			"category": "surface",
+			"group": "Scales",
+			"kind": "slider",
+			"drives": "mark:scale_layers",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"star_specks": {
+			"name": "Star speckles",
+			"category": "surface",
+			"group": "Scales",
+			"kind": "slider",
+			"drives": "mark:star_specks",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
+		"scale_edges": {
+			"name": "Tinted edges",
+			"category": "surface",
+			"group": "Scales",
+			"kind": "slider",
+			"drives": "mark:scale_edges",
 			"view": "portrait",
 			"low": "None",
 			"high": "Strong",

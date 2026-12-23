@@ -16,7 +16,8 @@
 				"clothing",
 				"undead",
 				"tail",
-				"horns"
+				"horns",
+				"scales"
 			]
 		}
 	},
@@ -182,24 +183,28 @@
 			"name": "Ancient",
 			"about": "Layered scales.",
 			"status": "approved",
-			"values": {},
-			"needs": "A layered scale pattern."
+			"values": {
+				"scale_layers": 0.9
+			}
 		},
 		{
 			"id": "elemental",
 			"name": "Elemental",
 			"about": "Tinted scale edges.",
 			"status": "approved",
-			"values": {},
-			"needs": "A tinted scale edge."
+			"values": {
+				"scale_edges": 0.9,
+				"ink": "#c8582a"
+			}
 		},
 		{
 			"id": "celestial",
 			"name": "Celestial",
 			"about": "Speckles like stars.",
 			"status": "approved",
-			"values": {},
-			"needs": "A star speckle marking."
+			"values": {
+				"star_specks": 0.9
+			}
 		},
 		{
 			"id": "abyssal",

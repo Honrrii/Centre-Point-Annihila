@@ -128,6 +128,9 @@ func print_of(a: Avatar) -> int:
 			all.append(v.body.get_instance_shader_parameter(n))
 	elif a.look:
 		all.append(a.look.value("decay"))
+		for part: MeshInstance3D in figure._shaped:
+			for i in part.get_blend_shape_count():
+				all.append(part.get_blend_shape_value(i))
 	for i in s.get_bone_count():
 		all.append(s.get_bone_global_pose(i))
 	for m in a.find_children("*", "MeshInstance3D", true, false):
@@ -168,7 +171,7 @@ func controls() -> void:
 					"toggle": values = [false, true]
 				var l := base.copy()
 				if c.id == "ink":
-					l.set_value("tattoo_lines", 1.0)
+					l.set_value("scale_edges" if kind.control("scale_edges") else "tattoo_lines", 1.0)
 				if c.category == "undead" and c.id != "decay":
 					l.set_value("decay", 0.9)  # they colour what undeath uncovers
 				for r: String in {"cloth_over": "wear_over", "cloth_wrap": "wear_drape"}.values():

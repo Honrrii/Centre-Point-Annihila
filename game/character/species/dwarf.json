@@ -212,8 +212,9 @@
 			"name": "Deepstone",
 			"about": "Mineral flecks in the skin.",
 			"status": "approved",
-			"values": {},
-			"needs": "A mineral fleck marking."
+			"values": {
+				"minerals": 0.9
+			}
 		},
 		{
 			"id": "volcanic",
