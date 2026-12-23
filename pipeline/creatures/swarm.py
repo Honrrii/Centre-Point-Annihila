@@ -24,7 +24,7 @@ class Small:
 class Trout(Small):
     size = .34
     L, tall, wide = .17, .040, .024
-    back, side, belly, fins = (.20, .24, .16), (.52, .50, .34), (.86, .82, .70), (.46, .36, .22)
+    back, side, belly, fins = (.12, .15, .11), (.42, .40, .26), (.86, .82, .70), (.46, .36, .22)
     triangles = 1500
 
     def bends(o, v):  # the tail swings, the head hardly

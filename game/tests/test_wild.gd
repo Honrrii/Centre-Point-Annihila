@@ -1,10 +1,12 @@
 # godot --headless --fixed-fps 60 --script tests/run.gd -- wild [part]
-# parts: homes herds alarm swarms giants count
+# parts: homes herds alarm hunt swarms giants count cost
 # The peaceful animals and giants. homes: every home suits its kind and is clear
 # of people. herds: they stay in place, on the ground, and keep the hours.
-# alarm: they leave when pressed, birds land again, hunters scare them. swarms:
+# alarm: they leave when pressed, birds land again, hunters scare them.
+# hunt: a pack left alone brings one down, and the loss is counted. swarms:
 # fish stay in water. giants: they walk, wait for people, wake and sleep again.
-# count: what is killed stays gone for a while, through saving; no leftovers.
+# count: what is killed stays gone for a while, through saving; no leftovers. cost: processor
+# time a frame of all of them at the busiest places (drawing isn't in it).
 extends Node
 
 var market: Level
@@ -43,7 +45,7 @@ func _ready() -> void:
 	market.get_node("Frontier").set_physics_process(false)
 	var args := OS.get_cmdline_user_args()
 	var part := args[1] if args.size() > 1 else ""
-	for p in ["homes", "herds", "alarm", "swarms", "giants", "count"]:
+	for p in ["homes", "herds", "alarm", "hunt", "swarms", "giants", "count", "cost"]:
 		if part in ["", p]:
 			print(p)
 			await call(p)
@@ -99,6 +101,11 @@ func homes() -> void:
 			continue
 		s._learn()
 		check(s._spots.size() >= 12, "%s at (%d, %d): %d places" % [s.row.kind, s.row.x, s.row.z, s._spots.size()])
+	var trunks := PackedVector2Array()
+	for kind: String in ["oak", "maple", "birch", "pine", "willow"]:
+		for buffer: PackedFloat32Array in region.bank.flora[kind].values():
+			for i in range(0, buffer.size(), 16):
+				trunks.append(Vector2(buffer[i + 3], buffer[i + 11]))
 	for g in region.colossus.giants:
 		var r: Array = g.row.round
 		var worst := 0.0
@@ -108,7 +115,12 @@ func homes() -> void:
 			var h := region.habitat(p.x, p.y)
 			worst = maxf(worst, h.slope)
 			wet = wet or h.water or h.building < 2.0
-		check(worst < 0.5 and not wet, "%s stands on open ground (steepest %.2f)" % [g.row.id, worst])
+		var trunk := INF
+		for i in 24:
+			var at := Vector2(g.row.x, g.row.z) + Vector2(cos(TAU * i / 24.0) * r[0], sin(TAU * i / 24.0) * r[1])
+			for t in trunks:
+				trunk = minf(trunk, at.distance_to(t))
+		check(worst < 0.5 and not wet and trunk > 6.0, "%s stands on open ground (steepest %.2f, nearest trunk %.1f m)" % [g.row.id, worst, trunk])
 
 
 func herds() -> void:
@@ -296,3 +308,67 @@ func count() -> void:
 			before += int(wild.is_lost(o.row.id, n))
 	check(before > 0 and before < 20, "hunters take a few where nobody looks (%d missing)" % before)
 	wild.forget()
+
+
+func cost() -> void:
+	var camera := Camera3D.new()
+	market.add_child(camera)
+	camera.make_current()
+	wild.set_process(false)
+	region.colossus.set_process(false)
+	for place: Array in [["south-western valley", Vector2(-440, 190)], ["clearing of the giant", Vector2(-420, 40)], ["pond", Vector2(-346, -100)], ["village", Vector2(0, 0)]]:
+		for hour: float in [10.0, 22.0]:
+			Game.minutes = 1440.0 + hour * 60.0
+			_put(place[1])
+			camera.global_position = player.global_position + Vector3.UP * 2.0
+			for h in wild.herds:
+				h.sleep()
+			wild.tend(camera.global_position, 0.016, true)
+			for g in region.colossus.giants:
+				g.tend(camera, 0.016, true)
+			await ticks(3)
+			var all: Array[int] = []
+			for i in 400:
+				var from := Time.get_ticks_usec()
+				wild.tend(camera.global_position, 1.0 / 60.0)
+				region.colossus.tend(camera, 1.0 / 60.0)
+				all.append(Time.get_ticks_usec() - from)
+				await get_tree().physics_frame
+			all.sort()
+			print("       %s at %d: %d animals, %d swarms, %d giants; %.2f ms a frame, %.2f ms at worst" % [place[0], hour, wild.about(), wild.swarms.filter(func(s: Swarm) -> bool: return s.visible).size(),
+				region.colossus.giants.filter(func(g: WildGiant) -> bool: return g.model != null).size(), all[200] / 1000.0, all[395] / 1000.0])
+			check(all[200] < 4000, "%s at %d stays under 4 ms" % [place[0], hour])
+	camera.queue_free()
+
+
+func hunt() -> void:
+	var h := await _only("valley_deer")
+	_put(Vector2(h.row.x + 90.0, h.row.z))
+	var pack: Array[Foe] = []
+	for i in 3:
+		var f := Foe.make(&"rake", "test/%d" % i, 7 + i)
+		f.region = region
+		var x := h.centre.x + 14.0 + i * 2.0
+		f.position = Vector3(x, region.height(x, h.centre.y), h.centre.y)
+		market.add_child(f)
+		pack.append(f)
+	wild.hunters.assign(pack)
+	var ran := {}
+	var fell := false
+	for i in 60 * 60:
+		await get_tree().physics_frame
+		h.tend(1.0 / 60.0, player.global_position)
+		for a in h.animals:
+			if a.state == Animal.FLEE:
+				ran[a] = true
+			fell = fell or a.state == Animal.DEAD
+		if fell and i % 60 == 0:
+			break
+	print("       hurt: ", h.animals.map(func(a: Animal) -> float: return a.health), " pack: ", pack.map(func(f: Foe) -> Array: return [f.mind.mode, roundi(f.global_position.distance_to(h.animals[0].global_position)), f.mind.target]))
+	check(ran.size() >= 4, "the herd runs from a pack (%d of them)" % ran.size())
+	check(fell and wild.gone.has("valley_deer"), "and the pack brings one down")
+	wild.hunters.clear()
+	for f in pack:
+		f.queue_free()
+	wild.forget()
+	await ticks(2)

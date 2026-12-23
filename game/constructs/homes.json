@@ -1,8 +1,8 @@
 [
 	{"id": "stone_warden", "kind": "tor_warden", "x": -430, "z": 46, "habit": "walks", "round": [14, 10], "open": 24, "leg": 0.95, "weight": 1.0,
 		"about": "Walks a ring round the clearing where a stone one lies, and stops for anybody small."},
-	{"id": "old_gate", "kind": "ruin_walker", "x": -257, "z": 10, "habit": "sleeps", "round": [0, 0], "open": 12, "leg": 0.80, "weight": 0.9, "yaw": 200,
+	{"id": "old_gate", "kind": "ruin_walker", "x": -258, "z": -15, "habit": "sleeps", "round": [0, 0], "open": 12, "leg": 0.80, "weight": 0.9, "yaw": 200,
 		"about": "A fallen gatehouse that is not fallen. It gets up to see who has come, and lies down again."},
-	{"id": "hour_keeper", "kind": "bell_keeper", "x": -332, "z": 4, "habit": "keeps hours", "round": [7, 6], "open": 12, "leg": 0.35, "weight": 0.35,
-		"about": "Goes round the old ruins and rings the hour for nobody."}
+	{"id": "hour_keeper", "kind": "bell_keeper", "x": -335, "z": -2, "habit": "keeps hours", "round": [5, 4], "open": 12, "leg": 0.35, "weight": 0.35,
+		"about": "Goes round a small clearing among the maples and rings the hour for nobody."}
 ]
