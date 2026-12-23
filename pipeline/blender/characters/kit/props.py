@@ -440,3 +440,4 @@ def write(pk):
         P, F, uv = t.done()
         r = pk.add_piece("hat_" + n, P, F, uv, pk.one(len(P), head=1), "hair", L, full, 13, (1, 0.25), extra=dict(tint=list(tint)))
         r["shape"] = pk.shapes(r, P, vnormals(P, tris(F)))
+        pk.ON_HEAD["hat_" + n] = P, tris(F)

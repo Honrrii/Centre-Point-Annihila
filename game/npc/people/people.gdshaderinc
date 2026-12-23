@@ -7,6 +7,15 @@
 uniform sampler2DArray paint : filter_linear_mipmap, repeat_enable;
 uniform vec3 shade_tint = vec3(0.42, 0.27, 0.40);
 uniform vec3 turn_color : source_color = vec3(0.52, 0.12, 0.10);
+// What a face carries over its own paint. marks_on: layer of this head, first
+// layer of its marks, how many layers (0: none), years. The masks of layer n are
+// weighed by the n-th vec3.
+instance uniform vec4 marks_on = vec4(-1.0, 0.0, 0.0, 0.0);
+instance uniform vec3 marks_a = vec3(0.0);
+instance uniform vec3 marks_b = vec3(0.0);
+instance uniform vec3 marks_c = vec3(0.0);
+instance uniform vec3 marks_d = vec3(0.0);
+instance uniform vec4 marks_ink : source_color = vec4(0.10, 0.16, 0.22, 1.0);
 #ifdef UNDEAD
 // 0 living to 1 bare bone; see DecayProfile for what each value looks like.
 instance uniform float decay : hint_range(0.0, 1.0) = 0.0;
@@ -40,6 +49,35 @@ float value_noise(vec2 x) {
 	return mix(mix(hash21(i), hash21(i + vec2(1, 0)), f.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), f.x), f.y);
 }
 
+// Freckles, scars, ink and years laid over a face, before the brushwork of light.
+vec3 marked(vec3 col, inout vec3 tex, vec2 uv, vec3 dark_color) {
+	vec3 a = texture(paint, vec3(uv, marks_on.y)).rgb * marks_a;
+	if (marks_on.z < 2.0) { // fur, scales and feathers: stripes, spots, an old wound
+		col = mix(col, dark_color, clamp(max(a.r, a.g), 0.0, 1.0) * 0.8);
+		col = mix(col, vec3(0.36, 0.17, 0.15), a.b * 0.75);
+		tex.r = mix(tex.r, 0.60, a.b * 0.6);
+		float grey = dot(col, vec3(0.30, 0.55, 0.15));
+		return mix(col, vec3(0.30 + grey * 0.9), marks_on.w * (0.12 + 0.55 * tex.g));
+	}
+	// On dark skin brown spots go darker still and ink paler, or neither would show.
+	float deep = smoothstep(0.20, 0.05, dot(col, vec3(0.30, 0.55, 0.15)));
+	vec3 ink = mix(marks_ink.rgb, marks_ink.rgb * 1.6 + vec3(0.13, 0.15, 0.17), deep);
+	vec3 b = texture(paint, vec3(uv, marks_on.y + 1.0)).rgb * marks_b;
+	vec3 c = texture(paint, vec3(uv, marks_on.y + 2.0)).rgb * marks_c;
+	vec3 d = texture(paint, vec3(uv, marks_on.y + 3.0)).rgb * marks_d;
+	col = mix(col, col * mix(vec3(0.52, 0.34, 0.27), vec3(0.22, 0.16, 0.16), deep), clamp(a.r, 0.0, 1.0) * 0.8);
+	col = mix(col, col * vec3(0.26, 0.17, 0.15), a.g);
+	col = mix(col, col * vec3(0.62, 0.34, 0.36), a.b * 0.8);
+	float scar = clamp(b.r + b.g + b.b, 0.0, 1.0);
+	col = mix(col, col * 1.12 + mix(vec3(0.085, 0.030, 0.030), vec3(0.11, 0.055, 0.045), deep), scar * 0.85);
+	tex.r = mix(tex.r, 0.62, scar * 0.5);
+	col = mix(col, ink, clamp(c.r + c.g + c.b, 0.0, 1.0) * 0.82);
+	col = mix(col, marks_ink.rgb, d.g * 0.75);
+	col = mix(col, dark_color * 0.8, d.b * 0.55);
+	tex.r -= d.r * 0.20;
+	return mix(col, vec3(dot(col, vec3(0.34, 0.52, 0.14))) * vec3(1.04, 1.0, 0.98), d.r * 0.15 + marks_d.r * 0.10);
+}
+
 vec3 to_linear(vec3 c) {
 	return pow(c, vec3(2.2));
 }
@@ -63,6 +101,9 @@ void fragment() {
 	vec3 tex = texture(paint, vec3(UV, layer)).rgb;
 	float organic = COLOR.r;
 	vec3 col = mix(mix(main_color, trim_color, tex.g), accent_color, tex.b);
+	if (marks_on.z > 0.0 && abs(layer - marks_on.x) < 0.5) {
+		col = marked(col, tex, UV, accent_color);
+	}
 	col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 0.72);
 	// Shade leans to plum, light to warm: one value ramp for every colour.
 	float dark = clamp(1.0 - tex.r * 2.0, 0.0, 1.0);

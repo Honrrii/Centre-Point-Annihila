@@ -5,6 +5,8 @@ class_name PeopleKit
 extends Resource
 
 const PATH := "res://assets/characters/people/"
+## Heads named for women and men are both human.
+const KIN := {"f": "human", "m": "human"}
 
 @export var bones: PackedStringArray
 @export var parents: PackedInt32Array
@@ -39,3 +41,31 @@ static func shape(kind: String, id: String) -> Dictionary:
 	if not _shapes.has(key):
 		_shapes[key] = (load(PATH + key + ".res") as PeopleShape).data
 	return _shapes[key]
+
+## What a head's sliders do: {shape: {pieces: {name: [[points, offsets, tilt]]}, eye}}
+static func face_shapes(head: String) -> Dictionary:
+	return shape("shapes", KIN.get(shared().heads[head].kin, shared().heads[head].kin))
+
+static func shape_ids(head: String) -> PackedStringArray:
+	return PackedStringArray(face_shapes(head).keys())
+
+## What can be laid over a head's paint, 0 to 1: [first layer, layers, names in
+## the order of the masks]. Empty for heads that carry none.
+static func marks(head: String) -> Array:
+	var kin: String = KIN.get(shared().heads[head].kin, shared().heads[head].kin)
+	var beast := shared().layers.find("marks_" + kin)
+	if beast >= 0:
+		return [beast, 1, ["stripes", "spots", "scar_face"]]
+	if not shared().pieces.has("human_head") or not kin in ["human", "elf", "dwarf", "orc", "goblin"]:
+		return []
+	return [shared().layers.find("marks_spots"), 4, ["freckles", "moles", "birthmark", "scar_brow", "scar_cheek", "scar_lip",
+		"tattoo_lines", "tattoo_brow", "tattoo_cheek", "age", "eye_paint", "stubble"]]
+
+static func mark_ids(head: String) -> PackedStringArray:
+	var m := marks(head)
+	if m.is_empty():
+		return []
+	var out := PackedStringArray(m[2])
+	if m[1] == 1:
+		out.append("age")
+	return out

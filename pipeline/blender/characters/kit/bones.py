@@ -218,6 +218,7 @@ def write(pk):
     s = human()
     r, V, T = piece(pk, "human_skull", s, (-1, 5.9, -0.7), (1, 8.7, 1.9), s.jaw)
     r["shape"] = pk.shapes(r, V, vnormals(V, T))
+    pk.ON_HEAD["human_skull"] = V, T
     r["light"] = [*pk.game(s.eye).tolist(), s.r]
 
 

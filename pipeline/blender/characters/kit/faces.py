@@ -112,18 +112,26 @@ def ears(U, out, up, back):
 
 
 def person(name):
+    return moved(name, {})
+
+
+def moved(name, extra):
+    """The face `name` with more targets added, still standing where it stood."""
     sex, age, anc, base, t = PEOPLE[name]
     w = {**macro(sex, age, anc, 0.6 if age == "young" else 0), **base}
     for k, a in t.items():
         w[T[k]] = w.get(T[k], 0) + a
     kin = name.split("_")[0]
-    U = bigger_eyes(v + blend(w), EYES.get(kin, 1.17))
-    U = register(U, 1.0)
+    big = EYES.get(kin, 1.17)
+    U0 = bigger_eyes(v + blend(w), big)
+    U = register(U0, 1.0)
     # same distance from eyes to chin and crown as the painted head
     c = canonical()
     head = c[:, 1] > 6.2
     k = np.ptp(c[head][:, 1]) / np.ptp(U[head][:, 1])
     U = register(U, k)
+    if extra:
+        U = (bigger_eyes(v + blend(w) + blend(extra), big) - U0[0]) * k + U[0]
     if kin in EARS:
         U = ears(U, *EARS[kin])
     return U

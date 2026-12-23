@@ -20,6 +20,15 @@ enum Slot { TOP, OVER, LEGS, LEATHER, SKIN, HAIR, METAL, EYES, WRAP, FUR, FUR_LI
 @export var outfit: PackedStringArray = ["shirt", "trousers", "boots", "belt", "arms"]
 ## Slot -> [main, trim, accent].
 @export var colors: Dictionary[int, PackedColorArray] = {}
+## Face and head sliders, -1 to 1; what is not named stays as modelled. The names
+## a head has come from PeopleKit.shape_ids(head).
+@export var shapes: Dictionary[String, float] = {}
+## Freckles, scars, ink, years: 0 to 1. Names from PeopleKit.mark_ids(head).
+@export var marks: Dictionary[String, float] = {}
+## Colour of tattoos and eye paint.
+@export var ink := Color("2a3a48")
+## The right eye, when it differs from the left: white, iris, pupil.
+@export var eye_right := PackedColorArray()
 @export var occupation := ""
 ## 1 is the build's own height.
 @export_range(0.85, 1.15) var stature := 1.0
