@@ -106,6 +106,13 @@ func homes() -> void:
 		for buffer: PackedFloat32Array in region.bank.flora[kind].values():
 			for i in range(0, buffer.size(), 16):
 				trunks.append(Vector2(buffer[i + 3], buffer[i + 11]))
+	for d: Dictionary in Bestiary.dens():
+		if d.who[0] in [&"shard_sentinel", &"hollow_grove"]:
+			var near := INF
+			for t in trunks:
+				near = minf(near, t.distance_to(Vector2(d.x, d.z)))
+			var walls: float = region.habitat(d.x, d.z).building
+			check(near > 9.0 and walls > 10.0, "%s has room to stand up (trunk %.1f m, walls %.1f m)" % [d.id, near, walls])
 	for g in region.colossus.giants:
 		var r: Array = g.row.round
 		var worst := 0.0
