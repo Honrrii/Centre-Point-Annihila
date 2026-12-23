@@ -19,6 +19,7 @@ Run it in a scratch folder: it caches slow steps in the current directory.
 | `hairs.py` | hair and beards; `LINE` is the natural hairline, which the styles start from and `marks.py` paints roots along |
 | `clips.py` | every clip, solved for each family's own joints |
 | `beasts.py`, `sculpt.py` | animal heads, coats, tails, paws, hooves, talons |
+| `mend()` in `pack.py` | after Blender lays out an animal head, gives every face paint of its own, clear of its neighbours, so no seams show |
 | `bones.py` | skulls carved from each head, loose bones |
 | `props.py` | tools, food, hats |
 | `pack.py` | unwraps, paints, reduces and writes everything |

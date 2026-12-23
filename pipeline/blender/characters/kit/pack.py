@@ -124,11 +124,15 @@ def islands(T, U):
 
 def mend(P, F, uv, S=1024, crumb=12):
     """Crumbs of a few faces, and slivers that land on another face's paint, would
-    show as chips. They give up their place and borrow the paint beside them."""
+    show as chips. They give up their place and are folded out beside a neighbour,
+    or laid by themselves where the layer is empty."""
     P, uv = np.asarray(P, float), [np.array(q, float) for q in uv]
     T, U = np.array(F), np.array(uv)
     assert T.shape[1] == 3, "mend() wants triangles"
-    size = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1)
+    n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    size = np.linalg.norm(n, axis=1)
+    n /= size[:, None] + 1e-12
+    big = np.ptp(P, 0).max()
     grid = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)]) / 6.0
     grid = grid * 0.94 + 0.02
     part = islands(T, U)
@@ -137,33 +141,125 @@ def mend(P, F, uv, S=1024, crumb=12):
         return U.tolist()
     U[gone] = 0
     real = np.einsum("gk,tkc->tgc", grid, P[T])
-    for _ in range(6):
+    for _ in range(8):
         X = np.concatenate([U * S, np.zeros((len(T), 3, 1))], 2).reshape(-1, 3)
         _, pos, ID = raster(X, np.arange(len(X)).reshape(-1, 3), P[T], S, S)
         i = distance_transform_edt(ID < 0, return_distances=False, return_indices=True)
         bled, near = pos[i[0], i[1]], ID[i[0], i[1]]  # as the paint runs past its islands
         at = np.einsum("gk,tkc->tgc", grid, U) * S
         x, y = np.clip(at[..., 0].astype(int), 0, S - 1), np.clip(at[..., 1].astype(int), 0, S - 1)
-        t, g = np.nonzero((np.linalg.norm(bled[y, x] - real, axis=2) > 0.05 * np.ptp(P, 0).max() / 3) & ~gone[:, None])
-        if not len(t):
+        won = near[y, x]
+        far = np.linalg.norm(bled[y, x] - real, axis=2) / big
+        turned = np.einsum("tgk,tk->tg", n[won], n) < 0.4  # the inside of a socket behind its own rim
+        t, g = np.nonzero(((far > 0.012) | (far > 0.0025) & turned) & ~gone[:, None])
+        w = won[t, g]
+        lose = np.where(size[t] < size[w], t, w)
+        # islands that touch would run into each other wherever the paint is softened
+        count = np.bincount(part[~gone], minlength=len(part))
+        for dy, dx in ((0, 5), (5, 0), (4, 4), (4, -4), (0, 2), (2, 0), (0, 1), (1, 0)):
+            a, b = ID[: S - dy, max(0, -dx) : S - max(0, dx)], ID[dy:, max(0, dx) : S + min(0, dx)]
+            pa, pb = pos[: S - dy, max(0, -dx) : S - max(0, dx)], pos[dy:, max(0, dx) : S + min(0, dx)]
+            apart = np.linalg.norm(pa - pb, axis=2) / big
+            y, x = np.nonzero((a >= 0) & (b >= 0) & (apart > np.where(part[a] == part[b], 0.036, 0.010)))
+            a, b = a[y, x], b[y, x]
+            less = np.where(part[a] == part[b], size[a] < size[b], count[part[a]] < count[part[b]])
+            lose = np.r_[lose, np.where(less, a, b)]
+        lose = np.unique(lose)
+        if not len(lose):
             break
-        w = near[y, x][t, g]
-        lose = np.unique(np.where(size[t] < size[w], t, w))
         gone[lose] = True
         U[lose] = 0
-    if gone.any():
-        m = np.flatnonzero(ID.ravel() >= 0)
-        spot, own = np.stack([m % S + 0.5, m // S + 0.5], 1) / S, part[ID.ravel()[m]]
-        host = own[cKDTree(pos.reshape(-1, 3)[m]).query(P[T[gone]].mean(1))[1]]
-        lost = np.flatnonzero(gone)
-        for h in np.unique(host):  # every corner goes to the nearest paint of one island
-            k = np.flatnonzero(own == h)
-            tree = cKDTree(pos.reshape(-1, 3)[m[k]])
-            for t in lost[host == h]:
-                q = spot[k[tree.query(P[T[t]])[1]]]
-                U[t] = q if np.ptp(q, 0).max() < 24 / S else q[:1] + np.array([[0, 0], [0.3, 0], [0, 0.3]]) / S
-    print(f"mended {gone.sum()} of {len(T)} faces, {100 * size[gone].sum() / size.sum():.2f} % of the skin")
+    crumbs = gone.sum()
+    own = np.where(ID >= 0, part[ID], -1)
+    unfold(P, T, U, part, gone, own)
+    park(P, T, U, gone, own)
+    print(f"mended {crumbs} of {len(T)} faces, {gone.sum()} without paint of their own")
     return U.tolist()
+
+
+def park(P, T, U, gone, own, gap=5):
+    """Lay what is still loose on empty parts of the layer, face by face."""
+    S = len(own)
+    ok = ~gone
+    span = lambda Q: np.linalg.norm(Q[:, 1] - Q[:, 0], axis=1)
+    scale = np.median(span(U[ok]) * S / (span(P[T[ok]]) + 1e-9))
+    taken = own >= 0
+    taken[[0, -1]] = taken[:, [0, -1]] = True
+    flat = {}
+    for t in np.flatnonzero(gone):
+        a, b, c = P[T[t]] * scale
+        e = b - a
+        w = np.linalg.norm(e) + 1e-9
+        s = (c - a) @ e / w
+        q = np.array([[0, 0], [w, 0], [s, np.linalg.norm(c - a - e / w * s)]])
+        flat[t] = q - (q.max(0) + q.min(0)) / 2
+    todo = sorted(flat, key=lambda t: -np.abs(flat[t]).max())
+    while todo:
+        room = distance_transform_edt(~taken)
+        order = np.argsort(-room.ravel())[::7]
+        left, busy, at = [], np.zeros((0, 3)), 0
+        for t in todo:
+            r = np.linalg.norm(flat[t], axis=1).max() + gap
+            while at < len(order):
+                y, x = divmod(order[at], S)
+                near = len(busy) and (np.hypot(busy[:, 0] - x, busy[:, 1] - y) < busy[:, 2] + r).any()
+                if room[y, x] < r or not near:
+                    break
+                at += 1
+            if at >= len(order) or room.ravel()[order[at]] < r:
+                left.append(t)
+                continue
+            busy = np.r_[busy, [[x, y, r]]]
+            U[t], gone[t] = (flat[t] + [x + 0.5, y + 0.5]) / S, False
+            q = np.rint(np.array([(i, j, 12 - i - j) for i in range(13) for j in range(13 - i)]) / 12 @ flat[t] + [x, y]).astype(int)
+            taken[q[:, 1], q[:, 0]] = True
+        if len(left) == len(todo):
+            break
+        todo = left
+
+
+def unfold(P, T, U, part, gone, own, gap=4):
+    """Hinge loose faces out of the edge of an island, wherever its layer is free."""
+    S = len(own)
+    grid = np.array([(i, j, 30 - i - j) for i in range(31) for j in range(31 - i)]) / 30.0  # finer than a texel
+    around = np.array([(i, j) for i in (-gap, 0, gap) for j in (-gap, 0, gap)])
+    beside = {}
+    for t in range(len(T)):
+        for k in range(3):
+            beside.setdefault(frozenset((T[t, k], T[t, (k + 1) % 3])), []).append((t, k))
+    found = True
+    while found:
+        found = False
+        for t in np.flatnonzero(gone):
+            for k in range(3):
+                a, b, c = T[t, k], T[t, (k + 1) % 3], T[t, (k + 2) % 3]
+                for n, j in beside[frozenset((a, b))]:
+                    if gone[n] or n == t:
+                        continue
+                    ua, ub, un = U[n][list(T[n]).index(a)], U[n][list(T[n]).index(b)], U[n, (j + 2) % 3]
+                    e, eu = P[b] - P[a], ub - ua
+                    s = (P[c] - P[a]) @ e / (e @ e)
+                    high = np.linalg.norm(P[c] - P[a] - s * e) / np.sqrt(e @ e)
+                    side = np.array([-eu[1], eu[0]])
+                    side = side if side @ (un - ua) < 0 else -side
+                    uc = ua + s * eu + side * high
+                    q = np.array([ua, ub, uc])
+                    x = np.rint((grid @ q)[:, None] * S - 0.5 + around).astype(int).reshape(-1, 2)
+                    if x.min() < 0 or x.max() >= S:
+                        continue
+                    there = own[x[:, 1], x[:, 0]]
+                    if ((there >= 0) & (there != part[n])).any():
+                        continue
+                    inner = np.rint((grid[(grid > 0.09).all(1)] @ q) * S - 0.5).astype(int)
+                    if (own[inner[:, 1], inner[:, 0]] >= 0).any():
+                        continue  # it would fold back over its own island
+                    U[t, k], U[t, (k + 1) % 3], U[t, (k + 2) % 3] = q
+                    part[t], gone[t], found = part[n], False, True
+                    put = np.rint((grid @ q) * S - 0.5).astype(int)
+                    own[put[:, 1], put[:, 0]] = part[n]
+                    break
+                if not gone[t]:
+                    break
 
 
 def reduce(P, F, uv, ratio, blend=True, keep=None):
