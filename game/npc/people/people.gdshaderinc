@@ -16,6 +16,9 @@ instance uniform vec3 marks_b = vec3(0.0);
 instance uniform vec3 marks_c = vec3(0.0);
 instance uniform vec3 marks_d = vec3(0.0);
 instance uniform vec3 marks_e = vec3(0.0);
+// Hair painted where it grows from the skin: its colour, and how far down it starts
+// (0 none, 0.5 at the natural hairline).
+instance uniform vec4 marks_roots : source_color = vec4(0.0);
 instance uniform vec4 marks_ink : source_color = vec4(0.10, 0.16, 0.22, 1.0);
 #ifdef UNDEAD
 // 0 living to 1 bare bone; see DecayProfile for what each value looks like.
@@ -88,7 +91,16 @@ vec3 marked(vec3 col, inout vec3 tex, vec2 uv, vec3 dark_color) {
 	col = mix(col, marks_ink.rgb, d.g * 0.75);
 	col = mix(col, dark_color * 0.8, d.b * 0.55);
 	tex.r -= d.r * 0.20;
-	return mix(col, vec3(dot(col, vec3(0.34, 0.52, 0.14))) * vec3(1.04, 1.0, 0.98), d.r * 0.15 + marks_d.r * 0.10);
+	col = mix(col, vec3(dot(col, vec3(0.34, 0.52, 0.14))) * vec3(1.04, 1.0, 0.98), d.r * 0.15 + marks_d.r * 0.10);
+	if (marks_roots.a > 0.0) {
+		float roots = smoothstep(0.0, 0.12, texture(paint, vec3(uv, marks_on.y + 4.0)).b - 1.0 + marks_roots.a);
+#ifdef UNDEAD
+		roots *= 1.0 - smoothstep(0.35, 0.65, decay);
+#endif
+		col = mix(col, marks_roots.rgb, roots * 0.92);
+		tex.r = mix(tex.r, 0.24 + 0.35 * tex.r, roots);
+	}
+	return col;
 }
 
 vec3 to_linear(vec3 c) {

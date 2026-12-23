@@ -5,7 +5,7 @@ extends Node
 
 const FOLDER := "user://creator_test/"
 ## What the skin shader is told about one person.
-const SHOWN := ["decay", "flesh_tint", "socket_light", "undead_course", "marks_on", "marks_a", "marks_b", "marks_c", "marks_d", "marks_e", "marks_ink"]
+const SHOWN := ["decay", "flesh_tint", "socket_light", "undead_course", "marks_on", "marks_a", "marks_b", "marks_c", "marks_d", "marks_e", "marks_ink", "marks_roots"]
 var failures := 0
 
 
@@ -385,7 +385,7 @@ func drawn(a: Avatar) -> int:
 	for n in SHOWN:
 		var told: Variant = v.body.get_instance_shader_parameter(n)
 		if told == null:  # what the shader takes when nothing was said
-			told = {"marks_on": Vector4(-1, 0, 0, 0), "marks_ink": Color(0.10, 0.16, 0.22)}.get(n, Vector3.ZERO)
+			told = {"marks_on": Vector4(-1, 0, 0, 0), "marks_ink": Color(0.10, 0.16, 0.22), "marks_roots": Color(0, 0, 0, 0)}.get(n, Vector3.ZERO)
 		all.append("%.3v" % told if told is Vector3 or told is Vector4 else str(told))
 	for i in v.body.skin.get_bind_count():
 		all.append(v.body.skin.get_bind_pose(i))

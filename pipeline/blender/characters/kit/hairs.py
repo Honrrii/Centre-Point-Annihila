@@ -16,37 +16,100 @@ R0 = np.array([0.93, 0.93, 1.13])
 rng = np.random.default_rng(11)
 
 
-def on(az, el, h=0.0):
-    """A point over the skull: azimuth 0 = front, 90 = her left; elevation 90 = top."""
+def around(az, el, h=0.0):
+    """A point on a plain ellipsoid round the skull, wide enough to clear the ears."""
     a, e = np.radians(az), np.radians(el)
     return C0 + R0 * (1 + h) * np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)])
 
 
 @functools.lru_cache(None)
 def scalp():
+    """The canonical skin from the neck up, without its ears."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
 
     N = canonical()
-    return BVHTree.FromPolygons([Vector(p) for p in N], [list(q) for q in BODY if N[q][:, 1].min() > 6.4])
+    ear = (np.abs(N[:, 0]) > 0.80) & (N[:, 1] < 7.45)
+    return BVHTree.FromPolygons([Vector(p) for p in N], [list(q) for q in BODY if N[q][:, 1].min() > 5.9 and not ear[q].any()])
 
 
-def over(P, gap):
-    """Lifts points out of the skin: temples and forehead bulge past the ellipsoid.
-    Never by much, so that hair still lies behind an ear and not over it."""
+@functools.lru_cache(None)
+def skin_grid():
+    """How far the skin lies from the middle of the skull, as a share of the ellipsoid."""
+    from mathutils import Vector
+    from scipy.ndimage import gaussian_filter
+
+    G = np.full((72, 37), np.nan)
+    for i in range(72):
+        for j in range(37):
+            p = around(i * 5, j * 5 - 90) - C0
+            r = np.linalg.norm(p)
+            q = scalp().ray_cast(Vector(C0 + p / r * 2.5), Vector(-p / r), 2.5)[0]
+            if q is not None and np.linalg.norm(np.array(q) - C0) < 1.25 * r:
+                G[i, j] = np.linalg.norm(np.array(q) - C0) / r
+    known = np.isfinite(G)  # holes, such as where an ear was, take after their neighbours
+    a = gaussian_filter(np.where(known, G, 0), 2.0, mode=("wrap", "nearest"))
+    b = gaussian_filter(known.astype(float), 2.0, mode=("wrap", "nearest"))
+    G = np.where(known, G, a / np.maximum(b, 1e-6))
+    return np.clip(gaussian_filter(G, 0.6, mode=("wrap", "nearest")), 0.6, 1.15)
+
+
+def on(az, el, h=0.0):
+    """A point over the skull: azimuth 0 = front, 90 = her left; elevation 90 = top.
+    `h` 0 is the skin itself."""
+    from scipy.ndimage import map_coordinates
+
+    if el > 90:
+        az, el = az + 180, 180 - el
+    at = [[(az % 360) / 5], [(el + 90) / 5]]
+    return C0 + (around(az, el) - C0) * (map_coordinates(skin_grid(), at, order=1, mode="grid-wrap")[0] + h)
+
+
+# Where hair begins, on her left: forehead, temple, in front of the ear, over it, nape.
+LINE = np.array([
+    (0.00, 7.96, 1.3), (0.25, 7.98, 1.2), (0.42, 7.95, 1.12), (0.54, 7.86, 1.05), (0.63, 7.73, 0.98), (0.68, 7.58, 0.93),
+    (0.73, 7.42, 0.88), (0.75, 7.26, 0.83), (0.76, 7.10, 0.77), (0.77, 6.98, 0.70), (0.78, 7.05, 0.64), (0.80, 7.26, 0.60),
+    (0.79, 7.42, 0.50), (0.79, 7.47, 0.36), (0.78, 7.41, 0.20), (0.74, 7.24, 0.08), (0.66, 7.02, 0.00), (0.52, 6.82, -0.10),
+    (0.32, 6.68, -0.20), (0.00, 6.64, -0.28),
+])  # fmt: skip
+
+
+@functools.lru_cache(None)
+def contour():
+    """LINE laid on the skin and drawn fine, from the forehead to the nape."""
     from mathutils import Vector
 
-    out = np.array(P, float)
-    for i, p in enumerate(out.reshape(-1, 3)):
-        d = p - C0
-        r = np.linalg.norm(d)
-        d /= r
-        q = scalp().ray_cast(Vector(C0 + d * 2.5), Vector(-d), 2.5)[0]
-        if q is not None:
-            low = np.linalg.norm(np.array(q) - C0) + gap - r
-            if 0 < low < 0.22:
-                p += d * min(low, 0.13)
-    return out
+    t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(LINE, axis=0), axis=1))]
+    return np.array([scalp().find_nearest(Vector(p))[0] for p in CubicSpline(t, LINE)(np.linspace(0, t[-1], 400))])
+
+
+def turned(P):
+    """Azimuth and elevation of points."""
+    d = (np.asarray(P) - C0) / R0
+    d = d / np.linalg.norm(d, axis=-1, keepdims=True)
+    return np.degrees(np.arctan2(d[..., 0], d[..., 2])), np.degrees(np.arcsin(np.clip(d[..., 1], -1, 1)))
+
+
+def natural(az):
+    """Elevation of the natural hairline at an azimuth."""
+    a, e = turned(contour())
+    return np.interp(np.abs((np.asarray(az) + 180) % 360 - 180), np.maximum.accumulate(a), e)
+
+
+def inside(P, along=False):
+    """Decimetres from the natural hairline, more than 0 where hair grows;
+    and with `along`, where on the line the nearest point is, in decimetres too."""
+    from scipy.spatial import cKDTree
+
+    Q = np.array(P, float).reshape(-1, 3)
+    Q[:, 0] = np.abs(Q[:, 0])
+    d, i = cKDTree(contour()).query(Q)
+    az, el = turned(Q)
+    d = np.where(el > natural(az), d, -d).reshape(np.shape(P)[:-1])
+    if not along:
+        return d
+    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(contour(), axis=0), axis=1))]
+    return d, far[i].reshape(d.shape)
 
 
 def spline(p, n):
@@ -56,15 +119,12 @@ def spline(p, n):
 
 
 class Hair:
-    def __init__(o, on_scalp=False):
-        o.on_scalp = on_scalp  # keep clear of a person's skin; fur has its own
+    def __init__(o):
         o.P, o.F, o.uv, o.hang, o.n = [], [], [], [], 0
 
     def lock(o, pts, w, th=None, n=8, seg=6, root=0.5, tip=0.08, peak=0.4, cen=C0, strip=None, hang=0.0):
         """A tapered tube flattened against the head. `hang` marks how loose it is."""
         C = spline(pts, n)
-        if o.on_scalp and hang == 0.0:
-            C = over(C, 0.25 * (w * 0.62 if th is None else th))
         s = np.linspace(0, 1, n)
         th = w * 0.62 if th is None else th
         prof = np.where(
@@ -95,18 +155,17 @@ class Hair:
         o.hang.append(np.repeat(hang * s, seg))
         o.n += n * seg
 
-    def ball(o, c, r, nu=12, nv=7, strip=6, line=None):
-        """A closed mass; `line` gives the lowest elevation at an azimuth (for caps)."""
+    def ball(o, c, r, nu=12, nv=7, strip=6):
+        """A closed mass."""
         P = np.zeros((nu, nv, 3))
         for i in range(nu):
-            az = i / nu * 360 - 180
-            lo = -90 if line is None else line(az)
             for j in range(nv):
-                e = np.radians(90 + (lo - 90) * j / (nv - 1))
-                a = np.radians(az)
+                a, e = np.radians(i / nu * 360 - 180), np.radians(90 - 180 * j / (nv - 1))
                 P[i, j] = c + r * np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)])
-        if o.on_scalp and line is not None:
-            P = over(P, 0.045)
+        o.shell(P, strip)
+
+    def shell(o, P, strip=6):
+        nu, nv = P.shape[:2]
         for i in range(nu):
             for j in range(nv - 1):
                 q = [(i, j), (i, j + 1), ((i + 1) % nu, j + 1), ((i + 1) % nu, j)]
@@ -116,18 +175,20 @@ class Hair:
         o.hang.append(np.zeros(nu * nv))
         o.n += nu * nv
 
-    def cap(o, line, h=0.0, nu=26, nv=8):
-        o.ball(C0, R0 * (1.0 + h), nu, nv, 6, line)
+    def cap(o, h=0.03, up=2.0, nape=-90, nv=7):
+        """The mass under the locks: over the skin, and into it along the hairline."""
+        half = [0, 14, 28, 38, 45, 50, 55, 61, 67, 78, 90, 100, 115, 140]
+        az = [-180, *[-a for a in half[:0:-1]], *half]
+        P = np.zeros((len(az), nv, 3))
+        for i, a in enumerate(az):
+            lo = max(float(natural(a)) + up, nape)
+            for j in range(nv):
+                t = j / (nv - 1)
+                P[i, j] = on(a, 90 + (lo - 90) * t, h * (1 - t**6) - 0.012 * t**6)
+        o.shell(P)
 
     def done(o):
         return dict(P=np.concatenate(o.P), F=o.F, uv=o.uv, hang=np.concatenate(o.hang))
-
-
-def hairline(front=40, temple=22, ear=4, nape=-46):
-    """Elevation of the hairline by azimuth: forehead, temples, sideburns, over the ear, nape."""
-    x = [0, 22, 40, 54, 64, 76, 86, 98, 114, 180]
-    y = [front - 17, front - 18, front - 21, temple - 16, temple - 38, ear - 40, ear - 25, ear - 24, nape * 0.92, nape - 4]
-    return lambda az: float(np.interp(abs(az), x, y))
 
 
 STYLES = {}
@@ -138,129 +199,166 @@ def style(fn):
     return fn
 
 
-def swept(h, line, up=0.06, w=0.18, back=165, end=-30, tip=0.2, rows=9):
-    """Locks from the hairline back over the skull, both sides of a parting."""
+FRONT, EAR = 0.40, 0.56  # shares of the contour: sideburn's tip, top of the ear
+
+
+def root(t, h=-0.01, into=1.0):
+    """A point on the hairline, `t` 0 at the forehead's middle and 1 at the nape."""
+    C = contour()
+    az, el = turned(C[int(round(t * (len(C) - 1)))])
+    if t > 0.97:
+        az = 180.0
+    return az, el + into, h
+
+
+def drawn(h, ends, up=0.05, w=0.17, rows=12, tip=0.3, flat=0.55, n=9):
+    """Hair drawn back from forehead, temples and sideburns. `ends(s, t)` gives the last points."""
     for k in range(rows):
-        t = (k + 0.5) / rows
+        t = (k + 0.35) / (rows - 0.4)
+        az, el, _ = root(FRONT * t)
+        ww = w * (0.92 + 0.16 * (k % 2)) * (1 - 0.25 * t)
         for s in (1, -1):
-            az = s * (2 + 76 * t)
-            e0 = line(az) + 1
             h.lock(
                 [
-                    on(az, e0, 0.0),
-                    on(az + s * (2 + 14 * t), e0 + 14 - 2 * t, 0.07 + up * (1 - t)),
-                    on(s * (24 + 88 * t), 80 - 78 * t, 0.09 + 0.02 * (k % 2)),
-                    on(s * (168 - 30 * t), max(44 - 58 * t, end + 12), 0.09),
-                    on(s * (back - 14 * t), end - 8 * (k % 2), 0.05),
+                    on(s * az, el, -0.015),
+                    on(s * (az + 3 + 8 * t), el + 12 + 5 * t, 0.045 + up * (1 - t)),
+                    on(s * (26 + 68 * t), 78 - 66 * t, 0.075 + up * 0.8 * (1 - t) + 0.015 * (k % 2)),
+                    *ends(s, t),
                 ],
-                w * (0.9 + 0.2 * (k % 2)),
-                n=9,
-                root=0.32,
-                tip=tip,
+                ww, ww * flat, n=n, root=0.42, tip=tip, peak=0.35,
             )
+
+
+def lifted(h, end, rows=7, w=0.16, tip=0.4):
+    """Hair drawn up from behind the ears and the nape to one place."""
+    for k in range(rows):
+        t = k / (rows - 1)
+        az, el, _ = root(EAR + 0.04 + (0.96 - EAR) * t)
+        for s in (1, -1) if k < rows - 1 else (1,):
+            h.lock([on(s * az, el, -0.015), on(s * (az + 5 * (1 - t)), el + 20, 0.05), on(s * (az * 0.6 + 72), (el + 20 + 40) / 2, 0.075), end], w, w * 0.55, n=8, root=0.45, tip=tip)
+
+
+def behind(h, down=0.0, w=0.12):
+    """Short hair over and behind the ear, combed back."""
+    for k in range(5):
+        az, el, _ = root(EAR - 0.08 + 0.055 * k)
+        for s in (1, -1):
+            h.lock([on(s * (az - 3), el + 1, -0.015), on(s * (az + 9), el + 7, 0.035), on(s * (az + 24), el + 2 - down, 0.05), on(s * (az + 40), el - 8 - 2 * down, 0.03)], w, w * 0.55, n=7, root=0.4, tip=0.2)
 
 
 @style
 def cropped():
     """Short, with volume on top."""
-    h = Hair(True)
-    line = hairline(42, 24, 6, -40)
-    h.cap(line, 0.035)
-    for ring, (e, m, L) in enumerate(((76, 7, 34), (56, 12, 34), (38, 14, 30), (18, 13, 26), (-4, 10, 22), (-22, 8, 20))):
+    h = Hair()
+    h.cap(0.05)
+    for ring, (e, m, L) in enumerate(((78, 7, 30), (60, 12, 30), (42, 15, 26), (26, 17, 22), (10, 15, 20), (-8, 11, 20), (-26, 9, 20), (-44, 7, 18))):
         for i in range(m):
             az = (i + 0.5 * (ring % 2)) / m * 360 - 180
-            if e < line(az) + 4:
+            low = float(natural(az))
+            if e < low + 3:
                 continue
             fwd = 1 if abs(az) < 60 else 0
-            e2 = max(e - L * (0.55 if fwd else 1), line(az) - 5)
-            twist = 16 * np.sign(az + 0.01) * (1 - fwd) + 14 * fwd
-            h.lock([on(az - twist * 0.4, e + 8, 0.05), on(az, (e + e2) / 2 + 5, 0.13 - 0.012 * ring), on(az + twist, e2, 0.055)], 0.19, n=5, seg=5, tip=0.12, root=0.6)
+            e2 = max(e - L * (0.7 if fwd else 1), low - 3)
+            twist = 10 * np.sign(az + 0.01) * (1 - fwd) + 12 * fwd
+            tall = 0.13 - 0.013 * ring
+            h.lock([on(az - twist * 0.5, e + 9, 0.03), on(az, (e + e2) / 2 + 4, max(tall, 0.05)), on(az + twist, e2, 0.02)], 0.17, 0.095, n=5, seg=5, tip=0.10, root=0.6)
+    for s in (1, -1):  # sideburns
+        for a, e, l in ((50, 6, 20), (55, -4, 20), (60, -12, 17)):
+            h.lock([on(s * (a + 6), e + 14, 0.02), on(s * (a + 2), e, 0.035), on(s * (a + 1), e - l, -0.005)], 0.085, 0.05, n=5, seg=5, tip=0.10, root=0.5)
     return h.done()
 
 
 @style
 def side_part():
-    h = Hair(True)
-    line = hairline(44, 26, 6, -42)
-    h.cap(line, 0.03)
-    for k in range(8):  # the big sweep across, from the parting
-        t = k / 7
-        a = 26 + 34 * t * t
-        h.lock([on(a, line(26) + 4 + 44 * t, 0.02), on(2 - 60 * t, 46 + 30 * t, 0.17 - 0.05 * t), on(-40 - 62 * t, 34 + 12 * t, 0.14 - 0.02 * t), on(-68 - 60 * t, 4 + 4 * t, 0.09), on(-86 - 56 * t, -16 - 14 * t, 0.04)], 0.20, n=9, root=0.4, tip=0.12)
+    h = Hair()
+    h.cap(0.04)
+    part = 24
+    for k in range(9):  # the big sweep across, from the parting
+        t = k / 8
+        e0 = float(natural(part)) + 2 + 56 * t
+        a, e, _ = root(FRONT * (0.36 + 0.60 * t))
+        back = max(0.0, t - 0.25) / 0.75
+        h.lock(
+            [on(part - 2, e0, 0.0), on(-4 - 40 * t, e0 + 12 - 8 * t, 0.17 - 0.06 * t), on(-(a + 2 + 62 * back), 30 - 10 * back, 0.13 - 0.02 * t), on(-(a + 14 + 78 * back), 4 - 6 * back, 0.085), on(-(96 + 66 * back), -18 - 16 * back, 0.03)],
+            0.19, 0.11, n=10, root=0.35, tip=0.12,
+        )
     for k in range(6):
         t = k / 5
-        a = 30 + 34 * t * t
-        h.lock([on(a, line(30) + 4 + 40 * t, 0.02), on(54 + 40 * t, 24 + 18 * t, 0.09), on(74 + 46 * t, -2 + 6 * t, 0.07), on(92 + 48 * t, -20 - 12 * t, 0.03)], 0.18, n=7, root=0.4, tip=0.12)
-    for s in (1, -1):  # temples and sideburns
-        for k in range(3):
-            az = s * (57 + 9 * k)
-            h.lock([on(az, line(az) + 3, 0.0), on(az + s * 14, line(az) + 15, 0.05), on(s * 104, -8 - 3 * k, 0.05), on(s * 128, -30 - 4 * k, 0.03)], 0.15, 0.08, n=6, root=0.35, tip=0.1)
+        e0 = float(natural(part)) + 2 + 56 * t
+        h.lock([on(part + 2, e0, 0.0), on(part + 18 + 26 * t, e0 - 6 - 10 * t, 0.085), on(64 + 50 * t, 14 + 4 * t, 0.08), on(94 + 56 * t, -14 - 18 * t, 0.03)], 0.17, 0.10, n=8, root=0.35, tip=0.12)
+    for s in (1, -1):  # temples and sideburns, combed back over the ear
+        for k in range(5):
+            a, e, _ = root(FRONT * (0.52 + 0.105 * k))
+            h.lock([on(s * a, e, -0.015), on(s * (a + 7), e + 11, 0.04), on(s * (82 + 3 * k), 6 - 2 * k, 0.055), on(s * 112, -16 - 5 * k, 0.03)], 0.12, 0.07, n=7, root=0.4, tip=0.12)
+    behind(h, 6)
     for i in range(9):
         az = 180 + (i - 4) * 17
-        h.lock([on(az, 66, 0.07), on(az, 14, 0.11), on(az, -26, 0.07), on(az, -46, 0.02)], 0.20, n=6, tip=0.1)
+        h.lock([on(az, 70, 0.05), on(az, 34, 0.14), on(az, 0, 0.10), on(az, -34, 0.06), on(az, max(float(natural(az)), -62) - 2, 0.0)], 0.20, 0.11, n=7, tip=0.12)
     return h.done()
 
 
 @style
 def swept_back():
-    h = Hair(True)
-    line = hairline(46, 30, 8, -44)
-    h.cap(line, 0.03)
-    swept(h, line, end=-34, tip=0.12)
-    for i in range(5):
-        az = 180 + (i - 2) * 22
-        h.lock([on(az, 60, 0.08), on(az, 10, 0.11), on(az, -40, 0.06), on(az, -58, 0.12)], 0.2, n=7, tip=0.08)
+    h = Hair()
+    h.cap(0.04)
+    drawn(h, lambda s, t: [on(s * (158 - 34 * t), 34 - 44 * t, 0.12), on(s * (168 - 40 * t), -34 - 10 * t, 0.05)], up=0.08, tip=0.12)
+    behind(h, 8)
+    for i in range(7):
+        az = 180 + (i - 3) * 20
+        h.lock([on(az, 74, 0.05), on(az, 40, 0.15), on(az, 4, 0.10), on(az, -40, 0.08), on(az, max(float(natural(az)), -64) - 3, 0.02)], 0.2, 0.11, n=7, tip=0.08)
     return h.done()
 
 
-def falls(h, bottom, wave=0.03, spread=1.0, n=11, front=True):
-    """Long locks from the parting down past the shoulders or to the jaw."""
+def falls(h, bottom, wave=0.03, spread=1.0, n=12):
+    """Long locks from the middle parting, past temples and ears, to the jaw or the shoulders."""
     for s in (1, -1):
-        for k in range(11):
-            t = k / 10
-            az = s * (34 + 146 * t)
-            near = max(0.0, 1 - 3.3 * t)  # the first locks part at the hairline itself
-            e0 = 60 - 10 * np.sin(t * np.pi) - 17 * near
-            foot = on(az, 0, 0.10 * spread)
-            back = ss(0.3, 0.8, t)
+        for k in range(12):
+            t = k / 11
+            az = 50 + 130 * t
+            near = max(0.0, 1 - 2.6 * t)  # the first ones run along the hairline
+            part = float(natural(0)) + 1.5 + 88 * min(1.0, 1.25 * t)
+            foot = around(s * az, -4, (0.05 - 0.27 * float(ss(100, 180, az))) * spread)
+            back = float(ss(0.3, 0.8, t))
             y = bottom + 0.12 * (k % 2) + (0.10 if k == 0 else 0)
-            pts = [on(s * 4 + az * 0.10, 66 - 8 * (1 - t) - 26 * near, 0.05), on(az * 0.85, e0, 0.12), foot + [0, 0.05, 0.02]]
-            for j, u in enumerate((0.45, 0.75, 1.0)):
+            pts = [
+                on(s * 1.5, part, 0.0),
+                on(s * (az * 0.52), 31 * near + (66 - 6 * t) * (1 - near), 0.09),
+                on(s * (az * 0.93), 13 * near + (38 - 6 * t) * (1 - near), 0.13 + 0.07 * float(ss(110, 180, az))),
+                foot,
+            ]
+            for m, u in enumerate((0.45, 0.75, 1.0)):
                 yy = foot[1] + (y - foot[1]) * u
                 r = 1 - 0.10 * u * back
-                pts.append([foot[0] * r + wave * np.sin(j * 2.2 + k) * 1.5, yy, C0[2] + (foot[2] - C0[2]) * r + wave * np.cos(j * 2 + k)])
-            h.lock(pts, 0.19, 0.11, n=n, tip=0.12, peak=0.5, hang=1.0)
+                pts.append([foot[0] * r + wave * np.sin(m * 2.2 + k) * 1.5, yy, C0[2] + (foot[2] - C0[2]) * r + wave * np.cos(m * 2 + k)])
+            h.lock(pts, 0.19, 0.10, n=n, root=0.35, tip=0.12, peak=0.5, hang=1.0)
 
 
 @style
 def long_loose():
-    h = Hair(True)
-    h.cap(hairline(44, 24, -4, -50), 0.055)
+    h = Hair()
+    h.cap(0.06)
     falls(h, 5.55, 0.05)
     return h.done()
 
 
 @style
 def bob():
-    h = Hair(True)
-    h.cap(hairline(42, 22, -4, -50), 0.055)
+    h = Hair()
+    h.cap(0.06)
     falls(h, 6.42, 0.015, 1.25, 9)
     for k in range(5):  # fringe
         t = k / 4
-        h.lock([on(10 - 10 * t, 64, 0.06), on(20 - 40 * t, 50, 0.13), on(24 - 52 * t, 26 + 4 * abs(t - 0.5), 0.10), on(26 - 56 * t, 5 + 8 * abs(t - 0.5), 0.07)], 0.16, 0.08, n=6, tip=0.15)
+        h.lock([on(10 - 10 * t, 64, 0.06), on(20 - 40 * t, 50, 0.13), on(24 - 52 * t, 26 + 4 * abs(t - 0.5), 0.09), on(26 - 56 * t, 5 + 8 * abs(t - 0.5), 0.05)], 0.16, 0.08, n=6, tip=0.15)
     return h.done()
 
 
 @style
 def bun():
-    h = Hair(True)
-    line = hairline(46, 28, 4, -48)
-    h.cap(line, 0.02)
-    swept(h, line, up=0.03, w=0.17, back=172, end=14, tip=0.45)
-    for i in range(7):
-        az = 180 + (i - 3) * 20
-        h.lock([on(az, -46, 0.02), on(az, -20, 0.08), on(180 + (i - 3) * 8, 14, 0.10)], 0.17, n=6, tip=0.5, root=0.5)
-    c = np.array([0, 7.98, -1.02])
+    h = Hair()
+    h.cap(0.03)
+    c = np.array([0, 7.88, -0.76])
+    drawn(h, lambda s, t: [on(s * (166 - 10 * t), 40 - 18 * t, 0.10), c + [s * 0.16, 0.06 - 0.12 * t, 0.22]], up=0.04, tip=0.45)
+    lifted(h, c + [0, -0.05, 0.22])
     h.ball(c, np.array([0.38, 0.36, 0.32]), 10, 6)
     for i in range(7):
         a0 = i / 7 * 2 * np.pi
@@ -270,7 +368,7 @@ def bun():
             p.append(c + [r * np.cos(a), r * np.sin(a), -0.33 * np.cos(np.pi * (0.16 + 0.62 * t)) * -1 * (1 if t < 2 else 1) * -1])
         h.lock(p, 0.13, 0.08, n=6, cen=c, tip=0.3)
     for s in (1, -1):
-        h.lock([on(s * 40, 34, 0.04), on(s * 52, 8, 0.10), [s * 0.88, 6.75, 0.72], [s * 0.80, 6.40, 0.80]], 0.055, 0.035, n=7, tip=0.05, hang=0.6)
+        h.lock([on(s * 46, 14, 0.0), on(s * 52, -4, 0.06), [s * 0.82, 6.95, 0.80], [s * 0.76, 6.52, 0.86]], 0.055, 0.035, n=7, tip=0.05, hang=0.6)
     return h.done()
 
 
@@ -294,95 +392,126 @@ def plait(h, path, w, turns=6, n=None, hang=1.0):
         h.lock([e - d * 0.05, e + d * 0.16 + S[-1] * 0.05 * (i - 1), e + d * 0.34 + S[-1] * 0.03 * (i - 1)], w * 0.42, n=5, seg=5, tip=0.05, hang=hang)
 
 
+def one_braid(path, turns):
+    """Drawn back into one braid."""
+    h = Hair()
+    h.cap(0.03)
+    drawn(h, lambda s, t: [on(s * (160 - 16 * t), 24 - 34 * t, 0.10), on(172, -40, 0.10)], up=0.06, tip=0.4)
+    behind(h, 4)
+    for i in range(5):
+        az = 180 + (i - 2) * 24
+        h.lock([on(az, 62, 0.06), on(az, 10, 0.11), on(172, -40, 0.10)], 0.2, 0.11, n=7, tip=0.4)
+    plait(h, [on(172, -34, 0.12), *path], 0.17, turns)
+    return h.done()
+
+
 @style
 def braid():
-    """Drawn back into one braid over the shoulder."""
-    h = Hair(True)
-    line = hairline(46, 28, 2, -50)
-    h.cap(line, 0.02)
-    swept(h, line, up=0.05, back=176, end=-32, tip=0.4)
-    plait(h, [on(170, -38, 0.05), [0.45, 6.35, -0.80], [0.95, 5.95, -0.25], [1.02, 5.55, 0.62], [0.88, 4.95, 1.18], [0.80, 4.45, 1.30]], 0.17, 7)
+    """Over the shoulder and down the chest."""
+    return one_braid([[0.40, 6.45, -0.62], [0.95, 5.95, -0.25], [1.02, 5.55, 0.62], [0.88, 4.95, 1.18], [0.80, 4.45, 1.30]], 7)
+
+
+@style
+def braid_tucked():
+    """The same, its end inside a shawl or scarf."""
+    return one_braid([[0.20, 6.40, -0.60], [0.24, 6.00, -0.40], [0.26, 5.60, -0.16]], 3)
+
+
+def two_braids(path, turns):
+    h = Hair()
+    h.cap(0.03)
+    for s in (1, -1):
+        tie = np.array([s * 0.80, 6.82, 0.0])
+        for k in range(8):
+            t = k / 7
+            a, e, _ = root(FRONT * (0.10 + 0.62 * t))
+            z = max(0.0, 1 - 1.6 * t)
+            h.lock([on(s * 1.5, float(natural(0)) + 1 + 60 * t, 0.0), on(s * (a * z + (30 + 50 * t) * (1 - z)), (e + 9) * z + (52 - 10 * t) * (1 - z), 0.085), on(s * (66 + 44 * t), 6 + 4 * t, 0.075), on(s * (96 + 12 * t), -14, 0.08), tie], 0.18, 0.10, n=9, root=0.4, tip=0.45)
+        for k in range(4):  # sideburns
+            a, e, _ = root(FRONT * (0.62 + 0.11 * k))
+            h.lock([on(s * a, e, -0.015), on(s * (a + 8), e + 13, 0.035), on(s * 84, 4 - 2 * k, 0.05), on(s * 104, -20, 0.05), tie], 0.11, 0.065, n=8, root=0.4, tip=0.4)
+        for k in range(6):  # the back, drawn forward to the braids
+            t = k / 5
+            h.lock([on(s * 178, 72 - 118 * t, 0.0), on(s * 156, 62 - 104 * t, 0.075), on(s * (116 + 10 * t), 14 - 50 * t, 0.09), tie], 0.20, 0.10, n=7, root=0.45, tip=0.45)
+        plait(h, [tie, *([s * x, y, z] for x, y, z in path)], 0.17, turns)
     return h.done()
 
 
 @style
 def twin_braids():
-    h = Hair(True)
-    line = hairline(44, 24, -2, -50)
-    h.cap(line, 0.02)
-    for s in (1, -1):
-        for k in range(8):
-            t = k / 7
-            az = s * (10 + 160 * t)
-            h.lock([on(s * 2 + az * 0.05, 32 + 50 * t, 0.03), on(s * (26 + 60 * t), 32 + 16 * t, 0.10), on(s * (70 + 40 * t), 8, 0.10), [s * 0.86, 6.78, -0.05]], 0.19, n=8, tip=0.45)
-        for k in range(6):  # the back, drawn forward to the braids
-            t = k / 5
-            h.lock([on(s * 178, 72 - 110 * t, -0.03), on(s * 156, 64 - 102 * t, 0.075), on(s * (112 + 14 * t), 22 - 50 * t, 0.10), [s * 0.86, 6.78, -0.05]], 0.20, 0.075, n=7, root=0.45, tip=0.45)
-        plait(h, [[s * 0.86, 6.82, -0.05], [s * 1.00, 6.40, 0.15], [s * 0.98, 5.85, 0.62], [s * 0.86, 5.10, 1.16], [s * 0.80, 4.60, 1.28]], 0.17, 6)
-    return h.done()
+    return two_braids([(0.98, 6.40, 0.15), (0.98, 5.85, 0.62), (0.86, 5.10, 1.16), (0.80, 4.60, 1.28)], 6)
+
+
+@style
+def twin_braids_tucked():
+    return two_braids([(0.86, 6.42, 0.06), (0.76, 5.95, 0.14), (0.62, 5.50, 0.16)], 3)
 
 
 @style
 def curls():
-    h = Hair(True)
-    line = hairline(44, 22, -2, -46)
-    h.cap(line, 0.06)
-    for ring, (e, m) in enumerate(((80, 5), (58, 11), (36, 15), (14, 15), (-8, 13), (-30, 9))):
-        for i in range(m):
-            az = (i + 0.5 * (ring % 2)) / m * 360 - 180 + rng.uniform(-5, 5)
-            if e < line(az) - 4:
-                continue
-            c = on(az, e, 0.17)
-            n = (c - C0) / np.linalg.norm(c - C0)
-            t1 = np.cross(n, [0.3, 1, 0.1])
-            t1 /= np.linalg.norm(t1)
-            t2 = np.cross(n, t1)
-            r, d = 0.17, rng.choice([-1, 1])
-            p = [c + (t1 * np.cos(a * d) + t2 * np.sin(a * d)) * r * (1 - a / 11) + n * 0.035 * a / 2 for a in np.linspace(0, 5.6, 6)]
-            h.lock(p, 0.145, 0.12, n=7, seg=5, tip=0.25, root=0.4, cen=c - n * 0.4)
+    h = Hair()
+    h.cap(0.07)
+    rings = [(82, 4), (62, 10), (42, 14), (24, 17), (7, 15), (-12, 13), (-30, 10), (-48, 7)]
+    spots = [((i + 0.5 * (k % 2)) / m * 360 - 180 + rng.uniform(-5, 5), e) for k, (e, m) in enumerate(rings) for i in range(m)]
+    edge = [root(FRONT * t, into=5) for t in (0.0, 0.16, 0.32, 0.47, 0.62, 0.77, 0.92)]
+    spots = [(a, e) for a, e in spots if e > natural(a) + (9 if abs(a) < 62 else 3)] + [(s * a, e) for a, e, _ in edge for s in ((1, -1) if a > 3 else (1,))]
+    for az, e in spots:
+        small = 1 - 0.35 * float(ss(30, 0, e - natural(az)))
+        c = on(az, e, 0.13 * small)
+        n = (c - C0) / np.linalg.norm(c - C0)
+        t1 = np.cross(n, [0.3, 1, 0.1])
+        t1 /= np.linalg.norm(t1)
+        t2 = np.cross(n, t1)
+        r, d = 0.17 * small, rng.choice([-1, 1])
+        p = [c + (t1 * np.cos(a * d) + t2 * np.sin(a * d)) * r * (1 - a / 11) + n * 0.035 * a / 2 for a in np.linspace(0, 5.6, 6)]
+        h.lock(p, 0.145 * small, 0.12 * small, n=7, seg=5, tip=0.25, root=0.4, cen=c - n * 0.4)
     return h.done()
 
 
 @style
 def thin():
     """An old crown of hair around a bald top."""
-    h = Hair(True)
+    h = Hair()
     for s in (1, -1):
-        for k in range(9):
-            t = k / 8
-            az = s * (72 + 108 * t)
-            h.lock([on(az - s * 8, 26 - 4 * t, 0.0), on(az, 10, 0.055), on(az + s * 8, -14 - 18 * t, 0.055), on(az + s * 12, -28 - 20 * t, 0.02)], 0.17, 0.08, n=6, tip=0.12)
+        for k in range(4):  # sideburns
+            a, e, _ = root(FRONT * (0.70 + 0.09 * k))
+            h.lock([on(s * a, e, -0.015), on(s * (a + 7), e + 12, 0.03), on(s * 88, 2 - 2 * k, 0.045), on(s * 112, -16 - 6 * k, 0.02)], 0.11, 0.06, n=7, root=0.4, tip=0.12)
+        for k in range(10):
+            t = k / 9
+            az = s * (68 + 112 * t)
+            h.lock([on(az - s * 8, 20 - 4 * t, -0.02), on(az, 4, 0.02), on(az + s * 8, -14 - 18 * t, 0.03), on(az + s * 10, max(-28 - 26 * t, float(natural(az))), 0.01)], 0.17, 0.055, n=7, tip=0.12, root=0.12)
     return h.done()
 
 
 @style
 def topknot():
-    """Shaved sides, the top tied up."""
-    h = Hair(True)
-    top = lambda az: float(np.interp(abs(az), [0, 40, 70, 110, 180], [46, 44, 40, 36, 20]))
-    h.cap(top, 0.02)
-    for i in range(16):
-        az = i / 16 * 360 - 180
-        h.lock([on(az, top(az) - 1, 0.02), on(az, (top(az) + 80) / 2, 0.10), on(175, 72, 0.12)], 0.18, n=6, tip=0.5)
-    b = on(175, 74, 0.10)
+    """Swept up from the hairline all round and tied at the crown."""
+    h = Hair()
+    h.cap(0.03)
+    b = on(180, 66, 0.12)
+    drawn(h, lambda s, t: [b], up=0.03, tip=0.45, rows=11, n=8)
+    lifted(h, b)
     for i in range(6):
         a = i / 6 * 2 * np.pi
         d = np.array([np.cos(a), 0, np.sin(a)])
-        h.lock([b, b + [0, 0.22, -0.10] + d * 0.10, b + [0, 0.18, -0.42] + d * 0.17, b + [0, -0.30, -0.66] + d * 0.12], 0.12, n=7, tip=0.06, cen=b, hang=0.5)
+        h.lock([b, b + [0, 0.16, -0.10] + d * 0.11, b + [0, 0.05, -0.36] + d * 0.17, b + [0, -0.42, -0.42] + d * 0.10], 0.12, n=7, tip=0.06, cen=b, hang=0.5)
     return h.done()
 
 
 @style
 def crest():
     """Swept up and back in one bold wave."""
-    h = Hair(True)
-    line = hairline(44, 34, 16, -20)
-    h.cap(line, 0.02)
+    h = Hair()
+    h.cap(0.03)
     for k in range(5):
         for s in (-1, 0, 1):
             t = k / 4
             h.lock([on(s * (10 + 8 * t), 48 + 30 * t, 0.04), on(s * (12 + 10 * t), 62 + 26 * t, 0.27 - 0.05 * abs(s)), on(180 - s * 26, 78 - 34 * t, 0.22), on(180 - s * 20, 52 - 40 * t, 0.14)], 0.21, n=8, tip=0.05)
-    swept(h, line, w=0.15, end=-10, rows=6)
+    drawn(h, lambda s, t: [on(s * (150 - 26 * t), 26 - 38 * t, 0.07), on(s * (160 - 34 * t), -26 - 16 * t, 0.03)], up=0.03, w=0.15, tip=0.12, rows=10)
+    behind(h, 8)
+    for i in range(7):
+        az = 180 + (i - 3) * 20
+        h.lock([on(az, 30, 0.05), on(az, -14, 0.08), on(az, max(float(natural(az)), -60) - 2, 0.0)], 0.18, 0.09, n=6, tip=0.1)
     return h.done()
 
 
@@ -408,7 +537,7 @@ def chin(x, y, h=0.05):
 
 @style
 def beard_short():
-    h = Hair(True)
+    h = Hair()
     for s in (1, -1):
         for k in range(7):
             t = k / 6
@@ -441,14 +570,14 @@ def big_beard(h, bottom, width=1.0, forks=0):
 
 @style
 def beard_full():
-    h = Hair(True)
+    h = Hair()
     big_beard(h, 5.55)
     return h.done()
 
 
 @style
 def beard_braided():
-    h = Hair(True)
+    h = Hair()
     big_beard(h, 5.75, 1.05)
     for x in (-0.24, 0.24):
         plait(h, [[x, 6.10, 1.30], [x * 1.05, 5.60, 1.42], [x, 5.10, 1.46]], 0.12, 5, hang=0.5)
@@ -457,7 +586,7 @@ def beard_braided():
 
 @style
 def moustache():
-    h = Hair(True)
+    h = Hair()
     for s in (1, -1):
         h.lock([chin(s * 0.02, 6.71, 0.05), chin(s * 0.20, 6.67, 0.10), chin(s * 0.40, 6.55, 0.12), [s * 0.58, 6.66, 1.02]], 0.09, 0.07, n=8, root=0.7, tip=0.05, cen=np.array([0, 6.6, 0.3]))
     return h.done()
@@ -472,10 +601,29 @@ def skull(U, ids):
 
 
 def fit(U, ids):
-    """Scale and offset that carry hair from the canonical head to another one."""
+    """Scale and offset that carry hair from the canonical head to another one:
+    as close as they can lie with next to nothing of the scalp showing through."""
+    from scipy.optimize import least_squares
+
     a, b = skull(canonical()[ids], ids), skull(U[ids], ids)
     k = np.array([b[0] / a[0], b[1] / a[1], (b[2] - b[3]) / (a[2] - a[3])])
-    return k, np.array([0, 7.24 * (1 - k[1]), b[3] - a[3] * k[2]])
+    first = np.r_[k, 7.24 * (1 - k[1]), b[3] - a[3] * k[2]]
+    A = canonical()[ids]
+    d = (A - C0) / R0
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    low = natural(np.degrees(np.arctan2(d[:, 0], d[:, 2])))
+    hairy = (np.degrees(np.arcsin(d[:, 1])) > low + 1) & ((np.abs(A[:, 0]) < 0.79) | (A[:, 1] > 7.76)) & (A[:, 1] > 6.9)  # not the ears
+    A, B = A[hairy], U[ids][hairy]
+
+    def gap(p):
+        o = np.array([0, p[3], p[4]])
+        c = C0 * p[:3] + o
+        n = (B - c) / np.linalg.norm(B - c, axis=1, keepdims=True)
+        g = ((A * p[:3] + o - B) * n).sum(1) - 0.012
+        return np.where(g < 0, 7 * g, g)
+
+    p = least_squares(gap, first).x
+    return p[:3], np.array([0, p[3], p[4]])
 
 
 def fit_beard(U, ids):

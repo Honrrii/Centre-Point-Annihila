@@ -16,7 +16,7 @@ Run it in a scratch folder: it caches slow steps in the current directory.
 | `heads.py`, `faces.py`, `face.py` | the shared head, the people's faces, their paint |
 | `bodies.py` | 24 body builds in five skeleton families |
 | `garments.py`, `cloth.py` | clothes cut to every build, their paint |
-| `hairs.py` | hair and beards |
+| `hairs.py` | hair and beards; `LINE` is the natural hairline, which the styles start from and `marks.py` paints roots along |
 | `clips.py` | every clip, solved for each family's own joints |
 | `beasts.py`, `sculpt.py` | animal heads, coats, tails, paws, hooves, talons |
 | `bones.py` | skulls carved from each head, loose bones |

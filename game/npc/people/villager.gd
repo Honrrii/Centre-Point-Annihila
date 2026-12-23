@@ -18,6 +18,8 @@ const BONELESS := ["mushroom", "construct"]
 const CLIP_BLEND := 0.28
 ## Worn under a belt, these need the wider one.
 const BULKY := ["vest", "jerkin", "coat", "robe_top", "skirt_short", "skirt_long", "apron"]
+## How far a head cocks to one side when something catches its eye, in radians.
+const TILTS := {"strixis": 0.7, "wolf": 0.4, "lynx": 0.3, "otter": 0.35, "deer": 0.25}
 const SITTING := ["sit", "sit_talk", "eat", "doze", "sew", "sit_ground"]
 ## Speed each gait was drawn for, and strides per second at that speed.
 const GAITS := {"walk": [1.5, 0.95], "run": [4.2, 1.45], "carry_walk": [1.5, 0.95]}
@@ -68,6 +70,8 @@ var _clock := 0.0
 var _speed := 0.0
 var _blink := 3.0
 var _look := Vector2.ZERO
+var _tilt := 0.0
+var _glance := -1.0
 var _look_at: Variant = null
 var _warned := {}
 var _tool := MeshInstance3D.new()
@@ -207,7 +211,8 @@ func set_mark(id: String, value: float) -> void:
 func show_marks() -> void:
 	var known := PeopleKit.marks(recipe.head)
 	var any := recipe.marks.values().any(func(v: float) -> bool: return v > 0.0)
-	if not is_built or known.is_empty() or not (any or _marked):
+	var line := _hairline()
+	if not is_built or known.is_empty() or not (any or _marked or line > 0.0):
 		return
 	_marked = true
 	var head_layer := recipe.face if _head.has("fits") else "head_" + str(_head.kin)
@@ -218,11 +223,23 @@ func show_marks() -> void:
 	var amounts := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 	for i: int in known[2].size():
 		amounts[i / 3][i % 3] = recipe.marks.get(known[2][i], 0.0)
+	var ink := recipe.ink
+	if not any and line <= 0.0:  # what the shader takes when nothing was ever said
+		on = Vector4(-1.0, 0.0, 0.0, 0.0)
+		ink = Color(0.10, 0.16, 0.22)
+	var roots := Color(recipe.palette(VillagerRecipe.Slot.HAIR)[0].darkened(0.2), line) if line > 0.0 else Color(0, 0, 0, 0)
 	for m: MeshInstance3D in [body, _far]:
 		m.set_instance_shader_parameter("marks_on", on)
-		for i in int(known[1]):
+		for i in amounts.size():
 			m.set_instance_shader_parameter("marks_" + "abcde"[i], amounts[i])
-		m.set_instance_shader_parameter("marks_ink", recipe.ink)
+		m.set_instance_shader_parameter("marks_ink", ink)
+		m.set_instance_shader_parameter("marks_roots", roots)
+
+## Where painted roots start: 0 for none, 0.5 at the natural line, more is lower.
+func _hairline() -> float:
+	if not _head.has("fits") or recipe.hair in ["", "thin"]:
+		return 0.0
+	return 0.54 if _head.kin == "dwarf" else 0.5
 
 func _redo(what: String) -> void:
 	if _task >= 0:
@@ -441,16 +458,36 @@ func _small_motions(delta: float) -> void:
 		var to: Vector3 = global_basis.inverse() * ((_look_at as Vector3) - h)
 		if to.z < 0.4 * Vector2(to.x, to.y).length():
 			want = Vector2(clampf(atan2(-to.x, -to.z), -1.0, 1.0), clampf(atan2(to.y, Vector2(to.x, to.z).length()), -0.4, 0.4))
-	_look = _look.lerp(want, minf(1.0, delta * 5.0))
+	var tilt := 0.0
+	if _look_at == null and _speed < 0.15 and not talking and animation.current_animation.begins_with("idle"):
+		# Nobody stands like a post: every few seconds the eyes go somewhere else.
+		var beat := _clock / 3.7
+		if floorf(beat) != _glance:
+			_glance = floorf(beat)
+			if _chance(1) < 0.4:
+				_blink = minf(_blink, 0.0)  # a turning head blinks
+		if _chance(2) < 0.6:
+			want = Vector2((_chance(3) - 0.5) * 0.9, (_chance(4) - 0.6) * 0.24)
+			tilt = (_chance(5) - 0.5) * float(TILTS.get(_head.kin, 0.0))
+	_tilt = lerpf(_tilt, tilt, minf(1.0, delta * 4.0))
+	_look = _look.lerp(want, minf(1.0, delta * (5.0 if _look_at != null else 3.0)))
 	for b in ["neck_01", "head"]:
-		var q := Quaternion(Vector3.UP, _look.x * 0.5) * Quaternion(Vector3.RIGHT, _look.y * 0.5)
+		var q := Quaternion(Vector3.UP, _look.x * 0.5) * Quaternion(Vector3.RIGHT, _look.y * 0.5) * Quaternion(Vector3.BACK, _tilt * 0.5)
 		skeleton.set_bone_pose_rotation(_bones[b], q * skeleton.get_bone_pose_rotation(_bones[b]))
-	var ear := maxf(0.0, sin(_clock * 0.9 + recipe.seed)) ** 24 * sin(_clock * 23.0) * float(_head.get("ear_turn", 0.0))
-	_turn("ear_l", Quaternion(Vector3.UP, ear))
-	_turn("ear_r", Quaternion(Vector3.UP, -ear * 0.6))
+	var reach := float(_head.get("ear_turn", 0.0))
+	var back := 0.9 * clampf((_speed - 1.5) / 3.0, 0.0, 1.0)  # laid back at a run
+	for side in 2:  # each listens for itself, and flicks now and then
+		var t := _clock + recipe.seed + side * 1.9
+		var flick := maxf(0.0, sin(t * 0.9)) ** 24 * sin(_clock * 23.0)
+		var turn := reach * (flick + back + 0.35 * (1.0 - back) * sin(t * 0.43) * sin(t * 0.31))
+		_turn("ear_l" if side == 0 else "ear_r", Quaternion(Vector3.UP, turn if side == 0 else -turn))
 	var sway := sin(_clock * 1.7) * 0.02 + _speed * 0.03
 	_turn("hair_01", Quaternion(Vector3.RIGHT, -sway))
 	_turn("hair_02", Quaternion(Vector3.RIGHT, -sway * 1.6 - 0.02 * sin(_clock * 6.0) * minf(_speed, 2.0)))
+
+## The same number from 0 to 1 for as long as this glance lasts.
+func _chance(of: int) -> float:
+	return fposmod(sin((_glance + recipe.seed * 0.71) * 12.9898 + of * 78.233) * 43758.5453, 1.0)
 
 func _turn(bone: String, q: Quaternion) -> void:
 	skeleton.set_bone_pose_rotation(_bones[bone], q)
@@ -614,7 +651,10 @@ func _parts() -> Array:
 	for side in ["l", "r"]:
 		if _head.has("eye") and _head.eye.has(side):
 			out.append(["eye_%s_%s" % [_head.eye_kind, side], kit.eye, on_head * _eye_place(side)])
-	for pair in [["hair_" + recipe.hair, "hair"], ["hair_" + recipe.beard, "beard"], ["hat_" + recipe.hat, "hair"]]:
+	var hair := "hair_" + recipe.hair
+	if (recipe.outfit.has("shawl") or recipe.outfit.has("scarf")) and kit.pieces.has(hair + "_tucked"):
+		hair += "_tucked"
+	for pair in [[hair, "hair"], ["hair_" + recipe.beard, "beard"], ["hat_" + recipe.hat, "hair"]]:
 		if _head.has("fits") and kit.pieces.has(pair[0]):
 			var f: Array = _head.fits[pair[1]]
 			var xf := Transform3D(Basis.from_scale(Vector3(f[0], f[1], f[2])), Vector3(f[3], f[4], f[5]))

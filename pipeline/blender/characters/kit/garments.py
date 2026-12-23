@@ -157,7 +157,10 @@ from_tights("shoes", "legs", 3, lambda c, q: c[1] < -7.35 and abs(c[0]) < 3.2, 0
 from_tights("bracers", "legs", 3, lambda c, q: abs(c[0]) > 3 and 0.45 < FORE[q].mean() < 0.95, lambda i, f: 0.022 + 0.004 * ss(0.62, 0.48, FORE[i]), 4)
 # bare limbs: the body mesh itself
 from_tights("arms", "limbs", 4, lambda c, q: abs(c[0]) > 2.4 and (c[1] > -2.5 or abs(c[0]) > 3.4) and FORE[q].mean() > -0.35, 0.0, 0, faces=BODY, organic=0.935)
-from_tights("bust", "limbs", 4, lambda c, q: 4.2 < c[1] < 6.1 and np.linalg.norm((c - NECK) * [1, 0.8, 0.95]) < 1.05, -0.002, 0, faces=BODY, organic=0.935)
+from_tights(  # its outer ring lies deeper, so that it closes a wide collar and never shows through the cloth
+    "bust", "limbs", 4, lambda c, q: 4.2 < c[1] < 6.1 and np.linalg.norm((c - NECK) * [1, 0.8, 0.95]) < 1.32,
+    lambda i, f: -0.002 - 0.022 * ss(0.84, 1.02, np.linalg.norm((v[i] - NECK) * [1, 0.8, 0.95], axis=1)), 0, faces=BODY, organic=0.935,
+)
 from_tights("shins", "limbs", 4, lambda c, q: c[1] < -4.6 and abs(c[0]) < 3.2, 0.0, 0, faces=BODY, organic=0.935)
 
 

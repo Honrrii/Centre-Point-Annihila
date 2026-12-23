@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 import cloth
+import hairs
 from cloth import noise
 from heads import maps, ss
 
@@ -17,7 +18,7 @@ PEOPLE = {
     "marks_scars": ("scar_brow", "scar_cheek", "scar_lip"),
     "marks_ink": ("tattoo_lines", "tattoo_brow", "tattoo_cheek"),
     "marks_years": ("age", "eye_paint", "stubble"),
-    "marks_lineage": ("constellation", "minerals", ""),
+    "marks_lineage": ("constellation", "minerals", "hairline"),
 }
 BEASTS = ("stripes", "spots", "scar_face")
 DRAGONS = ("star_specks", "scale_layers", "scale_edges")  # a second layer, for dragonborn
@@ -116,8 +117,15 @@ def people(S):
         u, w = u * np.cos(a) + w * np.sin(a), w * np.cos(a) - u * np.sin(a)
         minerals[near] = np.maximum(minerals[near], rng.uniform(0.6, 1) * ss(1.2, 0.85, (np.abs(u) + 1.9 * np.abs(w)) / r))
 
+    # Hair begins where this passes a threshold: 0.5 is the natural line, 0.8 a decimetre.
+    # Strands run out from it over the skin.
+    deep, along = hairs.inside(pos, along=True)
+    deep, along = deep.astype("f4"), along.astype("f4")
+    strand = cloth.vn(np.stack([along * 44, deep * 4, 0 * deep], -1) + 50, 71) - 0.5 + 0.6 * (cloth.vn(np.stack([along * 100, deep * 7, 0 * deep], -1) + 50, 72) - 0.5)
+    line = (0.5 + 0.8 * deep + 0.10 * strand) * (y > 6.3)
+
     M = dict(
-        freckles=freckles * clear * skin, moles=moles * clear, birthmark=birthmark * clear,
+        hairline=line, freckles=freckles * clear * skin, moles=moles * clear, birthmark=birthmark * clear,
         scar_brow=np.clip(brow, 0, 1) * front, scar_cheek=cheek * front, scar_lip=lip * front,
         tattoo_lines=lines * front, tattoo_brow=crown * front, tattoo_cheek=swirl * ss(0.30, 0.42, z),
         constellation=constellation * front * clear * skin, minerals=minerals * m["m"] * ss(0.1, 0.4, z) * clear * skin,

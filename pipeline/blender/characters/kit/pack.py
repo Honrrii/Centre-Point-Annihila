@@ -244,7 +244,10 @@ CELL = {  # piece: (layer, column, row, cells per side)
     "strap": ("drape", 3, 2, 4), "buckle": ("drape", 0, 3, 4), "pouch": ("drape", 1, 3, 4), "satchel": ("drape", 2, 3, 4),
 }
 def bare(b):
-    return cloth.skin(b, fig=GA.figure("woman"))
+    fig = GA.figure("woman")
+    val, red, dark = cloth.skin(b, fig=fig)
+    collar = ss(0.125, 0.08, np.linalg.norm(b["pos"] - (fig.J["neck_01"][0] + [0, 0.02, 0]), axis=-1))
+    return val + (face.NECK_TONE - val) * collar, red * (1 - collar), dark
 
 
 PAINT = {

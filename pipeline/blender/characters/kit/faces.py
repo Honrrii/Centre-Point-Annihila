@@ -88,7 +88,7 @@ PEOPLE = {
     "goblin_f": F(MIX, triangle=1.0, slim_jaw=0.8, long_nose=0.6, deep_nose=0.6, wide_mouth=0.6, bones=0.8, up_eyes=0.8, wide_eyes=0.4, snub=0.4),
 }
 EYES = dict(elf=1.24, dwarf=1.08, orc=1.05, goblin=1.42)
-EARS = dict(elf=(0.62, 0.72, -0.62), goblin=(1.45, 0.60, -0.50), orc=(0.20, 0.32, -0.26))
+EARS = dict(elf=(1.10, 0.62, -0.42), goblin=(1.45, 0.60, -0.50), orc=(0.20, 0.32, -0.26))
 
 
 def ears(U, out, up, back):
