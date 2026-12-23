@@ -22,6 +22,9 @@ var _bench_index := 0
 func _ready() -> void:
 	player.add_to_group("player")
 	player.sensor.focus_changed.connect(_on_focus_changed)
+	player.add_child(PlayerCombat.new())
+	hud.add_child(FightHud.new(player.combat))
+	hud.add_child(SkillsPanel.new(player))
 	hud.dialogue_finished.connect(_on_dialogue_finished)
 	Perf.benchmark_started.connect(_on_benchmark_started)
 	Perf.benchmark_finished.connect(_on_benchmark_finished)

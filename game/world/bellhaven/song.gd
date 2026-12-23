@@ -192,4 +192,5 @@ func discover(id:String):
 				return
 			if not seen("letter"):melody()
 			remember("letter")
+			Progress.award(&"lake_that_sings")
 			read("A letter folded around a ferry token",["Orren, you always sang the fourth note too high. I did too, at your age.","When they flooded the valley, the bell stayed in its tower. The old ferry steps still lead down to it.","If you ever hear it answer, bring two cups. I owe you tea."])

@@ -44,7 +44,7 @@ func _ready() -> void:
 	controls.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	controls.offset_top = -64
 	controls.offset_left = 40
-	controls.text = "WASD move  ·  Mouse look  ·  Shift sprint  ·  Space jump  ·  E interact  ·  Wheel zoom  ·  C character  ·  R reset  ·  Esc pause  ·  F1 performance  ·  F11 fullscreen"
+	controls.text = "WASD move  ·  Mouse look  ·  Shift sprint  ·  Space jump  ·  E interact  ·  Wheel zoom  ·  F fight  ·  K skills  ·  C character  ·  R reset  ·  Esc pause  ·  F1 performance  ·  F11 fullscreen"
 	_build_dialogue()
 	_build_pause()
 	Game.message.connect(show_note)

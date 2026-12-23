@@ -29,6 +29,8 @@ var input_enabled := true
 ## Set by tests and the benchmark: a world-space direction in place of input.
 var scripted_move := Vector3.ZERO
 var scripted_sprint := false
+## Fighting, when there is any (combat/player_combat.gd adds itself here).
+var combat: PlayerCombat
 var spawn: Transform3D
 var body_height := 1.8
 var _since_floor := 0.0
@@ -41,7 +43,7 @@ func _ready() -> void:
 	Game.reset_requested.connect(respawn)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if input_enabled and event.is_action_pressed("jump"):
+	if input_enabled and event.is_action_pressed("jump") and not (combat and combat.busy()):
 		_jump_queued = jump_buffer
 
 func move_input() -> Vector3:
@@ -61,10 +63,14 @@ func _physics_process(delta: float) -> void:
 	var target_speed := sprint_speed if sprinting else walk_speed
 	var horizontal := Vector3(velocity.x, 0, velocity.z)
 	var target := wish * target_speed
+	if combat:
+		target = combat.steer(delta, wish, target, sprinting)
 	var rate := acceleration if is_on_floor() else air_acceleration
 	if wish == Vector3.ZERO and is_on_floor():
 		rate = deceleration
 	horizontal = horizontal.move_toward(target, rate * delta)
+	if combat and combat.busy():
+		horizontal = combat.fighter.drive
 
 	if is_on_floor():
 		_since_floor = 0.0
@@ -81,9 +87,13 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horizontal.z
 	move_and_slide()
 
-	if wish.length_squared() > 0.01:
+	if combat and combat.faces():
+		avatar.rotation.y = lerp_angle(avatar.rotation.y, combat.yaw, minf(1.0, turn_speed * 1.6 * delta))
+	elif wish.length_squared() > 0.01:
 		var facing := atan2(-wish.x, -wish.z)
 		avatar.rotation.y = lerp_angle(avatar.rotation.y, facing, minf(1.0, turn_speed * delta))
+	if combat:
+		combat.show_body(delta, horizontal)
 	if avatar.has_method("animate"):
 		avatar.animate(delta, horizontal.length(), not is_on_floor())
 

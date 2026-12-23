@@ -12,6 +12,8 @@ const LOOPS := ["idle", "walk", "run", "sprint", "fall"]
 ## Every gait clip is one full stride in one second. Metres per second each was
 ## drawn for, and how many strides per second she takes at that speed.
 const GAITS := {"walk": [1.5, 0.95], "run": [4.2, 1.45], "sprint": [7.2, 1.85]}
+## Metres a second her fighting steps are drawn for.
+const STEP_SPEED := 1.9
 
 var materials: Array[ShaderMaterial] = []
 var skeleton: Skeleton3D
@@ -19,6 +21,15 @@ var tree: AnimationTree
 var feet: FootPlant
 ## How she looks undead; null is the common kind.
 var undead: DecayProfile
+## Fighting: how far she is in her stance, and what she holds. See combat/.
+var weapon := ""
+var _armed := 0.0
+var _guard := 0.0
+var _afoot := 0.0
+var _steps := Vector2.ZERO
+var _turn_of := 0  # which of the two blow slots plays now
+var _held: MeshInstance3D
+var _fighting := {}  # node name -> clip, for the clips that change with the weapon
 var _bones: MeshInstance3D
 var _face: MeshInstance3D
 var _blink_in := 2.0
@@ -104,6 +115,7 @@ func _build_animation(model: Node) -> void:
 	gait.sync = true
 	for clip in GAITS:
 		gait.add_blend_point(_clip(clip), GAITS[clip][0], -1, clip)
+	player.add_animation_library("fight", load(ART + "liora_combat.res"))
 	var graph := AnimationNodeBlendTree.new()
 	graph.add_node("idle", _clip("idle"))
 	graph.add_node("gait", gait)
@@ -120,13 +132,15 @@ func _build_animation(model: Node) -> void:
 	graph.connect_node("cadence", 0, "gait")
 	graph.connect_node("moving", 0, "idle")
 	graph.connect_node("moving", 1, "cadence")
-	graph.connect_node("reach", 0, "moving")
+	_add_stance(graph)
+	graph.connect_node("reach", 0, "armed")
 	graph.connect_node("reach", 1, "reach_clip")
 	graph.connect_node("land", 0, "reach")
 	graph.connect_node("land", 1, "land_clip")
 	graph.connect_node("jump", 0, "fall")
 	graph.connect_node("jump", 1, "jump_clip")
-	graph.connect_node("air", 0, "land")
+	_add_blows(graph)
+	graph.connect_node("air", 0, "blow_b")
 	graph.connect_node("air", 1, "jump")
 	graph.connect_node("output", 0, "air")
 	tree = AnimationTree.new()
@@ -135,6 +149,104 @@ func _build_animation(model: Node) -> void:
 	model.add_child(tree)
 	tree.anim_player = tree.get_path_to(player)
 	tree.active = true
+
+## Her fighting stance, its footwork and her guard, laid over the ordinary gait.
+func _add_stance(graph: AnimationNodeBlendTree) -> void:
+	var footwork := AnimationNodeBlendSpace2D.new()
+	footwork.sync = true
+	for step: Array in [["step_f", Vector2(0, 1)], ["step_b", Vector2(0, -1)], ["step_l", Vector2(-1, 0)], ["step_r", Vector2(1, 0)]]:
+		_fighting[step[0]] = _clip("fight/fists_" + step[0])
+		footwork.add_blend_point(_fighting[step[0]], step[1], -1, step[0])
+	for id in ["stance", "guard"]:
+		_fighting[id] = _clip("fight/fists_" + id)
+		graph.add_node(id + "_clip", _fighting[id])
+	graph.add_node("footwork", footwork)
+	graph.add_node("pace", AnimationNodeTimeScale.new())
+	graph.add_node("afoot", AnimationNodeBlend2.new())
+	var guard := AnimationNodeBlend2.new()
+	guard.filter_enabled = true  # arms and back only: the feet keep stepping
+	for i in skeleton.get_bone_count():
+		var up := i
+		while up >= 0 and skeleton.get_bone_name(up) != "spine_01":
+			up = skeleton.get_bone_parent(up)
+		if up >= 0:
+			guard.set_filter_path(NodePath("Liora/Skeleton3D:" + skeleton.get_bone_name(i)), true)
+	graph.add_node("guard", guard)
+	graph.add_node("armed", AnimationNodeBlend2.new())
+	graph.connect_node("pace", 0, "footwork")
+	graph.connect_node("afoot", 0, "stance_clip")
+	graph.connect_node("afoot", 1, "pace")
+	graph.connect_node("guard", 0, "afoot")
+	graph.connect_node("guard", 1, "guard_clip")
+	graph.connect_node("armed", 0, "moving")
+	graph.connect_node("armed", 1, "guard")
+
+## Two slots take turns, so one blow melts into the next. "tempo" holds a blow
+## still for the instant it lands, and holds the last pose of a yield.
+func _add_blows(graph: AnimationNodeBlendTree) -> void:
+	var below := "land"
+	for slot in ["a", "b"]:
+		_fighting["blow_" + slot] = _clip("fight/fists_light1")
+		graph.add_node("blow_clip_" + slot, _fighting["blow_" + slot])
+		graph.add_node("tempo_" + slot, AnimationNodeTimeScale.new())
+		graph.add_node("blow_" + slot, _shot(0.06, 0.14))
+		graph.connect_node("tempo_" + slot, 0, "blow_clip_" + slot)
+		graph.connect_node("blow_" + slot, 0, below)
+		graph.connect_node("blow_" + slot, 1, "tempo_" + slot)
+		below = "blow_" + slot
+
+## Takes a weapon in hand; "" puts it away and leaves the stance.
+func arm(id: String) -> void:
+	weapon = id
+	if _held == null:
+		var hand := BoneAttachment3D.new()
+		hand.name = "Weapon"
+		hand.bone_name = "hand_r"
+		skeleton.add_child(hand)
+		_held = MeshInstance3D.new()
+		hand.add_child(_held)
+		_held.transform = WeaponArt.grip(skeleton, "r", Basis(Vector3.UP, PI))
+	_held.mesh = null if id in ["", "fists"] else WeaponArt.mesh(id)
+	if id != "":
+		for clip in ["stance", "guard", "step_f", "step_b", "step_l", "step_r"]:
+			_fighting[clip].animation = "fight/%s_%s" % [id, clip]
+
+## The held weapon, for trails; null with bare hands.
+func held() -> MeshInstance3D:
+	return _held if _held and _held.mesh else null
+
+## One fighting move from its start.
+func blow(clip: String, fade: float) -> void:
+	var last := "blow_" + ("b" if _turn_of else "a")
+	_turn_of = 1 - _turn_of
+	var slot := "ab"[_turn_of]
+	var graph := tree.tree_root as AnimationNodeBlendTree
+	(graph.get_node(last) as AnimationNodeOneShot).fadeout_time = fade
+	(graph.get_node("blow_" + slot) as AnimationNodeOneShot).fadein_time = fade
+	(graph.get_node("blow_" + slot) as AnimationNodeOneShot).fadeout_time = 0.14
+	_fighting["blow_" + slot].animation = "fight/%s_%s" % [weapon, clip]
+	tree["parameters/%s/request" % last] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
+	tree["parameters/tempo_%s/scale" % slot] = 1.0
+	tree["parameters/blow_%s/request" % slot] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE
+
+## Lets go of whatever move is playing.
+func rest() -> void:
+	for slot in ["a", "b"]:
+		tree["parameters/blow_%s/request" % slot] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
+
+## Every tick while fighting. `way` is where she steps, in her own frame (x right,
+## y ahead) in metres a second; `tempo` is the speed of the move she is in.
+func hold_stance(delta: float, way: Vector2, guarding: bool, running: bool, tempo: float) -> void:
+	_armed = move_toward(_armed, 0.0 if weapon == "" or running else 1.0, delta * 6.0)
+	_guard = move_toward(_guard, 1.0 if guarding else 0.0, delta * 10.0)
+	_afoot = move_toward(_afoot, 1.0 if way.length() > 0.2 else 0.0, delta * 7.0)
+	_steps = _steps.move_toward(way.normalized() if way.length() > 0.2 else _steps, delta * 8.0)
+	tree["parameters/armed/blend_amount"] = smoothstep(0.0, 1.0, _armed)
+	tree["parameters/guard/blend_amount"] = smoothstep(0.0, 1.0, _guard)
+	tree["parameters/afoot/blend_amount"] = smoothstep(0.0, 1.0, _afoot)
+	tree["parameters/footwork/blend_position"] = _steps
+	tree["parameters/pace/scale"] = clampf(way.length() / STEP_SPEED, 0.5, 1.7)
+	tree["parameters/tempo_%s/scale" % "ab"[_turn_of]] = tempo
 
 func _clip(clip: String) -> AnimationNodeAnimation:
 	var node := AnimationNodeAnimation.new()
