@@ -62,7 +62,7 @@ void fragment() {
 	// steep it is, or turf and snow would hang down it in teeth.
 	vec3 face = normalize(cross(dFdy(world), dFdx(world)));
 	face *= face.y < 0. ? -1. : 1.;
-	float sheer = far_land ? 0. : smoothstep(.46, .66, 1. - face.y) * (1. - smoothstep(70., 150., away));
+	float sheer = far_land ? 0. : smoothstep(.46, .66, 1. - face.y) * (1. - smoothstep(150., 270., away));
 	facing = normalize(mix(facing, face, sheer * .8));
 #endif
 	float n1 = field(p * .09), n2 = field(p * .43 + 9.), n3 = field(p * 1.9 + 3.);
