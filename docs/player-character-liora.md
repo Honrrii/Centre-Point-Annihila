@@ -2,13 +2,13 @@
 
 The upright player body, modelled after Honri's Tripo3D headshots. She replaces the primitive capsule figure. The quadruped body is still a placeholder.
 
-![Portraits rendered in Godot](images/liora/portrait.jpg)
+![Before and now, rendered in Godot](images/liora/before-now-head.jpg)
 
 "Liora" is the name the project book gives to an earlier picture of this character (page 53). Honri can rename her: the name is only used for files and one class.
 
-![Full figure](images/liora/full-figure.jpg)
+![Before and now, full figure](images/liora/before-now-body.jpg)
 
-![In Bellhaven](images/liora/bellhaven.jpg)
+![In Bellhaven](images/people/neighbours.jpg)
 
 ## What is Honri's design and what is mine
 
@@ -20,11 +20,13 @@ Designed to match, because the pictures stop at the chest: teal and gold tunic p
 
 | File | Contents |
 | --- | --- |
-| `game/assets/characters/liora/liora.glb` | 29,967 triangles in four meshes (Head, Outfit, Hair, Eyes), one material each, automatic LODs |
+| `game/assets/characters/liora/liora.glb` | 41,320 triangles in four meshes (Head, Outfit, Hair, Eyes), one material each, automatic LODs |
 | `game/assets/characters/liora/travel_pack.glb` | 2,296 triangles, one material, shared by both bodies |
 | `game/assets/characters/liora/*.webp` | Head and outfit 2048 px; hair, skull and pack 1024 px; eyes 512 px. VRAM compressed |
 | `game/character/liora.gd` | Clips, blinking, hair and scarf that swing, undead face |
 | `game/character/painted_figure.gdshaderinc` | The painted look: brushed light bands, warm edge where light turns, rim light |
+| `game/character/decay_profile.gd`, `undead_bones.gd` | The six undead stages and the bones under the skin, shared with every townsperson |
+| `game/character/foot_plant.gd` | Feet that follow steps and slopes, shared too |
 | `game/character/avatar.gd` | Chooses the body, holds the decay slider and the pack |
 | `pipeline/blender/characters/liora/` | Everything that builds her |
 
@@ -37,10 +39,10 @@ Vertex colour: red is living tissue, green is metal, blue is baked shade. The al
 ## Trying her
 
 1. Run the game as usual. Controls have not changed.
-2. Press C for the character panel. It still switches bodies and moves the undead slider: skin greys and thins first, then the skull shows, then only two lights are left in the eyes.
+2. Press C for the character panel. It still switches bodies and moves the undead slider: six named stages from Preserved to Skeletal, with a real skull and neck under the skin.
 3. Use anything that is not a person, such as the Tintinnel, and she reaches for it.
 
-![Undead slider](images/liora/undead.jpg)
+![Undead stages, Liora in the first row](images/people/undead.jpg)
 
 Pictures without playing (needs a renderer, use `xvfb-run` on a server):
 
@@ -71,4 +73,5 @@ No Tripo3D mesh is used: it could not be exported.
 - Frame cost has not been measured on a real graphics card.
 - One outfit, no facial animation while talking (the `smile` shape is there, nothing uses it yet).
 - The coat skirt follows the legs. It is not simulated cloth, and its front flaps lift stiffly in a sprint.
-- Feet are not adjusted to slopes and steps.
+- Turning on the spot, sitting, talking, working and carrying clips exist for townspeople but not for her yet.
+- `liora_skull.webp` is only used as a fallback now that real bones are inside.

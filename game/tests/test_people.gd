@@ -179,6 +179,69 @@ func _ready() -> void:
 				get_window().size = Vector2i(1800, 900)
 				await shot("undead_full_" + id)
 				y += 1
+		"lineup":  # one of every species: whole bodies in rows, then heads from three sides
+			var kinds := VillagerCasting.SPECIES.keys()
+			var trades := ["merchant", "smith", "fisher", "resident", "traveller", "farmer"]
+			var rows := {}
+			for i in kinds.size():
+				var r := VillagerCasting.varied(21 + i, trades[i % 6], kinds[i])
+				var body_row: int = i / 6
+				var head_row: int = 10 + i / 3
+				var v := place(r, Vector3((2.5 - i % 6) * 1.3, 0, 0), -18)
+				pose(v, "idle", 0.4)
+				rows.get_or_add(body_row, []).append(v)
+				var top := v.skeleton.get_bone_global_rest(v.skeleton.find_bone("head")).origin.y
+				for k in 3:
+					var h := place(r, Vector3((1 - i % 3) * 2.4 + (1 - k) * 0.75, 1.7 - top, 0), [0, 45, 90][k])
+					h.play("idle")
+					rows.get_or_add(head_row, []).append(h)
+			await frames(4)
+			for row in rows:
+				for other in rows:
+					for v: Node3D in rows[other]:
+						v.visible = other == row
+				if row < 10:
+					get_window().size = Vector2i(1800, 720)
+					look(Vector3(0, 1.4, -11.0), Vector3(0, 1.22, 0), 15.5)
+				else:
+					get_window().size = Vector2i(1800, 340)
+					look(Vector3(0, 1.85, -9.0), Vector3(0, 1.74, 0), 8.6)
+				await frames(2)
+				await shot("lineup_%02d" % row)
+		"feet":  # five kinds of body and Liora on steps and on a slope
+			var kin := ["human", "dwarf", "wolf", "deer", "bear"]
+			for y in 2:
+				var at := Vector3(0, 0, y * 12.0)
+				if y == 0:
+					for k in 4:
+						block(at + Vector3(0, -0.08 + 0.17 * k, 1.0 + 0.32 * k), Vector3(9, 0.17, 2.0))
+				else:
+					block(at + Vector3(0, -0.1, 0), Vector3(9, 0.2, 6), 22.0)
+				for k in 6:
+					var x := (2.5 - k) * 1.15
+					var body: Node3D
+					if k < 5:
+						body = place(VillagerCasting.varied(5, "farmer", kin[k]), at + Vector3(x, 0, 0), 65)
+						body.hold("")
+					else:
+						body = Avatar.new()
+						add_child(body)
+						body.position = at + Vector3(x, 0, 0)
+						body.rotation_degrees.y = 65
+					body.position.y = 0.175 if y == 0 else 0.02
+					body.position.z += 0.16 if y == 0 else 0.0
+					feet_people.append(body)
+			for f in 40:
+				await get_tree().physics_frame
+				for body in feet_people:
+					if body is Villager:
+						body.animate(1.0 / 60.0, 0.0)
+					else:
+						body.animate(1.0 / 60.0, 0.0, false)
+			for y in 2:
+				look(Vector3(0.8, 1.2, y * 12.0 - 6.0), Vector3(0, 0.55, y * 12.0), 34)
+				get_window().size = Vector2i(1800, 800)
+				await shot("feet_%d" % y)
 		"heads":
 			var ids := extra.split(",")
 			var y := 0
@@ -196,3 +259,21 @@ func _ready() -> void:
 				await shot("head_" + id)
 				y += 1
 	get_tree().quit()
+
+var feet_people: Array[Node3D] = []
+
+func block(at: Vector3, size: Vector3, slope := 0.0) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	var show := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	show.mesh = mesh
+	body.add_child(show)
+	add_child(body)
+	body.position = at
+	body.rotation_degrees.x = -slope

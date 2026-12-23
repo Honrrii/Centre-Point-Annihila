@@ -224,7 +224,7 @@ CELL = {  # piece: (layer, column, row, cells per side)
     "boots": ("feet", 0, 0, 2), "shoes": ("feet", 1, 0, 2), "bracers": ("feet", 0, 1, 2),
     "arms": ("limbs", 0, 0, 2), "shins": ("limbs", 1, 0, 2), "bust": ("limbs", 0, 1, 2), "shanks": ("limbs", 1, 1, 2),
     "skirt_short": ("skirts", 0, 0, 2), "coat_tail": ("skirts", 1, 0, 2), "apron": ("skirts", 0, 1, 2), "cloak": ("skirts", 1, 1, 2),
-    "shawl": ("drape", 0, 0, 2), "scarf": ("drape", 1, 0, 2), "collar": ("drape", 0, 2, 4), "belt": ("drape", 1, 2, 4), "sash": ("drape", 2, 2, 4),
+    "shawl": ("drape", 0, 0, 2), "scarf": ("drape", 1, 0, 2), "collar": ("drape", 0, 2, 4), "belt": ("drape", 1, 2, 4), "sash": ("drape", 2, 2, 4), "belt_over": ("drape", 1, 2, 4), "sash_over": ("drape", 2, 2, 4),
     "strap": ("drape", 3, 2, 4), "buckle": ("drape", 0, 3, 4), "pouch": ("drape", 1, 3, 4), "satchel": ("drape", 2, 3, 4),
 }
 PAINT = {
@@ -248,9 +248,9 @@ PAINT = {
     "coat_tail": lambda b: cloth.cloth(b, 0.7, 0.036, "diamond", gradient=(0.3, 0.8), worn=0.8, seed=5),
     "apron": lambda b: cloth.cloth(b, 0.5, 0.014, None, gradient=(0.4, 0.8), worn=1.2, seed=10),
     "cloak": lambda b: cloth.cloth(b, 0.8, 0.036, "wave", gradient=(0.3, 1.0), worn=0.8, seed=11),
-    "shawl": cloth.knit, "scarf": cloth.knit, "sash": cloth.knit,
+    "shawl": cloth.knit, "scarf": cloth.knit, "sash": cloth.knit, "sash_over": cloth.knit,
     "collar": lambda b: cloth.cloth(b, 0.6, 0.010, seed=12),
-    "belt": cloth.leather, "strap": cloth.leather, "pouch": cloth.leather, "satchel": cloth.leather,
+    "belt": cloth.leather, "belt_over": cloth.leather, "strap": cloth.leather, "pouch": cloth.leather, "satchel": cloth.leather,
     "buckle": cloth.metal,
 }
 FAR = {"skirt_long": 0.22, "skirt_short": 0.2, "coat_tail": 0.2, "cloak": 0.2, "apron": 0.2, "shawl": 0.15, "scarf": 0.12, "arms": 0.022, "shins": 0.02, "bust": 0.0, "shanks": 0.10}
@@ -275,7 +275,7 @@ def write_clothes():
             b["d"] = np.where(b["pos"][..., 1] < fig.neck[1] - 0.01, b["d"], 9)
         img = np.stack([np.clip(c, 0, 1) for c in PAINT[name](b)], -1)
         LAYERS[L][1][b["cell"]] = img[b["cell"]]
-        far = FAR.get(name, 0.0 if name in ("buckle", "pouch", "satchel", "strap", "belt", "bracers", "collar") else 0.08)
+        far = FAR.get(name, 0.0 if name in ("buckle", "pouch", "satchel", "strap", "belt", "belt_over", "bracers", "collar") else 0.08)
         add_piece(name, P, F, uv, wide(base[name]["W"]), "body", L, rect, p["slot"], (NEAR.get(name, 1), far), p.get("two", 0), p.get("metal", 0), p.get("organic", 0))
     return {n: GA.build(n) for n in BUILDS}
 

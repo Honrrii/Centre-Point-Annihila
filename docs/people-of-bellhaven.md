@@ -1,0 +1,97 @@
+# People of Bellhaven
+
+The character side of Operation Golden Horizon: a kit that builds townspeople of every approved species, the undead framework, and shared animation. Liora has [her own page](player-character-liora.md).
+
+![One of each species](images/people/species.jpg)
+
+## Species
+
+| Species | Body | Notes |
+| --- | --- | --- |
+| Human, Elf, Dwarf | person | varied faces, ages, builds and skin; hair, beards and hats |
+| Orc, Goblin | person | tusks or long ears; less common |
+| Lynx, Otter, Wolf, Bear | paws | animal heads, fur, tails |
+| Red Deer, Highland Cattle, Mountain Ram | hooves | antlers and horns are not tied to sex |
+| Strixis | talons | beak and feathers. No wings and no flight, because the codex leaves that open |
+| Dragonborn | claws | scales, horns, tail. No wings or breath |
+| Aquatic ("Estuary" is a provisional name) | webbed feet | fins. Nothing assumed about living on land or in water |
+| Mushroom Folk | person | original design. Only the idea of a big-capped wanderer comes from the reference, which carries another artist's watermark |
+| Construct | large | about 2.5 m in town |
+| Lamia | none | **deferred**. She needs her own skeleton and slithering clips. The codex says to wait rather than give her legs |
+
+![Heads](images/people/heads.jpg)
+
+Looks come from the species and clothes from the trade. No trade or temper belongs to a species.
+
+## Neighbours
+
+Orren, Nell, Iva, Jo and Mina keep their names, places, dialogue and schedules. Only their bodies are new (`game/npc/recipes/`). Miso the cat is unchanged.
+
+![In the village](images/people/neighbours.jpg)
+
+## Undead
+
+![Six stages](images/people/undead.jpg)
+
+One value from 0 to 1. The stage names are the book's own.
+
+| Stage | Value | What changes |
+| --- | --- | --- |
+| Preserved | 0.00 | living |
+| Pallid | 0.20 | colour drains, eyes catch light |
+| Deteriorating | 0.40 | grey, sunken, bruised; eyes cloud; clothes fade |
+| Partly skeletal | 0.65 | skin opens onto skull and hands |
+| Predominantly skeletal | 0.82 | scraps of skin over bone, lights in the sockets |
+| Skeletal | 1.00 | bare bone; hair, horns and clothes stay |
+
+Flesh colour, socket light, bone colours, when skin opens and how far clothes fade are set in a `DecayProfile` resource. Every species with bones has a skull carved from its own head. Mushroom folk and constructs have none, so they never turn to bone. Inside are a skull, neck, ribs, arms, hands and legs. The lower spine and pelvis are missing, because clothes always cover them.
+
+## Animation
+
+Twenty-five clips, solved separately for five skeleton families: upright, short, pawed, hoofed and large. They cover idling, talking, sitting, hammering, counter work, sweeping, fishing, carrying, eating, farming, reading, walking and running. Tools come with the activity. Blinking, jaws, ears, tails and gaze are added on top. Feet follow steps and slopes.
+
+![Feet on a slope](images/people/feet.jpg)
+
+Limits: carrying uses its own walk, but there is no carrying run. Tails sway but are not physical. Hands are not fitted to a tool's exact handle.
+
+## Cost
+
+Measured headless in a container without a graphics card: 170 people, every species in every trade.
+
+| | Triangles |
+| --- | --- |
+| Heaviest living townsperson, near | 23,397 (codex limit 25,000) |
+| Heaviest, far | 2,328 (codex limit 3,000) |
+| Heaviest undead, near | 32,648 |
+| Liora | 41,320 (codex limit 65,000) |
+
+Adding one person takes about 1 ms on the main thread (median; the worst seen was 12 ms) because the mesh is merged on a worker thread. **Frame rate on the RX 6800M has not been measured.** 60 FPS at 1080p is a target here, not a result.
+
+## Sources and licences
+
+| Part | Source | Licence |
+| --- | --- | --- |
+| Human base body, face targets, rig | MakeHuman data in the `anny` 0.6.2 wheel, checksum verified | CC0 |
+| Animal heads, coats, feet, tails, skulls | modelled in code in `pipeline/blender/characters/kit/` | original |
+| Clothes, hair, tools, hats, all paint | modelled and painted in code | original |
+| Clips | solved in code | original |
+| Species reference pictures | Honri's, used to look at only | not in the repository |
+
+No paid tool or generation credit was used.
+
+## Trying it
+
+Run the game as usual and walk through the village. Press C for the character panel, whose slider names the undead stage. Checks:
+
+```
+godot --headless --script tests/run.gd -- villagers
+godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> [lineup|crowd <species>|undead <species>|feet|village <name>]
+```
+
+## Not done yet
+
+- Lamia.
+- A huge construct made for the open wilds, beyond scaling the town one.
+- Expressions other than blinking and talking on townspeople.
+- Elf ears are mostly hidden by long hair. The wolf's open mouth looks comb-like up close. A few coats are brighter than the village palette.
+- Nobody has played this by hand. The evidence is automated checks and pictures from the running game.

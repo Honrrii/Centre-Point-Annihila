@@ -135,8 +135,8 @@ no_arm = lambda c, q: not (abs(c[0]) > 1.62 and UPPER[q].mean() > 0.10)
 from_tights("shirt", "tops", 0, lambda c, q: chesty(c, q, 0.35) and arm_to(q, 0.93), lambda i, f: 0.012 + sleeve(i, 0.026) + 0.004 * fold(i, 1, 0.5) * (np.abs(v[i][:, 0]) < 1.7), 8)
 from_tights("shirt_rolled", "tops", 0, lambda c, q: chesty(c, q, 0.35) and arm_to(q, 0.10), lambda i, f: 0.012 + 0.020 * ss(1.7, 2.6, np.abs(v[i][:, 0])) + 0.012 * ss(-0.25, 0.0, FORE[i]) * ARMY[i], 8)
 from_tights("robe_top", "tops", 0, lambda c, q: chesty(c, q, 0.35) and arm_to(q, 0.95), lambda i, f: 0.018 + ss(1.7, 2.6, np.abs(v[i][:, 0])) * (0.018 + 0.075 * ss(-0.4, 0.95, FORE[i]) ** 1.6), 10)
-from_tights("vest", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 1.0) and no_arm(c, q) and not (c[2] > 0.3 and abs(c[0]) < 0.34 + 0.10 * max(c[1] - 2.6, 0)), 0.024, 10)
-from_tights("jerkin", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 1.0) and no_arm(c, q), 0.024, 10)
+from_tights("vest", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 1.0) and no_arm(c, q) and not (c[2] > 0.3 and abs(c[0]) < 0.34 + 0.10 * max(c[1] - 2.6, 0)), 0.026, 8)
+from_tights("jerkin", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 1.0) and no_arm(c, q), 0.026, 8)
 from_tights("coat", "tops2", 1, lambda c, q: chesty(c, q, 0.35, 0.9) and arm_to(q, 0.88) and not (c[2] > 0.3 and abs(c[0]) < 0.20 + 0.16 * max(c[1] - 3.0, 0)), lambda i, f: 0.030 + sleeve(i, 0.030) + 0.010 * ss(0.62, 0.70, FORE[i]) * ARMY[i], 9)
 from_tights("trousers", "legs", 2, lambda c, q: -7.6 < c[1] < 1.0 and abs(c[0]) < 2.8, lambda i, f: 0.012 + 0.020 * ss(-1.0, -4.0, v[i][:, 1]) * ss(-6.0, -4.9, v[i][:, 1]) - 0.004 * ss(-5.0, -6.0, v[i][:, 1]) + 0.007 * fold(i, 1, 0.7) * ss(-1.5, -3, v[i][:, 1]) * ss(-6.0, -4.9, v[i][:, 1]), 8)
 from_tights("breeches", "legs", 2, lambda c, q: -5.3 < c[1] < 1.0 and abs(c[0]) < 2.8, lambda i, f: 0.012 + 0.036 * ss(-0.6, -3.2, v[i][:, 1]) * ss(-5.3, -4.5, v[i][:, 1]) + 0.007 * fold(i, 1, 0.7), 8)
@@ -299,21 +299,31 @@ grid_piece("scarf", "drape", 8, 40, 10, True, None, two=1)(lambda f, u, t: colla
 grid_piece("collar", "drape", 0, 36, 7, True, None, two=1)(lambda f, u, t: collar_grid(f, u, t * 0.75, 0.034, 0.98, 0, 0.022))
 
 
-@grid_piece("belt", "drape", 3, 36, 4, True, None)
-def _belt(f, us, ts):
-    y = waist(f)
-    r = np.array([f.ring(u * 2 * np.pi, y) for u in us])
-    r = np.maximum(r, 0.5 * r + 0.25 * (np.roll(r, 1) + np.roll(r, -1))) + 0.034 * f.size
-    P = np.zeros((len(us), 4, 3))
-    for j, (dy, dr) in enumerate(((0.026, -0.012), (0.022, 0.005), (-0.022, 0.005), (-0.026, -0.012))):
+def belt(over):
+    """A band that follows the body's slope and whose edges close against the cloth.
+    `over` is how thick the clothes under it are."""
+
+    def make(f, us, ts):
+        y = waist(f)
         a = us * 2 * np.pi
-        P[:, j] = np.stack([np.cos(a) * (r + dr * f.size), np.full(len(us), y + dy * f.size), f.waist[2] + np.sin(a) * (r + dr * f.size)], 1)
-    return P
+        P = np.zeros((len(us), 4, 3))
+        for j, (dy, dr) in enumerate(((0.026, -0.016), (0.022, 0.004), (-0.022, 0.004), (-0.026, -0.016))):
+            r = np.array([max(f.ring(k, y + h * f.size) for h in (dy * 0.6, dy, dy * 1.5)) for k in a])
+            r = np.maximum(r, 0.5 * r + 0.25 * (np.roll(r, 1) + np.roll(r, -1))) + (over + dr) * f.size
+            P[:, j] = np.stack([np.cos(a) * r, np.full(len(us), y + dy * f.size), f.waist[2] + np.sin(a) * r], 1)
+        return P
+
+    return make
 
 
-PIECES["sash"] = dict(
-    PIECES["belt"], name="sash", slot=5, make=lambda f, m=PIECES["belt"]["make"]: (m(f) - [0, waist(f), 0]) * [1, 1.9, 1] + [0, waist(f), 0]
-)
+def sash(m):
+    return lambda f: (m(f) - [0, waist(f), 0]) * [1, 1.9, 1] + [0, waist(f), 0]
+
+
+# The game picks the _over ones when a vest, jerkin or coat is worn underneath.
+for _end, _over in (("", 0.020), ("_over", 0.036)):
+    grid_piece("belt" + _end, "drape", 3, 36, 4, True, None)(belt(_over))
+    PIECES["sash" + _end] = dict(PIECES["belt" + _end], name="sash" + _end, slot=5, make=sash(PIECES["belt" + _end]["make"]))
 
 
 def boxes(parts):
