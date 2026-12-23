@@ -18,6 +18,8 @@ uniform vec3 sky_rim = vec3(.7, .85, 1.);
 uniform float white = 0.0;
 /** The same, from UV2.x where it changes along the way: rapids in a stream. */
 varying float fall;
+/** 1 where the ribbon is not there yet (UV2.y): a river leaving a lake. */
+varying float hidden;
 /** Metres from the middle to the edge, so patterns keep their size. */
 uniform float half_width = 1.2;
 /** 0 where the ribbon closes on itself, as round a fountain. */
@@ -27,6 +29,7 @@ uniform int detail = 2;
 
 void vertex() {
 	fall = max(white, UV2.x);
+	hidden = UV2.y;
 	float mid = 1. - UV.x * UV.x;
 	float chop = mix(.014, .05, fall) * mid;
 	VERTEX.y += chop * (sin(UV.y * 2.3 - TIME * speed * 2.4 + UV.x * 2.) + .7 * sin(UV.y * 5.1 - TIME * speed * 4.7 - UV.x * 3.1));
@@ -73,6 +76,8 @@ void fragment() {
 
 	float against = (1. - smoothstep(.02, .34, stand + (a.a - .5) * .25)) * (1. - fall);
 	float foam = smoothstep(.62, .95, thread * .7 + fine * .35 + fall * .42 + smoothstep(.6, 1., across) * .16 * edges);
+	// Falling water is mostly air: white all through, with darker threads.
+	foam = max(foam, white * smoothstep(.1, .62, thread * .6 + fine * .5 + .16 * mid) * .92);
 	foam = clamp(max(foam, against * smoothstep(.2, .7, fine + against * .5)), 0., 1.);
 	vec3 up = normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz);
 	float fresnel = pow(1. - clamp(dot(NORMAL, VIEW), 0., 1.), 4.) * .6 * (1. - fall) * clamp(dot(flat_normal, up), 0., 1.);
@@ -81,5 +86,5 @@ void fragment() {
 	ROUGHNESS = mix(.08, .6, foam);
 	SPECULAR = .55 * (1. - foam * .7);
 	float torn = mix(1., smoothstep(.12, .5, thread * .75 + fine * .4 + mid * .22), fall);
-	ALPHA = mix(1., 1. - smoothstep(.86, 1., across + (thread - .5) * .22 * fall), edges) * torn;
+	ALPHA = mix(1., 1. - smoothstep(.86, 1., across + (thread - .5) * .22 * fall), edges) * torn * (1. - hidden);
 }

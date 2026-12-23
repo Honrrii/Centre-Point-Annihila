@@ -3,6 +3,8 @@ uniform sampler2D heights : filter_nearest, repeat_disable;
 uniform sampler2D normals : filter_linear_mipmap, repeat_disable;
 /** r pale paving, g ploughed field, b furrow direction (half turns), a crop. */
 uniform sampler2D cover_b : filter_linear, repeat_disable;
+/** 0 to 1 from 3 m inside fresh water to 5 m outside it. */
+uniform sampler2D shore : filter_linear, repeat_disable;
 /** The land beyond the region carries its own shape. */
 uniform bool far_land = false;
 
@@ -42,12 +44,12 @@ void plough(inout vec3 colour, inout vec3 relief, vec2 p, vec4 more, float n2, f
 
 /** Cliffs read as beds of rock: broad warm and cool bands, shadowed where they part, green on the ledges. */
 vec3 strata(vec3 stone, vec3 at, float n2) {
-	float bed = at.y * .23 + 2.6 * field(at.xz * .021) + .55 * n2;
+	float bed = at.y * .13 + 3.4 * field(at.xz * .017) + .5 * n2;
 	float band = field(vec2(floor(bed) * 7.3, 2.)), within = fract(bed);
 	vec3 hue = mix(vec3(.70, .60, .53), vec3(1.16, 1.02, .86), band);
 	hue = mix(hue, vec3(.84, .82, .86), field(at.xz * .013 + 9.) * .6);
 	float part = smoothstep(.0, .1, within) * smoothstep(1., .82, within);
 	float grime = field(vec2(at.x + at.z, at.y * .16) * .32);
-	stone *= hue * mix(.62, 1.08, part) * (.74 + .5 * grime);
+	stone *= hue * mix(.8, 1.04, part) * (.78 + .44 * grime);
 	return mix(stone, vec3(.16, .2, .06), smoothstep(.62, .9, grime * .6 + (1. - part) * .5) * .5);
 }
