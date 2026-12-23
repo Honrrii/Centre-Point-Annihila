@@ -236,7 +236,7 @@ S["human"] = person(
     H("d9a583", "e8bd9c", "c08a64", "9a6644", "74482f", "563323", "f0cdb2", "3f2519"), H("5a3524", "2b1d1c", "4a2c20", "6e4226", "9a6432", "c79a58", "7c3322", "c9c4c0", "e8e4dc"), H("5a7a4a", "4a3524", "4f7288", "7a6a3a", "3a2a20", "8a9aa0"),
     [
         dict(id="liora", name="Liora", about="The traveler who has walked Bellhaven until now.", values=dict(model="liora")),
-        dict(id="feminine", name="Feminine", values=dict(frame="woman", face="f_warm", complexion="face_woman", hair="braid", hair_color="#4a2c20", skin_color="#c08a64")),
+        dict(id="feminine", name="Feminine", values=dict(frame="woman", face="f_warm", complexion="face_woman", hair="bob", hair_color="#4a2c20", skin_color="#c08a64")),
         dict(id="masculine", name="Masculine", values=dict(frame="man", face="m_calm", complexion="face_man", hair="swept_back", beard="beard_short", hair_color="#2b1d1c", skin_color="#9a6644")),
         dict(id="androgynous", name="Androgynous", values=dict(frame="woman", face="f_keen", complexion="face_woman", hair="side_part", hair_color="#7c3322", hips=-0.4, shoulders=0.15, chest=-0.5)),
     ],
@@ -254,7 +254,7 @@ S["elf"] = person(
     [o("slender", "Long, curved"), o("slender_man", "Long, straight"), o("woman", "Curved, light"), o("woman_full", "Curved, full"), o("man", "Straight, lean"), o("man_broad", "Straight, broad")],
     [o("elf_f", "Clear"), o("elf_f2", "Grave"), o("elf_m", "Fine"), o("elf_m2", "Hawkish")],
     H("d8a987", "ecc7a8", "b98560", "8a5a40", "c9b0a8", "5a3a2c", "e8d8d0"), H("8c3a22", "e0cfa6", "3a2430", "c9c4c4", "5a3a24", "1c1719"), H("5f8f56", "b08a3a", "6f86b0", "8a5f8f", "8fb0a8"),
-    three("elf", dict(frame="slender_man", face="elf_m", hair="swept_back", hair_color="#e0cfa6"), dict(frame="slender", face="elf_f", hair="long_loose", hair_color="#8c3a22"), dict(frame="slender", face="elf_m2", hair="topknot", hair_color="#3a2430", hips=-0.4, chest=-0.5, shoulders=0.25)),
+    three("elf", dict(frame="slender_man", face="elf_m", hair="swept_back", hair_color="#e0cfa6"), dict(frame="slender", face="elf_f", hair="long_loose", hair_color="#8c3a22"), dict(frame="slender", face="elf_m2", hair="side_part", hair_color="#3a2430", hips=-0.4, chest=-0.5, shoulders=0.25)),
     [
         anc("high", "High", "Upswept ears.", dict(ear_turn=0.8)), anc("woodland", "Woodland", "Leaf-shaped ear tips.", needs="Hairstyles that leave the ears in view."),
         anc("dark", "Dark", "Smoky whites to the eyes.", dict(eye_white="#4a444e")), anc("frost", "Frost", "Pale lash tips.", dict(brow_color="#e8eef0")),
@@ -268,7 +268,7 @@ S["dwarf"] = person(
     [o("dwarf_woman", "Curved"), o("dwarf", "Broad")],
     [o("dwarf_f", "Bright"), o("dwarf_f2", "Firm"), o("dwarf_m", "Craggy"), o("dwarf_m2", "Genial")],
     H("c98c66", "e2ae8a", "a06a48", "744a34", "563323"), H("a8481e", "5a3020", "c08a44", "2e2220", "a8a2a0", "e8e4dc"), H("4f7288", "4a3524", "6a7a3a", "7a5a30"),
-    three("dwarf", dict(frame="dwarf", face="dwarf_m", complexion="face_man", hair="swept_back", beard="beard_braided"), dict(frame="dwarf_woman", face="dwarf_f", complexion="face_woman", hair="twin_braids"), dict(frame="dwarf_woman", face="dwarf_m2", complexion="face_man", hair="topknot", beard="beard_short", hips=-0.3, shoulders=0.3)),
+    three("dwarf", dict(frame="dwarf", face="dwarf_m", complexion="face_man", hair="swept_back", beard="beard_braided"), dict(frame="dwarf_woman", face="dwarf_f", complexion="face_woman", hair="twin_braids"), dict(frame="dwarf_woman", face="dwarf_m2", complexion="face_man", hair="cropped", beard="beard_short", hips=-0.3, shoulders=0.3)),
     [
         anc("deepstone", "Deepstone", "Mineral flecks in the skin.", dict(minerals=0.9)), anc("volcanic", "Volcanic", "Warm undertones.", dict(skin_color="#b8683e")),
         anc("surface", "Surface", "Mottled freckles.", dict(freckles=0.8)), anc("frost", "Frost", "Silver brows.", dict(brow_color="#d8dce0")),
