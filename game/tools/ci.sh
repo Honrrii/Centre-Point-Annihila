@@ -61,6 +61,7 @@ done
 for part in record controls screen bodies journey; do
 	run "creator_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- creator "$part"
 done
+run creator_speed 120 --headless --script tests/run.gd -- creator_speed 4
 for who in dwarf strixis; do
 	export TRAVELER=$who
 	run "market_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- market
