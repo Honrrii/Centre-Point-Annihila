@@ -96,11 +96,12 @@ void fragment() {
 		rough = mix(rough, .08, pool);
 	}
 	if (snow > 0.) {
-		float lie = smoothstep(.55, .72, n.y + (patchy - .5) * .35 + (height - .5) * .12 + snow * .22 - .18) * step(.02, snow);
+		float lie = smoothstep(.55, .72, n.y + (patchy - .5) * .35 + (height - .5) * .12 + snow * .22 - .18);
 		float trodden = tread * .45;
 		lie *= clamp(1. - trodden * smoothstep(.3, .6, height), 0., 1.);
 		vec3 white = mix(vec3(.60, .68, .84), vec3(.90, .92, .96), field(q * 3.) * .5 + .5 * COLOR.r);
-		c = mix(c, white, lie * min(1., snow * 1.4));
+		lie *= min(1., snow * snow * 2.);  // begins too gently to be noticed
+		c = mix(c, white, lie);
 		rough = mix(rough, .75, lie);
 	}
 	if (caustics > 0.) {
