@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Ancient Forest"
+description = "Giant roots, ferns and falling water in a wide green valley."
+horizon = 0.3047
+sun_at = Vector2(0.4555, 0.1875)
+sun_color = Color(1.000, 0.927, 0.772, 1)
+sun_energy = 2.09
+key_color = Color(1.000, 0.949, 0.851, 1)
+key_energy = 0.58
+ambient_color = Color(0.966, 0.954, 0.788, 1)
+ambient_energy = 0.36
+mist_color = Color(0.545, 0.529, 0.384, 1)
+zenith_color = Color(0.310, 0.332, 0.233, 1)
+stars = 0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+air = Dictionary[String, float]({
+"motes": 1.2,
+"fireflies": 0.6,
+"leaves": 0.2
+})
+flock = 14
+rays = 0.4
+moss = 0.95
+moss_color = Color(0.337, 0.439, 0.118, 1)
+plant_wash = Color(0.863, 0.941, 0.675, 1)
+ambience = Dictionary[String, float]({
+"birds": 0.6,
+"falls": 0.35,
+"wind": 0.2
+})
+order = 17

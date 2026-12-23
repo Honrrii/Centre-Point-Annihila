@@ -58,6 +58,7 @@ for part in residents talk shops weather saving doors south north city water gia
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
 done
 run progress 120 --headless --script tests/run.gd -- progress
+run horizon 300 --headless --fixed-fps 60 --script tests/run.gd -- horizon
 for part in rules keys bouts; do
 	run "combat_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat "$part"
 done
