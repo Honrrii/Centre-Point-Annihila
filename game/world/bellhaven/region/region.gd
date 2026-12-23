@@ -114,10 +114,10 @@ func height(x: float, z: float) -> float:
 	return land.height(x, z)
 
 
-## Ground lower than this is too deep to walk on here.
+## Ground lower than this is too deep to walk on here; far below everything where
+## there is no water.
 func wade_line(at: Vector3) -> float:
-	var y := height(at.x, at.z)
-	return y + water_over(Vector3(at.x, y, at.z)) - 0.5
+	return water_over(Vector3(at.x, 0.0, at.z)) - 0.5
 
 
 ## What a place offers the things that live there. Distances are metres: `fresh`
