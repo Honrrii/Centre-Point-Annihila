@@ -10,7 +10,7 @@ var look: CharacterLook
 var villager: Villager
 var motion: BodyMotion
 var materials: Array[ShaderMaterial] = []
-var _held: MeshInstance3D
+var _arms := HeldArms.new()
 var _back: Node3D
 var _lean := 0.0
 var _last_yaw := 0.0
@@ -115,17 +115,18 @@ func reach() -> void:
 	motion.reach()
 
 
-func arm(weapon: String) -> void:
-	motion.arm(weapon)
-	if _held == null:
-		_held = MeshInstance3D.new()
-		villager.socket("hand_r").add_child(_held)
-		_held.transform = WeaponArt.grip(villager.skeleton, "r")
-	_held.mesh = null if weapon in ["", "fists"] else WeaponArt.mesh(weapon)
+## `item` and `shield` name things in the Armory; without one, the plain weapon of its family.
+func arm(weapon: String, item := &"", shield := &"") -> void:
+	motion.arm(weapon, shield != &"")
+	_arms.show_on(villager.skeleton, Basis.IDENTITY, weapon, item, shield)
 
 
 func held() -> MeshInstance3D:
-	return _held if _held and _held.mesh else null
+	return _arms.weapon()
+
+
+func arms() -> HeldArms:
+	return _arms
 
 
 func blow(clip: String, fade: float) -> void:

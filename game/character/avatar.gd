@@ -222,12 +222,16 @@ func reach() -> void:
 # --- Fighting, see combat/player_combat.gd ---------------------------------------------
 
 ## "" puts the weapon away. The placeholder quadruped has no hands to hold one.
-func arm(weapon: String) -> void:
+func arm(weapon: String, item := &"", shield := &"") -> void:
 	if _figure:
-		_figure.arm(weapon)
+		_figure.arm(weapon, item, shield)
 
 func can_hold_weapons() -> bool:
 	return _figure is LioraBody or (_figure is PlayerBody and _figure.motion.can_fight)
+
+## What the hands hold, or null for a body without any.
+func arms() -> HeldArms:
+	return _figure.arms() if _figure else null
 
 func held() -> MeshInstance3D:
 	return _figure.held() if _figure else null

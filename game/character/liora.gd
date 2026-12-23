@@ -25,12 +25,13 @@ var feet: FootPlant
 var undead: DecayProfile
 ## Fighting: how far she is in her stance, and what she holds. See combat/.
 var weapon := ""
+var shielded := false
 var _armed := 0.0
 var _guard := 0.0
 var _afoot := 0.0
 var _steps := Vector2.ZERO
 var _turn_of := 0  # which of the two blow slots plays now
-var _held: MeshInstance3D
+var _arms := HeldArms.new()
 var _fighting := {}  # node name -> clip, for the clips that change with the weapon
 var _bones: MeshInstance3D
 ## Her own rests and skin binds, before anybody's proportions. See set_physique().
@@ -294,24 +295,20 @@ func _add_blows(graph: AnimationNodeBlendTree) -> void:
 		below = "blow_" + slot
 
 ## Takes a weapon in hand; "" puts it away and leaves the stance.
-func arm(id: String) -> void:
+func arm(id: String, item := &"", shield := &"") -> void:
 	weapon = id
-	if _held == null:
-		var hand := BoneAttachment3D.new()
-		hand.name = "Weapon"
-		hand.bone_name = "hand_r"
-		skeleton.add_child(hand)
-		_held = MeshInstance3D.new()
-		hand.add_child(_held)
-		_held.transform = WeaponArt.grip(skeleton, "r", Basis(Vector3.UP, PI))
-	_held.mesh = null if id in ["", "fists"] else WeaponArt.mesh(id)
+	shielded = shield != &""
+	_arms.show_on(skeleton, Basis(Vector3.UP, PI), id, item, shield)
 	if id != "":
 		for clip in ["stance", "guard", "step_f", "step_b", "step_l", "step_r"]:
-			_fighting[clip].animation = "fight/%s_%s" % [id, clip]
+			_fighting[clip].animation = "fight/" + Moves.clip_name(id, clip, shielded)
 
 ## The held weapon, for trails; null with bare hands.
 func held() -> MeshInstance3D:
-	return _held if _held and _held.mesh else null
+	return _arms.weapon()
+
+func arms() -> HeldArms:
+	return _arms
 
 ## One fighting move from its start.
 func blow(clip: String, fade: float) -> void:
@@ -322,7 +319,7 @@ func blow(clip: String, fade: float) -> void:
 	(graph.get_node(last) as AnimationNodeOneShot).fadeout_time = fade
 	(graph.get_node("blow_" + slot) as AnimationNodeOneShot).fadein_time = fade
 	(graph.get_node("blow_" + slot) as AnimationNodeOneShot).fadeout_time = 0.14
-	_fighting["blow_" + slot].animation = "fight/%s_%s" % [weapon, clip]
+	_fighting["blow_" + slot].animation = "fight/" + Moves.clip_name(weapon, clip, shielded)
 	tree["parameters/%s/request" % last] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
 	tree["parameters/tempo_%s/scale" % slot] = 1.0
 	tree["parameters/blow_%s/request" % slot] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE

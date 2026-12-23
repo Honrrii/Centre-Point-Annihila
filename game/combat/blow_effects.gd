@@ -50,10 +50,10 @@ func hush() -> void:
 
 
 ## Call each frame of a swing with the weapon held.
-func trail(held: MeshInstance3D, weapon: String) -> void:
-	if held == null or not WeaponArt.TRAIL.has(weapon):
+func trail(held: MeshInstance3D, weapon: String, item := "") -> void:
+	if held == null or Moves.is_ranged(weapon) or weapon == "knuckles":
 		return
-	var span: Vector2 = WeaponArt.TRAIL[weapon]
+	var span := WeaponArt.trail_of(item if item else weapon)
 	var at := held.global_transform
 	_points.append([0.0, at * Vector3(0, span.x, 0), at * Vector3(0, span.y, 0)])
 
