@@ -52,6 +52,12 @@ func _request() -> void:
 	_t_request = Time.get_ticks_usec()
 	state = State.LOADING
 
+func _exit_tree() -> void:
+	# Leaving mid-load: collect the request, or the engine reports it as a leak.
+	if state == State.LOADING:
+		ResourceLoader.load_threaded_get(cell_path)
+		state = State.UNLOADED
+
 func _poll() -> void:
 	match ResourceLoader.load_threaded_get_status(cell_path):
 		ResourceLoader.THREAD_LOAD_IN_PROGRESS:

@@ -296,11 +296,12 @@ def put(kind, x, z, scale, r, sink=.06, shade=(.5, .5, .5), spread=.07, tilt=0.0
 
 
 def pasture(x, z):
-    """Grazing keeps the pastures open."""
+    """Grazing keeps the pastures open, and a giant its glade."""
     inside = np.zeros(np.shape(x), bool)
     for px, pz, w, d in PASTURE:
         inside |= (abs(x - px) < w / 2 + 2) & (abs(z - pz) < d / 2 + 2)
-    return inside
+    gx, gz, gw, gd = GLADE
+    return inside | (((x - gx) / gw) ** 2 + ((z - gz) / gd) ** 2 < 1)
 
 
 base = lambda x, z: ~pasture(x, z) & (at("h", x, z) > .7) & (at("core_d", x, z) > 1.5) & (at("inland", x, z) > 2.5) & (at("open_", x, z) > 2.6) & (at("city", x, z) < 0) & (at("field_m", x, z) < .05) & (at("sd", x, z) > 3) & (at("pd", x, z) > POND[2] + 2) & clear(x, z, 1.4) & ~under_bridge(x, z)

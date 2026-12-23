@@ -33,14 +33,11 @@ func _ready() -> void:
 	await ticks(3)
 	region = market.get_node("Region")
 	Game.clock_running = false
-	for part: String in ["residents", "talk", "shops", "weather", "saving", "doors", "south", "north", "city", "water", "steady"]:
+	for part: String in ["residents", "talk", "shops", "weather", "saving", "doors", "south", "north", "city", "water", "giant", "steady"]:
 		if only == "" or only == part:
 			print("-- ", part)
 			await call("_" + part)
 	print("%d checks, %d failed" % [checks, failures])
-	# Leaving within seconds of loading makes the engine report one leftover
-	# object, with or without the region; let the village finish starting.
-	await ticks(400)
 	market.queue_free()
 	await ticks(3)
 	get_tree().quit(1 if failures else 0)
@@ -271,6 +268,28 @@ func _water() -> void:
 
 
 ## Going back and forth between districts must not pile anything up.
+func _giant() -> void:
+	var giant := region.colossus
+	var steep := 0.0
+	var last: Vector3 = giant.stance(0.0)[0]
+	var leap := 0.0
+	for i in range(1, 400):
+		var at: Vector3 = giant.stance(i * 0.5)[0]
+		leap = maxf(leap, at.distance_to(last))
+		steep = maxf(steep, absf(at.y - last.y))
+		last = at
+	check(leap < 1.1 and steep < 0.4, "the walking giant never jumps (%.2f m a step, %.2f up)" % [leap, steep])
+	var camera := Camera3D.new()
+	market.add_child(camera)
+	camera.global_position = last + Vector3(20, 3, 0)
+	giant.tend(camera, 0.1, true)
+	check(giant.body != null and giant.body.scale.y > 3.0, "it is there when you come near")
+	camera.global_position = Vector3(0, 3, 0)
+	giant.tend(camera, 0.1)
+	check(giant.body == null, "and costs nothing from the village")
+	camera.queue_free()
+
+
 func _steady() -> void:
 	var counts: Array[int] = []
 	for i in 6:

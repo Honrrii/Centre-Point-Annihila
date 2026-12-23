@@ -69,6 +69,7 @@ func _ready() -> void:
 		if region:
 			region.weather.call_up(RegionWeather.KINDS[int(v[6])] if v.size() > 6 else "clear", true)
 			region.settle(at)
+			region.colossus.tend(camera, 0.1, true)
 			for i in 200:
 				if region.places.settled():
 					break

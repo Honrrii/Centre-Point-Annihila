@@ -24,6 +24,7 @@ var people: RegionPeople
 var weather: RegionWeather
 var memory: RegionMemory
 var life: RegionLife
+var colossus: RegionColossus
 var sound: RegionSound
 var build_ms := 0.0
 var _clock := 0.0
@@ -74,6 +75,10 @@ func _ready() -> void:
 	life.name = "Life"
 	add_child(life)
 	life.setup(self)
+	colossus = RegionColossus.new()
+	colossus.name = "Colossus"
+	add_child(colossus)
+	colossus.setup(self)
 	sound = RegionSound.new()
 	sound.name = "Sound"
 	add_child(sound)

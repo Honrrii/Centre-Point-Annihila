@@ -86,6 +86,9 @@ FIELDS = [
 ORCHARD = (-238, 400, 88, 30, 6)  # rows of fruit trees
 PASTURE = [(-372, 392, 52, 38), (-330, 306, 26, 16)]
 
+# Where the walking giant circles (region_colossus.gd): x, z, half width, half depth of open grass
+GLADE = (-430, 46, 24, 20)
+
 # --- Buildings: (piece, x, z, yaw degrees). Fronts face +z (south) before turning.
 # A piece name ending in _o opens: its door stands open and it has rooms inside.
 WATERFRONT_BUILDINGS = [
