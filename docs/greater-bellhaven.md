@@ -8,6 +8,23 @@ Bellhaven is now the old heart of a region of 1.46 km² (1,088 by 1,344 m). Of t
 
 More pictures are [below](#pictures). All are from the running game, on a software renderer.
 
+## Round two
+
+Honri played commit `35294e8`, the version before this round, and saw over 100 FPS with dips into the 90s. Check that commit out to get it back. This round answers their notes:
+
+- **Misplaced things.** The tree and boulder on the stairs to Upper Bellhaven are gone, and so is the turf that buried part of each flight. Plants no longer grow on paving, and lamps, a bench and signposts were moved out of the way.
+- **Solid ground.** Every tree, bush, boulder and prop is seated on the land's real surface: rocks lean with a slope and sink into it, trunks go deeper, and buildings have level pads. Distant pines were redrawn because their branches looked like plates hung in the air.
+- **Moving water.** The stream now runs down a real valley instead of a flat trench. It has rapids, foam, spray and light on its bed. Fountains spill from tier to tier, and the mill race, pond and lake shore move too.
+- **New places.** 33 new kinds of structure, including a harbor crane and light, wash house, dye yard, bottle kiln, round stage, glasshouses, armillary, cider press, hen house and dovecotes. In the wilds: ranger camps, lookouts, a ruined hall, stone arches, rock spires and glowing caps, with five new footpaths.
+
+![Stairs and ground](images/golden-horizon/round-two-stairs-and-ground.jpg)
+
+![Moving water](images/golden-horizon/round-two-water.jpg)
+
+![New places](images/golden-horizon/round-two-new-places.jpg)
+
+**Not checked:** this round has not been played by hand or measured on a graphics card. It draws more than the version Honri tested. In nine matched views at Low on the software renderer, triangles changed by between -8% and +19%, and draw calls by between -4% and +30%.
+
 ## Try it
 
 Import `game/project.godot` in Godot 4.8 and play. Walk south from the supper table for the waterfront (a minute), or north over the crossing for the bridge and the upper city.
@@ -26,12 +43,12 @@ F5 still sets graphics quality. Start with `-- --no-region` to get the village a
 
 | District | Structures | Can be entered | Notes |
 | --- | --- | --- | --- |
-| Golden Waterfront | 24 | 8 | Market hall, inn, harbor office, chandlery, smokehouse, boat shed, piers, shore homes on stilts |
-| Artisan Quarter | 18 | 10 | Smithy, carpenter, tailor, leatherworker, baker, alchemist, jeweler, guildhall |
-| Upper Bellhaven | 29 | 10 | Four terraces, library, concert hall, academy, council house, great bell |
-| Farmlands | 15 | 9 | Fields, orchard, barns, two mills, animals |
-| Bellhaven Wilds | 11 | 2, and a cave | Ruins, stream and pond, ranger hut, hollow tree, resting stone construct, walking huge construct |
-| **All** | **97** | **39** | Plus the grand bridge and about 2,100 placed props |
+| Golden Waterfront | 27 | 8 | Market hall, inn, harbor office, chandlery, smokehouse, boat shed, piers, shore homes on stilts |
+| Artisan Quarter | 21 | 10 | Smithy, carpenter, tailor, leatherworker, baker, alchemist, jeweler, guildhall |
+| Upper Bellhaven | 35 | 10 | Four terraces, library, concert hall, academy, council house, great bell |
+| Farmlands | 18 | 9 | Fields, orchard, barns, two mills, animals |
+| Bellhaven Wilds | 35 | 2, and a cave | Ruins, stream and pond, ranger hut, hollow tree, resting stone construct, walking huge construct |
+| **All** | **136** | **39** | Plus the grand bridge and about 2,300 placed props |
 
 **People.** 120 inhabitants: the five villagers and 115 new residents, 80% nonhuman, in the numbers Honri set. Each has a home, a job, a schedule, traits, interests, ties and lines of their own. **Every new name, age, tie and line is provisional until Honri approves it**; they are all in `pipeline/region/residents.txt`, one person per line. "Estuary" is the working name for the aquatic people. Lamia are left out until they can move convincingly.
 
@@ -74,16 +91,17 @@ Headless, in a cloud container, Godot 4.8:
 
 - **The original game:** market, song, interaction, neighbors, characters, villagers, regions, outskirts, hours, ENV-004, route plan, leaks, scenes, imports, asset budgets and first steps all pass.
 - **The region** (`tests/test_greater.gd`): species counts, nobody sharing a place, nobody jumping or sinking, talking, shops, weather, saving and loading, residents followed through real doors to their counters, and a player walking to the south, the north gate and up through the city.
+- **Seated and clear:** no tree or stone in the region or village hangs over its ground, and nothing grows on or breaks through the stairs to Upper Bellhaven. The stair check fails on the old land and passes on the new.
 - **The benchmark walks:** all six finish with no point skipped. The first runs found a tree growing through the bridge deck, a doorway cut too close and residents who could block the way. All three are fixed.
-- **Combined with the character work** (`a4d82a3`): all 31 checks were run again on the merged version and pass.
+- **Combined with the character work** (`a4d82a3`): all checks were run again on the merged version and pass. After round two there are 32, and all pass.
 - **Changed tests:** the ENV-004 lake check now accepts the region's lake. The leak test waits for the region to load, then compares counts exactly as before.
 - **An older fault, fixed:** closing the game while the harbor was still streaming in left one object behind.
 
-**Not checked:** nobody has played this by hand, and it has never run on a graphics card.
+**Hand-played:** Honri played the first pass on their laptop and reported no lag, crashes or glitches. Round two has not been played yet.
 
 ## Performance
 
-**Frame rate is unknown until it runs on the RX 6800M laptop.** The target is 60 FPS at 1080p. Counts below hold on any machine.
+**Honri saw over 100 FPS, with dips into the 90s, on the first pass.** The target is 60 FPS at 1080p on the RX 6800M. No benchmark file has been recorded, and round two is unmeasured. The counts below are from the first pass and hold on any machine.
 
 | View (1600×900, Medium unless noted) | Draw calls | Triangles |
 | --- | --- | --- |
@@ -111,7 +129,7 @@ The region takes about 0.3 to 0.5 s to build at start. A close resident has at m
 
 ## Unfinished
 
-1. **Laptop measurement and a hand-played pass.** These come before anything else.
+1. **A hand-played pass and laptop measurement of round two.** These come before anything else.
 2. **No packaged build.** It runs from the Godot editor, as before; an exported Windows build needs export templates and a test on Windows.
 3. **The huge walking construct** borrows the town construct's body, clothes included. A body of its own is planned with the character work.
 4. **No economy.** `take()` and `supply_of()` in `region_shops.gd` are where one would attach.
