@@ -8,10 +8,10 @@ title = "Sanctuary in the Sky"
 description = "Pale arches and moonstone peaks drifting above bright cloud."
 horizon = 0.3828
 sun_at = Vector2(0.5291, 0.3359)
-sun_color = Color(1.000, 0.947, 0.876, 1)
-sun_energy = 2.09
-key_color = Color(1.000, 0.958, 0.903, 1)
-key_energy = 0.68
+sun_color = Color(1.000, 0.959, 0.904, 1)
+sun_energy = 2.60
+key_color = Color(1.000, 0.964, 0.917, 1)
+key_energy = 0.89
 ambient_color = Color(0.939, 0.959, 0.987, 1)
 ambient_energy = 0.44
 mist_color = Color(0.796, 0.788, 0.784, 1)
@@ -21,6 +21,8 @@ aurora = 0
 crystal = 0
 surf = 0
 underwater = 0
+specials = Array[String](["crystals"])
+facing_degrees = 8
 air = Dictionary[String, float]({
 "motes": 1.0,
 "petals": 0.5

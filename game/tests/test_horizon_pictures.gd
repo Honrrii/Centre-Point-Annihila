@@ -1,6 +1,7 @@
 # godot --fixed-fps 30 --script tests/run.gd -- horizon_pictures <out_dir> [lands] [views] [seconds apart] [frames]
 # Pictures of the First Horizon with the player's body on it. Needs a renderer.
-#   lands: all, or ids joined by commas.  views: wide, full, title, upper, face, side, feet
+#   lands: all, or ids joined by commas.  views: wide, full, title, upper, face, side, feet,
+#   land (the painting alone), still (the painting with all movement and air off)
 #   With frames > 1 it saves a short sequence, `seconds apart`, for judging motion.
 extends Node
 
@@ -12,6 +13,8 @@ const VIEWS := {
 	"upper": [Vector3(0.2, 1.5, 2.3), Vector3(0.2, 1.32, 0), 30.0, 2.3, 0.4],
 	"face": [Vector3(0.1, 1.62, 1.1), Vector3(0.1, 1.60, 0), 26.0, 1.1, 0.7],
 	"side": [Vector3(-1.5, 1.2, 4.0), Vector3(0.6, 1.0, 0), 34.0, 4.2, 0.1],
+	"land": [Vector3(0, 1.55, 4.4), Vector3(0, 0.9, 0), 40.0, 4.4, 0.0],
+	"still": [Vector3(0, 1.55, 4.4), Vector3(0, 0.9, 0), 40.0, 4.4, 0.0],
 	"feet": [Vector3(0.5, 0.75, 1.7), Vector3(0.0, 0.08, 0), 30.0, 1.7, 0.2],
 }
 
@@ -38,6 +41,14 @@ func _ready() -> void:
 		for view: String in views:
 			var v: Array = VIEWS[view]
 			body.visible = view != "title"
+			horizon.cliff.visible = view not in ["land", "still"]
+			horizon.air.visible = horizon.cliff.visible
+			if not horizon.cliff.visible:
+				body.visible = false
+			if view == "still":
+				for key in ["cloud_drift", "falls", "sway", "ripple", "glints", "flicker", "mist", "rays", "stars", "aurora", "surf", "underwater"]:
+					horizon.backdrop._present.material_override.set_shader_parameter(key, 0.0)
+				horizon._clock = 0.0
 			camera.fov = v[2]
 			camera.global_transform = horizon.clamp_view(v[0], v[1], v[2])
 			horizon.set_focus(v[3], v[4])

@@ -6,13 +6,20 @@ extends Node3D
 const ART := "res://assets/first_horizon/"
 const FLOWERS := ["herb_white", "herb_violet", "herb_gold", "shrub_blossom"]
 
+## The kit's sizes suit a landscape; here they stand beside a person.
+const SPECIAL_SIZE := {"crystals": 0.42, "coral": 0.5, "mushrooms": 0.5, "bell_lily": 0.5, "horn_fern": 0.5}
+
 var clock := 0.0
 var calm := false
 
 var _rock: ShaderMaterial
 var _leaves: ShaderMaterial
+var _spots: Array = []
+var _specials: Node3D  # what only the present land has
+var _leaving: Node3D
 var _plants := {}  # kind -> MultiMeshInstance3D
 var _look := {}
+var _crystal := ShaderMaterial.new()
 var _share := 1.0
 var _heights: Array = []
 var _from := -3.0
@@ -20,6 +27,7 @@ var _step := 0.1
 
 
 func _init() -> void:
+	_crystal.shader = preload("res://world/first_horizon/crystal.gdshader")
 	name = "Cliff"
 
 
@@ -49,6 +57,8 @@ func _ready() -> void:
 	add_child(body)
 
 	_leaves = preload("res://world/bellhaven/env004/foliage.tres").duplicate()
+	_spots = data.plants.spots
+	data.plants.erase("spots")
 	for kind: String in data.plants:
 		_plant(kind, data.plants[kind])
 	Flora.release()
@@ -78,6 +88,39 @@ func _plant(kind: String, places: Array) -> void:
 		item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(item)
 	_plants[kind] = item
+
+
+## Crystals, coral and the like sink away with one land and rise with the next.
+func set_specials(kinds: Array[String]) -> void:
+	if _leaving:
+		_leaving.free()
+	_leaving = _specials
+	_specials = Node3D.new()
+	_specials.name = "Specials"
+	add_child(_specials)
+	for i in _spots.size() if not kinds.is_empty() else 0:
+		var kind := kinds[i % kinds.size()]
+		if not Flora.KINDS.has(kind):
+			push_warning("The plant kit has no " + kind)
+			continue
+		var item := MeshInstance3D.new()
+		item.mesh = Flora.mesh(Flora.KINDS[kind][0][0])
+		if kind == "crystals":
+			item.material_override = _crystal
+		var p: Array = _spots[i]
+		item.transform = Transform3D(Basis(Vector3.UP, p[3]).scaled(Vector3.ONE * p[4] * SPECIAL_SIZE.get(kind, 0.5)), Vector3(p[0], p[1], p[2]))
+		_specials.add_child(item)
+	Flora.release()
+
+
+func set_arrival(amount: float) -> void:
+	if _specials:
+		_specials.position.y = lerpf(-1.3, 0.0, smoothstep(0.4, 1.0, amount))
+	if _leaving:
+		_leaving.position.y = lerpf(0.0, -1.3, smoothstep(0.0, 0.6, amount))
+		if amount >= 1.0:
+			_leaving.free()
+			_leaving = null
 
 
 func set_look(look: Dictionary) -> void:

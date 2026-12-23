@@ -8,10 +8,10 @@ title = "Wetland Village"
 description = "Reed roofs and boardwalks among willows and slow water."
 horizon = 0.1688
 sun_at = Vector2(0.6765, 0.0312)
-sun_color = Color(1.000, 0.933, 0.764, 1)
-sun_energy = 2.09
-key_color = Color(1.000, 0.952, 0.847, 1)
-key_energy = 0.60
+sun_color = Color(1.000, 0.947, 0.818, 1)
+sun_energy = 2.60
+key_color = Color(1.000, 0.959, 0.874, 1)
+key_energy = 0.80
 ambient_color = Color(0.961, 0.932, 0.775, 1)
 ambient_energy = 0.38
 mist_color = Color(0.604, 0.584, 0.420, 1)
@@ -21,6 +21,7 @@ aurora = 0
 crystal = 0
 surf = 0
 underwater = 0
+facing_degrees = 10
 air = Dictionary[String, float]({
 "fireflies": 0.8,
 "motes": 0.9

@@ -26,6 +26,9 @@ const LEVELS := [
 const GLIDE := ["sun_color", "sun_energy", "key_color", "key_energy", "ambient_color", "ambient_energy", "mist_color", "mist",
 	"rock_color", "moss_color", "moss", "snow", "wet", "growth", "flowers", "fallen_leaves", "plant_wash", "plant_bleach", "wind", "underwater"]
 
+## The moment a land is asked for, before its picture has been read: for labels.
+signal landscape_chosen(id: String)
+## It begins to appear.
 signal landscape_changed(id: String)
 signal transition_finished(id: String)
 
@@ -135,6 +138,7 @@ func show_landscape(id: String, seconds := 3.5) -> void:
 	_until_next = auto_seconds
 	if land == null or (land == _going_to and _arrival < 1.0) or (land.id == current_id and _arrival >= 1.0 and _going_to == null):
 		return
+	landscape_chosen.emit(land.id)
 	if seconds <= 0.0:
 		if _going_to:
 			_finish()
@@ -196,6 +200,8 @@ func _place(land: HorizonLandscape) -> void:
 	air.set_arrival(1.0)
 	sound.set_land(land)
 	sound.set_arrival(1.0)
+	cliff.set_specials(land.specials)
+	cliff.set_arrival(1.0)
 	_look = _look_of(land)
 	_to = _look
 	_apply_look()
@@ -210,6 +216,8 @@ func _on_arriving() -> void:
 	air.set_land(_going_to, false)
 	air.set_arrival(0.0)
 	sound.set_land(_going_to)
+	cliff.set_specials(_going_to.specials)
+	cliff.set_arrival(0.0)
 	current_id = _going_to.id
 	landscape_changed.emit(current_id)
 
@@ -223,6 +231,7 @@ func _arrive(delta: float) -> void:
 	backdrop.set_arrival(eased)
 	air.set_arrival(eased)
 	sound.set_arrival(eased)
+	cliff.set_arrival(eased)
 	for key: String in GLIDE + ["sun_way"]:
 		_look[key] = _from[key].slerp(_to[key], eased) if key == "sun_way" else lerp(_from[key], _to[key], eased)
 	_apply_look()
@@ -237,6 +246,7 @@ func _finish() -> void:
 	_set_region(land)
 	air.set_arrival(1.0)
 	sound.set_arrival(1.0)
+	cliff.set_arrival(1.0)
 	_look = _to.duplicate()
 	_apply_look()
 	transition_finished.emit(land.id)

@@ -199,6 +199,8 @@ def grow(height_at, slope_at):
             corridor = z > .5 and abs(x) < 1.3 + z * .12
             if np.hypot(x, z) < low or (corridor and clear) or plan(np.array(x), np.array(z)) > -.05:
                 continue
+            if kind == "grass_tall" and z < -.7:
+                continue
             if fbm(np.array([[x, len(kind) * 3.1, z]]), clump, 300 + len(kind), 2)[0] < cover:
                 continue
             y, up = height_at(x, z), slope_at(x, z)
@@ -206,7 +208,8 @@ def grow(height_at, slope_at):
                 continue
             s = r.uniform(*size) * (.55 if corridor else 1)
             places.append([round(float(v), 3) for v in (x, y - .02, z, r.uniform(0, 6.283), s)])
-        out[kind] = places
+        # Nothing where feet and long tails are looked at closely.
+        out[kind] = [p for p in places if not (abs(p[0]) < 1.05 and -.55 < p[2] < 2.05)]
     scatter("grass_tuft", 760, (.35, .8), low=1.05, cover=.47)
     scatter("grass_tall", 150, (.35, .68), low=1.9, clear=1, cover=.50)
     scatter("clover", 240, (.16, .36), low=.8, cover=.45)
@@ -220,6 +223,9 @@ def grow(height_at, slope_at):
     out["shrub_green"] = place([(-4.9, .95, .4, .62), (5.5, 1.9, 2.0, .6), (-7.4, 2.6, 1., .8)])
     out["shrub_blossom"] = place([(-3.95, -.2, 1.2, .42), (3.95, .55, 3.0, .38)])
     out["shrub_ember"] = place([(-5.8, 1.9, 2.4, .5), (4.7, 1.55, .3, .42)])
+    # What only some lands have: crystals, coral, mushrooms. Biggest places first.
+    out["spots"] = [p + [int(near)] for p, near in zip(place([(-2.75, -.95, .3, 1.), (2.75, -.75, 2.2, .9), (-4.1, .95, 4.0, 1.1), (4.0, .2, 1.3, .9),
+        (1.75, -1.75, 5.2, .55), (-1.75, -1.5, 3.1, .5), (2.35, .55, .9, .45), (-2.5, .45, 2.6, .5), (5.6, 1.7, 3.3, 1.1), (-5.9, 1.6, 1.9, 1.1)]), range(10))]
     return out
 
 

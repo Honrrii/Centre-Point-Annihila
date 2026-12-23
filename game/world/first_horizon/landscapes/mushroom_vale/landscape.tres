@@ -8,10 +8,10 @@ title = "Mushroom Vale"
 description = "A lantern-lit village among towering mushrooms and pools."
 horizon = 0.3516
 sun_at = Vector2(0.4622, 0.2656)
-sun_color = Color(1.000, 0.894, 0.857, 1)
-sun_energy = 1.75
-key_color = Color(1.000, 0.932, 0.893, 1)
-key_energy = 0.59
+sun_color = Color(1.000, 0.918, 0.888, 1)
+sun_energy = 2.20
+key_color = Color(1.000, 0.944, 0.909, 1)
+key_energy = 0.78
 ambient_color = Color(0.980, 0.930, 0.915, 1)
 ambient_energy = 0.37
 mist_color = Color(0.624, 0.576, 0.600, 1)
@@ -21,6 +21,8 @@ aurora = 0
 crystal = 0
 surf = 0
 underwater = 0
+specials = Array[String](["mushrooms", "bell_lily"])
+facing_degrees = 6
 air = Dictionary[String, float]({
 "spores": 1.2,
 "fireflies": 0.5

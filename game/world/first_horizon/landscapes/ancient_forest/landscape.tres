@@ -8,10 +8,10 @@ title = "Ancient Forest"
 description = "Giant roots, ferns and falling water in a wide green valley."
 horizon = 0.3047
 sun_at = Vector2(0.4555, 0.1875)
-sun_color = Color(1.000, 0.927, 0.772, 1)
-sun_energy = 2.09
-key_color = Color(1.000, 0.949, 0.851, 1)
-key_energy = 0.58
+sun_color = Color(1.000, 0.943, 0.824, 1)
+sun_energy = 2.60
+key_color = Color(1.000, 0.956, 0.877, 1)
+key_energy = 0.77
 ambient_color = Color(0.966, 0.954, 0.788, 1)
 ambient_energy = 0.36
 mist_color = Color(0.545, 0.529, 0.384, 1)
@@ -21,6 +21,7 @@ aurora = 0
 crystal = 0
 surf = 0
 underwater = 0
+specials = Array[String](["mushrooms", "horn_fern"])
 air = Dictionary[String, float]({
 "motes": 1.2,
 "fireflies": 0.6,
