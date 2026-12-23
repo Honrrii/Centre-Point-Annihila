@@ -3,7 +3,8 @@
 # its triangle budget, and faces the way the game expects.
 extends Node3D
 
-const NEEDED := ["idle", "talk", "sit", "sit_talk", "work_hammer", "work_counter", "sweep", "fish", "carry", "carry_walk", "eat", "farm", "read", "walk", "run"]
+const NEEDED := ["idle", "talk", "sit", "sit_talk", "work_hammer", "work_counter", "sweep", "fish", "carry", "carry_walk", "eat", "farm", "read", "walk", "run", "lean", "look_out", "stretch", "drink", "laugh", "argue", "point", "clap", "dance", "play_music",
+	"sit_ground", "doze", "chop", "stack", "knead", "stir", "wash", "water_plants", "pick", "sew", "write", "count", "inspect", "wipe", "pet", "feed", "play_ground", "skip"]
 const FULL := 25000  # the codex's ceiling for standard residents
 const UNDEAD_FULL := 40000  # detailed characters may go to 40000
 const FAR := 2500  # the codex allows 3000 for the very distant
@@ -57,6 +58,7 @@ func _ready() -> void:
 	times.sort()
 	print("adding one to the scene: median %.1f ms on the main thread, worst %.1f" % [times[times.size() / 2], times[-1]])
 	await _facing()
+	await _routines()
 	_tools_and_hats()
 	await _ground()
 	_named()
@@ -95,6 +97,57 @@ func _build(r: VillagerRecipe) -> Villager:
 	add_child(v)
 	v.finish()
 	return v
+
+## People keep busy, stay near their spot, and never walk into walls or off the edge.
+func _routines() -> void:
+	var world := Node3D.new()
+	add_child(world)
+	for part in [[Vector3(14, 1, 14), Vector3(0, -0.5, 0)], [Vector3(14, 3, 0.4), Vector3(0, 1.5, 1.6)]]:  # a floor, and a wall behind
+		var solid := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		shape.shape = BoxShape3D.new()
+		(shape.shape as BoxShape3D).size = part[0]
+		solid.add_child(shape)
+		solid.position = part[1]
+		world.add_child(solid)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var known: PackedStringArray = PeopleKit.shared().clips["humanoid"].get_animation_list()
+	for row: Array in VillagerRoutine.JOBS:
+		for beat: String in row[1]:
+			check(known.has(beat.trim_prefix("@")), "job beat %s has a clip" % beat)
+	for id: String in VillagerRoutine.SETS:
+		check(PeopleKit.shared().pieces.has("prop_" + str(VillagerRoutine.SETS[id])), "%s has something to work on" % id)
+	var walked := 0
+	var cases := [["baker", 41, "work_counter"], ["forester", 35, "idle"], ["dock porter", 38, "carry"], ["student", 9, "idle"], ["cabbage farmer", 52, "farm"], ["inn musician", 27, "talk"], ["seamstress", 66, "sit"], ["guild clerk", 47, "idle"]]
+	for i in cases.size():
+		var c: Array = cases[i]
+		var v := Villager.new()
+		v.recipe = VillagerCasting.varied(300 + i, "resident", ["human", "bear", "dwarf", "otter"][i % 4])
+		world.add_child(v)
+		v.finish()
+		var life := VillagerRoutine.new(v, c[0], c[1], 40 + i)
+		life.settle(c[2], Vector3.ZERO, 0.0)
+		var seen := {}
+		var far := 0.0
+		var wall := -INF
+		var steps := 0
+		for f in 5400:  # three minutes
+			life.step(1.0 / 30.0)
+			seen[life.doing] = true
+			far = maxf(far, life.offset.length())
+			wall = maxf(wall, life.offset.z)
+			steps += int(life.speed > 0.0)
+			check(absf(life.offset.y) < 0.1 or f % 100 != 0, "%s stays on the floor" % c[0])
+		check(seen.size() >= 3, "%s does %d things: %s" % [c[0], seen.size(), ", ".join(PackedStringArray(seen.keys()))])
+		check(far < 3.6 and wall < 1.2, "%s keeps to their area (%.1f m, %.1f m toward the wall)" % [c[0], far, wall])
+		check(c[2] != "sit" or steps == 0, "%s stays seated" % c[0])
+		walked += int(steps > 0)
+		life.clear()
+		v.queue_free()
+	check(walked >= 5, "%d of %d people walk about" % [walked, cases.size()])
+	world.queue_free()
+	await get_tree().process_frame
 
 func _tools_and_hats() -> void:
 	var kit := PeopleKit.shared()

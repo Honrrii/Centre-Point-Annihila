@@ -75,3 +75,7 @@ No Tripo3D mesh is used: it could not be exported.
 - The coat skirt follows the legs. It is not simulated cloth, and its front flaps lift stiffly in a sprint.
 - Turning on the spot, sitting, talking, working and carrying clips exist for townspeople but not for her yet.
 - `liora_skull.webp` is only used as a fallback now that real bones are inside.
+
+## Round two (23 Dec 2026)
+
+Her face, hair and clothes are unchanged. Waist, hips, shoulders, arms and legs are modelled more firmly, her hands kept all their detail and gained knuckles, tendons and nails, and her neck shows its cords and throat. Bone names, parents and rest poses are identical to the previous file (compared node by node), so clips made elsewhere keep working. About 43,000 triangles.

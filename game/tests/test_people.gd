@@ -7,7 +7,7 @@
 #   recipes <id,id>            saved people from npc/recipes
 #   village <orren|nell|iva|jo|mina> [frame] [--quality=medium]   in Bellhaven at 11:45
 #   undead <species|recipe,..>  six stages of DecayProfile
-#   clips <build,head> <clip,clip>
+#   acts <clip,clip> [species]   activities, four moments of each
 extends Node3D
 
 var camera := Camera3D.new()
@@ -121,6 +121,30 @@ func _ready() -> void:
 			await shot("crowd")
 			look(Vector3(0, 2.2, 11), Vector3(0, 0.95, 0), 20)
 			await shot("crowd_back")
+		"acts":  # <clip,clip> [species]: six per picture, each at four moments
+			var clips: PackedStringArray = extra.split(",") if extra else PeopleKit.shared().clips["humanoid"].get_animation_list()
+			var kin := args[4] if args.size() > 4 else "human"
+			for page in range(0, clips.size(), 6):
+				var cast: Array[Villager] = []
+				for i in mini(6, clips.size() - page):
+					for j in 4:
+						var v := place(VillagerCasting.varied(70 + i, ["resident", "farmer", "merchant"][i % 3], kin), Vector3((i % 3 * 4.4 + j - 5.9) * 1.25, 0, i / 3 * 3.2), 28)
+						var clip := clips[page + i]
+						if VillagerRoutine.SETS.has(clip):
+							var id: String = VillagerRoutine.SETS[clip]
+							var it := MeshInstance3D.new()
+							it.mesh = Villager.prop_mesh(id)
+							it.position.z = -float(PeopleKit.shared().pieces["prop_" + id].ahead) * v.stature() / v.scale.x
+							v.add_child(it)
+						pose(v, clip, v.animation.get_animation(clip).length * (0.08 + j * 0.25))
+						v._place_tool() if v._tool.visible else null
+						cast.append(v)
+				get_window().size = Vector2i(3600, 860)
+				look(Vector3(0, 7.5, -20), Vector3(0, 0.55, 1.3), 11.5)
+				await shot("acts_%s_%d" % [kin, page / 6])
+				for v in cast:
+					v.queue_free()
+				await frames(1)
 		"trades":
 			var i := 0
 			for id: String in VillagerCasting.TRADES:
@@ -208,6 +232,21 @@ func _ready() -> void:
 					look(Vector3(0, 1.85, -9.0), Vector3(0, 1.74, 0), 8.6)
 				await frames(2)
 				await shot("lineup_%02d" % row)
+		"body":  # <species,...>: whole body front and back, then arms, hands and legs close up
+			get_window().size = Vector2i(1800, 900)
+			var y := 0
+			for kin in extra.split(","):
+				for k in 2:
+					var r := VillagerCasting.varied(12 + k * 5, ["smith", "farmer"][k], kin)
+					r.outfit = PackedStringArray(["shirt_rolled", "breeches", "shins", "arms"] if k else ["jerkin", "breeches", "shins", "arms", "shirt_rolled"])
+					for turn in [0, 180]:
+						pose(place(r, Vector3(1.8 - k * 2.4 - (1.2 if turn else 0.0), 0, y * 14.0), -20 + turn), "idle", 0.4)
+				var tall: float = 0.5 * PeopleKit.shape("builds", VillagerCasting.varied(12, "smith", kin).build).size
+				look(Vector3(0, tall * 2 + 0.2, y * 14.0 - 9.0), Vector3(0, tall * 1.75, y * 14.0), 14)
+				await shot("body_" + kin)
+				look(Vector3(1.8, tall * 2.4, y * 14.0 - 6.0), Vector3(1.8, tall * 2.35, y * 14.0), 9)
+				await shot("body_arm_" + kin)
+				y += 1
 		"feet":  # five kinds of body and Liora on steps and on a slope
 			var kin := ["human", "dwarf", "wolf", "deer", "bear"]
 			for y in 2:

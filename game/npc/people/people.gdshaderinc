@@ -53,7 +53,7 @@ void vertex() {
 	// COLOR.r says what a piece is made of.
 	// 1 flesh, 5 fur and feathers, 4 feet, 2 eyes, 3 the light in a socket, 6 bone, 0 the rest.
 	kind = COLOR.r > 0.92 ? 1 : (COLOR.r > 0.78 ? 5 : (COLOR.r > 0.6 ? 4 : (COLOR.r > 0.4 ? 2 : (COLOR.r > 0.15 ? 3 : (COLOR.r > 0.05 ? 6 : 0)))));
-	if (COLOR.r > 0.97) { // flesh sinks toward the bone; thin ears and fins (0.95) must not turn inside out
+	if (COLOR.r > 0.97 || (COLOR.r > 0.92 && COLOR.r < 0.945)) { // flesh sinks toward the bone; thin ears and fins (0.95) must not turn inside out
 		VERTEX -= NORMAL * 0.0028 * smoothstep(0.2, 0.7, decay);
 	}
 #endif
@@ -122,7 +122,7 @@ void fragment() {
 #endif
 	brush = value_noise(UV * vec2(60.0, 40.0)) * 0.7 + value_noise(UV * vec2(160.0, 110.0)) * 0.3;
 	metal = COLOR.g;
-	even = organic * 0.45;
+	even = organic > 0.975 || organic < 0.6 ? organic * 0.45 : 0.10;  // faces are lit evenly, bodies are not
 
 	// Relief from the painted value, faded with distance.
 	vec2 du = dFdx(UV);

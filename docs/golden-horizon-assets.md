@@ -4,7 +4,7 @@ Everything added for Greater Bellhaven was made for this project by scripts in t
 
 | Asset (under `game/`) | Contents | Size | Made by | Licence |
 | --- | --- | --- | --- | --- |
-| `assets/bellhaven/region/kit/` | 96 pieces, 465,388 triangles close up, with distant versions and 28 furnished insides | 14 MB | `pipeline/blender/region/*.py` | Original to this project |
+| `assets/bellhaven/region/kit/` | 129 pieces, 537,806 triangles close up, with distant versions and 28 furnished insides | 16 MB | `pipeline/blender/region/*.py` | Original to this project |
 | `assets/bellhaven/region/creatures.glb` | sheep, goat, cow, pony, hen, duck, rabbit, gull, songbird, butterfly | 0.2 MB | `pipeline/blender/region/creatures.py` | Original |
 | `assets/bellhaven/region/audio/` | rain, fountain, waterfall, crowd murmur, workshop, sheep, cattle, hens, great bell | 0.6 MB | `pipeline/audio/make_region_sounds.py`, synthesised | Original |
 | `assets/bellhaven/env004/surfaces_*` | 24 painted surfaces (16 before, 8 added) | see folder | `pipeline/textures/paint_surfaces.py` | Original |

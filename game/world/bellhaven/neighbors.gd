@@ -27,6 +27,7 @@ var purr:=AudioStreamPlayer.new()
 
 ## Orren, Nell and Iva live here; Jo and Mina are Npcs and move themselves.
 var bodies:={}
+var routines:={}  # what they do while nobody needs them
 var speaker:=""
 var last_at:=Vector3.ZERO
 
@@ -53,7 +54,11 @@ func _ready():
 			body.rotation.y=PI  # routes here face +Z, bodies -Z
 			actor.add_child(body)
 			bodies[id]=body
-	bodies.Nell.play("work_counter")
+	for row in [["Nell","baker","work_counter"],["Iva","florist","idle"],["Orren","fisher","fish"]]:
+		var routine:=VillagerRoutine.new(bodies[row[0]],row[1],45,absi(hash(row[0]))%1000)
+		routine.moves=false
+		routine.settle(row[2],Vector3.ZERO,0.)
+		routines[row[0]]=routine
 	fish=art.get_node("Minnow")
 	fish.reparent(people.Miso.get_node("MisoHead"),false)
 	fish.position=Vector3(0,-.041,.241)
@@ -151,7 +156,9 @@ func update_day(dt:float):
 			for j in 4:body.get_node("Paw%d"%j).rotation.x=.5*sin(clock*11.)*([1,-1,-1,1][j]) if walk else 0.
 			fish.visible=m>=730 and m<738
 		else:
-			bodies.Orren.play("fish" if body.position==MOOR else "idle")
+			var moored:bool=body.position==MOOR
+			if moored:routines.Orren.step(dt)
+			bodies.Orren.play(routines.Orren.doing if moored else "idle")
 			var gone:=Vector2(body.position.x-last_at.x,body.position.z-last_at.z).length()
 			animate_actor(id,dt,gone/dt if walk and dt>0. and gone<3. else 0.)
 			last_at=body.position
@@ -164,7 +171,9 @@ func update_day(dt:float):
 		var to:=level.player.position-actor.position
 		var facing:=clampf(atan2(to.x,to.z),-.8,.8) if to.length()<3.5 else .22*sin(clock*.67)
 		actor.rotation.y=lerp_angle(actor.rotation.y,facing,clampf(dt*5.,0.,1.)) if dt>0. else facing
-		bodies[id].play("work_counter" if baker and to.length()>3.5 else "idle")
+		var alone:=to.length()>3.5
+		if open and alone:routines[id].step(dt)
+		bodies[id].play(routines[id].doing if alone else "idle")
 		animate_actor(id,dt)
 		var target:Interactable=song.targets["baker" if baker else "florist"]
 		target.enabled=open

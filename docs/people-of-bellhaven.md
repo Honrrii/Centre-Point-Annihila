@@ -95,3 +95,17 @@ godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> [lineup|crowd <sp
 - Expressions other than blinking and talking on townspeople.
 - Elf ears are mostly hidden by long hair. The wolf's open mouth looks comb-like up close. A few coats are brighter than the village palette.
 - Nobody has played this by hand. The evidence is automated checks and pictures from the running game.
+
+## Round two: bodies and busy days (23 Dec 2026)
+
+**Bodies.** Every build has modelled muscles, knuckles, tendons and nails; the same table raises the mesh and places the painted light. Animal peoples wear their own coats where clothes leave room: fur (lynx, wolf, bear, highland), short fur (otter, deer), wool (ram), feathers (Strixis, not wings), back spines (dragonborn), fins (Estuary), stone plates (constructs), and claws where the animal has them.
+
+**Things to do.** 28 new activities on top of the first ones, solved for all five body families: lean, look_out, stretch, drink, laugh, argue, point, clap, dance, play_music, sit_ground, doze, chop, stack, knead, stir, wash, water_plants, pick, sew, write, count, inspect, wipe, pet, feed, play_ground, skip. `wash` and `pet` have no user yet; a place can name them.
+
+**Routines.** `VillagerRoutine` mixes activities by job, age and temper, and lets people walk to a second or third spot within 3.4 m when physics finds floor and room. About a fifth of adults (45% of the old) are quiet and mostly stay put. Neighbours take turns talking and listening; people near a musician dance or clap. The region still decides where everyone is and when.
+
+**Measured.** At most 24,725 triangles near and 2,212 far over 170 generated people. Undead bodies reach 35,544. Not measured: frame rate on a graphics card with the new bodies.
+
+**Checked.** 31 headless checks, including three simulated minutes for eight people beside a wall. Nobody has played it by hand yet.
+
+**Known gaps.** The highest swing of the axe is right, its lowest stops just above the log on tall builds. A belt can show as small dots through an apron. Lamia and a purpose-made huge construct are still to come.

@@ -1,4 +1,4 @@
-# xvfb-run godot --fixed-fps 30 --script tests/run.gd -- figure <out_dir> [head|body|moves|decay|all|village [view,view] --quality=medium]
+# xvfb-run godot --fixed-fps 30 --script tests/run.gd -- figure <out_dir> [head|body|hands|moves|decay|all|village [view,view] --quality=medium]
 # Studio pictures of the player character on plain grey: portraits matched to
 # the four headshots, full figure, one strip per clip, and the decay slider.
 # Needs a renderer. Not a pass/fail test.
@@ -110,6 +110,12 @@ func _ready() -> void:
 		for v in [["1_front", 0.0], ["2_three_quarter", -35.0], ["3_side", -90.0], ["4_back", 180.0]]:
 			look(v[1], 1.15, 5.4, 22.0, 0.92)
 			await shot("body_" + v[0])
+	if what in ["hands", "all"]:
+		get_window().size = Vector2i(900, 900)
+		await frames(4)
+		for v in [["front", 0.0, 0.82, 1.6, 16.0, 0.82], ["side", -80.0, 0.82, 1.6, 16.0, 0.82], ["neck", 0.0, 1.42, 1.2, 14.0, 1.40], ["legs", -30.0, 0.45, 2.4, 20.0, 0.40]]:
+			look(v[1], v[2], v[3], v[4], v[5])
+			await shot("close_" + v[0])
 	if what in ["moves", "all"]:
 		get_window().size = Vector2i(420, 560)
 		await frames(4)
