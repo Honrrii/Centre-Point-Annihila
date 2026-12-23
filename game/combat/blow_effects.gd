@@ -45,6 +45,10 @@ func sound(id: String, at: Vector3, pitch := 1.0) -> void:
 	_voice.play()
 
 
+func hush() -> void:
+	_voice.stop()
+
+
 ## Call each frame of a swing with the weapon held.
 func trail(held: MeshInstance3D, weapon: String) -> void:
 	if held == null or not WeaponArt.TRAIL.has(weapon):

@@ -66,6 +66,13 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	Input.action_release("guard")
 	await ticks(60)
+	# Sound plays in real time and this test runs faster than that. Quitting in
+	# the middle of one leaves its playback behind, so let the mixer drop them.
+	for effects: BlowEffects in market.find_children("*", "BlowEffects", true, false):
+		effects.hush()
+	var until := Time.get_ticks_msec() + 500
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
 	print("PASS" if failures == 0 else "FAIL: %d" % failures)
 	get_tree().quit(mini(failures, 1))
 
