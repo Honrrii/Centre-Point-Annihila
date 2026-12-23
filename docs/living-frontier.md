@@ -75,14 +75,24 @@ About forty minutes. Each step says what should happen, so anything else is wort
 | Main memory | 396 MB | 543 MB |
 
 Measured on Linux with four slow cores and no graphics card, by `tests/run.gd -- cost`, which leaves out drawing. Only the difference means anything.
-DRAWROWS
+
+What the graphics card is asked to draw, counted at the same spots in both builds on Low with a software renderer:
+
+| View | Draws, before | now | Triangles, before | now |
+| --- | --- | --- | --- | --- |
+| Market | 1065 | 1117 | 1.13 M | 1.14 M |
+| Waterfront | 387 | 426 | 0.53 M | 0.55 M |
+| Artisan Quarter | 597 | 591 | 0.51 M | 0.54 M |
+| Far ruin, now a camp | 598 | 958 | 0.40 M | 0.52 M |
+Video memory in the market went from 396 to 410 MB. The dearest new thing is probably cliff rock, read at two sizes: see the land report.
+
 At 60 frames a second there are 16.7 ms for everything.
 
 ## Checked
 
-All 85 check runs pass on the joined build: every older one, and new ones for foes, weapons, buildings, animals, rivers and land. The slowest parts of the older set also run as a dwarf and as a strixis. CI runs the same list.
+All 87 check runs pass on the joined build: every older one, and new ones for foes, weapons, buildings, animals, rivers and land. The slowest parts of the older set also run as a dwarf and as a strixis. CI runs the same list.
 
-Joining found four faults that no single part could see, all mended: a satchel lay inside a wall the new land had put there, frogs hopped too deep into a pond the new land had dug out, detail budgets counted animals as crates, and one check left before a chime had finished.
+Joining found faults that no single part could see, all mended: a satchel lay inside a wall the new land had put there, frogs hopped too deep into a pond the new land had dug out, detail budgets counted animals as crates, and tests ended while the world was still making sounds.
 
 ## Known limits
 

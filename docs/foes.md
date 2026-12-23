@@ -54,6 +54,6 @@ How other parts plug in: [living-frontier-contracts.md](living-frontier-contract
 
 ## Not there yet
 
-- Beasts and constructs come from their own part of the mission.
+- Beasts and constructs are described in [living-frontier-creatures.md](living-frontier-creatures.md).
 - Sounds are made in code and nobody has judged them by ear.
 - No frame rate has been measured with foes about on a graphics card.
