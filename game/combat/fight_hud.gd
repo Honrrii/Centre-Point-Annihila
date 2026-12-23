@@ -173,7 +173,8 @@ var _was: Node3D
 func _process(delta: float) -> void:
 	delta /= maxf(Engine.time_scale, 0.05)
 	var quiet := _hud().in_dialogue() or _hud().is_paused()
-	var own := combat.raised() and not quiet
+	# With the weapon away it still shows while something hunts you or you hurt.
+	var own := (combat.raised() or Foes.hunted() or combat.fighter.health < combat.fighter.health_most - 0.5) and not quiet
 	_show_bars(_own, own)
 	if own:
 		_fill(_own, combat.fighter, delta)

@@ -39,6 +39,11 @@ func held() -> MeshInstance3D:
 	return null
 
 
+## Its name in the Armory; "" for the plain weapon of the family.
+func held_item() -> String:
+	return ""
+
+
 ## 0 near, 1 middling, 2 far.
 func set_detail(_level: int) -> void:
 	pass

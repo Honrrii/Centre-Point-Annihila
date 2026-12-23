@@ -5,6 +5,10 @@ extends Node3D
 
 const WAKES := 92.0
 const SLEEPS := 124.0
+const FIND := 12
+## Where the path comes over the rise, short of the first den.
+const EDGE := Vector2(-226, 70)
+const FIRST := Vector2(-289, 3)
 
 var dens: Array[FoeDen] = []
 var level: Level
@@ -23,6 +27,25 @@ func _ready() -> void:
 		dens.append(den)
 	Foes.noise.connect(_on_noise)
 	Game.reset_requested.connect(clear)
+	region.memory.found.connect(_on_found)
+	level.hud.add_pause_button("Go to the edge of the wilds", visit)
+
+
+## A short cut for trying things out, like the one to the training yard.
+func visit() -> void:
+	level.hud.resume()
+	if level.player.global_position.y < -10.0:
+		Game.say("Step outside first.")
+		return
+	if Foes.hunted() or level.player.combat.opponent or level.player.combat.fighter.is_down():
+		Game.say("Not now.")
+		return
+	var at := Vector3(EDGE.x, region.height(EDGE.x, EDGE.y) + 0.05, EDGE.y)
+	region.settle(at)
+	level.player.global_position = at
+	level.player.velocity = Vector3.ZERO
+	level.player.face_towards(Vector3(FIRST.x, at.y, FIRST.y))
+	level.camera_rig.snap_behind()
 
 
 func den(id: String) -> FoeDen:
@@ -56,6 +79,12 @@ func clear() -> void:
 		for f in d.alive():
 			f.mind.over()
 		d.sleep()
+
+
+## Finding a hidden place is worth something, once. Districts are not hidden.
+func _on_found(place: String) -> void:
+	if RegionMemory.FINDS.any(func(f: Array) -> bool: return f[0] == place):
+		Progress.pay(StringName("found/" + place), "Found " + place, FIND)
 
 
 func _on_noise(at: Vector3, carries: float, _by: Node3D) -> void:

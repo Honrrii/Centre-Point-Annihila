@@ -93,6 +93,9 @@ func _turn_to(next: int) -> void:
 		_unseen = 0.0
 		if target is PlayerCombat:
 			Foes.hunters.append(foe)
+			var over := foe.global_position + Vector3.UP * (float(foe.kind.height) + 0.35)
+			foe.effects.burst(over, Color(1.0, 0.36, 0.20), 0.42, 0.55)
+			foe.effects.sound("cue_heavy", over, float(foe.kind.get("voice", 0.92)) * 1.25)
 		Foes.roused.emit(foe, target)
 
 

@@ -1,5 +1,5 @@
 # godot --headless --fixed-fps 60 --script tests/run.gd -- foes [part]
-# parts: rows senses fight record world defeat
+# parts: rows senses fight_people fight_dead fight_rest record world defeat
 # Hostile creatures. rows: every row in the bestiary is whole and every den is on
 # dry, level ground away from residents. senses: seeing, hearing, warning, giving
 # up the chase. fight: a scripted traveler beats each kind, and each kind can
@@ -43,7 +43,7 @@ func _ready() -> void:
 	await ticks(3)
 	var args := OS.get_cmdline_user_args()
 	var part := args[1] if args.size() > 1 else ""
-	for p in ["rows", "senses", "fight", "record", "world", "defeat"]:
+	for p in ["rows", "senses", "fight_people", "fight_dead", "fight_rest", "record", "world", "defeat"]:
 		if part in ["", p]:
 			print(p)
 			await call(p)
@@ -200,9 +200,23 @@ func duel(f: Foe, most := 90.0, passive := false) -> float:
 	return t if not is_instance_valid(f) or f.down else -1.0
 
 
-func fight() -> void:
+func fight_people() -> void:
+	await fight(func(side: int) -> bool: return side == Sides.OUTLAW)
+
+
+func fight_dead() -> void:
+	await fight(func(side: int) -> bool: return side == Sides.DEAD)
+
+
+func fight_rest() -> void:
+	await fight(func(side: int) -> bool: return side not in [Sides.OUTLAW, Sides.DEAD])
+
+
+func fight(which: Callable) -> void:
 	Game.minutes = 12 * 60.0
 	for id: StringName in Bestiary.kinds():
+		if not which.call(int(Bestiary.kinds()[id].side)):
+			continue
 		await go(GLADE + Vector2(0, 6), GLADE)
 		var before := Progress.xp
 		var f := await bring(id, GLADE, PI, "test_%s/0" % id)
@@ -262,6 +276,11 @@ func record() -> void:
 # --- The world ----------------------------------------------------------------------------------------
 
 func world() -> void:
+	frontier.visit()
+	await ticks(30)
+	var there := Vector2(player.global_position.x, player.global_position.z)
+	check(there.distance_to(Frontier.EDGE) < 1.0 and player.is_on_floor(), "the pause menu's short cut lands on the path")
+	check(there.distance_to(Vector2(frontier.den("road_ruin").position.x, frontier.den("road_ruin").position.z)) > 60.0, "well short of the first den")
 	Game.minutes = 12 * 60.0
 	var den := frontier.den("ruin_camp")
 	await go(Vector2(den.row.x, den.row.z + 75))

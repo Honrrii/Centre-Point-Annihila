@@ -60,7 +60,7 @@ Clips exist for Liora and for three of the townspeople's five body families: hum
 - The placeholder quadruped fights by the same rules but only leans into its blows, and can't hold weapons.
 - Weapons appear in the hand when raised; there are no sheaths.
 - Sounds are made in code, like the bells.
-- Enemies, bosses, injuries and Hardcore.
+- Injuries and Hardcore. Enemies have since arrived: see [foes.md](foes.md).
 
 ## Waiting for Honri
 

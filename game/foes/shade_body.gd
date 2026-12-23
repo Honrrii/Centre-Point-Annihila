@@ -13,7 +13,7 @@ var _gone := false
 func _ready() -> void:
 	super()
 	_look.shader = preload("res://foes/shade.gdshader")
-	_held.material_override = _look
+	held().material_override = _look
 	villager.built.connect(_cover)
 	for x: float in [-0.034, 0.034]:
 		var it := MeshInstance3D.new()
@@ -51,7 +51,7 @@ func show_motion(delta: float, way: Vector3, mood: String, guarding: bool, busy:
 		want = 0.0
 	_here = move_toward(_here, want, delta * (3.4 if busy else 1.1))
 	_wrath = move_toward(_wrath, 1.0 if mood == "fight" and busy else 0.0, delta * 3.0)
-	for m: GeometryInstance3D in [villager.body, villager._far, _held]:
+	for m: GeometryInstance3D in [villager.body, villager._far, held()]:
 		m.set_instance_shader_parameter("here", _here)
 		m.set_instance_shader_parameter("wrath", _wrath)
 	for e in _eyes:
