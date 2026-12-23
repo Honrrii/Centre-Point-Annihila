@@ -1,0 +1,65 @@
+## Keeps every den in the region: awake while the traveler is near enough to
+## meet it, gone otherwise. Listens for noises and passes them to those in reach.
+class_name Frontier
+extends Node3D
+
+const WAKES := 92.0
+const SLEEPS := 124.0
+
+var dens: Array[FoeDen] = []
+var level: Level
+var region: GreaterBellhaven
+var _next := 0
+
+
+func _ready() -> void:
+	name = "Frontier"
+	add_to_group(&"frontier")
+	level = get_parent()
+	region = level.get_node("Region")
+	for row: Dictionary in Bestiary.dens():
+		var den := FoeDen.new(row, region)
+		add_child(den)
+		dens.append(den)
+	Foes.noise.connect(_on_noise)
+	Game.reset_requested.connect(clear)
+
+
+func den(id: String) -> FoeDen:
+	for d in dens:
+		if d.row.id == id:
+			return d
+	return null
+
+
+## One den looked at each tick: waking one makes bodies, so never two at once.
+func _physics_process(_delta: float) -> void:
+	if dens.is_empty():
+		return
+	_next = (_next + 1) % dens.size()
+	tend(dens[_next])
+
+
+func tend(d: FoeDen) -> void:
+	var at := level.player.global_position
+	var off := Vector2(at.x - d.position.x, at.z - d.position.z).length()
+	var here := at.y > -12.0 and d.about(Game.minutes)
+	if not d.awake and here and off < WAKES and off > minf(28.0, WAKES):
+		d.wake()
+	elif d.awake and (off > SLEEPS or (not here and off > 40.0)):
+		d.sleep()
+
+
+## Every den asleep, as after a jump or a defeat. What fell stays fallen.
+func clear() -> void:
+	for d in dens:
+		for f in d.alive():
+			f.mind.over()
+		d.sleep()
+
+
+func _on_noise(at: Vector3, carries: float, _by: Node3D) -> void:
+	for d in dens:
+		if d.awake and d.position.distance_to(at) < 90.0:
+			for f in d.alive():
+				f.mind.hear(at, carries)

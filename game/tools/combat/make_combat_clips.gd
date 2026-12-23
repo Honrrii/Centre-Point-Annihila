@@ -106,7 +106,7 @@ static func solve(rig: Rig, p: Dictionary) -> void:
 	var g := rig.leg_scale
 	var h := rig.hand_scale
 	rig.hips = _v(p.hip) * g
-	rig.turn("pelvis", 0, 0, p.turn)
+	rig.turn("pelvis", p.tip.x, p.tip.y, p.turn)
 	var shares := {"spine_01": 0.40, "spine_02": 0.35, "spine_03": 0.25}
 	for bone: String in shares:
 		var k: float = shares[bone]
@@ -122,7 +122,7 @@ static func solve(rig: Rig, p: Dictionary) -> void:
 		var yaw := Basis(Vector3.UP, deg_to_rad(p["y" + side]))
 		var swing := maxf(pitch, 0.0)
 		var lift := yaw * (ball - Basis(Vector3.RIGHT, -deg_to_rad(swing)) * ball) if foot.y < 0.2 else Vector3.ZERO
-		rig.leg(side, Vector3(foot.x, ankle.y + foot.y, foot.z) + lift, pitch, p["y" + side])
+		rig.leg(side, Vector3(foot.x, ankle.y + foot.y, foot.z) + lift, pitch, p["y" + side], 0.16, p.knee)
 	var chest := (rig.place("upperarm_l") + rig.place("upperarm_r")) * 0.5
 	var right := chest + _v(p.r) * h
 	var left := chest + _v(p.l) * h

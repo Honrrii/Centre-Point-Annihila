@@ -108,6 +108,14 @@ func height(x: float, z: float) -> float:
 	return land.height(x, z)
 
 
+## Ground lower than this is too deep to walk on here.
+func wade_line(at: Vector3) -> float:
+	var pond: Array = bank.plan.pond  # x, water level, z, radius
+	if Vector2(at.x - pond[0], at.z - pond[2]).length() < pond[3]:
+		return float(pond[1]) - 0.5
+	return float(bank.plan.water) - 0.5
+
+
 ## True when everything in view has loaded.
 func settled() -> bool:
 	return places.settled()

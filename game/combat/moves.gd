@@ -28,30 +28,32 @@ const BLOWS: PackedStringArray = ["light1", "light2", "light3", "heavy"]
 const SHIELDED: PackedStringArray = ["stance", "guard", "step_f", "step_b", "step_l", "step_r", "block", "parry"]
 
 ## reach: metres from the middle of the attacker to the skin of the target.
+## kind: of harm, which some foes shrug off: blunt, cut, pierce; magical ones are
+## named by whoever makes them (fire, frost, spark, gloom).
 ## guard: share of harm a raised guard stops. grip: metres to the lead hand.
 const HANDLING := {
-	"fists": {reach = 1.25, guard = 0.60, guard_cost = 1.25},
-	"dagger": {reach = 1.45, guard = 0.60, guard_cost = 1.15},
-	"longsword": {reach = 2.05, guard = 0.85, guard_cost = 0.90},
-	"spear": {reach = 2.65, guard = 0.75, guard_cost = 1.00},
-	"staff": {reach = 2.20, guard = 0.90, guard_cost = 0.75},
-	"shortsword": {reach = 1.75, guard = 0.75, guard_cost = 1.00},
-	"sabre": {reach = 1.90, guard = 0.72, guard_cost = 1.00},
-	"rapier": {reach = 2.20, guard = 0.65, guard_cost = 1.10},
-	"greatsword": {reach = 2.50, guard = 0.88, guard_cost = 0.95},
-	"axe": {reach = 1.70, guard = 0.62, guard_cost = 1.15},
-	"greataxe": {reach = 2.20, guard = 0.78, guard_cost = 1.05},
-	"mace": {reach = 1.65, guard = 0.65, guard_cost = 1.10},
-	"club": {reach = 1.70, guard = 0.60, guard_cost = 1.15},
-	"warhammer": {reach = 2.10, guard = 0.80, guard_cost = 1.00},
-	"halberd": {reach = 2.80, guard = 0.80, guard_cost = 0.95},
-	"glaive": {reach = 2.65, guard = 0.78, guard_cost = 0.95},
-	"scythe": {reach = 2.40, guard = 0.70, guard_cost = 1.10},
-	"knuckles": {reach = 1.28, guard = 0.68, guard_cost = 1.05},
-	"catalyst": {reach = 0.0, guard = 0.85, guard_cost = 0.85},
-	"wand": {reach = 0.0, guard = 0.55, guard_cost = 1.25},
-	"bow": {reach = 0.0, guard = 0.50, guard_cost = 1.30},
-	"crossbow": {reach = 0.0, guard = 0.60, guard_cost = 1.20},
+	"fists": {reach = 1.25, kind = "blunt", guard = 0.60, guard_cost = 1.25},
+	"dagger": {reach = 1.45, kind = "cut", guard = 0.60, guard_cost = 1.15},
+	"longsword": {reach = 2.05, kind = "cut", guard = 0.85, guard_cost = 0.90},
+	"spear": {reach = 2.65, kind = "pierce", guard = 0.75, guard_cost = 1.00},
+	"staff": {reach = 2.20, kind = "blunt", guard = 0.90, guard_cost = 0.75},
+	"shortsword": {reach = 1.75, kind = "cut", guard = 0.75, guard_cost = 1.00},
+	"sabre": {reach = 1.90, kind = "cut", guard = 0.72, guard_cost = 1.00},
+	"rapier": {reach = 2.20, kind = "pierce", guard = 0.65, guard_cost = 1.10},
+	"greatsword": {reach = 2.50, kind = "cut", guard = 0.88, guard_cost = 0.95},
+	"axe": {reach = 1.70, kind = "cut", guard = 0.62, guard_cost = 1.15},
+	"greataxe": {reach = 2.20, kind = "cut", guard = 0.78, guard_cost = 1.05},
+	"mace": {reach = 1.65, kind = "blunt", guard = 0.65, guard_cost = 1.10},
+	"club": {reach = 1.70, kind = "blunt", guard = 0.60, guard_cost = 1.15},
+	"warhammer": {reach = 2.10, kind = "blunt", guard = 0.80, guard_cost = 1.00},
+	"halberd": {reach = 2.80, kind = "cut", guard = 0.80, guard_cost = 0.95},
+	"glaive": {reach = 2.65, kind = "cut", guard = 0.78, guard_cost = 0.95},
+	"scythe": {reach = 2.40, kind = "cut", guard = 0.70, guard_cost = 1.10},
+	"knuckles": {reach = 1.28, kind = "blunt", guard = 0.68, guard_cost = 1.05},
+	"catalyst": {reach = 0.0, kind = "spark", guard = 0.85, guard_cost = 0.85},
+	"wand": {reach = 0.0, kind = "spark", guard = 0.55, guard_cost = 1.25},
+	"bow": {reach = 0.0, kind = "pierce", guard = 0.50, guard_cost = 1.30},
+	"crossbow": {reach = 0.0, kind = "pierce", guard = 0.60, guard_cost = 1.20},
 }
 
 ## time: whole move, seconds. from, to: when it can land. next: when another blow
@@ -199,6 +201,7 @@ const PARRY := 0.42
 const FLINCH := 0.40
 const STAGGER := 1.05
 const YIELD := 1.30
+const FALL := 1.25
 const RISE := 1.10
 const DRAW := 0.42
 ## A guard raised this shortly before a blow lands turns it aside.
@@ -237,7 +240,7 @@ static func clips(weapon: String) -> Dictionary:
 		return {}
 	var out := {} if HELD_LIKE.has(weapon) else {"stance": -2.4, "guard": -2.4, "step_f": -1.0, "step_b": -1.0, "step_l": -1.0, "step_r": -1.0,
 		"dodge_f": DODGE.time, "dodge_b": DODGE.time, "dodge_l": DODGE.time, "dodge_r": DODGE.time,
-		"block": BLOCK, "parry": PARRY, "flinch": FLINCH, "stagger": STAGGER, "yield": YIELD, "rise": RISE, "draw": DRAW}
+		"block": BLOCK, "parry": PARRY, "flinch": FLINCH, "flinch_l": FLINCH, "flinch_r": FLINCH, "flinch_b": FLINCH, "fall_f": FALL, "fall_b": FALL, "stagger": STAGGER, "yield": YIELD, "rise": RISE, "draw": DRAW}
 	for m: Dictionary in LIGHT[weapon]:
 		out[m.clip] = m.time
 	out["heavy"] = HEAVY[weapon].time
