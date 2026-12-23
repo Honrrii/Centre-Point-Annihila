@@ -18,6 +18,9 @@ Run it in a scratch folder: it caches slow steps in the current directory.
 | `garments.py`, `cloth.py` | clothes cut to every build, their paint |
 | `hairs.py` | hair and beards |
 | `clips.py` | every clip, solved for each family's own joints |
+| `beasts.py`, `sculpt.py` | animal heads, coats, tails, paws, hooves, talons |
+| `bones.py` | skulls carved from each head, loose bones |
+| `props.py` | tools, food, hats |
 | `pack.py` | unwraps, paints, reduces and writes everything |
 
 A garment is painted once and keeps its layout on every build. To add one, write

@@ -58,6 +58,7 @@ func _ready() -> void:
 	print("adding one to the scene: median %.1f ms on the main thread, worst %.1f" % [times[times.size() / 2], times[-1]])
 	await _facing()
 	_tools_and_hats()
+	await _ground()
 	_named()
 	_undead()
 	await get_tree().process_frame
@@ -131,3 +132,30 @@ func _undead() -> void:
 		v.queue_free()
 	print("most triangles undead: %d near" % most)
 	check(most <= UNDEAD_FULL, "%d triangles for the largest undead" % most)
+
+## One foot on a 16 cm step: that foot stands on it, the other reaches the floor.
+func _ground() -> void:
+	var step := StaticBody3D.new()
+	for part in [[Vector3(0, -0.5, 50), Vector3(9, 1, 9)], [Vector3(-2.0, 0.08, 50), Vector3(4, 0.16, 4)]]:
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = part[1]
+		shape.shape = box
+		shape.position = part[0]
+		step.add_child(shape)
+	add_child(step)
+	for species in ["human", "dwarf", "wolf", "deer", "bear"]:
+		var v := _build(VillagerCasting.varied(5, "resident", species))
+		var level := {}
+		for y in [0.0, 0.16]:
+			v.position = Vector3(20.0 if y == 0.0 else 0.0, y, 50)
+			for f in 40:
+				await get_tree().physics_frame
+				v.animate(1.0 / 60.0)
+			for side in ["l", "r"]:
+				level[side + str(y)] = v.socket("foot_" + side).global_position.y
+		# Bodies look along -Z, so their left is -X: the side with the step.
+		check(absf(level["l0.16"] - 0.16 - level["l0.0"]) < 0.02, "%s left foot stands on the step (%.3f)" % [species, level["l0.16"] - level["l0.0"]])
+		check(absf(level["r0.16"] - level["r0.0"]) < 0.03, "%s right foot reaches the floor (%.3f)" % [species, level["r0.16"] - level["r0.0"]])
+		v.queue_free()
+	step.queue_free()

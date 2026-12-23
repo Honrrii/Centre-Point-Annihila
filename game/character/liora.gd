@@ -16,6 +16,7 @@ const GAITS := {"walk": [1.5, 0.95], "run": [4.2, 1.45], "sprint": [7.2, 1.85]}
 var materials: Array[ShaderMaterial] = []
 var skeleton: Skeleton3D
 var tree: AnimationTree
+var feet: FootPlant
 ## How she looks undead; null is the common kind.
 var undead: DecayProfile
 var _bones: MeshInstance3D
@@ -44,6 +45,9 @@ func _ready() -> void:
 	_dress(model, "Eyes", ONE_SIDED, "liora_eyes", {"is_eye": true, "alpha_is_decay": true, "evenness": 0.7, "gloss": 0.5, "turn_strength": 0.0, "rim_strength": 0.0})
 	_face = model.find_child("Head", true, false)
 	_build_animation(model)
+	feet = FootPlant.new()
+	feet.name = "Feet"
+	skeleton.add_child(feet)
 	_build_springs()
 
 func _dress(model: Node, part: String, shader: Shader, texture: String, settings: Dictionary) -> void:
@@ -198,6 +202,7 @@ func animate(delta: float, speed: float, airborne: bool) -> void:
 	_was_airborne = flying
 	_air = move_toward(_air, 1.0 if flying else 0.0, delta * (11.0 if flying else 9.0))
 	tree["parameters/air/blend_amount"] = _air
+	feet.grip = 1.0 - _air
 	if speed > 1.0 and tree["parameters/reach/active"]:
 		tree["parameters/reach/request"] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
 	# Lean into turns, more at speed.

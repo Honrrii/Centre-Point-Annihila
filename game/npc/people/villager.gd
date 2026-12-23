@@ -16,6 +16,8 @@ signal built
 ## Nothing under the skin to show: fungus and stone do not leave skeletons.
 const BONELESS := ["mushroom", "construct"]
 const CLIP_BLEND := 0.28
+## Worn under a belt, these need the wider one.
+const BULKY := ["vest", "jerkin", "coat", "robe_top", "skirt_short", "skirt_long", "apron"]
 const SITTING := ["sit", "sit_talk", "eat"]
 ## Speed each gait was drawn for, and strides per second at that speed.
 const GAITS := {"walk": [1.5, 0.95], "run": [4.2, 1.45], "carry_walk": [1.5, 0.95]}
@@ -27,6 +29,7 @@ const TOOLS := {"work_hammer": "hammer", "sweep": "broom", "farm": "hoe", "fish"
 
 var skeleton := Skeleton3D.new()
 var animation := AnimationPlayer.new()
+var feet := FootPlant.new()
 var activity := "idle"
 var talking := false
 var is_built := false
@@ -67,6 +70,8 @@ func _ready() -> void:
 	body = _mesh_node("Body")
 	_far = _mesh_node("BodyFar")
 	_far.visible = false
+	feet.name = "Feet"
+	skeleton.add_child(feet)
 	_tool.name = "Tool"
 	_tool.visible = false
 	_tool.visibility_range_end = 60.0
@@ -155,6 +160,8 @@ func set_detail(level: int) -> void:
 		body.visible = level < 2
 		_far.visible = level >= 2
 	_tool.visible = level < 2 and _tool_id != ""
+	feet.active = level == 0
+	feet.sunk = 0.0
 
 ## A sensible detail level for somebody this many metres from the camera.
 static func detail_for(distance: float) -> int:
@@ -181,6 +188,7 @@ func animate(delta: float, speed := 0.0) -> void:
 		clip = "sit_talk" if activity in SITTING else ("talk_both" if recipe.seed % 2 else "talk")
 	elif activity == "idle" and _build.family != "large" and fmod(_clock + recipe.seed * 3.1, 23.0) > 15.0:
 		clip = "idle_hands"
+	feet.grip = 0.0 if clip in SITTING else 1.0
 	if animation.current_animation != clip:
 		animation.play(clip, CLIP_BLEND)
 	animation.speed_scale = rate
@@ -209,6 +217,7 @@ func _place_tool() -> void:
 		at = Transform3D(Basis(side, up, side.cross(up)), (right.origin + left.origin) * 0.5)
 	elif piece.hold == "two":  # carried upright beside the body
 		at.basis = Basis(Vector3.RIGHT, -0.25)
+	at.origin.y += feet.sunk
 	_tool.transform = at.scaled_local(Vector3.ONE * size)
 	if _tool_tip:
 		_tool_tip.global_basis = Basis.IDENTITY.scaled(_tool.global_basis.get_scale())
@@ -431,7 +440,12 @@ func _parts() -> Array:
 ## The outfit on this body: paws, hooves and talons go bare instead of booted.
 func _worn() -> PackedStringArray:
 	var out := PackedStringArray(["bust"])
+	var bulky := false
+	for id in BULKY:
+		bulky = bulky or recipe.outfit.has(id)
 	for id in recipe.outfit:
+		if bulky and id in ["belt", "sash"]:
+			id += "_over"
 		if _head.has("feet") and id in ["boots", "shoes", "shins"]:
 			continue
 		out.append(id)

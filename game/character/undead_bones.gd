@@ -40,7 +40,7 @@ static func thread(joints: Dictionary, size: float, facing := Basis.IDENTITY) ->
 	for i in 3:
 		_disc(out, "spine_03", chest.lerp(neck, 0.45 + i * 0.2), neck - chest, 0.030 * size, facing)
 	var wide := absf(joints["upperarm_l"].x - joints["upperarm_r"].x) * 0.70
-	out.append(["bone_ribcage", "spine_03", Transform3D(facing * Basis.from_scale(Vector3(wide, wide * 1.15, wide * 0.72)), neck + Vector3(0, -0.60 * wide, 0.0))])
+	out.append(["bone_ribcage", "spine_03", Transform3D(facing * Basis.from_scale(Vector3(wide, wide * 1.15, wide * 0.60)), neck + Vector3(0, -0.60 * wide, 0.0))])
 	return out
 
 static func _bone(out: Array, carrier: String, from: Vector3, to: Vector3, radius: float) -> void:
