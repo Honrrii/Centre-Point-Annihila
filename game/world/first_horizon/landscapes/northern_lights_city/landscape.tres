@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "City of the Northern Lights"
+description = "Snowbound halls and frozen falls beneath a green aurora."
+horizon = 0.3359
+sun_at = Vector2(0.2880, 0.2344)
+sun_color = Color(1.000, 0.909, 0.909, 1)
+sun_energy = 1.58
+key_color = Color(1.000, 0.940, 0.920, 1)
+key_energy = 0.59
+ambient_color = Color(0.831, 0.882, 0.962, 1)
+ambient_energy = 0.38
+mist_color = Color(0.396, 0.455, 0.537, 1)
+zenith_color = Color(0.252, 0.337, 0.444, 1)
+stars = 0.6
+aurora = 1.0
+crystal = 0
+surf = 0
+underwater = 0
+air = Dictionary[String, float]({
+"snow": 1.0
+})
+flock = 0
+snow = 0.85
+rock_color = Color(0.663, 0.706, 0.816, 1)
+growth = 0.22
+flowers = 0
+moss = 0.1
+plant_wash = Color(0.831, 0.871, 0.957, 1)
+plant_bleach = 0.75
+fallen_leaves = 0
+wind = 0.8
+flicker = 0.5
+mist = 0.3
+ambience = Dictionary[String, float]({
+"high_wind": 0.6,
+"shimmer": 0.2,
+"fire": 0.08
+})
+order = 15

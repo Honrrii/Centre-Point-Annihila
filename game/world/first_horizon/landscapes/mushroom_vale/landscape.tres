@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Mushroom Vale"
+description = "A lantern-lit village among towering mushrooms and pools."
+horizon = 0.3516
+sun_at = Vector2(0.4622, 0.2656)
+sun_color = Color(1.000, 0.894, 0.857, 1)
+sun_energy = 1.75
+key_color = Color(1.000, 0.932, 0.893, 1)
+key_energy = 0.59
+ambient_color = Color(0.980, 0.930, 0.915, 1)
+ambient_energy = 0.37
+mist_color = Color(0.624, 0.576, 0.600, 1)
+zenith_color = Color(0.363, 0.327, 0.392, 1)
+stars = 0.5
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+air = Dictionary[String, float]({
+"spores": 1.2,
+"fireflies": 0.5
+})
+flock = 0
+rays = 0.15
+moss = 0.8
+moss_color = Color(0.353, 0.392, 0.251, 1)
+plant_wash = Color(0.769, 0.863, 0.784, 1)
+mist = 0.45
+ambience = Dictionary[String, float]({
+"crickets": 0.3,
+"shimmer": 0.3,
+"brook": 0.3,
+"wind": 0.15
+})
+order = 20

@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Desert Oasis City"
+description = "Domed palaces and bright market cloths around a green-blue lake."
+horizon = 0.2031
+sun_at = Vector2(0.7234, 0.0156)
+sun_color = Color(1.000, 0.959, 0.831, 1)
+sun_energy = 2.26
+key_color = Color(1.000, 0.965, 0.880, 1)
+key_energy = 0.65
+ambient_color = Color(0.952, 0.878, 0.761, 1)
+ambient_energy = 0.42
+mist_color = Color(0.824, 0.667, 0.510, 1)
+zenith_color = Color(0.891, 0.832, 0.718, 1)
+stars = 0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+air = Dictionary[String, float]({
+"dust": 1.2
+})
+flock = 12
+rays = 0.3
+rock_color = Color(1.000, 0.784, 0.565, 1)
+growth = 0.3
+flowers = 0.2
+moss = 0.12
+moss_color = Color(0.604, 0.541, 0.282, 1)
+plant_wash = Color(0.949, 0.847, 0.549, 1)
+wind = 1.2
+fallen_leaves = 0
+glints = 0.8
+ambience = Dictionary[String, float]({
+"high_wind": 0.4,
+"wind": 0.2,
+"murmur": 0.2
+})
+order = 4

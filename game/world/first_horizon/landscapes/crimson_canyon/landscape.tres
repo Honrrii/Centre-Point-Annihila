@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Crimson Canyon"
+description = "Dark citadels and glowing rivers beneath a red sky."
+horizon = 0.3750
+sun_at = Vector2(0.5358, 0.3125)
+sun_color = Color(1.000, 0.501, 0.495, 1)
+sun_energy = 2.09
+key_color = Color(1.000, 0.736, 0.713, 1)
+key_energy = 0.52
+ambient_color = Color(0.913, 0.664, 0.674, 1)
+ambient_energy = 0.31
+mist_color = Color(0.341, 0.212, 0.227, 1)
+zenith_color = Color(0.212, 0.130, 0.166, 1)
+stars = 0.4
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+air = Dictionary[String, float]({
+"embers": 1.0,
+"ash": 0.6
+})
+flock = 0
+rock_color = Color(0.659, 0.486, 0.486, 1)
+growth = 0.4
+flowers = 0.0
+moss = 0.25
+moss_color = Color(0.416, 0.173, 0.173, 1)
+plant_wash = Color(0.847, 0.416, 0.353, 1)
+plant_bleach = 0.45
+fallen_leaves = 0.5
+flicker = 0.6
+ambience = Dictionary[String, float]({
+"rumble": 0.6,
+"high_wind": 0.4,
+"fire": 0.12
+})
+order = 19

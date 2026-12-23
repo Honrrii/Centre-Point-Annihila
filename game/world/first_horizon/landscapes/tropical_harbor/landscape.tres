@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HorizonLandscape" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/first_horizon/horizon_landscape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Tropical Harbor"
+description = "Painted houses, waterfalls and a domed lighthouse on a warm turquoise bay."
+horizon = 0.2234
+sun_at = Vector2(0.8908, 0.0625)
+sun_color = Color(1.000, 0.987, 0.910, 1)
+sun_energy = 2.09
+key_color = Color(1.000, 0.979, 0.920, 1)
+key_energy = 0.64
+ambient_color = Color(0.915, 0.981, 0.940, 1)
+ambient_energy = 0.41
+mist_color = Color(0.443, 0.576, 0.541, 1)
+zenith_color = Color(0.710, 0.779, 0.812, 1)
+stars = 0
+aurora = 0
+crystal = 0
+surf = 0
+underwater = 0
+air = Dictionary[String, float]({
+"motes": 0.7,
+"petals": 0.25
+})
+flock = 18
+flock_color = Color(0.910, 0.925, 0.937, 1)
+rays = 0.12
+moss_color = Color(0.310, 0.478, 0.133, 1)
+plant_wash = Color(0.847, 1.000, 0.784, 1)
+glints = 0.8
+ambience = Dictionary[String, float]({
+"lapping": 0.6,
+"gulls": 0.35,
+"wind": 0.25,
+"murmur": 0.15
+})
+order = 2
