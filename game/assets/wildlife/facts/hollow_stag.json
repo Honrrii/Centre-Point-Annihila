@@ -1,0 +1,52 @@
+{
+	"clips": {
+		"charge": 1.5,
+		"die": 1.7,
+		"flinch": 0.55,
+		"gore": 1.3,
+		"graze": 5.0,
+		"idle": 6.0,
+		"look": 5.0,
+		"rear": 1.7,
+		"rest": 6.0,
+		"run": 0.62,
+		"stagger": 1.35,
+		"threaten": 2.0,
+		"walk": 1.35
+	},
+	"height": 3.1599434130676953,
+	"lantern": [
+		0.62,
+		0.42,
+		1.0
+	],
+	"nose": [
+		0.0,
+		1.750809010440386,
+		1.183055640287267
+	],
+	"run": 7.4,
+	"size": 1.42,
+	"strikes": {
+		"charge": {
+			"end": 1.12,
+			"next": 1.3,
+			"start": 0.62,
+			"time": 1.5
+		},
+		"gore": {
+			"end": 0.9,
+			"next": 1.1,
+			"start": 0.67,
+			"time": 1.3
+		},
+		"rear": {
+			"end": 1.14,
+			"next": 1.45,
+			"start": 0.98,
+			"time": 1.7
+		}
+	},
+	"triangles": 16426,
+	"walk": 1.2
+}
