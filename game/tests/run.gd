@@ -25,4 +25,5 @@ func _initialize() -> void:
 		for id: String in start.values:
 			who.set_value(id, start.values[id])
 		root.get_node("Traveler").look = who
+		print("Played as ", who.species)
 	root.add_child.call_deferred(test)
