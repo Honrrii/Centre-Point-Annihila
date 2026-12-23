@@ -706,6 +706,13 @@ func _back_to(was: CharacterLook) -> void:
 		go_to("species")
 
 
+## Shows a record as one step that can be undone.
+func wear(record: CharacterLook) -> void:
+	look = record.copy()
+	_changed()
+	go_to(category)
+
+
 func _refresh() -> void:
 	for id: String in _rows:
 		_rows[id].refresh(look.value(id), look.edits.has(id))

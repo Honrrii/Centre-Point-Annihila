@@ -90,7 +90,7 @@ In the cloud container (4 threads of a Xeon at 2.1 GHz), without a graphics card
 | Confirm to Bellhaven, with fades | 1.5 to 1.8 s |
 | Memory over 48 changes of people | 211.7 MB after the first round and after the last, same number of objects |
 
-**Not measured:** frame rate, video memory and transition smoothness on the RX 6800M. F9 (30 seconds) and F1 work in Bellhaven.
+**Not measured:** frame rate, video memory and transition smoothness on the RX 6800M. Press **F9** on the creator (30 seconds, hands off: it changes peoples, a slider, views and two lands by itself, then gives your traveler back) and again in Bellhaven. **F8** opens the folder with the reports. **F1** shows the numbers live.
 
 ## Tests
 

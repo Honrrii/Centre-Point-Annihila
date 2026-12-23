@@ -76,9 +76,22 @@ python3 pipeline/audio/make_horizon_sounds.py     # six loops; the others are Be
 
 The panoramas themselves are not in the repository in their original form, only the enlarged copies the game uses; the originals are in the project's `Backgrounds` folder. Tools used to prepare them and not shipped: Real-ESRGAN (BSD-3) for enlarging, Depth Anything (Apache-2.0) for depth. `pipeline/horizon/onnx_from_pth.py` converts the first.
 
+## Images
+
+Nothing is missing and nothing is blocking: all 22 lands run from the approved panoramas alone. All of them needed the same preparation, and none had to fall back to a flat picture.
+
+What would make them better, most useful first:
+
+1. **The same 22 pictures at a larger size.** The supplied files are 1493 x 640. The scene shows them at 3640 wide, so fine detail is enlarged by software. The same paintings exported or upscaled at 3840 x 1646 or more, not newly generated, would be sharper behind a portrait. Rebuild with `build.py` and everything else stays as it is.
+2. **Optional, Greater Bellhaven only, as a trial of separate layers:** transparent PNGs at the size and position of the panorama, 3840 wide: (a) the bell tower and the bridge below it, alone; (b) the lake, hills and sky with the tower and bridge removed and painted in behind. This would let the tower slide further against the hills than one picture allows. Judge the scene as it is first.
+
 ## Checks
 
 ```
 godot --headless --fixed-fps 60 --script tests/run.gd -- horizon
 godot --fixed-fps 30 --script tests/run.gd -- horizon_pictures OUT_FOLDER all full,face
 ```
+
+The first runs in `game/tools/ci.sh`. The second needs a graphics card or a software renderer. Views `land` and `still` show the painting alone, moving and stopped, for comparing it with the original.
+
+**Not measured yet:** frame rate and memory on the RX 6800M. The scene has been rendered only by a software renderer, which says nothing about speed on a graphics card. By design it is light: one screen of painting, 60,000 triangles of cliff, the plants, two shadowed lights, and two lands in memory only while one replaces the other.
