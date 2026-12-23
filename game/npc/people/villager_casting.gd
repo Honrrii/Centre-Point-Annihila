@@ -53,6 +53,69 @@ const SPECIES := {
 		"hair": ["1e1c24", "5a2a30", "3a3a4a"],
 		"eyes": ["d0a030", "c8582a", "8fb04a"],
 	},
+	# Beastfolk. coats: [coat, belly and muzzle, markings]; the rest follows
+	# from those unless a coat names its own. No fox, by the Species Codex.
+	"lynx": {
+		"looks": [{builds = ["lithe", "lean"], heads = ["lynx", "lynx_b", "lynx_c"]}],
+		"coats": [["8a8480", "e0d8ca", "2a2628"], ["a5805a", "e8dcc4", "3a2820"], ["b8b2ac", "ece6dc", "4a4648"], ["6e5a4c", "cdbda4", "241c1c"]],
+		"inner": "a8504a", "eyes": ["b8c04a", "8fae4a", "d0a83a"],
+	},
+	"otter": {
+		"looks": [{builds = ["sleek"], heads = ["otter", "otter_b", "otter_c"]}],
+		"coats": [["6a4632", "c4b6a4", "3a2620"], ["83604a", "d8c8ac", "46302a"], ["4a3630", "a8988a", "221a1a"], ["7a5a3e", "dccaa8", "3e2a20"]],
+		"inner": "8a5a50", "eyes": ["3a2418", "4a3020", "2a1c18"],
+	},
+	"wolf": {
+		"looks": [{builds = ["lean", "lithe", "lean"], heads = ["wolf", "wolf_b", "wolf_c"]}],
+		"coats": [["66727e", "ddd2ba", "323a46"], ["8a8078", "e4dccc", "3a3230"], ["3a3a42", "8a8684", "18181e"], ["a88a66", "e8dcc4", "4a3628"], ["c4c0ba", "eeeae2", "77757a"]],
+		"inner": "9a6a64", "eyes": ["8fae4a", "c89a3a", "6f98a8"],
+	},
+	"bear": {
+		"looks": [{builds = ["bear"], heads = ["bear", "bear_b", "bear_c"]}],
+		"coats": [["6a4630", "b08c62", "35221a"], ["3e302a", "a07a52", "1c1514"], ["96714a", "cfae7c", "543a28"], ["7a6a60", "bfae98", "3a302c"]],
+		"inner": "7a5a48", "eyes": ["4a2c18", "6a4424", "2e1e16"],
+	},
+	"deer": {
+		"looks": [{builds = ["graceful"], heads = ["deer", "deer_b", "deer_c"]}],
+		"coats": [["b08258", "eadcc0", "4a3226"], ["8a4a2c", "d8b48c", "3a2018"], ["cdbfae", "f0e8dc", "7a6a60"], ["76604c", "d8c8ac", "32261e"]],
+		"inner": "c89a88", "eyes": ["3a2418", "5a3a20", "2e2420"], "horn": ["6a4e38", "d8c8a4", "3a2a20"],
+	},
+	"highland": {
+		"looks": [{builds = ["ox"], heads = ["highland", "highland_b", "highland_c"]}],
+		"coats": [["a0562a", "d0a070", "6a3018"], ["c8a878", "e8d8b4", "8a6440"], ["3a2c28", "7a6454", "1c1514"], ["8a4422", "c08858", "2c1c18"]],
+		"inner": "b87868", "eyes": ["3a2418", "4a3020"], "horn": ["d8ccb0", "4a3e36", "8a7a60"],
+	},
+	"ram": {
+		"looks": [{builds = ["graceful", "ox"], heads = ["ram", "ram_b", "ram_c"]}],
+		"coats": [["d8d0c0", "ece6da", "8a7a6a"], ["b8b0a8", "e4e0d8", "5a5250"], ["80604e", "d4bca4", "46302a"], ["5a4a44", "a89a8c", "2a2220"]],
+		"inner": "c09488", "eyes": ["c09a4a", "8a6a34"], "horn": ["9a8060", "cdb88e", "4e3c2c"],
+	},
+	"strixis": {
+		"looks": [{builds = ["plumed"], heads = ["strixis", "strixis_b", "strixis_c"]}],
+		"coats": [["dcd6ca", "f0ece2", "7a6a5e"], ["8a6644", "dcc8a4", "3e2a20"], ["6e6a70", "c8c4c0", "2e2a32"], ["b88a54", "ecdcbc", "5a3a24"]],
+		"inner": "c8a070", "eyes": ["d89a2a", "c8b43a", "3a2418"],
+	},
+	"dragonborn": {
+		"looks": [{builds = ["scaled"], heads = ["dragonborn", "dragonborn_b", "dragonborn_c"]}],
+		"coats": [["3e6480", "a8b4a8", "1e2e46"], ["8a3e2c", "d0a478", "3e1a1a"], ["4e6a48", "b8b488", "26342a"], ["7a6a58", "cdbb94", "3a2e2a"], ["4a4454", "a098a0", "201c28"]],
+		"inner": "7a4a5a", "eyes": ["e0a83a", "c8582a", "8fc06a"], "horn": ["3a3438", "b8a88c", "1c181c"],
+	},
+	"aquatic": {
+		"looks": [{builds = ["finned"], heads = ["aquatic", "aquatic_b", "aquatic_c"]}],
+		"coats": [["5a7a4e", "d4cea4", "2a4438"], ["4a7480", "ccd2c0", "20384a"], ["8a7a4c", "e0d4a8", "4a3c26"], ["6a5a78", "ccbcc0", "322a46"]],
+		"inner": "3e6a9a", "eyes": ["d0b84a", "c8783a", "8fb0a8"],
+	},
+	"mushroom": {
+		"looks": [{builds = ["capped"], heads = ["mushroom", "mushroom_b", "mushroom_c"]}],
+		"coats": [["d8c8ac", "ece0c8", "a08a70"], ["c4b0a0", "e4d8cc", "806a60"], ["b8b49a", "dcdac4", "76705a"]],
+		"inner": "c8b090", "eyes": ["f0c860", "8fe0c8", "e8a0c0"],
+		"horns": [["a04a34", "ecdcbc", "d8b894"], ["4a5a86", "d8d4e0", "b8a8b8"], ["8a6a34", "ead8a0", "c8a878"], ["6a3a5a", "e0c4c8", "c09aa0"]],
+	},
+	"construct": {
+		"looks": [{builds = ["built"], heads = ["construct", "construct_b", "construct_c"]}],
+		"coats": [["8a887e", "a8a696", "5a6a40"], ["77706a", "a09488", "4e5c3a"], ["6a727a", "9aa0a4", "48604a"]],
+		"inner": "5e7a40", "fur": "566a38", "eyes": ["8fe08a", "78d8d0", "f0b850"],
+	},
 }
 
 ## Clothes by work. Several outfits each, so a trade is not a uniform.
@@ -123,12 +186,29 @@ static func dress(r: VillagerRecipe, rng: RandomNumberGenerator, kin: Dictionary
 	r.colors[S.WRAP] = _three(rng, cloth[3], trim, Color(cloth[0]))
 	var leather := Color(_pick(rng, ["6a4630", "4e362c", "7a5636", "3e3234"]) as String)
 	r.colors[S.LEATHER] = PackedColorArray([leather, leather.lightened(0.15), Color("c9a878")])
+	if kin.has("coats"):
+		_coat(r, rng, kin)
+		return
 	var skin := Color(_pick(rng, kin.skin) as String)
 	var hair := Color(_pick(rng, kin.hair) as String)
 	if grey:
 		hair = hair.lerp(Color("c9c4c0"), rng.randf_range(0.7, 1.0))
 	r.colors[S.SKIN] = PackedColorArray([skin, blush(skin), hair.darkened(0.25)])
 	r.colors[S.HAIR] = PackedColorArray([hair, hair.lightened(0.28).lerp(Color("e8a860"), 0.25), hair])
+	r.colors[S.EYES] = PackedColorArray([Color("e6dccf"), Color(_pick(rng, kin.eyes) as String), Color("101018")])
+
+static func _coat(r: VillagerRecipe, rng: RandomNumberGenerator, kin: Dictionary) -> void:
+	var set_: Array = _pick(rng, kin.coats)
+	var c := _three(rng, set_[0], Color(set_[1]), Color(set_[2]))
+	for i in 2:  # room above for the light
+		c[i].v = minf(c[i].v, [0.64, 0.80][i])
+	r.colors[S.SKIN] = c
+	var fur := Color(kin.fur) if kin.has("fur") else c[0]
+	r.colors[S.FUR] = PackedColorArray([fur, fur.lerp(c[1], 0.45), c[2]])
+	r.colors[S.FUR_LIGHT] = PackedColorArray([c[1], c[1].lightened(0.25), c[0]])
+	r.colors[S.EAR] = PackedColorArray([c[0], Color(kin.inner), c[2]])
+	var horn: Array = _pick(rng, kin.horns) if kin.has("horns") else kin.get("horn", ["5a4a3c", "c8b894", "2e2628"])
+	r.colors[S.HORN] = PackedColorArray([Color(horn[0]), Color(horn[1]), Color(horn[2])])
 	r.colors[S.EYES] = PackedColorArray([Color("e6dccf"), Color(_pick(rng, kin.eyes) as String), Color("101018")])
 
 ## Lips and cheeks: the skin's own colour turned to blood.

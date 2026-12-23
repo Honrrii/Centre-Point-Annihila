@@ -52,17 +52,17 @@ BUILDS = {
     "dwarf_woman": (body("female", weight=0.5, muscle=0.35), "compact", 1.28, 1.24, {**SHORT, "spine": (0.95, 1.16), "belly": 0.2}),
     "goblin": (body("male", "child", weight=-0.2, muscle=0.3), "compact", 1.14, 1.35, {"hand": (1.3, 1.25), "lowerarm": (1.05, 1.1), "foot": (1.2, 1.2), "thigh": (0.88, 1.05), "calf": (0.85, 1.05)}),
     # beastfolk
-    "lithe": (body("female", weight=-0.2, muscle=0.35), "paw", 1.72, 1.0, PAW),
-    "lean": (body("male", weight=-0.05, muscle=0.5, torso__torso_vshape_incr=0.4), "paw", 1.84, 1.0, PAW),
-    "sleek": (body("male", weight=0.45, muscle=0.1), "compact", 1.52, 1.0, {**SHORT, "spine": (1.10, 1.12), "neck_01": (1.1, 1.5), "belly": 0.35}),
+    "lithe": (body("female", weight=-0.2, muscle=0.25), "paw", 1.72, 1.0, {**PAW, "clavicle": (0.90, 1.0)}),
+    "lean": (body("male", weight=-0.05, muscle=0.3), "paw", 1.84, 1.0, {**PAW, "clavicle": (0.86, 1.0), "upperarm": (1, 0.92)}),
+    "sleek": (body("male", weight=0.45, muscle=0.1), "compact", 1.52, 1.0, {**SHORT, "clavicle": (0.92, 1.0), "spine": (1.10, 1.12), "neck_01": (1.1, 1.5), "belly": 0.35}),
     "graceful": (body("female", weight=-0.3, muscle=0.15), "hoof", 1.76, 1.0, {**HOOF, "neck_01": (1.25, 1.0)}),
-    "ox": (body("male", weight=0.7, muscle=0.7), "hoof", 2.02, 1.0, {**HOOF, "spine": (1, 1.25), "clavicle": (1.12, 1.15), "upperarm": (1, 1.25), "lowerarm": (1, 1.25), "hand": (1.1, 1.25), "neck_01": (0.9, 1.6), "belly": 0.5}),
-    "bear": (body("male", weight=0.95, muscle=0.6), "large", 2.10, 1.0, {"spine": (1.04, 1.36), "clavicle": (1.15, 1.2), "upperarm": (1, 1.42), "lowerarm": (0.98, 1.42), "hand": (1.15, 1.4), "thigh": (0.82, 1.35), "calf": (0.80, 1.4), "foot": (1.1, 1.45), "neck_01": (0.85, 1.9), "belly": 0.95}),
+    "ox": (body("male", weight=0.7, muscle=0.7), "hoof", 2.02, 1.0, {**HOOF, "spine": (1, 1.25), "clavicle": (0.98, 1.12), "upperarm": (1, 1.16), "lowerarm": (1, 1.25), "hand": (1.1, 1.25), "neck_01": (0.9, 1.6), "belly": 0.5}),
+    "bear": (body("male", weight=0.95, muscle=0.6), "large", 2.10, 1.0, {"spine": (1.04, 1.36), "clavicle": (0.98, 1.15), "upperarm": (1, 1.30), "lowerarm": (0.98, 1.42), "hand": (1.15, 1.4), "thigh": (0.82, 1.35), "calf": (0.80, 1.4), "foot": (1.1, 1.45), "neck_01": (0.85, 1.9), "belly": 0.95}),
     "plumed": (body("female", weight=0.25), "humanoid", 1.60, 1.0, {"spine": (1, 1.12), "neck_01": (0.85, 1.5), "belly": 0.25}),
-    "scaled": (body("male", weight=0.1, muscle=0.7, torso__torso_vshape_incr=0.4), "paw", 1.96, 1.0, {**PAW, "spine": (1, 1.10), "neck_01": (1.05, 1.35)}),
+    "scaled": (body("male", weight=0.1, muscle=0.5), "paw", 1.96, 1.0, {**PAW, "clavicle": (0.92, 1.0), "spine": (1, 1.08), "neck_01": (1.05, 1.35)}),
     "finned": (body("male", weight=0.5), "compact", 1.62, 1.0, {**SHORT, "thigh": (0.85, 1.1), "calf": (0.8, 1.1), "hand": (1.25, 1.1), "neck_01": (0.8, 1.6), "belly": 0.6}),
     "capped": (body("female", "child", weight=0.5), "compact", 1.02, 1.0, {**SHORT, "spine": (0.9, 1.25), "neck_01": (0.7, 1.6), "belly": 0.35}),
-    "built": (body("male", weight=0.6, muscle=1.0), "large", 2.55, 1.0, {"spine": (1, 1.4), "clavicle": (1.3, 1.2), "upperarm": (1.02, 1.5), "lowerarm": (1.1, 1.65), "hand": (1.35, 1.6), "thigh": (0.85, 1.4), "calf": (0.85, 1.6), "foot": (1.1, 1.5), "neck_01": (0.6, 1.4)}),
+    "built": (body("male", weight=0.6, muscle=1.0), "large", 2.55, 1.0, {"spine": (1, 1.4), "clavicle": (1.05, 1.15), "upperarm": (1.02, 1.36), "lowerarm": (1.1, 1.65), "hand": (1.35, 1.6), "thigh": (0.85, 1.4), "calf": (0.85, 1.6), "foot": (1.1, 1.5), "neck_01": (0.6, 1.4)}),
 }
 
 RIG = json.load(open(D + "rigs/standard/rig.game_engine.json"))

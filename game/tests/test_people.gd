@@ -3,6 +3,7 @@
 #   crowd [species] [seed]      twelve varied people
 #   trades                      one of each occupation at work
 #   heads <id,id>               portraits: front, three-quarter, side, rear
+#   face <head>                one face: open, blinking, talking
 #   clips <build,head> <clip,clip>
 extends Node3D
 
@@ -28,7 +29,7 @@ func studio() -> void:
 	env.environment.ambient_light_energy = 0.6
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	add_child(env)
-	for l in [[Vector3(-32, 150, 0), Color("fff0d8"), 1.15, true], [Vector3(-12, -40, 0), Color("8fb0e8"), 0.35, false]]:
+	for l in [[Vector3(-32, 150, 0), Color("fff0d8"), 0.9, true], [Vector3(-12, -40, 0), Color("8fb0e8"), 0.35, false]]:
 		var sun := DirectionalLight3D.new()
 		sun.rotation_degrees = l[0]
 		sun.light_color = l[1]
@@ -80,7 +81,7 @@ func _ready() -> void:
 			var trades := VillagerCasting.TRADES.keys()
 			for i in 12:
 				var v := place(VillagerCasting.varied(first + i, trades[i % trades.size()], kinds[i % kinds.size()]), Vector3((i % 6 - 2.5) * 1.15, 0, (i / 6) * -1.9 + 1.0), 0)
-				pose(v, "idle" if i % 3 else "idle_hands", i * 0.2)
+				pose(v, "idle", i * 0.2)
 			look(Vector3(0, 2.2, -11), Vector3(0, 0.95, 0), 20)
 			await shot("crowd")
 			look(Vector3(0, 2.2, 11), Vector3(0, 0.95, 0), 20)
@@ -93,6 +94,20 @@ func _ready() -> void:
 				i += 1
 			look(Vector3(0, 2.2, -11), Vector3(0, 0.95, 0), 20)
 			await shot("trades")
+		"face":  # <head>: one face large, then blinking, then talking
+			var r := VillagerCasting.varied(3, "resident", PeopleKit.shared().heads[extra].kin)
+			r.head = extra
+			var v := place(r, Vector3.ZERO, 20)
+			v.play("idle")
+			v.animate(0.1)
+			var at := v.skeleton.global_transform * v.skeleton.get_bone_global_pose(v._bones.head).origin
+			look(at + Vector3(0, 0.05, -3), at + Vector3(0, 0.05, 0), 12)
+			await shot("face")
+			v._blink = -0.07
+			v._small_motions(0.0)
+			await shot("face_blink")
+			v.skeleton.set_bone_pose_rotation(v._bones.jaw, Quaternion(Vector3.RIGHT, -float(v._head.jaw_turn)))
+			await shot("face_talk")
 		"heads":
 			var ids := extra.split(",")
 			var y := 0

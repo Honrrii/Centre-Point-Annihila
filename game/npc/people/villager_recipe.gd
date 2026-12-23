@@ -4,7 +4,7 @@ class_name VillagerRecipe
 extends Resource
 
 ## Colour groups. Every piece belongs to one, and takes three colours from it.
-enum Slot { TOP, OVER, LEGS, LEATHER, SKIN, HAIR, METAL, EYES, WRAP }
+enum Slot { TOP, OVER, LEGS, LEATHER, SKIN, HAIR, METAL, EYES, WRAP, FUR, FUR_LIGHT, EAR, HORN }
 
 @export var species := "human"
 ## A key of PeopleKit.builds, which sets proportions and the skeleton family.
@@ -39,4 +39,8 @@ const DEFAULTS := {
 	Slot.METAL: [Color("c9a45a"), Color("e8d9b0"), Color("8a6a3c")],
 	Slot.EYES: [Color("e6dccf"), Color("5a7a4a"), Color("101018")],
 	Slot.WRAP: [Color("a8503c"), Color("d9b46a"), Color("e8d9b0")],
+	Slot.FUR: [Color("8a7a68"), Color("b0a08a"), Color("4a3a30")],
+	Slot.FUR_LIGHT: [Color("d8cdb8"), Color("e8e0d0"), Color("8a7a68")],
+	Slot.EAR: [Color("8a7a68"), Color("b8786a"), Color("2e2628")],
+	Slot.HORN: [Color("5a4a3c"), Color("c8b894"), Color("2e2628")],
 }

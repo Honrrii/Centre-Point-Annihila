@@ -48,11 +48,12 @@ void fragment() {
 	vec3 tex = texture(paint, vec3(UV, layer)).rgb;
 	float organic = COLOR.r;
 	vec3 col = mix(mix(main_color, trim_color, tex.g), accent_color, tex.b);
+	col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 0.72);
 	// Shade leans to plum, light to warm: one value ramp for every colour.
 	float dark = clamp(1.0 - tex.r * 2.0, 0.0, 1.0);
 	float light_up = clamp(tex.r * 2.0 - 1.0, 0.0, 1.0);
 	col *= mix(vec3(1.0), shade_tint * 0.42, dark);
-	col = mix(col, col * 1.35 + vec3(0.055, 0.040, 0.022), light_up);
+	col = mix(col, col * 1.25 + vec3(0.040, 0.030, 0.018), light_up);
 	if (!FRONT_FACING) {
 		col *= 0.45;
 		NORMAL = -NORMAL;
