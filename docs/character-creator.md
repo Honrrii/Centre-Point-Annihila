@@ -1,6 +1,6 @@
 # Character creator and the way into the game
 
-The game opens on a title over the First Horizon. **New game** makes a traveler, **Continue** goes back to one. The finished record is kept on disk, and Bellhaven builds the player from that same record. Working controls per people: [species-matrix.md](species-matrix.md). The cliff and its lands: [first-horizon.md](first-horizon.md).
+The game opens on a title over the First Horizon. **New game** makes a traveler, **Continue** goes back to one. The finished record is kept on disk, and Bellhaven builds the player from that same record. Working controls per people: [species-matrix.md](species-matrix.md). The cliff and its lands: [first-horizon.md](first-horizon.md). What is built and what is missing: [genesis-report.md](genesis-report.md).
 
 ## Try it
 
