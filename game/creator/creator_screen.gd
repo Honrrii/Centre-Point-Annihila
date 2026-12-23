@@ -841,6 +841,13 @@ func step_page(way: int) -> void:
 		_rail_buttons[category].grab_focus()
 
 
+## Later in the frame, if it is still there by then.
+static func give_focus(to: Control) -> void:
+	(func() -> void:
+		if is_instance_valid(to) and to.is_inside_tree():
+			to.grab_focus()).call_deferred()
+
+
 # --- Dialogs ----------------------------------------------------------------------------------------
 
 ## A panel over everything else. Returns the column to fill.
@@ -893,7 +900,7 @@ func _buttons(column: VBoxContainer, all: Array) -> void:
 		made.custom_minimum_size.x = 190
 		row.add_child(made)
 		if row.get_child_count() == 1:
-			made.grab_focus.call_deferred()
+			give_focus(made)
 
 
 func _ask(title: String, words: String, yes: String, action: Callable) -> void:
@@ -1037,4 +1044,4 @@ func review() -> void:
 	for part: Control in [_panel, _bar, _ending, _back]:
 		part.visible = false
 	if look.name == "":
-		called.grab_focus.call_deferred()
+		give_focus(called)

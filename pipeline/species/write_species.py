@@ -315,6 +315,11 @@ for n, d in enumerate(S.values()):
     for i, p in enumerate(kit):
         p["values"].update(OUTFITS[(n * 2 + i) % len(OUTFITS)])
 
+# How much of a build's own height the slider is worth, where 0.12 would pass
+# under a doorway badly or leave nobody to talk to.
+for k, amount in [("bear", 0.04), ("highland", 0.05), ("dwarf", 0.08)]:
+    S[k]["controls"]["height"] = dict(amount=amount)
+
 INDEX = dict(
     species=list(S),
     rules=dict(undead=True, show_proposed_ancestries=False, about_undead="The living, the dead and every step between. Undeath is how a body looks, not what it can do."),

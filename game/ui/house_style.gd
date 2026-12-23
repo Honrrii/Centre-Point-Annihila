@@ -8,7 +8,7 @@ const INK := Color("f4ead4")
 const QUIET := Color("b9ad97")
 const GOLD := Color("e2b866")
 const BRONZE := Color("8f6d3c")
-const NIGHT := Color(0.043, 0.047, 0.067, 0.80)
+const NIGHT := Color(0.040, 0.043, 0.060, 0.88)
 const DEEP := Color(0.02, 0.022, 0.035, 0.62)
 const WARN := Color("e79a7a")
 

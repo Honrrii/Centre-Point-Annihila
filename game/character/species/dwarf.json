@@ -132,6 +132,9 @@
 				"#6a7a3a",
 				"#7a5a30"
 			]
+		},
+		"height": {
+			"amount": 0.08
 		}
 	},
 	"presets": [

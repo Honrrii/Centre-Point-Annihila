@@ -92,6 +92,9 @@
 		},
 		"wear_feet": {
 			"options": []
+		},
+		"height": {
+			"amount": 0.05
 		}
 	},
 	"presets": [

@@ -63,7 +63,7 @@ func _main() -> void:
 		_entry("Earlier journeys", _journeys)
 	_entry("Comfort", _comfort)
 	_entry("Quit", func() -> void: get_tree().quit())
-	(_list.get_child(0) as Button).grab_focus.call_deferred()
+	CreatorScreen.give_focus(_list.get_child(0))
 
 
 func _clear() -> void:
@@ -92,7 +92,7 @@ func _new() -> void:
 	_line.text = "The journey you have now is set aside whole, not deleted. It will be under Earlier journeys."
 	_entry("Begin a new journey", func() -> void: new_game.emit())
 	_entry("Back", open)
-	(_list.get_child(0) as Button).grab_focus.call_deferred()
+	CreatorScreen.give_focus(_list.get_child(0))
 
 
 func _journeys() -> void:
@@ -106,7 +106,7 @@ func _journeys() -> void:
 				say("That journey could not be taken up: %s." % error_string(trouble))
 			journey_taken.emit(), j.about)
 	_entry("Back", open)
-	(_list.get_child(0) as Button).grab_focus.call_deferred()
+	CreatorScreen.give_focus(_list.get_child(0))
 
 
 func _comfort() -> void:
@@ -117,7 +117,7 @@ func _comfort() -> void:
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	panel.add_child(ComfortPanel.new(func() -> void: comfort_changed.emit()))
 	_list.add_child(panel)
-	_entry("Back", open).grab_focus.call_deferred()
+	CreatorScreen.give_focus(_entry("Back", open))
 
 
 func say(text: String) -> void:

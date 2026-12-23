@@ -8,7 +8,6 @@ extends Node
 signal changed
 
 const PATH := "user://character.json"
-const SHELF := "user://journeys/"
 ## Everything that belongs to one journey.
 const FILES := ["character.json", "progress.json", "greater_bellhaven.json", "lake_song.cfg"]
 
@@ -18,6 +17,9 @@ var look: CharacterLook
 var notes := PackedStringArray()
 ## Empty keeps nothing: tests, tools and benchmarks use that.
 var folder := "user://"
+## Earlier journeys, each in a folder of its own.
+var set_aside: String:
+	get: return folder + "journeys/"
 
 
 func _ready() -> void:
@@ -113,10 +115,10 @@ func _start_clean() -> void:
 ## Moves this journey's files onto the shelf together.
 func put_away() -> Error:
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", " ")
-	var place := SHELF + stamp
+	var place := set_aside + stamp
 	var n := 2
 	while DirAccess.dir_exists_absolute(place):
-		place = SHELF + "%s (%d)" % [stamp, n]
+		place = set_aside + "%s (%d)" % [stamp, n]
 		n += 1
 	var trouble := DirAccess.make_dir_recursive_absolute(place)
 	if trouble != OK:
@@ -137,12 +139,12 @@ func put_away() -> Error:
 ## [{place, title, about}], newest first.
 func shelf() -> Array:
 	var out := []
-	if folder == "" or not DirAccess.dir_exists_absolute(SHELF):
+	if folder == "" or not DirAccess.dir_exists_absolute(set_aside):
 		return out
-	var places := DirAccess.get_directories_at(SHELF)
+	var places := DirAccess.get_directories_at(set_aside)
 	places.reverse()
 	for place in places:
-		var who := CharacterLook.read_file(SHELF + place + "/character.json")
+		var who := CharacterLook.read_file(set_aside + place + "/character.json")
 		var title := describe(who) if who else "Liora"
 		out.append({"place": place, "title": title, "about": "Set aside " + place.left(10)})
 	return out
@@ -155,11 +157,11 @@ func take_up(place: String) -> Error:
 		if trouble != OK:
 			return trouble
 	for f: String in FILES:
-		if FileAccess.file_exists(SHELF + place + "/" + f):
-			var trouble := DirAccess.rename_absolute(SHELF + place + "/" + f, folder + f)
+		if FileAccess.file_exists(set_aside + place + "/" + f):
+			var trouble := DirAccess.rename_absolute(set_aside + place + "/" + f, folder + f)
 			if trouble != OK:
 				return trouble
-	DirAccess.remove_absolute(SHELF + place)  # only ever removes an empty folder
+	DirAccess.remove_absolute(set_aside + place)  # only ever removes an empty folder
 	_start_clean()
 	Progress.restore()
 	restore()

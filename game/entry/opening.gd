@@ -31,6 +31,7 @@ func _ready() -> void:
 	stage = (load(HORIZON) as PackedScene).instantiate() if ResourceLoader.exists(HORIZON) else PlainStage.new()
 	add_child(stage)
 	stage.stand.add_child(room)
+	room.global_basis = Basis.IDENTITY  # the camera's turn is counted from the world's axes
 	add_child(eye)
 	eye.stage = stage
 	eye.current = true
@@ -163,6 +164,7 @@ func go_on() -> void:
 
 ## Takes up the saved moment, if this journey has one.
 static func _settle(scene: Node) -> void:
-	if Traveler.folder and FileAccess.file_exists(RegionMemory.PATH):
+	var moment := Traveler.folder + RegionMemory.PATH.get_file()
+	if Traveler.folder and FileAccess.file_exists(moment):
 		for r in scene.find_children("*", "GreaterBellhaven", true, false):
-			(r as GreaterBellhaven).memory.restore()
+			(r as GreaterBellhaven).memory.restore(moment)
