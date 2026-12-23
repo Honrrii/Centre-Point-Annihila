@@ -33,7 +33,7 @@ func _ready() -> void:
 	await ticks(3)
 	region = market.get_node("Region")
 	Game.clock_running = false
-	for part: String in ["residents", "talk", "shops", "weather", "saving", "doors", "south", "north", "city", "water", "giant", "steady"]:
+	for part: String in ["residents", "talk", "shops", "weather", "saving", "doors", "south", "north", "city", "water", "giant", "grounded", "steady"]:
 		if only == "" or only == part:
 			print("-- ", part)
 			await call("_" + part)
@@ -288,6 +288,56 @@ func _giant() -> void:
 	giant.tend(camera, 0.1)
 	check(giant.body == null, "and costs nothing from the village")
 	camera.queue_free()
+
+
+## Nothing may show daylight under it, stand on a stair or grow out of a road.
+func _grounded() -> void:
+	var bank: RegionBank = region.bank
+	var hanging := 0
+	var counted := 0
+	var worst := ["", 0.0, Vector3.ZERO]
+	var on_stairs: Array[String] = []
+	for kind: String in bank.flora:
+		if not Footing.RULES.has(kind):
+			continue
+		for cell: Vector2i in bank.flora[kind]:
+			var b: PackedFloat32Array = bank.flora[kind][cell]
+			for i in range(0, b.size(), 16):
+				var at := Footing.place(b, i)
+				var gap := Footing.gap(kind, at, region.height)
+				counted += 1
+				if gap > 0.05:
+					hanging += 1
+					print("hanging: ", kind, " ", at.origin, " ", snappedf(gap, 0.01))
+				if gap > worst[1]:
+					worst = [kind, gap, at.origin]
+				for z: float in [-437.0, -518.0, -607.0]:  # the three flights up the city
+					if absf(at.origin.x + 62.0) < 8.0 and absf(at.origin.z - z) < 20.0:
+						on_stairs.append("%s %s" % [kind, at.origin])
+	check(hanging == 0, "%d trees and stones of the region stand in their ground (worst %s)" % [counted, worst])
+	check(on_stairs.is_empty(), "nothing grows on the stairs to Upper Bellhaven %s" % [on_stairs])
+	hanging = 0
+	counted = 0
+	worst = ["", 0.0, Vector3.ZERO]
+	var seen := {}
+	for batch: MultiMeshInstance3D in get_tree().get_nodes_in_group(Flora.GROUP):
+		var kind := Footing.kind_of(batch)
+		if region.is_ancestor_of(batch) or not Footing.RULES.has(kind):
+			continue
+		var b := batch.multimesh.buffer
+		for i in range(0, b.size(), 16):
+			var at := Footing.place(b, i)
+			if seen.has([kind, at.origin]) or not Rect2(bank.core).has_point(Vector2(at.origin.x, at.origin.z)):
+				continue
+			seen[[kind, at.origin]] = true
+			var gap := Footing.gap(kind, at, region.height)
+			counted += 1
+			if gap > 0.05:
+				hanging += 1
+				print("hanging: ", kind, " ", at.origin, " ", snappedf(gap, 0.01))
+			if gap > worst[1]:
+				worst = [kind, gap, at.origin]
+	check(hanging == 0 and counted > 50, "%d trees and stones of the old village and the North Road too (worst %s)" % [counted, worst])
 
 
 func _steady() -> void:

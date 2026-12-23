@@ -47,7 +47,7 @@ def models(work):
 def base(v, share=.12, most=.35, cell=.25):
     """The points of a model's lowest part: `share` of its height, `most` metres at most."""
     low, high = v[:, 1].min(), v[:, 1].max()
-    return _thin(v[v[:, 1] <= low + min((high - low) * share, most) + 1e-4], cell)
+    return _thin(v[v[:, 1] <= low + min((high - low) * share, most) + 5e-3], cell)
 
 
 # How each plant or rock meets the ground: (model, share of its height that must be

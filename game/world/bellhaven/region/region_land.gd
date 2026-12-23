@@ -1,7 +1,7 @@
 ## Draws and carries Greater Bellhaven's land: 64 m tiles that share four flat
 ## grids and take their shape from one height map, coarser with distance, with
-## collision only around the player. Also the lake, the far mountains, the
-## stream and its falls.
+## collision only around the player. Also the lake and the far mountains; what
+## runs and falls is region_water.gd.
 class_name RegionLand
 extends Node3D
 
@@ -282,54 +282,7 @@ func _water() -> void:
 	still.material_override = Looks.lake()
 	still.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(still)
-	# The stream, white where it drops, and its last fall into the old brook.
-	var run: Array[Vector3] = []
-	for p: Array in bank.plan.stream:
-		run.append(Vector3(p[0], p[1] - 0.06, p[2]))
-	var at := 0
-	while at < run.size() - 1:
-		var part := run.slice(at, mini(at + 26, run.size()))
-		var steep := 0.0
-		for i in part.size() - 1:
-			steep = maxf(steep, (part[i].y - part[i + 1].y) / maxf(part[i].distance_to(part[i + 1]), 0.01))
-		_ribbon("Stream", part, 1.75, clampf(steep * 1.4, 0.05, 1.0), 150.0)
-		at += 25
-	var top: Vector3 = run[-1]
-	var foot := Vector3(-60.0, -0.45, -86.0)
-	var out := (foot - top) * Vector3(1, 0, 1)
-	_ribbon("LongFall", [top, top + out * 0.12 + Vector3.DOWN * 0.5, top + out * 0.3 + Vector3.DOWN * 5.0, top + out * 0.45 + Vector3.DOWN * 11.0, Vector3(top.x, foot.y, top.z) + out * 0.62, foot], 1.7, 1.0, 420.0)
-	for f: Array in bank.plan.falls:
-		var a := deg_to_rad(f[3])
-		var d := Vector3(sin(a), 0, cos(a))
-		var lip := Vector3(f[0], f[1], f[2])
-		_ribbon("CityFall", [lip - d * 1.6, lip, lip + d * 0.5 + Vector3.DOWN * 1.4, Vector3(lip.x, f[5], lip.z) + d * 1.4], f[4] * 0.55, 1.0, 400.0)
-	# The gorge river starts as a fall off the western cliff.
-	_ribbon("GorgeFall", [Vector3(-392, 34, -353), Vector3(-383, 33, -353), Vector3(-379, 28, -353), Vector3(-375.5, 14, -352), Vector3(-372, -0.5, -352)], 6.5, 1.0, 700.0)
-
-
-func _ribbon(id: String, points: Array, half: float, white: float, reach: float) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var run := 0.0
-	for i in points.size():
-		var p: Vector3 = points[i]
-		if i > 0:
-			run += p.distance_to(points[i - 1])
-		var ahead: Vector3 = (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized()
-		var side := Vector3(-ahead.z, 0, ahead.x).normalized() * half
-		for s in [-1.0, 1.0]:
-			tool.set_uv(Vector2(s, run))
-			tool.set_normal((side.normalized().cross(ahead) * signf(side.normalized().cross(ahead).y + 0.0001)).normalized())
-			tool.set_tangent(Plane(side.normalized(), 1.0))
-			tool.add_vertex(p + side * s)
-	var it := MeshInstance3D.new()
-	it.name = id
-	it.mesh = tool.commit()
-	var look: ShaderMaterial = Looks.brook().duplicate()
-	look.set_shader_parameter("white", white)
-	look.set_shader_parameter("speed", 1.2 + white * 1.6)
-	it.material_override = look
-	it.visibility_range_end = reach
-	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	it.add_to_group(&"region_running_water")
-	add_child(it, true)
+	var moving := RegionWater.new()
+	moving.name = "RunningWater"
+	add_child(moving)
+	moving.setup(bank)

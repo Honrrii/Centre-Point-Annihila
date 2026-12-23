@@ -174,20 +174,21 @@ h = lerp(h, 9.0, s(22, 0, qpad))
 
 
 def carve_stream(h):
+    """The stream comes down its own valley: a steady fall from the foothills by way
+    of the pond, broken into rapids, with banks that open out instead of a trench."""
     pts = polyline(STREAM)
-    d, i = near(pts, 16)
-    base = np.array([at(gaussian_filter(h, 3), *p) for p in pts])
-    base[-1] = min(base[-1], 17.2)
-    y = np.minimum.accumulate(base - .5)
-    # Collect the drops into falls: hold level, then step down.
-    step = np.round(y / 3.2) * 3.2
-    y = np.minimum.accumulate(lerp(y, step, .7))
-    y = np.maximum(gaussian_filter(y, 1.2), 16.2)
-    sy = y[i]
-    w = 1.5
-    bed = sy - .55 * s(w, .2, d)
-    hh = np.where(d < 14, lerp(bed, h, s(w + .4, 9, d)), h)
-    return hh, pts, y
+    d, i = near(pts, 46)
+    d = np.where(np.isfinite(d), d, 99)
+    run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+    where = [run[int(np.argmin(np.hypot(pts[:, 0] - x, pts[:, 1] - z)))] for x, z in STREAM]
+    y = np.interp(run, where, STREAM_Y)
+    step = np.round(y / 1.7) * 1.7  # hold level, then step down
+    y = np.minimum.accumulate(np.maximum(gaussian_filter(lerp(y, step, .8), 1.1), STREAM_Y[-1]))
+    sy = gaussian_filter(y, 2.5)[i]
+    bank = sy + .25 + np.maximum(d - 2.4, 0) * .2 + 1.6 * lump * s(4, 16, d)
+    h = np.where(d < 46, lerp(bank, h, s(5, 40 + 5 * lump, d)), h)
+    h = np.where(d < 8, lerp(y[i] - .6 * s(1.6, .2, d), h, s(1.7, 6, d)), h)
+    return h, pts, y
 
 
 PX, PZ, PR = POND
@@ -195,7 +196,7 @@ h, stream, stream_y = carve_stream(h)
 k = int(np.argmin(np.hypot(stream[:, 0] - PX, stream[:, 1] - PZ)))
 pond_y = float(stream_y[k])
 pd = np.hypot(X - PX, Z - PZ) + 3 * lump
-h = np.where(pd < PR + 14, lerp(pond_y - 1.6 * s(PR, PR * .4, pd), h, s(PR - 1, PR + 14, pd)), h)
+h = np.where(pd < PR + 34, lerp(pond_y + .02 * np.maximum(pd - PR, 0) - 1.6 * s(PR, PR * .4, pd), h, s(PR - 1, PR + 34, pd)), h)
 for j in range(len(stream_y)):
     if np.hypot(*(stream[j] - (PX, PZ))) < PR:
         stream_y[j] = pond_y

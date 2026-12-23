@@ -54,7 +54,7 @@ done
 run market_fixed_fps 600 --headless --fixed-fps 60 --script tests/run.gd -- market
 run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd -- interaction
 # Greater Bellhaven in parts, because all of it walks a long way.
-for part in residents talk shops weather saving doors south north city water giant steady; do
+for part in residents talk shops weather saving doors south north city water giant grounded steady; do
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
 done
 run assets 600 --headless --script tests/run.gd -- assets
