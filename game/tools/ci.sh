@@ -58,7 +58,7 @@ for part in residents talk shops weather saving doors south north city water gia
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
 done
 # The character creator, and the town again as somebody made in it.
-for part in record controls screen bodies journey; do
+for part in record controls screen haste bodies journey; do
 	run "creator_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- creator "$part"
 done
 run creator_speed 120 --headless --script tests/run.gd -- creator_speed 4

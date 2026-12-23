@@ -94,11 +94,12 @@ In the cloud container (4 threads of a Xeon at 2.1 GHz), without a graphics card
 
 ## Tests
 
-`tests/run.gd -- creator [record|controls|screen|bodies|journey]`
+`tests/run.gd -- creator [record|controls|screen|haste|bodies|journey]`
 
 - **record**: every starting look and chance results read back exactly; wrong, unknown, out-of-range and torn data.
 - **controls**: every control on every people must change the body.
 - **screen**: every page, undo, redo, chance, typing, saved appearances, each view at each size, motions, landscapes.
+- **haste**: changes made while a body is still arriving end in the same body as the finished record.
 - **bodies**: both ends of every proportion at once, standing to sprinting, feet at the ground.
 - **journey**: title, creation, Bellhaven, save, title, Continue, second journey, older and damaged saves.
 
