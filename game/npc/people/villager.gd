@@ -18,12 +18,19 @@ const BONELESS := ["mushroom", "construct"]
 const CLIP_BLEND := 0.28
 ## Worn under a belt, these need the wider one.
 const BULKY := ["vest", "jerkin", "coat", "robe_top", "skirt_short", "skirt_long", "apron"]
-const SITTING := ["sit", "sit_talk", "eat"]
+const SITTING := ["sit", "sit_talk", "eat", "doze", "sew", "sit_ground"]
 ## Speed each gait was drawn for, and strides per second at that speed.
 const GAITS := {"walk": [1.5, 0.95], "run": [4.2, 1.45], "carry_walk": [1.5, 0.95]}
 ## What the hands hold for an activity, unless hold() says otherwise.
 const TOOLS := {"work_hammer": "hammer", "sweep": "broom", "farm": "hoe", "fish": "fishing_rod",
-	"read": "book", "carry": "crate", "eat": "loaf"}
+	"read": "book", "carry": "crate", "eat": "loaf", "write": "book", "chop": "axe", "stack": "crate",
+	"drink": "mug", "stir": "ladle", "water_plants": "watering_can", "play_music": "lute", "sew": "needlework",
+	"wash": "rag", "wipe": "rag"}
+## Getting down to the ground, or up from it, takes longer than a change of hands.
+const LOW := ["sit_ground", "pet", "play_ground", "sit", "sit_talk", "eat", "doze", "sew"]
+const LOW_BLEND := 0.75
+## Said with the whole body already; only the jaw is added.
+const OWN_WORDS := ["argue", "point", "laugh", "talk", "talk_both", "sit_talk", "sit_ground", "play_music"]
 
 @export var recipe: VillagerRecipe
 
@@ -102,7 +109,7 @@ func _process(_delta: float) -> void:
 
 # ------------------------------------------------------------------- movement
 
-## Hold an activity (idle, talk, sit, work_hammer, work_counter, sweep, fish,
+## Hold an activity (idle, talk, sit, work_hammer, stir, dance, sit_ground...
 ## carry, eat, farm, read...) until the next call.
 func play(id: String) -> void:
 	if not animation.has_animation(id):
@@ -135,6 +142,10 @@ func hold(id: String) -> void:
 		_tool_tip.add_child(line)
 		_tool.add_child(_tool_tip)
 	_place_tool()
+
+## Height against the kit's figure of size 1, for things that must fit the body.
+func stature() -> float:
+	return float(_build.size) * recipe.stature
 
 func activities() -> PackedStringArray:
 	return animation.get_animation_list()
@@ -185,12 +196,13 @@ func animate(delta: float, speed := 0.0) -> void:
 		# Strides lengthen as well as quicken, and long legs take fewer.
 		rate = g[1] * pow(_speed / (g[0] * _leg), 0.62)
 	elif talking:
-		clip = "sit_talk" if activity in SITTING else ("talk_both" if recipe.seed % 2 else "talk")
+		clip = activity if activity in OWN_WORDS else "sit_talk" if activity in SITTING else ("talk_both" if recipe.seed % 2 else "talk")
 	elif activity == "idle" and _build.family != "large" and fmod(_clock + recipe.seed * 3.1, 23.0) > 15.0:
 		clip = "idle_hands"
 	feet.grip = 0.0 if clip in SITTING else 1.0
 	if animation.current_animation != clip:
-		animation.play(clip, CLIP_BLEND)
+		var low := (clip in LOW) != (animation.current_animation in LOW)
+		animation.play(clip, LOW_BLEND if low else CLIP_BLEND)
 	animation.speed_scale = rate
 	animation.advance(delta)
 	if detail == 0:
@@ -215,7 +227,15 @@ func _place_tool() -> void:
 		up = ((up if up.y > 0.0 else -up).normalized() + Vector3.UP * 0.6).normalized()
 		var side := up.cross(Vector3.BACK).normalized()
 		at = Transform3D(Basis(side, up, side.cross(up)), (right.origin + left.origin) * 0.5)
-	elif piece.hold == "two":  # carried upright beside the body
+	elif piece.hold == "haft" and working:  # from hand to hand, the edge leading
+		var y := (right.origin - left.origin).normalized()
+		var x := (Vector3.RIGHT - y * y.x).normalized()
+		at = Transform3D(Basis(x, y, x.cross(y)), (right.origin + left.origin) * 0.5)
+	elif piece.hold == "span" and working:  # across the body, its face to the listener
+		var y := (left.origin - right.origin).normalized()
+		var x := y.cross(Vector3.BACK).normalized()
+		at = Transform3D(Basis(x, y, x.cross(y)), right.origin)
+	elif piece.hold in ["two", "haft", "span"]:  # carried upright beside the body
 		at.basis = Basis(Vector3.RIGHT, -0.25)
 	at.origin.y += feet.sunk
 	_tool.transform = at.scaled_local(Vector3.ONE * size)
@@ -451,6 +471,22 @@ func _worn() -> PackedStringArray:
 		out.append(id)
 	if _head.has("feet"):
 		out.append_array(["shanks", "feet_" + str(_head.feet)])
+	out.append_array(_coat())
+	return out
+
+## Fur, feathers, fins and claws, where the clothes leave room for them.
+func _coat() -> PackedStringArray:
+	var out := PackedStringArray()
+	var coat: Dictionary = _head.get("coat", {})
+	if coat.is_empty():
+		return out
+	var wears := func(any: Array) -> bool: return any.any(func(id: String) -> bool: return recipe.outfit.has(id))
+	var sleeves: bool = wears.call(["shirt", "coat", "robe_top", "bracers"])
+	var legs: bool = wears.call(["trousers", "skirt_long"])
+	for place in ["always", "cuff" if sleeves else "arm", "hock" if legs else "leg"]:
+		for id: String in coat[place]:
+			if _build.pieces.has(id):
+				out.append(id)
 	return out
 
 ## Which painted layer a piece takes when this head's people differ from the kit's own.

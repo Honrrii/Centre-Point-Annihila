@@ -194,6 +194,7 @@ class Pose:
     def hand(o, s, goal, fingers=None, palm=None, elbow=(0.6, 0.35, -1.0), curl=30, thumb=0.35):
         """Bring the wrist to a point. `fingers` is where they point, `palm` where
         the palm faces, `elbow` where the elbow goes (outward, backward, up)."""
+        goal = o.clear(goal)
         H, sg = o.rig.H, SIDE[s]
         a, b, c = "upperarm_" + s, "lowerarm_" + s, "hand_" + s
         for n in (a, b, c):
@@ -217,6 +218,21 @@ class Pose:
             ang = np.arccos(np.clip((np.trace(q) - 1) / 2, -1, 1))
             o.W[b] = axrot(d, np.clip(ang * (unit(w) @ unit(d)) * 0.5, -1.0, 1.0)) @ R2
         return o.fingers(s, curl, thumb)
+
+    def clear(o, goal):
+        """Keep a hand in front of the belly, however round: the wrist stays outside
+        an oval drawn about the waist."""
+        goal = np.array(goal, float)
+        r = getattr(o.rig, "belly", 0.0)
+        low, top = o.head("pelvis"), o.head("spine_03")
+        if not r or not low[2] - 0.25 * o.rig.r < goal[2] < top[2]:
+            return goal
+        c = low * 0.5 + o.head("spine_02") * 0.5
+        d = (goal - c)[:2] / [r * 1.15, r + 0.02]
+        k = np.linalg.norm(d)
+        if k < 1 and goal[1] < c[1]:
+            goal[1] = c[1] - (r + 0.02) * np.sqrt(max(0, 1 - d[0] ** 2))
+        return goal
 
     def stand(o, drop=0.0, wide=1.0, sway=0.0, lead=0.03):
         g = o.rig
@@ -271,8 +287,8 @@ def clips(rig):
         sl = sin(2 * pi * t)
         o.turn("pelvis", y=-2.2 - 0.6 * sl, z=-4).turn("spine_01", y=1.8, z=2)
         breathe(o, t, look=6).stand(0.014, sway=-0.022 - 0.006 * sl)
-        o.hand("l", o.at(0.10, 0.36, -0.86), (-0.9, -0.25, -0.35), (0, 0.9, -0.2), curl=34)
-        return o.hand("r", o.at(-0.13, 0.40, -0.83), (0.9, -0.25, -0.35), (0, 0.9, -0.2), curl=34)
+        o.hand("l", o.at(0.10, 0.36, -0.86), (-0.72, 0.05, -0.80), (0, 0.9, -0.1), curl=26)
+        return o.hand("r", o.at(-0.13, 0.40, -0.83), (0.72, 0.05, -0.80), (0, 0.9, -0.1), curl=26)
 
     def gait(t, v, f, st, lift, bob, lean, arm_sw, elbow, twist, width, drop, heel=0.0, tuck=0.0, carry=None):
         o = P()
@@ -614,4 +630,8 @@ def clips(rig):
         "carry_walk": (30, True, carry_walk),
         "farm": (54, True, farm),
         "read": (150, True, read),
+        **clips_life.clips(g, breathe, seated),
     }
+
+
+import clips_life  # noqa: E402  (it builds on everything above)

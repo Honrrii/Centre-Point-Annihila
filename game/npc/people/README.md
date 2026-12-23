@@ -29,3 +29,13 @@ who.socket("hand_r").add_child(hammer)
 - `assets/characters/people/` is generated: see `pipeline/blender/characters/kit/README.md`.
 
 Pictures: `tests/test_people.gd`. Checks: `godot --headless --script tests/run.gd -- villagers`.
+
+## Routines
+
+    routine = VillagerRoutine.new(villager, "baker", 41, 77)
+    routine.settle("work_counter", place, yaw)     # when the spot changes
+    routine.step(delta, VillagerRoutine.ALONE)     # every frame: then use .doing .offset .yaw .speed
+
+Jobs, spots and their beats are the tables at the top of `villager_routine.gd`. "@" sends the person to another spot nearby. `SETS` are things that stand on the ground (chopping block, wash tub, cooking pot, crates, flower tub); without room for one the person does the `SPARE` beat. Set `moves = false` for someone whose place is fixed.
+
+Pictures of every activity: `tests/run.gd -- people <out> acts [clip,clip] [species]`; whole bodies: `-- people <out> body <species>`.

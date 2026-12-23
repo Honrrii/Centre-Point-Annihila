@@ -20,6 +20,7 @@ from mathutils.bvhtree import BVHTree
 
 import beasts
 import bones
+import coats
 import clips as C
 import cloth
 import face
@@ -100,9 +101,10 @@ def unwrap(P, F, margin=0.006):
     return out
 
 
-def reduce(P, F, uv, ratio, blend=True):
+def reduce(P, F, uv, ratio, blend=True, keep=None):
     """Fewer triangles. Returns triangles, their UVs, and each new vertex as a
-    blend of three old ones, so the result can follow any other build."""
+    blend of three old ones, so the result can follow any other build. `keep`
+    says, for each vertex, how dearly it should be held on to."""
     me = bpy.data.meshes.new("r")
     me.from_pydata([tuple(p) for p in P], [], F)
     lay = me.uv_layers.new()
@@ -113,6 +115,11 @@ def reduce(P, F, uv, ratio, blend=True):
         m = ob.modifiers.new("d", "DECIMATE")
         m.ratio = ratio
         m.use_collapse_triangulate = True
+        if keep is not None:  # spend the triangles where they are looked at
+            vg = ob.vertex_groups.new(name="spend")
+            for i, k in enumerate(keep):
+                vg.add([i], float(1 - k), "REPLACE")
+            m.vertex_group, m.vertex_group_factor = "spend", 1.0
     e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     V = np.array([x.co[:] for x in e.vertices])
     U = np.zeros(len(e.loops) * 2, "f4")
@@ -167,16 +174,21 @@ def add_piece(name, P, F, uv, W, kind, lay, rect, slot, lods, two=0, metal=0.0, 
     rec["_"] = []
     T = tris(F)
     n = vnormals(P, T)
+    fingers = [BI[b] for b in ORDER if b[-4:-2] in ("01", "02", "03") and b.split("_")[0] in ("thumb", "index", "middle", "ring", "pinky")]
+    hands = 0.5 * np.clip(W[:, fingers + [BI["hand_l"], BI["hand_r"]]].sum(1) * 1.5, 0, 1) if name == "arms" else None
     for r in lods:
         if r <= 0:
             continue
-        Fv, Fu, idx, bary = reduce(P, F, uv, r)
+        Fv, Fu, idx, bary = reduce(P, F, uv, r, keep=hands if r > 0.2 else None)
         src, U, Fi = split(Fv, Fu)
         idx, bary = idx[src], bary[src]
         Wv = np.einsum("ij,ijk->ik", bary, W[idx])
         top = np.argsort(-Wv, 1)[:, :4]
         ww = np.take_along_axis(Wv, top, 1)
-        ww /= ww.sum(1, keepdims=True)
+        total = ww.sum(1, keepdims=True)
+        if kind != "prop" and not total.all():
+            raise ValueError(f"{name}: {int((total == 0).sum())} points follow no bone")
+        ww /= np.where(total == 0, 1, total)  # tools follow a hand, not bones
         # the winding must agree with the piece's own normals
         Pv, Nv = np.einsum("ij,ijk->ik", bary, P[idx]), np.einsum("ij,ijk->ik", bary, n[idx])
         g = np.cross(Pv[Fi[:, 1]] - Pv[Fi[:, 0]], Pv[Fi[:, 2]] - Pv[Fi[:, 0]])
@@ -227,6 +239,10 @@ CELL = {  # piece: (layer, column, row, cells per side)
     "shawl": ("drape", 0, 0, 2), "scarf": ("drape", 1, 0, 2), "collar": ("drape", 0, 2, 4), "belt": ("drape", 1, 2, 4), "sash": ("drape", 2, 2, 4), "belt_over": ("drape", 1, 2, 4), "sash_over": ("drape", 2, 2, 4),
     "strap": ("drape", 3, 2, 4), "buckle": ("drape", 0, 3, 4), "pouch": ("drape", 1, 3, 4), "satchel": ("drape", 2, 3, 4),
 }
+def bare(b):
+    return cloth.skin(b, fig=GA.figure("woman"))
+
+
 PAINT = {
     "shirt": lambda b: cloth.cloth(b, 1.0, 0.020, None, gradient=(0.75, 1.3), seed=1),
     "shirt_rolled": lambda b: cloth.cloth(b, 0.9, 0.024, None, gradient=(0.75, 1.3), seed=2),
@@ -239,10 +255,10 @@ PAINT = {
     "boots": lambda b: cloth.leather(b, 0.010, seed=26),
     "shoes": lambda b: cloth.leather(b, 0.008, seed=27),
     "bracers": lambda b: cloth.leather(b, 0.008, seed=28),
-    "arms": cloth.skin,
-    "shins": cloth.skin,
-    "bust": cloth.skin,
-    "shanks": cloth.skin,
+    "arms": bare,
+    "shins": bare,
+    "bust": bare,
+    "shanks": bare,
     "skirt_short": lambda b: cloth.cloth(b, 0.7, 0.032, "wave", gradient=(0.6, 1.0), seed=8),
     "skirt_long": lambda b: cloth.cloth(b, 0.8, 0.040, "leaf", gradient=(0.05, 0.6), worn=1.0, seed=9),
     "coat_tail": lambda b: cloth.cloth(b, 0.7, 0.036, "diamond", gradient=(0.3, 0.8), worn=0.8, seed=5),
@@ -254,7 +270,7 @@ PAINT = {
     "buckle": cloth.metal,
 }
 FAR = {"skirt_long": 0.22, "skirt_short": 0.2, "coat_tail": 0.2, "cloak": 0.2, "apron": 0.2, "shawl": 0.15, "scarf": 0.12, "arms": 0.022, "shins": 0.02, "bust": 0.0, "shanks": 0.10}
-NEAR = {"arms": 0.20, "shins": 0.16, "coat": 0.55, "shirt": 0.5, "shirt_rolled": 0.5, "robe_top": 0.55, "vest": 0.65, "jerkin": 0.6, "breeches": 0.7, "boots": 0.6, "trousers": 0.5, "shawl": 0.8}
+NEAR = {"arms": 0.42, "shins": 0.32, "coat": 0.55, "shirt": 0.5, "shirt_rolled": 0.5, "robe_top": 0.55, "vest": 0.65, "jerkin": 0.6, "breeches": 0.7, "boots": 0.6, "trousers": 0.5, "shawl": 0.8}
 
 
 def write_clothes():
@@ -446,13 +462,23 @@ FAMILY = {"humanoid": "woman", "compact": "dwarf", "paw": "lean", "hoof": "grace
 MOVING = [b for b in ORDER + EXTRA[5:10]]
 
 
+def belly(fam, built):
+    """How far the widest front in a family stands out from the hips, dressed."""
+    out = 0
+    for n, (fig, _) in built.items():
+        if BUILDS[n][1] == fam and n != "built":
+            y = (fig.waist[1] + fig.hip[1]) / 2
+            out = max(out, max(fig.ring(np.pi / 2, h) for h in (y, fig.waist[1])) / fig.size)
+    return out + 0.045
+
+
 def write_clips(built):
     z = lambda p: np.array([p[0], -p[2], p[1]])
     out = {}
     for fam, n in FAMILY.items():
         fig = built[n][0]
         joints = np.array([fig.J[b] for b in ORDER], "f8")
-        key = "uv/clips_" + hashlib.sha1(open(C.__file__, "rb").read() + joints.round(6).tobytes()).hexdigest() + ".npz"
+        key = "uv/clips_" + hashlib.sha1(open(C.__file__, "rb").read() + open(C.clips_life.__file__, "rb").read() + joints.round(6).tobytes() + b"%.4f" % belly(fam, built)).hexdigest() + ".npz"
         if os.path.exists(key):
             z_ = np.load(key, allow_pickle=True)["d"].item()
             out[fam] = {k: dict(c, rot=blob(c["rot"]), pos=blob(c["pos"])) for k, c in z_.items()}
@@ -467,6 +493,7 @@ def write_clips(built):
             par[b] = PARENT[b]
         H["Root"], T["Root"], par["Root"] = np.zeros(3), np.array([0, 0, 0.1]), None
         rig = C.Rig(H, T, par)
+        rig.belly = belly(fam, built) * fig.size
         d = {}
         for name, (frames, loops, fn) in C.clips(rig).items():
             step = 2 if frames > 12 else 1
@@ -499,6 +526,7 @@ def main(out):
     print("heads", len(heads), time.time() - T0, flush=True)
     bones.write(sys.modules[__name__])
     beasts.write(sys.modules[__name__], heads, builds, built)
+    coats.write(sys.modules[__name__], heads, builds, built)
     props.write(sys.modules[__name__])
     print("beasts", time.time() - T0, flush=True)
     cl = write_clips(built)

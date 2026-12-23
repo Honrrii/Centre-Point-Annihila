@@ -12,6 +12,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt
 from scipy.spatial import cKDTree
 
+import form
 from rast import raster, tris, vnormals
 from texture_noise import ss, vn
 
@@ -173,13 +174,20 @@ def knit(b, stripes=5, seed=40, fringe=0.05):
     return val, trim, acc
 
 
-def skin(b, seed=60):
+def skin(b, seed=60, fig=None):
     """Bare hands, arms and feet: planes, warm knuckles, nails."""
     P = b["pos"]
     stroke = 0.6 * noise(P, 60, seed) + 0.4 * noise(P, 140, seed + 1)
     val = 0.50 + np.clip(26 * b["cav"], -0.20, 0.16) + 0.06 * b["nr"][..., 1] + 0.05 * b["nr"][..., 2]
     val = steps(val + 0.10 * noise(P, 20, seed + 2), stroke, 8)
     red = 0.22 * ss(0.0014, 0.0040, b["cav"]) + 0.05 * ss(0.05, 0.3, noise(P, 25, seed + 3))
+    if fig is not None:
+        raised, knuckle, tendon, nail = form.tone(P, fig.J, fig.size)
+        # light on the belly of a muscle, a cool line where two meet
+        val = val + np.clip(3.0 * (raised - 0.045), -0.19, 0.22) + 0.15 * tendon - 0.09 * knuckle
+        red = red + 0.34 * knuckle + 0.16 * ss(0.10, 0.02, raised) * ss(0.0, 0.06, raised)
+        val = val * (1 - nail) + nail * (0.66 + 0.10 * stroke)
+        red = np.clip(red * (1 - 0.6 * nail), 0, 0.6)
     return val, red, 0 * val
 
 

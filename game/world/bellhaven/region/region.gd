@@ -71,6 +71,7 @@ func _ready() -> void:
 	people.name = "People"
 	add_child(people)
 	people.setup(level, memory)
+	VillagerRoutine.water = float(bank.plan.water)
 	life = RegionLife.new()
 	life.name = "Life"
 	add_child(life)

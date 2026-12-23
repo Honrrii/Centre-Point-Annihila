@@ -8,6 +8,8 @@ import json
 
 import numpy as np
 
+import form
+
 from heads import G, blend, joint, macro, ss, v
 from mh import D
 
@@ -52,17 +54,23 @@ BUILDS = {
     "dwarf_woman": (body("female", weight=0.5, muscle=0.35), "compact", 1.28, 1.24, {**SHORT, "spine": (0.95, 1.16), "belly": 0.2}),
     "goblin": (body("male", "child", weight=-0.2, muscle=0.3), "compact", 1.14, 1.35, {"hand": (1.3, 1.25), "lowerarm": (1.05, 1.1), "foot": (1.2, 1.2), "thigh": (0.88, 1.05), "calf": (0.85, 1.05)}),
     # beastfolk
-    "lithe": (body("female", weight=-0.2, muscle=0.25), "paw", 1.72, 1.0, {**PAW, "clavicle": (0.90, 1.0)}),
-    "lean": (body("male", weight=-0.05, muscle=0.3), "paw", 1.84, 1.0, {**PAW, "clavicle": (0.86, 1.0), "upperarm": (1, 0.92)}),
+    "lithe": (body("female", weight=-0.2, muscle=0.25), "paw", 1.72, 1.0, {**PAW, "clavicle": (0.90, 1.0), "spine_01": (1.02, 0.92), "spine_03": (1, 1.10)}),
+    "lean": (body("male", weight=-0.05, muscle=0.3), "paw", 1.84, 1.0, {**PAW, "clavicle": (0.92, 1.05), "spine_01": (1.02, 0.86), "spine_03": (1, 1.20), "neck_01": (1, 1.25)}),
     "sleek": (body("male", weight=0.45, muscle=0.1), "compact", 1.52, 1.0, {**SHORT, "clavicle": (0.92, 1.0), "spine": (1.10, 1.12), "neck_01": (1.1, 1.5), "belly": 0.35}),
-    "graceful": (body("female", weight=-0.3, muscle=0.15), "hoof", 1.76, 1.0, {**HOOF, "neck_01": (1.25, 1.0)}),
-    "ox": (body("male", weight=0.7, muscle=0.7), "hoof", 2.02, 1.0, {**HOOF, "spine": (1, 1.25), "clavicle": (0.98, 1.12), "upperarm": (1, 1.16), "lowerarm": (1, 1.25), "hand": (1.1, 1.25), "neck_01": (0.9, 1.6), "belly": 0.5}),
-    "bear": (body("male", weight=0.95, muscle=0.6), "large", 2.10, 1.0, {"spine": (1.04, 1.36), "clavicle": (0.98, 1.15), "upperarm": (1, 1.30), "lowerarm": (0.98, 1.42), "hand": (1.15, 1.4), "thigh": (0.82, 1.35), "calf": (0.80, 1.4), "foot": (1.1, 1.45), "neck_01": (0.85, 1.9), "belly": 0.95}),
+    "graceful": (body("female", weight=-0.3, muscle=0.15), "hoof", 1.76, 1.0, {**HOOF, "neck_01": (1.25, 1.05), "spine_01": (1.05, 0.90), "spine_03": (1, 1.10), "thigh": (0.92, 1.18)}),
+    "ox": (body("male", weight=0.6, muscle=0.85), "hoof", 2.02, 1.0, {**HOOF, "spine": (1, 1.18), "spine_03": (1, 1.34), "clavicle": (0.98, 1.10), "upperarm": (1, 1.16), "lowerarm": (1, 1.25), "hand": (1.1, 1.25), "neck_01": (1.1, 1.6), "belly": 0.5}),
+    "bear": (body("male", weight=0.95, muscle=0.6), "large", 2.10, 1.0, {"spine": (1.04, 1.36), "spine_03": (1.04, 1.36), "clavicle": (1.0, 1.18), "upperarm": (1, 1.30), "lowerarm": (0.98, 1.42), "hand": (1.15, 1.4), "thigh": (0.82, 1.35), "calf": (0.80, 1.4), "foot": (1.1, 1.45), "neck_01": (1.25, 1.8), "belly": 0.95}),
     "plumed": (body("female", weight=0.25), "humanoid", 1.60, 1.0, {"spine": (1, 1.12), "neck_01": (0.85, 1.5), "belly": 0.25}),
-    "scaled": (body("male", weight=0.1, muscle=0.5), "paw", 1.96, 1.0, {**PAW, "clavicle": (0.92, 1.0), "spine": (1, 1.08), "neck_01": (1.05, 1.35)}),
+    "scaled": (body("male", weight=0.1, muscle=0.5), "paw", 1.96, 1.0, {**PAW, "clavicle": (0.98, 1.1), "spine": (1, 1.02), "spine_01": (1, 0.94), "spine_03": (1, 1.18), "neck_01": (1.05, 1.35)}),
     "finned": (body("male", weight=0.5), "compact", 1.62, 1.0, {**SHORT, "thigh": (0.85, 1.1), "calf": (0.8, 1.1), "hand": (1.25, 1.1), "neck_01": (0.8, 1.6), "belly": 0.6}),
     "capped": (body("female", "child", weight=0.5), "compact", 1.02, 1.0, {**SHORT, "spine": (0.9, 1.25), "neck_01": (0.7, 1.6), "belly": 0.35}),
     "built": (body("male", weight=0.6, muscle=1.0), "large", 2.55, 1.0, {"spine": (1, 1.4), "clavicle": (1.05, 1.15), "upperarm": (1.02, 1.36), "lowerarm": (1.1, 1.65), "hand": (1.35, 1.6), "thigh": (0.85, 1.4), "calf": (0.85, 1.6), "foot": (1.1, 1.5), "neck_01": (0.6, 1.4)}),
+}
+
+# How far muscle and bone show: 0 is smooth, 1 a working body.
+MUSCLE = {
+    "woman": 0.8, "woman_full": 0.4, "man": 1.1, "man_broad": 1.5, "man_stout": 0.6, "elder": 0.75, "elder_woman": 0.35, "youth": 0.25, "slender": 0.65, "slender_man": 0.9,
+    "dwarf": 1.5, "dwarf_woman": 0.9, "goblin": 1.2, "lithe": 0.9, "lean": 1.3, "sleek": 0.6, "graceful": 0.8, "ox": 1.6, "bear": 1.2, "plumed": 0.3, "scaled": 1.6, "finned": 0.8, "capped": 0.0, "built": 0.3,
 }
 
 RIG = json.load(open(D + "rigs/standard/rig.game_engine.json"))
@@ -115,7 +123,7 @@ def reshape(U, J, rules):
         h, t = J[b]
         base = b[:-2] if b[-2:] in ("_l", "_r") else b
         base = "spine" if base.startswith("spine") else "hand" if base.split("_")[0] in ("thumb", "index", "middle", "ring", "pinky") else "foot" if base == "ball" else base
-        length, girth = rules.get(base, (1, 1))
+        length, girth = rules.get(b, rules.get(base, (1, 1)))
         at[b] = h.copy() if p == "Root" else at[p][0] + at[p][1] @ (h - J[p][0])
         ax = (t - h) / np.linalg.norm(t - h)
         S = np.eye(3) * girth + np.outer(ax, ax) * (length - girth)
@@ -148,4 +156,6 @@ def shape(name):
     lo = U[skin][:, 1].min()
     k = height / (U[skin][:, 1].max() - lo)
     move = lambda P: (P - [0, lo, 0]) * k
-    return move(U), {b: (move(a), move(t)) for b, (a, t) in J.items()}
+    U, J = move(U), {b: (move(a), move(t)) for b, (a, t) in J.items()}
+    cut = MUSCLE.get(name, 0.8)
+    return form.sharpen(form.flex(U, J, SKIN, ORDER, cut), 0.25 + 0.45 * cut), J

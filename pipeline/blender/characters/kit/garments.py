@@ -5,6 +5,8 @@ change. Pieces cut from MakeHuman's body stocking (helper-tights) follow the
 figure; skirts, cloaks and collars are grids dropped onto it. Metres, y up, the
 figure faces +z.
 """
+import functools
+
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -135,8 +137,8 @@ no_arm = lambda c, q: not (abs(c[0]) > 1.62 and UPPER[q].mean() > 0.10)
 from_tights("shirt", "tops", 0, lambda c, q: chesty(c, q, 0.35) and arm_to(q, 0.93), lambda i, f: 0.012 + sleeve(i, 0.026) + 0.004 * fold(i, 1, 0.5) * (np.abs(v[i][:, 0]) < 1.7), 8)
 from_tights("shirt_rolled", "tops", 0, lambda c, q: chesty(c, q, 0.35) and arm_to(q, 0.10), lambda i, f: 0.012 + 0.020 * ss(1.7, 2.6, np.abs(v[i][:, 0])) + 0.012 * ss(-0.25, 0.0, FORE[i]) * ARMY[i], 8)
 from_tights("robe_top", "tops", 0, lambda c, q: chesty(c, q, 0.35) and arm_to(q, 0.95), lambda i, f: 0.018 + ss(1.7, 2.6, np.abs(v[i][:, 0])) * (0.018 + 0.075 * ss(-0.4, 0.95, FORE[i]) ** 1.6), 10)
-from_tights("vest", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 1.0) and no_arm(c, q) and not (c[2] > 0.3 and abs(c[0]) < 0.34 + 0.10 * max(c[1] - 2.6, 0)), 0.026, 8)
-from_tights("jerkin", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 1.0) and no_arm(c, q), 0.026, 8)
+from_tights("vest", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 1.0) and no_arm(c, q) and not (c[2] > 0.3 and abs(c[0]) < 0.34 + 0.10 * max(c[1] - 2.6, 0)), 0.030, 8)
+from_tights("jerkin", "tops2", 1, lambda c, q: chesty(c, q, 0.10, 1.0) and no_arm(c, q), 0.034, 8)
 from_tights("coat", "tops2", 1, lambda c, q: chesty(c, q, 0.35, 0.9) and arm_to(q, 0.88) and not (c[2] > 0.3 and abs(c[0]) < 0.20 + 0.16 * max(c[1] - 3.0, 0)), lambda i, f: 0.030 + sleeve(i, 0.030) + 0.010 * ss(0.62, 0.70, FORE[i]) * ARMY[i], 9)
 from_tights("trousers", "legs", 2, lambda c, q: -7.6 < c[1] < 1.0 and abs(c[0]) < 2.8, lambda i, f: 0.012 + 0.020 * ss(-1.0, -4.0, v[i][:, 1]) * ss(-6.0, -4.9, v[i][:, 1]) - 0.004 * ss(-5.0, -6.0, v[i][:, 1]) + 0.007 * fold(i, 1, 0.7) * ss(-1.5, -3, v[i][:, 1]) * ss(-6.0, -4.9, v[i][:, 1]), 8)
 from_tights("breeches", "legs", 2, lambda c, q: -5.3 < c[1] < 1.0 and abs(c[0]) < 2.8, lambda i, f: 0.012 + 0.036 * ss(-0.6, -3.2, v[i][:, 1]) * ss(-5.3, -4.5, v[i][:, 1]) + 0.007 * fold(i, 1, 0.7), 8)
@@ -144,12 +146,12 @@ from_tights("boots", "legs", 3, lambda c, q: c[1] < -5.5 and abs(c[0]) < 3.2, la
 from_tights("shoes", "legs", 3, lambda c, q: c[1] < -7.35 and abs(c[0]) < 3.2, 0.012, 4)
 from_tights("bracers", "legs", 3, lambda c, q: abs(c[0]) > 3 and 0.45 < FORE[q].mean() < 0.95, lambda i, f: 0.022 + 0.004 * ss(0.62, 0.48, FORE[i]), 4)
 # bare limbs: the body mesh itself
-from_tights("arms", "limbs", 4, lambda c, q: abs(c[0]) > 2.4 and FORE[q].mean() > -0.35, 0.0, 0, faces=BODY, organic=1.0)
-from_tights("bust", "limbs", 4, lambda c, q: 4.2 < c[1] < 6.1 and np.linalg.norm((c - NECK) * [1, 0.8, 0.95]) < 1.05, -0.002, 0, faces=BODY, organic=1.0)
-from_tights("shins", "limbs", 4, lambda c, q: c[1] < -4.6 and abs(c[0]) < 3.2, 0.0, 0, faces=BODY, organic=1.0)
+from_tights("arms", "limbs", 4, lambda c, q: abs(c[0]) > 2.4 and FORE[q].mean() > -0.35, 0.0, 0, faces=BODY, organic=0.935)
+from_tights("bust", "limbs", 4, lambda c, q: 4.2 < c[1] < 6.1 and np.linalg.norm((c - NECK) * [1, 0.8, 0.95]) < 1.05, -0.002, 0, faces=BODY, organic=0.935)
+from_tights("shins", "limbs", 4, lambda c, q: c[1] < -4.6 and abs(c[0]) < 3.2, 0.0, 0, faces=BODY, organic=0.935)
 
 
-from_tights("shanks", "limbs", 4, lambda c, q: -7.55 < c[1] < -4.6 and abs(c[0]) < 3.2, -0.004, 0, faces=BODY, organic=1.0)
+from_tights("shanks", "limbs", 4, lambda c, q: -7.55 < c[1] < -4.6 and abs(c[0]) < 3.2, -0.004, 0, faces=BODY, organic=0.935)
 
 
 def weights_from(fig, P, only=None, k=6):
@@ -288,6 +290,15 @@ def collar_grid(f, us, ts, rise, spread, droop, off, front=0.0):
     for _ in range(3):
         P[:, 1:-1] = 0.5 * P[:, 1:-1] + 0.125 * (np.roll(P, 1, 0) + np.roll(P, -1, 0))[:, 1:-1] + 0.125 * (P[:, :-2] + P[:, 2:])
         P[:, -1] = 0.5 * P[:, -1] + 0.25 * (np.roll(P, 1, 0) + np.roll(P, -1, 0))[:, -1]
+    # smoothing cuts across round shoulders: push it back out over the sleeves
+    o = c - [0, 0.09 * f.size, 0]
+    for i in range(len(us)):
+        for j in np.flatnonzero(ts > 0.45):
+            d = P[i, j] - o
+            r = np.linalg.norm(d)
+            q = f.ray(o + d / r * 0.8 * f.size, o)
+            if q is not None:
+                P[i, j] = o + d / r * max(r, np.linalg.norm(q - o) + 0.86 * off * f.size)
     fold_ = np.sin(ts[None] * 13 + 1.1 * np.sin(us[:, None] * 2 * np.pi + 0.6) + 0.5 * np.sin(us[:, None] * 10))
     n = P - (c - [0, 0.12 * f.size, 0])
     n /= np.linalg.norm(n, axis=2, keepdims=True)
@@ -321,7 +332,7 @@ def sash(m):
 
 
 # The game picks the _over ones when a vest, jerkin or coat is worn underneath.
-for _end, _over in (("", 0.020), ("_over", 0.036)):
+for _end, _over in (("", 0.020), ("_over", 0.041)):
     grid_piece("belt" + _end, "drape", 3, 36, 4, True, None)(belt(_over))
     PIECES["sash" + _end] = dict(PIECES["belt" + _end], name="sash" + _end, slot=5, make=sash(PIECES["belt" + _end]["make"]))
 
@@ -405,9 +416,14 @@ def _strap(f, us, ts):
     return P
 
 
+@functools.lru_cache(None)
+def figure(name):
+    return Figure(name)
+
+
 def build(name):
     """All pieces of one build: positions, normals and (once) their topology."""
-    fig = Figure(name)
+    fig = figure(name)
     out = {}
     for k, p in PIECES.items():
         if "solid" in p:

@@ -16,6 +16,9 @@ extends CharacterBody3D
 @export var pause_seconds := 3.0
 @export var notice_distance := 4.0
 
+## Long enough at each stop to finish something.
+const STOP := 8.0
+
 signal talked
 
 var player: Node3D
@@ -25,6 +28,7 @@ var _route_index := 0
 var _wait := 0.0
 var _model := Node3D.new()
 var body: Villager
+var routine: VillagerRoutine
 
 @onready var talk: Interactable = $Talk
 
@@ -56,6 +60,10 @@ func wear(look: VillagerRecipe) -> void:
 	body = Villager.new()
 	body.recipe = look
 	_model.add_child(body)
+	# They keep to their route; this only fills the stops.
+	routine = VillagerRoutine.new(body, "", 30, absi(hash(str(name))) % 1000)
+	routine.moves = false
+	routine.settle("idle", Vector3.ZERO, 0.0)
 
 func _build_body() -> void:
 	var body := StandardMaterial3D.new()
@@ -122,7 +130,7 @@ func _physics_process(delta: float) -> void:
 			to.y = 0
 			if to.length() < 0.15:
 				_route_index = (_route_index + 1) % route.size()
-				_wait = pause_seconds
+				_wait = maxf(pause_seconds, STOP) if body else pause_seconds
 			else:
 				velocity = to.normalized() * walk_speed
 				_model.rotation.y = lerp_angle(_model.rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 5.0))
@@ -133,6 +141,10 @@ func _physics_process(delta: float) -> void:
 		var camera := get_viewport().get_camera_3d()
 		if camera:
 			body.set_detail(Villager.detail_for(camera.global_position.distance_to(global_position)))
+		var busy := not talking and not near and velocity.is_zero_approx()
+		if busy:
+			routine.step(delta)
+		body.play(routine.doing if busy else "idle")
 		body.talking = talking
 		body.look_toward(player.global_position + Vector3.UP * 1.5 if player and (talking or near) else null)
 		body.animate(delta, Vector2(velocity.x, velocity.z).length())
