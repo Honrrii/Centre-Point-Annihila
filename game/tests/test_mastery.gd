@@ -171,6 +171,19 @@ func kill() -> void:
 	check(foe.down and Progress.mastery == {&"spear": 8} and Progress.xp == 8, "the spear learned from the thief: %s, %d XP" % [Progress.mastery, Progress.xp])
 	foe.fall(player)
 	check(Progress.mastery == {&"spear": 8}, "once, however often it is told to fall")
+	# Somebody else's last blow.
+	var bandit := Node3D.new()
+	level.add_child(bandit)
+	for v: Array in [[0.6, true, "most of the harm is the traveler's: the kill is too"], [0.3, false, "a scratch claims nothing"]]:
+		Progress.forget()
+		Foes.forget()
+		var other := den.add(&"road_thief", 1, at + Vector3(2, 0.1, -3))
+		other.fighter._note({"by": player, "weapon": "bow"}, other.fighter.health_most * float(v[0]))
+		other.fall(bandit)
+		check((Progress.xp > 0) == v[1] and (Progress.mastery.get(&"bow", 0) > 0) == v[1], "%s (%d XP)" % [v[2], Progress.xp])
+		other.queue_free()
+		await ticks(2)
+	bandit.queue_free()
 	combat.calm()
 	den.queue_free()
 

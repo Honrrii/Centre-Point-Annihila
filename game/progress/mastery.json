@@ -1,6 +1,7 @@
 {
 	"attribution": "last_blow",
 	"kill_share": 1.0,
+	"claim_share": 0.5,
 	"shield_share": 0.5,
 	"steps": [20, 35, 55, 80, 110, 145, 185, 230, 280, 340],
 	"training": {
