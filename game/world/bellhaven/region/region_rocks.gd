@@ -41,7 +41,9 @@ func setup(bank: RegionBank, land: RegionLand) -> void:
 			it.multimesh = items
 			it.material_override = look
 			it.position = middle
-			it.lod_bias = 0.6
+			it.lod_bias = 0.2  # a shape this rough can lose a good deal before it shows
+			if kind.begins_with("stones"):
+				it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			it.set_meta("ends", ENDS.get(kind, 0.0))
 			add_child(it, true)
 	tend(Vector3.INF)
