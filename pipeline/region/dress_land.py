@@ -89,6 +89,15 @@ def claim(piece, x, z, yaw, pad=.6):
     TAKEN.append((x + c[0] * math.cos(a) + c[2] * math.sin(a), z - c[0] * math.sin(a) + c[2] * math.cos(a), s[0] / 2 + pad, s[2] / 2 + pad, a))
 
 
+def fronts(x, z):
+    """Off the buildings themselves and the four metres before them."""
+    global TAKEN
+    everything, TAKEN = TAKEN, TAKEN[:BUILT]
+    ok = clear(x, z, .5)
+    TAKEN = everything
+    return ok
+
+
 def under_bridge(x, z):
     """Beneath the grand bridge, where a tree would come up through the deck."""
     return (np.abs(x + 40) < 11) & (z > -374) & (z < -278)
@@ -114,6 +123,7 @@ for b in L["buildings"]:  # out in the woods, a clearing round each
         face = turn + math.radians(yaw)
         x, z = b["at"][0] + x * math.cos(turn) + z * math.sin(turn) + 2 * math.sin(face), b["at"][2] - x * math.sin(turn) + z * math.cos(turn) + 2 * math.cos(face)
         TAKEN.append((x, z, max(wide / 2, 1.25), 2.2, face))
+BUILT = len(TAKEN)
 for row in STALLS + PIECES:
     claim(row[0], *row[1:4]) if row[0] != "quarter_gate" else None
     prop(*row)
@@ -366,8 +376,8 @@ import re  # noqa: E402
 keep = [(x, z, r) for x, z, r, *_ in CLEARINGS + CAMPS] + [(GLADE[0], GLADE[1], 26)]
 for path in glob.glob(os.path.join(ROOT, "game", "foes", "*.gd")):
     keep += [(float(a), float(b), max(float(c or 6), 6) + 3) for a, b, c in re.findall(r"x = (-?[\d.]+), z = (-?[\d.]+)(?:, roam = ([\d.]+))?", open(path).read())]
-for herd in json.load(open(os.path.join(ROOT, "game", "wildlife", "homes.json")))["herds"]:
-    keep.append((herd["x"], herd["z"], 7))
+homes = json.load(open(os.path.join(ROOT, "game", "wildlife", "homes", "bellhaven.json")))
+keep += [(h["x"], h["z"], 7) for h in homes["herds"]] + [(h["x"], h["z"], 12) for h in homes["giants"]]
 rocks = Rocks(WORK, (X0, Z0), at, clear, keep)
 rocks.slopes(H, 3.0)
 
@@ -493,20 +503,51 @@ def pasture(x, z):
     for px, pz, w, d in PASTURE:
         inside |= (abs(x - px) < w / 2 + 2) & (abs(z - pz) < d / 2 + 2)
     gx, gz, gw, gd = GLADE
-    for cx, cz, r, *_ in CLEARINGS[:5]:
+    for cx, cz, r, *_ in CLEARINGS[:5] + [(x, z, r + 3) for x, z, r in CAMPS]:
         inside |= np.hypot(x - cx, z - cz) < r
     return inside | (((x - gx) / gw) ** 2 + ((z - gz) / gd) ** 2 < 1)
 
 
 base = lambda x, z: ~pasture(x, z) & (at("h", x, z) > .7) & (at("core_d", x, z) > 1.5) & (at("inland", x, z) > 2.5) & (at("open_", x, z) > 2.6) & (at("city", x, z) < 0) & (at("field_m", x, z) < .05) & (at("sd", x, z) > 3) & (at("fresh_d", x, z) > 1.6) & clear(x, z, 1.4) & ~under_bridge(x, z)
+# The oldest trees come first, each with room about it and the wood drawn back from it.
+wave = lambda x, z, k, o: np.sin(x * k + o + 1.7 * np.sin(z * k * .61 + o)) * np.sin(z * k * .83 + 2.1 * o + 1.3 * np.sin(x * k * .47))
+age = lambda x, z: np.clip(.5 + .62 * wave(x, z, .017, 1.3) + .22 * wave(x, z, .043, 4.0), 0, 1)
+x, z, r = grid(11, 3)
+order = r.permutation(len(x))
+x, z = x[order], z[order]
+ok = base(x, z) & (at("forest", x, z) > .3) & (at("slope", x, z) < .42) & (at("h", x, z) < 78) & (age(x, z) > .52) & (at("road", x, z) > 4.5) & clear(x, z, 4)
+old = []
+for a, b in zip(x[ok], z[ok]):
+    if len(old) < 64 and all(math.hypot(a - p, b - q) > 30 for p, q in old):
+        old.append((a, b))
+old = np.array(old)
+put("oak_ancient", old[:, 0], old[:, 1], r.uniform(.8, 1.12, len(old)), r, shade=(.52, .5, .46))
+ancient = flora["oak_ancient"][0][:, [3, 11]]
+for a, b in ancient:
+    TAKEN.append((a, b, 2.2, 2.2, 0.0))
+from_old = lambda x, z: np.min(np.hypot(x[:, None] - ancient[None, :, 0], z[:, None] - ancient[None, :, 1]), 1)
+print("ancient oaks:", len(ancient))
+# Trees that fell or died standing, more of them where the wood is old.
+x, z, r = grid(17, 4)
+f, w = at("forest", x, z), age(x, z)
+ok = base(x, z) & (f > .3) & (from_old(x, z) > 9) & (at("h", x, z) < 110)
+roll = r.random(len(x))
+for kind, m, room in (("trunk_fallen", roll < .05 + .16 * w, 4.0), ("snag", (roll > .5) & (roll < .53 + .06 * w), .9)):
+    m = ok & m & clear(x, z, room + .5) & (at("road", x, z) > room + 1.5)
+    put(kind, x[m], z[m], r.uniform(.75, 1.15, m.sum()), r)
+    for row in flora[kind][-1]:
+        TAKEN.append((row[3], row[11], room, room if room < 2 else 1.6, math.atan2(row[2], row[0])))
 x, z, r = grid(6.4, 5)
 f, sl, y = at("forest", x, z), at("slope", x, z), at("h", x, z)
 ok = base(x, z) & (sl < 1.15)
-dense = r.random(len(x)) < f * .82
+w = age(x, z)
+glade = np.clip(wave(x, z, .052, 2.2) * 1.6 - .75, 0, 1)  # light falls in here and there
+dense = r.random(len(x)) < f * (.92 - .34 * w) * (1 - glade)
+ok &= from_old(x, z) > 7.5
 lone = (r.random(len(x)) < .05) & (f < .3) & (at("inland", x, z) > 9)
 hedge = (r.random(len(x)) < .5) & (at("road", x, z) > 3) & (at("road", x, z) < 7) & (f > .05) & (z > 0)
 pick = ok & (dense | lone | hedge) & (y < 150)
-x, z, y, sl, f = x[pick], z[pick], y[pick], sl[pick], f[pick]
+x, z, y, sl, f, w = x[pick], z[pick], y[pick], sl[pick], f[pick], w[pick]
 roll, wood = r.random(len(x)), at("woods", x, z)
 cold = np.clip((y - 40) / 60, 0, 1) + np.clip(sl - .35, 0, .6) + .35 * (z < -150)
 pine = roll < .1 + .75 * cold
@@ -515,8 +556,10 @@ willow = ~pine & wet & (r.random(len(x)) < .45)
 birch = ~pine & ~willow & (roll > (.86 - .3 * (f < .5)))
 maple = ~pine & ~willow & ~birch & (np.sin(x * .021 + z * .013) + wood > .1)
 oak = ~(pine | willow | birch | maple)
-for kind, m, lo, hi in (("pine", pine, .8, 1.5), ("willow", willow, .85, 1.15), ("birch", birch, .8, 1.15), ("maple", maple, .8, 1.3), ("oak", oak, .85, 1.45)):
-    put(kind, x[m], z[m], r.uniform(lo, hi, m.sum()), r)
+for kind, m, lo, hi in (("pine", pine, .55, 1.75), ("willow", willow, .8, 1.2), ("birch", birch, .65, 1.25), ("maple", maple, .6, 1.5), ("oak", oak, .65, 1.6)):
+    # A stand is of an age: young ones slight and close, old ones tall and apart.
+    t = np.clip(.75 * w[m] + .25 * r.random(m.sum()) + .12 * (f[m] > .7), 0, 1)
+    put(kind, x[m], z[m], (lo + (hi - lo) * t) * r.uniform(.92, 1.08, m.sum()), r)
 ox, oz, ow, od, oyaw = ORCHARD
 u, v = np.meshgrid(np.arange(-ow / 2 + 3, ow / 2 - 2, 7), np.arange(-od / 2 + 3, od / 2 - 2, 7))
 a = math.radians(oyaw)
@@ -552,6 +595,31 @@ for kind, m, lo, hi in (("fern", (roll > .55) & (roll < .55 + .3 * f), .8, 1.5),
                         ("hollow_log", (roll > .95) & (roll < .95 + .008 * f), .9, 1.4)):
     m = ok & m
     put(kind, x[m], z[m], r.uniform(lo, hi, m.sum()), r)
+# The floor of the wood: great ferns where it is damp, bracken where it dries out,
+# seedlings where light comes in, and what the trees let fall under them.
+x, z, r = grid(3.1, 11)
+f, w = at("forest", x, z), age(x, z)
+near = from_old(x, z)
+ok = base(x, z) & (at("slope", x, z) < .8) & (at("h", x, z) < 92) & (at("road", x, z) > 1.2)
+damp, patch = at("moist", x, z), .5 + .5 * wave(x, z, .11, .7)
+light = np.clip(wave(x, z, .052, 2.2) * 1.6 - .5, 0, 1) + np.clip(1 - np.abs(f - .4) * 3, 0, 1) * .6
+roll = r.random(len(x))
+for kind, m, lo, hi in (("fern_great", roll < f * patch ** 2 * (.10 + .34 * damp + .10 * w), .65, 1.25), ("bracken", (roll > .3) & (roll < .3 + .22 * (1 - patch) ** 2 * (1 - damp) * (f > .15)), .7, 1.3),
+                        ("sapling_maple", (roll > .5) & (roll < .5 + .045 * light * (f > .1)), .5, 1.25), ("sapling_birch", (roll > .56) & (roll < .56 + .04 * light * (f > .1)), .5, 1.2),
+                        ("branches", (roll > .62) & (roll < .62 + .06 * f), .7, 1.3), ("roots", (roll > .7) & (roll < .7 + .03 * f * w + .25 * (near < 6)), .7, 1.25),
+                        ("stones_moss", (roll > .96) & (roll < .96 + .035 * f * (.4 + damp)), .6, 1.7)):
+    m = ok & m
+    put(kind, x[m], z[m], r.uniform(lo, hi, m.sum()), r)
+# Flat stones laid along the wild paths where they run wet or worn.
+r = np.random.default_rng(19)
+for road in ("wilds_east", "wilds_ruins", "giants_path", "wilds_cave", "wilds_south"):
+    line = np.array(L["roads"][road])[:, [0, 2]]
+    run_ = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+    d = np.arange(6, run_[-1] - 6, 1.9)
+    d = d[(np.sin(d * .07 + len(road)) + .9 * at("moist", *np.stack([along(line, run_, v) for v in d]).T) > .55)]
+    p = np.stack([along(line, run_, v) for v in d]) + r.uniform(-.25, .25, (len(d), 2))
+    m = (at("fresh_d", p[:, 0], p[:, 1]) > 3) & clear(p[:, 0], p[:, 1], .3)
+    put("path_stones", p[m, 0], p[m, 1], r.uniform(.75, 1.0, m.sum()), r, sink=.02, placed=True)
 # Stone where the land breaks
 x, z, r = grid(8.5, 13)
 sl = at("slope", x, z)
@@ -613,7 +681,7 @@ for kind, spots in (("crystals", [(-470, -141), (-486, -160), (-466, -163)]), ("
                     ("mushrooms", [(-398 + 7 * math.cos(i * .9), -120 + 7 * math.sin(i * .9)) for i in range(7)] + [(-462 + 14 * math.cos(i), 82 + 12 * math.sin(i)) for i in range(6)]),
                     ("bell_tree", [(-222, -30), (-330, -70), (-140, 60 - 26), (-62 + 34, -640)]), ("horn_fern", [(-318 + 12 * math.cos(i), -44 + 14 * math.sin(i)) for i in range(8)])):
     p = np.array(spots, float)
-    p = p[clear(p[:, 0], p[:, 1], .5)] if kind != "bell_tree" else p
+    p = p[fronts(p[:, 0], p[:, 1])] if kind == "horn_fern" else p
     put(kind, p[:, 0], p[:, 1], r.uniform(.8, 1.2, len(p)), r, placed=True)
 
 # Woods beyond the region, on the far land's own triangles. Seen, never reached.

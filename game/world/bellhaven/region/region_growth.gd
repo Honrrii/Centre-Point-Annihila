@@ -8,7 +8,7 @@ extends Node3D
 const SECTOR := 128.0
 const CELL := 32.0
 const CLOSE := 104.0
-const TREES := {"oak": "far_oak", "maple": "far_maple", "pine": "far_pine", "birch": "birch_LOD2", "willow": "willow_LOD1"}
+const TREES := {"oak": "far_oak", "maple": "far_maple", "pine": "far_pine", "birch": "birch_LOD2", "willow": "willow_LOD1", "oak_ancient": "oak_ancient_LOD2"}
 ## Seen from far off, so they are always planted, in broad batches.
 const ROCKS := ["crag", "boulder_a", "boulder_b", "boulder_c"]
 const LANDMARKS := ["crag", "boulder_c", "bell_tree"]
@@ -213,7 +213,7 @@ func firm(at: Vector3) -> void:
 	var here := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
 	for z in range(-1, 2):
 		for x in range(-1, 2):
-			for kind: String in ["oak", "maple", "pine", "birch", "willow", "crag", "boulder_c", "boulder_a", "stump"]:
+			for kind: String in ["oak", "maple", "pine", "birch", "willow", "crag", "boulder_c", "boulder_a", "stump", "oak_ancient", "snag", "trunk_fallen"]:
 				var b: PackedFloat32Array = bank.flora.get(kind, {}).get(here + Vector2i(x, z), PackedFloat32Array())
 				for i in range(0, b.size(), 16):
 					var p := Vector3(b[i + 3], b[i + 7], b[i + 11])
@@ -221,10 +221,18 @@ func firm(at: Vector3) -> void:
 						continue
 					var by := b[i + 5]
 					var shape := CollisionShape3D.new()
+					if kind == "trunk_fallen":  # long and low: a box as it lies
+						var log_ := BoxShape3D.new()
+						log_.size = Vector3(9.4, 1.0, 1.0) * by
+						shape.shape = log_
+						var lie := Basis(Vector3(b[i], b[i + 4], b[i + 8]), Vector3(b[i + 1], b[i + 5], b[i + 9]), Vector3(b[i + 2], b[i + 6], b[i + 10]))
+						shape.transform = Transform3D(lie.orthonormalized(), p + lie * Vector3(0, .52, .1))
+						_trunks.add_child(shape)
+						continue
 					var tree: bool = TREES.has(kind)
 					var post := CylinderShape3D.new()
-					post.radius = by * {"birch": .2, "pine": .3, "crag": 1.5, "boulder_c": 1.35, "boulder_a": .85, "stump": .45}.get(kind, .36)
-					post.height = 4.0 if tree else by * {"crag": 6.0, "boulder_c": 4.6, "boulder_a": 1.7}.get(kind, 1.4)
+					post.radius = by * {"birch": .2, "pine": .3, "crag": 1.5, "boulder_c": 1.35, "boulder_a": .85, "stump": .45, "oak_ancient": 1.3, "snag": .5}.get(kind, .36)
+					post.height = 4.0 if tree else by * {"snag": 6.0, "crag": 6.0, "boulder_c": 4.6, "boulder_a": 1.7}.get(kind, 1.4)
 					shape.shape = post
 					shape.position = p + Vector3.UP * (1.8 if tree else 0.0)
 					_trunks.add_child(shape)

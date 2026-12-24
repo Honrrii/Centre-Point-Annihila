@@ -17,6 +17,17 @@ const KINDS := {
 	"far_maple": [["maple_LOD2"], [0.0], false],
 	"far_pine": [["pine_LOD2"], [0.0], false],
 	"bell_tree": [["bell_tree"], [220.0], true],
+	"oak_ancient": [["oak_ancient_LOD0", "oak_ancient_LOD1", "oak_ancient_LOD2"], [48.0, 120.0, 420.0], true],
+	"snag": [["snag"], [150.0], true],
+	"trunk_fallen": [["trunk_fallen"], [130.0], true],
+	"sapling_maple": [["sapling_maple"], [80.0], true],
+	"sapling_birch": [["sapling_birch"], [80.0], true],
+	"fern_great": [["fern_great"], [64.0], false],
+	"bracken": [["bracken"], [52.0], false],
+	"roots": [["roots"], [40.0], false],
+	"branches": [["branches"], [34.0], false],
+	"stones_moss": [["stones_moss"], [60.0], true],
+	"path_stones": [["path_stones"], [60.0], false],
 	"grass_tuft": [["grass_tuft"], [34.0], false],
 	"grass_tall": [["grass_tall"], [44.0], false],
 	"clover": [["clover"], [26.0], false],
@@ -64,14 +75,15 @@ static var _fading := {}
 ## A kit mesh with the ENV-004 materials on its surfaces.
 static func mesh(piece: String, fade_end := 0.0) -> Mesh:
 	if _meshes.is_empty():
-		var kit := preload("res://assets/bellhaven/env004/plant_kit.glb").instantiate()
-		for child in kit.get_children():
-			if child is MeshInstance3D:
-				_meshes[String(child.name)] = child.mesh
-		kit.free()
+		for from: PackedScene in [preload("res://assets/bellhaven/env004/plant_kit.glb"), preload("res://assets/bellhaven/env004/forest_kit.glb")]:
+			var kit := from.instantiate()
+			for child in kit.get_children():
+				if child is MeshInstance3D:
+					_meshes[String(child.name)] = child.mesh
+			kit.free()
 	var m: Mesh = _meshes.get(piece)
 	if m == null:
-		push_error("plant_kit.glb has no piece " + piece)
+		push_error("No plant kit has a piece " + piece)
 		return null
 	for i in m.get_surface_count():
 		var leaf := m.surface_get_material(i).resource_name.contains("foliage") or m.surface_get_material(i).resource_path.contains("foliage") or m.surface_get_material(i).has_meta("foliage")

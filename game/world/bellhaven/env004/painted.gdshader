@@ -18,8 +18,9 @@ global uniform float wet;
 uniform float relief_depth : hint_range(0.0, 2.0) = 1.0;
 uniform float sway = 0.045;
 
-const float ROUGH[24] = {.92, .95, .82, .9, .85, 1., .42, .18, .95, .97, .93, .97, 1., .98, .86, .98,
-	.84, .8, .34, .5, .8, .86, 1., .92};  // 16-23: ashlar, flagstone, gold, glazed, claytile, carved, furrow, brick
+const float ROUGH[32] = {.92, .95, .82, .9, .85, 1., .42, .18, .95, .97, .93, .97, 1., .98, .86, .98,
+	.84, .8, .34, .5, .8, .86, 1., .92,  // 16-23: ashlar, flagstone, gold, glazed, claytile, carved, furrow, brick
+	1., .96, .8, 1., 1., 1., .94, 1.};  // 24-31: moss, scree, mud, sand, heath, clover, cliff, needles
 /** 1 indoors: boards keep their paint. */
 uniform float kept = 0.;
 /** Colour wash for one building: walls (plaster, boards) and roof (shingle, thatch, tiles). */

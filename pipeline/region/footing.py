@@ -11,7 +11,7 @@ import pickle
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-FILES = ["game/assets/bellhaven/env004/plant_kit.glb", None]  # None: region_kit.glb in the work folder
+FILES = ["game/assets/bellhaven/env004/plant_kit.glb", "game/assets/bellhaven/env004/forest_kit.glb", None]  # None: region_kit.glb in the work folder
 
 
 def _thin(p, cell):
@@ -25,7 +25,7 @@ def _thin(p, cell):
 def models(work):
     """name -> every vertex, in the game's axes (y up, z south)."""
     cache = os.path.join(work, "models.pkl")
-    files = [os.path.join(ROOT, FILES[0]), os.path.join(work, "region_kit.glb")]
+    files = [os.path.join(ROOT, f) if f else os.path.join(work, "region_kit.glb") for f in FILES]
     if os.path.exists(cache) and all(os.path.getmtime(cache) > os.path.getmtime(f) for f in files):
         return pickle.load(open(cache, "rb"))
     import bpy
@@ -61,10 +61,14 @@ RULES = {
     "birch": ("birch_LOD0", .06, .3, .25, .8, 1.8), "willow": ("willow_LOD0", .06, .3, .25, .5, 3.4), "bell_tree": ("bell_tree", .06, .3, .25, .5, 2.6),
     "shrub_green": ("shrub_green", .1, .12, .6, .9, .7), "shrub_ember": ("shrub_ember", .1, .12, .6, .9, .7), "shrub_blossom": ("shrub_blossom", .1, .12, .6, .9, .7),
     "fern": ("fern", .05, .05, .9, 1.0, .5), "horn_fern": ("horn_fern", .05, .06, .7, .8, .5), "bell_lily": ("bell_lily", .05, .05, .6, .8, .4),
+    "oak_ancient": ("oak_ancient_LOD0", .04, .4, .2, .6, 7.5), "snag": ("snag", .06, .3, .2, .7, 1.4), "trunk_fallen": ("trunk_fallen", .1, .2, .97, .5, 4.9),
+    "sapling_maple": ("sapling_maple", .04, .08, .2, .8, .7), "sapling_birch": ("sapling_birch", .04, .08, .2, .8, .7),
+    "fern_great": ("fern_great", .04, .05, .8, .9, 1.0), "bracken": ("bracken", .05, .05, .9, 1.0, .7), "roots": ("roots", .6, .06, .97, .7, 1.4),
+    "branches": ("branches", .3, .05, .97, .7, .9), "stones_moss": ("stones_moss", .2, .08, .95, .9, .9), "path_stones": ("path_stones", .9, .1, .97, .4, 1.1),
     "reeds": ("reeds", .03, .05, 0, .9, .4),
 }
 ROCKS = {"crag", "boulder_a", "boulder_b", "boulder_c", "gold_vein"}
-TRUNK = {"oak", "maple", "pine", "birch", "willow", "bell_tree"}
+TRUNK = {"oak_ancient", "snag", "oak", "maple", "pine", "birch", "willow", "bell_tree"}
 
 
 def _model(kind, meshes):
@@ -76,7 +80,7 @@ def feet(kind, meshes):
     _, share, most, *_ = RULES[kind]
     v = _model(kind, meshes)
     if kind in TRUNK:  # the flare of the roots, not a drooping branch
-        v = v[(np.hypot(v[:, 0], v[:, 2]) < 2.3) & (v[:, 1] < .5)]
+        v = v[(np.hypot(v[:, 0], v[:, 2]) < (4.2 if kind == "oak_ancient" else 2.3)) & (v[:, 1] < .5)]
     return base(v, share, most)
 
 
