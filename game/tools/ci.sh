@@ -83,7 +83,7 @@ run horizon 300 --headless --fixed-fps 60 --script tests/run.gd -- horizon
 for part in rules keys bouts; do
 	run "combat_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat "$part"
 done
-for part in rows senses fight_people fight_dead fight_rest record world defeat; do
+for part in rows senses fight_people fight_dead fight_rest boss neutral record world defeat; do
 	run "foes_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- foes "$part"
 done
 for part in ground life; do
@@ -92,7 +92,7 @@ done
 for part in records pack loot trade wield shots panels finds loop; do
 	run "armory_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- armory "$part"
 done
-for part in homes herds alarm swarms giants count hunt cost; do
+for part in homes herds alarm swarms giants talk ways count hunt cost; do
 	run "wild_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- wild "$part"
 done
 run assets 600 --headless --script tests/run.gd -- assets

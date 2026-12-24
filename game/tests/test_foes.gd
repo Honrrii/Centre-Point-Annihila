@@ -342,7 +342,7 @@ func boss() -> void:
 		await go(GLADE + Vector2(0, 70))
 		for i in 2400:
 			await ticks(1)
-			if f.mind.mode == FoeMind.REST:
+			if f.mind.mode == FoeMind.REST and f.fighter.health >= f.fighter.health_most:
 				break
 		check(f.mind.phase == 0 and f.fighter.health >= f.fighter.health_most * 0.99, "%s: left alone, it mends and begins again (%d, %.0f, %.0f m from home)" % [id, f.mind.mode, f.fighter.health, f.global_position.distance_to(f.home)])
 		f.queue_free()

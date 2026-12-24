@@ -14,6 +14,9 @@ var animals: Array[Animal] = []
 var awake := false
 var resting := false
 var drinking := false
+## At dusk some companies stop at a place that means something to them (row `vigil`:
+## at, hours, wide).
+var keeping := false
 var near_player := false
 var centre := Vector2.ZERO
 var _need := "dry"
@@ -138,7 +141,7 @@ func _fits(p: Vector2) -> bool:
 	match _need:
 		"shallow": return h.water and h.depth > 0.03 and h.depth < 0.42
 		"bank": return not h.water and minf(h.fresh, h.shore) < 2.2 and h.slope < 0.9
-	return not h.water and h.slope < 0.75
+	return not h.water and h.slope < float(row.get("steep", 0.75))
 
 
 ## Can one of them go there?
@@ -155,6 +158,11 @@ func _plan() -> void:
 	var hour := fmod(Game.minutes / 60.0, 24.0)
 	resting = within(row.get("sleeps"), hour)
 	drinking = false
+	keeping = row.has("vigil") and within(row.vigil.hours, hour)
+	if keeping:
+		resting = false
+		centre = Vector2(row.vigil.at[0], row.vigil.at[1])
+		return
 	if _need != "dry":
 		return
 	var home := Vector2(row.x, row.z)
@@ -178,6 +186,8 @@ func spot(rng: RandomNumberGenerator) -> Vector3:
 				return Vector3(s.x, region.height(s.x, s.y), s.y)
 		return Vector3.INF
 	var wide := (0.22 if resting or drinking else 0.5) * float(row.roam)
+	if keeping:
+		wide = float(row.vigil.wide)
 	for i in 8:
 		var p := centre + Vector2.from_angle(rng.randf() * TAU) * wide * sqrt(rng.randf())
 		if _fits(p) and _open_above(p):
@@ -197,6 +207,8 @@ func astray(a: Animal) -> float:
 	if not _spots.is_empty():
 		return 0.0
 	var wide := (0.3 if resting or drinking else 0.6) * float(row.roam)
+	if keeping:
+		wide = float(row.vigil.wide) + 2.0
 	return maxf(0.0, Vector2(a.global_position.x, a.global_position.z).distance_to(centre) - wide)
 
 
@@ -271,6 +283,8 @@ func _look_round() -> void:
 		if far < spook:
 			a.startle(at)
 			_spread(at, a, false)
+		elif speed < 0.4 and far < float(a.kind.get("curious", 0.0)) and _rng.randf() < 0.12:
+			a.come_and_see(at)
 		elif far < spook * 1.7 and a.calm() and _rng.randf() < 0.22:
 			a.look_up(at)
 

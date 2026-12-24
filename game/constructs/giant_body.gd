@@ -52,7 +52,7 @@ func rouse(hurry := 1.0) -> void:
 		state = WAKING
 		_hurry = hurry
 		model.show_clip("wake", 0.3, hurry, 0.0)
-		say("waking", 1.0)
+		say(kind.get("wake_sound", "waking"), 1.0)
 
 
 func play(clip: String, fade: float) -> void:
@@ -84,7 +84,7 @@ func show_motion(delta: float, way: Vector3, mood: String, guarding: bool, busy:
 				state = SETTLING
 				_slept_at = rotation.y
 				model.show_clip("settle", 0.5, 1.0, 0.0)
-				say("grind", 0.8)
+				say(kind.get("wake_sound", "grind"), 0.8)
 		SETTLING:
 			if mood != "calm":
 				rouse()

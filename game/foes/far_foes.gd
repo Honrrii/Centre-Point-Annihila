@@ -42,6 +42,34 @@ const KINDS := {
 		senses = {sight = 15.0, cone = 180.0, near = 6.0, hearing = 0.9, night = 1.0},
 		temper = {plan = "stalker", gap = Vector2(1.1, 2.3), dodge = 0.45, warn = 0.40, enough = 3, keep = 2.6, leash = 38.0, calls = 14.0},
 	},
+	# From the field guide (bible): a mother, and a kiln. She looks, and lets you by.
+	&"korrum": {
+		title = "Korrum, the Walking Kiln", side = Sides.WARDEN, body = BEAST, model = "korrum", loot = "korrum", xp = 95, leads = true, voice = 0.5, threat_sound = "roar", scale = 1.0, doing = ["idle", "graze", "lie", "look"],
+		health = 540.0, poise = 190.0, harm = 1.0, walk = 0.95, run = 2.7, radius = 1.45, height = 3.0, matter = "flesh", sturdy = true, turn = 1.0,
+		resist = {cut = 0.8, pierce = 0.85, blunt = 1.0, fire = 0.0, frost = 1.6},
+		attacks = [
+			{clip = "bite", time = 1.7, from = 0.70, to = 0.92, next = 1.4, damage = 26, poise = 40, arc = 24, reach = 4.9, far = 3.4, high = 2.4, weight = 1.3, cool = 1.8, warn = 0.44, kind = "pierce"},
+			{clip = "tail", time = 3.0, from = 1.05, to = 1.85, next = 2.6, damage = 28, poise = 60, arc = 180, reach = 4.6, far = 3.6, high = 2.0, weight = 1.0, cool = 6.0, warn = 0.55, big = true, open = [1.95, 2.8]},
+			{clip = "vent", time = 3.6, from = 1.7, to = 1.9, next = 3.1, damage = 0, poise = 0, arc = 0, reach = 0.0, far = 9.0, weight = 0.9, cool = 11.0, warn = 0.60, big = true, open = [1.9, 3.2],
+				ground = {how = "ring", out = [3.4, 6.4, 9.6], count = 6, wide = 1.4, delay = 0.9, every = 0.45, damage = 22, poise = 40}},
+		],
+		senses = {sight = 26.0, cone = 150.0, near = 6.0, hearing = 0.6, night = 1.0},
+		temper = {plan = "guardian", neutral = true, curious = 16.0, looks = 5.0, gap = Vector2(1.1, 2.2), warn = 0.50, enough = 99, keep = 1.6, leash = 32.0},
+	},
+	&"slagjaw": {
+		title = "Slagjaw", side = Sides.BEAST, body = BEAST, model = "slagjaw", loot = "slagjaw", xp = 18, voice = 0.8, threat_sound = "growl", doing = ["lie", "lie", "idle"],
+		health = 120.0, poise = 52.0, harm = 1.0, walk = 1.0, run = 4.7, radius = 0.55, height = 0.9, matter = "flesh", turn = 3.4,
+		resist = {cut = 0.8, fire = 0.1, frost = 1.6},
+		attacks = [
+			{clip = "bite", time = 1.05, from = 0.44, to = 0.60, next = 0.88, damage = 14, poise = 18, arc = 32, reach = 2.0, far = 1.5, step = 0.4, weight = 1.3, cool = 1.1, warn = 0.38, kind = "pierce"},
+			{clip = "roll", time = 1.7, from = 0.70, to = 1.15, next = 1.45, damage = 20, poise = 40, arc = 40, reach = 2.1, step = 1.6, near = 0.8, far = 2.8, weight = 1.0, cool = 4.5, warn = 0.48, big = true, kind = "pierce", open = [1.15, 1.6]},
+			# What it swallows comes back.
+			{clip = "spit", time = 2.2, from = 1.05, to = 1.2, next = 1.9, damage = 0, poise = 0, arc = 0, reach = 0.0, near = 3.0, far = 10.0, weight = 1.6, cool = 6.0, warn = 0.50, big = true, open = [1.2, 1.9],
+				ground = {how = "line", out = [3.0, 10.5], count = 5, wide = 0.95, delay = 0.55, every = 0.09, damage = 15, poise = 22}},
+		],
+		senses = {sight = 17.0, cone = 110.0, near = 4.5, hearing = 1.3, night = 0.9},
+		temper = {plan = "territorial", gap = Vector2(1.2, 2.5), warn = 0.42, enough = 4, keep = 2.6, flee = 0.18, leash = 34.0, threat = 3.0, ground = 14.0, close = 4.5, calls = 10.0},
+	},
 	# --- Sylvaris
 	&"dolmen": {
 		title = "Wandering dolmen", side = Sides.WARDEN, body = GIANT, model = "dolmen", loot = "great_construct", xp = 45, voice = 0.9, threat_sound = "grind", glint = "chest", leg = 0.52, weight = 0.7, doing = ["idle", "idle", "look"],
@@ -54,6 +82,34 @@ const KINDS := {
 		],
 		senses = {sight = 20.0, cone = 180.0, near = 6.0, hearing = 0.5, night = 1.0},
 		temper = {plan = "guardian", neutral = true, curious = 12.0, looks = 6.0, gap = Vector2(1.4, 2.6), warn = 0.55, enough = 99, keep = 2.0, leash = 26.0},
+	},
+	# A rose bush with a lamp in it. See its `sleep` clip: that is all there is to see.
+	&"briar_lurker": {
+		title = "Briar lurker", side = Sides.SPIRIT, body = GIANT, model = "briar_lurker", dormant = true, wake_sound = "creak", loot = "briar", xp = 30, voice = 1.1, threat_sound = "creak", weight = 0.1, airy = ["lash", "rake", "root"],
+		health = 230.0, poise = 78.0, harm = 1.0, walk = 0.95, run = 3.9, radius = 0.60, height = 1.4, matter = "wood", turn = 4.0,
+		resist = {cut = 1.1, pierce = 0.6, blunt = 0.85, fire = 1.8},
+		attacks = [
+			{clip = "lash", time = 1.35, from = 0.66, to = 0.86, next = 1.1, damage = 16, poise = 22, arc = 26, reach = 1.7, step = 0.7, far = 1.5, high = 1.8, weight = 1.4, cool = 1.2, warn = 0.42, kind = "cut"},
+			{clip = "rake", time = 1.5, from = 0.70, to = 1.0, next = 1.25, damage = 15, poise = 20, arc = 85, reach = 1.7, far = 1.4, high = 1.6, weight = 1.1, cool = 2.4, warn = 0.44, kind = "cut"},
+			{clip = "root", time = 2.4, from = 1.15, to = 1.3, next = 2.1, damage = 0, poise = 0, arc = 0, reach = 0.0, near = 1.8, far = 11.0, weight = 1.5, cool = 7.5, warn = 0.52, big = true, open = [1.3, 2.0],
+				ground = {how = "rain", style = "thorn", out = 3.2, count = 5, wide = 1.1, delay = 0.85, every = 0.14, damage = 18, poise = 34, kind = "pierce"}},
+		],
+		senses = {sight = 6.5, cone = 180.0, near = 3.4, hearing = 0.3, night = 1.0},
+		temper = {plan = "stalker", gap = Vector2(1.2, 2.4), dodge = 0.0, warn = 0.42, enough = 99, keep = 2.0, leash = 24.0},
+	},
+	# --- Aster Quay
+	&"hullback": {
+		title = "Hullback crab", side = Sides.BEAST, body = GIANT, model = "hullback", dormant = true, wake_sound = "creak", loot = "hullback", xp = 20, voice = 0.9, threat_sound = "chitter", weight = 0.12, airy = ["pinch", "sweep"],
+		health = 210.0, poise = 90.0, harm = 1.0, walk = 0.95, run = 2.8, radius = 0.95, height = 1.4, matter = "wood", sturdy = true, turn = 2.4,
+		# Somebody's good oak. A hammer still does what hammers do to boats.
+		resist = {cut = 0.55, pierce = 0.6, blunt = 1.35, spark = 1.3},
+		attacks = [
+			{clip = "pinch", time = 1.5, from = 0.72, to = 0.88, next = 1.25, damage = 17, poise = 24, arc = 30, reach = 2.3, far = 1.5, step = 0.3, weight = 1.4, cool = 1.4, warn = 0.42},
+			{clip = "sweep", time = 1.8, from = 0.86, to = 1.16, next = 1.5, damage = 15, poise = 34, arc = 75, reach = 2.0, far = 1.2, weight = 1.1, cool = 2.6, warn = 0.46},
+			{clip = "slam", time = 2.1, from = 1.10, to = 1.26, next = 1.8, damage = 24, poise = 55, arc = 180, at = Vector3.ZERO, wide = 2.2, far = 1.0, weight = 1.0, cool = 5.5, warn = 0.52, big = true, open = [1.26, 1.95]},
+		],
+		senses = {sight = 13.0, cone = 180.0, near = 4.0, hearing = 0.6, night = 0.8},
+		temper = {plan = "territorial", gap = Vector2(1.2, 2.5), warn = 0.44, enough = 99, keep = 1.6, flee = 0.2, leash = 20.0, threat = 6.0, ground = 10.0, close = 2.6},
 	},
 }
 
