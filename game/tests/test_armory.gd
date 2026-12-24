@@ -112,7 +112,7 @@ func records() -> void:
 		seen[alike] = r.id
 		families[r.family] = families.get(r.family, 0) + 1
 	check(seen.size() == all.size(), "no two play alike")
-	check(PeopleKit.shared().layers[floori(WeaponArt._sheet() * 64.0)] == "props", "all are painted from the prop sheet")
+	check(PeopleKit.shared().layers[floori(WeaponArt._sheet() * PeopleKit.LAYERS)] == "props", "all are painted from the prop sheet")
 	check(Array(Moves.WEAPONS).slice(1).all(func(f: String) -> bool: return families.has(f)) and families.has("shield"), "every family has at least one: %s" % families)
 	for f: String in families:
 		check(Arsenal.SKILL.has(f), "%s has a skill" % f) if not Arsenal.SKILL.has(f) else null

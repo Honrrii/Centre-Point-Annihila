@@ -19,6 +19,7 @@ PEOPLE = {
     "marks_ink": ("tattoo_lines", "tattoo_brow", "tattoo_cheek"),
     "marks_years": ("age", "eye_paint", "stubble"),
     "marks_lineage": ("constellation", "minerals", "hairline"),
+    "marks_scales": ("scales_on", "scales_light", ""),  # lamia: both masks go together
 }
 BEASTS = ("stripes", "spots", "scar_face")
 DRAGONS = ("star_specks", "scale_layers", "scale_edges")  # a second layer, for dragonborn
@@ -41,6 +42,7 @@ def stroke(p, pts, w, taper=0.3):
 
 def people(S):
     import face
+    import serpent
 
     m = maps(S)
     pos = m["pos"]
@@ -124,7 +126,10 @@ def people(S):
     strand = cloth.vn(np.stack([along * 44, deep * 4, 0 * deep], -1) + 50, 71) - 0.5 + 0.6 * (cloth.vn(np.stack([along * 100, deep * 7, 0 * deep], -1) + 50, 72) - 0.5)
     line = (0.5 + 0.8 * deep + 0.10 * strand) * (y > 6.3)
 
+    scales_on, scales_light = serpent.on_face(pos)
+
     M = dict(
+        scales_on=scales_on * m["m"], scales_light=scales_light,
         hairline=line, freckles=freckles * clear * skin, moles=moles * clear, birthmark=birthmark * clear,
         scar_brow=np.clip(brow, 0, 1) * front, scar_cheek=cheek * front, scar_lip=lip * front,
         tattoo_lines=lines * front, tattoo_brow=crown * front, tattoo_cheek=swirl * ss(0.30, 0.42, z),

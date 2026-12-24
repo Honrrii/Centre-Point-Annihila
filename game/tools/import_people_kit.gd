@@ -4,7 +4,7 @@
 extends SceneTree
 
 const OUT := PeopleKit.PATH
-const GRID := 8  # layers sit on an 8 x 8 sheet, which Godot imports as a texture array
+const GRID := 8  # layers across the sheet, which Godot imports as a texture array
 var _bin: PackedByteArray
 
 func _f(ref: Array) -> PackedFloat32Array:
@@ -44,15 +44,18 @@ func _init() -> void:
 			var color := PackedColorArray()
 			color.resize(int(l.n))
 			for i in color.size():
-				color[i] = Color(p.organic, p.metal, ao[i], (p.layer + 0.5) / 64.0)
+				color[i] = Color(p.organic, p.metal, ao[i], (p.layer + 0.5) / PeopleKit.LAYERS)
 			var uv := _bin.slice(l.uv[0], l.uv[0] + int(l.uv[1]) * 4).to_vector2_array()
 			q.lods.append({n = int(l.n), index = _i(l.index), uv = uv, bones = _i(l.bones), weights = _f(l.weights), color = color})
 		kit.pieces[id] = q
 	for id: String in src.builds:
 		var b: Dictionary = src.builds[id]
 		kit.builds[id] = {family = b.family, height = b.height, head_scale = b.head_scale, size = b.size}
-		_save_shape("builds", id, b, {joints = _v3(b.joints), tips = _v3(b.tips), tail = _vec(b.tail),
-			family = b.family, height = b.height, head_scale = b.head_scale, size = b.size})
+		var figure := {joints = _v3(b.joints), tips = _v3(b.tips), tail = _vec(b.tail),
+			family = b.family, height = b.height, head_scale = b.head_scale, size = b.size}
+		if b.has("serpent"):
+			figure.serpent = {bones = int(b.serpent.bones), step = b.serpent.step, root = _vec(b.serpent.root), girth = PackedFloat32Array(b.serpent.girth)}
+		_save_shape("builds", id, b, figure)
 	for id: String in src.heads:
 		var h: Dictionary = src.heads[id]
 		kit.heads[id] = {kin = h.kin}
