@@ -246,7 +246,17 @@ func _rest(delta: float) -> void:
 	var roam: float = foe.den.row.roam if foe.den else 5.0
 	if _goal == Vector3.INF:
 		_linger -= delta
+		if _post and foe.global_position.distance_to(_post.at) < 1.0:
+			foe.yaw = _post.yaw
+			foe.figure.keep_to(_post)
 		if _linger <= 0.0:
+			foe.figure.keep_to({})
+			var next: Variant = foe.den.post_for(foe, rng) if foe.den else null
+			if next:
+				_post = next
+				_goal = _post.at
+				_was = Vector3.INF
+				return
 			var a := rng.randf() * TAU
 			var r := roam * sqrt(rng.randf())
 			_goal = foe.home + Vector3(cos(a) * r, 0, sin(a) * r)
@@ -255,7 +265,16 @@ func _rest(delta: float) -> void:
 	if _go(_goal, foe.kind.walk, delta) or _since > 60.0:
 		_since = 0.0
 		_goal = Vector3.INF
-		_linger = rng.randf_range(4.0, 14.0)
+		_linger = rng.randf_range(4.0, 14.0) * (3.0 if _post else 1.0)
+
+
+## Where they belong now, in a camp: see Camp.posts.
+var _post := {}
+
+func settle_at(post: Dictionary) -> void:
+	_post = post
+	_goal = Vector3.INF
+	_linger = rng.randf_range(12.0, 40.0)
 
 
 func _look() -> void:

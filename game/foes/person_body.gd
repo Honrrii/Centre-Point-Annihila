@@ -77,6 +77,24 @@ func warn_point(_move: Dictionary) -> Vector3:
 	return villager.skeleton.global_transform * villager.skeleton.get_bone_global_pose(villager.skeleton.find_bone("hand_r")).origin
 
 
+func keep_to(post: Dictionary) -> void:
+	_post = post
+
+
+var _post := {}
+
+## Down onto the log they stand before, and up off it again.
+func _sit_down(delta: float, still: bool) -> void:
+	var want := Vector3.ZERO
+	if still and _post.has("seat"):
+		want = to_local(_post.seat)
+		want.y = 0.0
+		var hips := villager.skeleton.find_bone("pelvis")
+		if hips >= 0 and villager.animation.current_animation.get_file() in Villager.SITTING:
+			want.y = clampf(to_local(_post.seat).y - (villager.skeleton.get_bone_global_pose(hips).origin.y * villager.scale.y - 0.1), -0.25, 0.4)
+	villager.position = villager.position.move_toward(want, delta * (1.1 if want else 2.4))
+
+
 func look_toward(point: Variant) -> void:
 	villager.look_toward(point)
 
@@ -109,10 +127,14 @@ func show_motion(delta: float, way: Vector3, mood: String, guarding: bool, busy:
 			_doing_left = _rng.randf_range(8.0, 20.0)
 			var doings: Array = kind.get("doing", ["idle"])
 			_doing = doings[_rng.randi() % doings.size()]
-		villager.activity = _doing if speed < 0.15 and villager.animation.has_animation(_doing) else "idle"
+		var doing: String = _post.get("doing", _doing)
+		var still := not busy and speed < 0.15
+		villager.activity = doing if still and villager.animation.has_animation(doing) else "idle"
+		_sit_down(delta, still)
 		villager.animate(delta, speed)
 		_mood = mood
 		return
+	_sit_down(delta, false)
 	if villager.detail >= 2:
 		return
 	var rate := tempo

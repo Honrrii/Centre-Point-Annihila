@@ -23,7 +23,7 @@ func _ready() -> void:
 			var f := Arsenal.figures(r.id)
 			var needs: PackedStringArray = []
 			for s: String in r.needs:
-				needs.append("%s %d" % [Progress.SKILLS[StringName(s)][0], int(r.needs[s])])
+				needs.append("%s %d" % [Progress.title_of(StringName(s)), int(r.needs[s])])
 			var mesh := WeaponArt.mesh(r.id)
 			var tris: int = (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 			var kind: String = "" if family == "shield" else Arsenal.KINDS[r.get("kind", Moves.HANDLING[family].kind)]

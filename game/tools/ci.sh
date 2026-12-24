@@ -46,7 +46,7 @@ fi
 
 run scenes 600 --headless --script tests/run.gd -- scenes
 run import_check 300 --headless --script tests/import_check.gd
-for t in market interaction song neighbors characters villagers regions outskirts hours env004 route_plan leaks; do
+for t in market interaction song neighbors characters villagers regions outskirts hours env004 route_plan placement leaks; do
 	run "$t" 600 --headless --script tests/run.gd -- "$t"
 done
 # The same gameplay at a fixed 60 ticks per second: catches anything timed
@@ -78,12 +78,18 @@ for who in dwarf strixis lamia; do
 	unset TRAVELER
 done
 run progress 120 --headless --script tests/run.gd -- progress
+for part in rules kill yard; do
+	run "mastery_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- mastery "$part"
+done
 run horizon 300 --headless --fixed-fps 60 --script tests/run.gd -- horizon
 for part in rules keys bouts; do
 	run "combat_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat "$part"
 done
 for part in rows senses fight_people fight_dead fight_rest record world defeat; do
 	run "foes_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- foes "$part"
+done
+for part in ground life; do
+	run "camps_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- camps "$part"
 done
 for part in records pack loot trade wield shots panels finds loop; do
 	run "armory_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- armory "$part"

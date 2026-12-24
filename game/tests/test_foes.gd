@@ -46,6 +46,9 @@ func _ready() -> void:
 	for p in ["rows", "senses", "fight_people", "fight_dead", "fight_rest", "record", "world", "defeat"]:
 		if part in ["", p]:
 			print(p)
+			# Those who live near the glade stay out of single fights.
+			frontier.clear()
+			frontier.set_physics_process(p in ["world", "defeat"])
 			await call(p)
 	Engine.time_scale = 1.0
 	for f in get_tree().get_nodes_in_group(Fighter.GROUP):

@@ -33,6 +33,7 @@
 ##   roam       metres they wander; who: kinds, one a head
 ##   back       game days until those beaten are replaced; 0 for never
 ##   hours      [from, to] when they are about; left out for always
+##   camp       a plan in Camp.PLANS, if they have made themselves at home
 ##   about      one line on why they are there
 class_name Bestiary
 extends RefCounted
