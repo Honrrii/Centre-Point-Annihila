@@ -100,5 +100,11 @@
 {"id": "confident_pebbles", "name": "Confident Pebbles", "kind": "wares", "value": 1, "weight": 0.1, "about": "From a Bellhaven counter."},
 {"id": "oars", "name": "Oars", "kind": "wares", "value": 21, "weight": 2.2, "about": "From a Bellhaven counter."},
 {"id": "chairs", "name": "Chairs", "kind": "wares", "value": 30, "weight": 4.0, "about": "From a Bellhaven counter."},
-{"id": "small_drawers", "name": "Small Drawers", "kind": "wares", "value": 26, "weight": 3.0, "about": "From a Bellhaven counter."}
+{"id": "small_drawers", "name": "Small Drawers", "kind": "wares", "value": 26, "weight": 3.0, "about": "From a Bellhaven counter."},
+{"id": "castellans_ember", "name": "The Castellan's Ember", "kind": "curio", "value": 520, "weight": 0.6, "about": "It has been alight since before there was anybody to ask. It is not hot to those it knows."},
+{"id": "ring_glass", "name": "Vent Glass", "kind": "gem", "value": 34, "weight": 0.2, "about": "Black, and orange when held to the sun. Edges like an argument."},
+{"id": "kiln_scale", "name": "Kiln Scale", "kind": "material", "value": 48, "weight": 0.8, "about": "A brick that grew. Potters pay well for one and never ask."},
+{"id": "slag_tooth", "name": "Slag Tooth", "kind": "remains", "value": 12, "weight": 0.1, "about": "Worn flat by gravel, and still winning."},
+{"id": "briar_heart", "name": "Briar Heart", "kind": "remains", "value": 40, "weight": 0.3, "about": "A knot of root, warm in the hand. It leans toward lamplight."},
+{"id": "crab_claw", "name": "Hullback Claw", "kind": "food", "value": 16, "weight": 1.2, "about": "Feeds two, or one with no plans.", "use": {"health": 34}}
 ]

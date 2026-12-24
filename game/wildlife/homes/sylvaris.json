@@ -1,0 +1,33 @@
+{
+	"herds": [
+		{"id": "west_elk", "who": {"crown_elk": 4}, "x": -300, "z": 112, "roam": 34, "need": "dry", "sleeps": [23, 4.5], "about": "They cross to the glade's edge at evening. The giant says they count people as birches."},
+		{"id": "falls_elk", "who": {"crown_elk": 3}, "x": -20, "z": -210, "roam": 30, "need": "dry", "sleeps": [23, 4.5]},
+		{"id": "moot_deer", "who": {"deer_hind": 4, "deer_fawn": 2, "deer_stag": 1}, "x": 130, "z": 20, "roam": 24, "need": "dry", "sleeps": [22, 4.5]},
+		{"id": "cape_deer", "who": {"deer_hind": 3, "deer_fawn": 1}, "x": -250, "z": 190, "roam": 22, "need": "dry", "sleeps": [22, 4.5]},
+		{"id": "roses", "who": {"rhoswen": 1}, "x": 84, "z": -196, "roam": 18, "need": "dry", "hours": [17.0, 9.0], "about": "From the field guide. At the high clearing, late or early, if at all."},
+		{"id": "bees", "who": {"honeymantle": 1}, "x": 50, "z": -90, "roam": 22, "need": "dry", "hours": [8.0, 20.0], "about": "From the field guide. A bear, to look at."},
+		{"id": "lawn_hares", "who": {"hare": 3}, "x": 150, "z": -10, "roam": 16, "need": "dry"},
+		{"id": "fern_folk", "who": {"fernback": 3}, "x": -90, "z": 50, "roam": 14, "need": "dry", "sleeps": [20, 7]},
+		{"id": "moot_hedgehogs", "who": {"hedgehog": 2}, "x": -70, "z": 30, "roam": 10, "need": "dry", "hours": [19.5, 5.5]},
+		{"id": "landing_skimmers", "who": {"skimmer": 4}, "x": -60, "z": 172, "roam": 26, "need": "bank", "sleeps": [21, 5]},
+		{"id": "water_herons", "who": {"heron": 2}, "x": 44, "z": 130, "roam": 18, "need": "shallow", "sleeps": [21, 5]},
+		{"id": "water_frogs", "who": {"bellfrog": 5}, "x": 40, "z": 60, "roam": 12, "need": "bank"},
+		{"id": "glade_grouse", "who": {"mossgrouse": 4}, "x": -196, "z": 84, "roam": 13, "need": "dry", "sleeps": [21, 5]},
+		{"id": "moot_owls", "who": {"duskowl": 2}, "x": -60, "z": 20, "roam": 26, "need": "dry", "hours": [19.8, 5.2]},
+		{"id": "grown_owl", "who": {"duskowl": 1}, "x": 96, "z": 70, "roam": 22, "need": "dry", "hours": [19.8, 5.2]}
+	],
+	"swarms": [
+		{"kind": "trout", "count": 8, "x": 38, "z": 10, "roam": 14},
+		{"kind": "trout", "count": 7, "x": 42, "z": 110, "roam": 14},
+		{"kind": "dragonfly", "count": 6, "x": 40, "z": 70, "roam": 14},
+		{"kind": "firefly", "count": 26, "x": -226, "z": 70, "roam": 20},
+		{"kind": "firefly", "count": 26, "x": -50, "z": 14, "roam": 22},
+		{"kind": "firefly", "count": 22, "x": 100, "z": 80, "roam": 18},
+		{"kind": "glow_moth", "count": 9, "x": 84, "z": -188, "roam": 12},
+		{"kind": "glow_moth", "count": 9, "x": -40, "z": -20, "roam": 12},
+		{"kind": "skyveil", "count": 7, "x": -200, "z": -60, "roam": 150, "over": 66}
+	],
+	"giants": [
+		{"id": "hedge_shepherd", "kind": "hedge_shepherd", "x": -226, "z": 66, "habit": "walks", "round": [14, 10], "open": 18, "leg": 0.9, "weight": 1.0, "does": "tend", "talk": {"title": "The Hedge Shepherd", "prompt": "Speak with the stone giant", "near": 3.4, "first": ["It takes a long time to kneel. A wren leaves its shoulder, thinks better of it, and comes back.", "You are small. Good. Small things step between the flowers.", "I was set here to keep a wall. The wall fell down. Nobody came to say what I should keep instead, so I looked about, and there was this.", "Walk where you like. If something with roses on it holds out a lamp to you, walk somewhere else."], "again": [["You came back. The foxgloves said you would. They say it of everybody."], ["There was a winter I sat down and did not get up for eleven years. When I did, there was a tree. I have been careful of that shoulder since."], ["The ones with the high antlers pass at evening. Stand still and they will count you as a birch."]]}, "about": "Keeps a glade it was never told to keep, and kneels to anybody who asks it something."}
+	]
+}

@@ -45,6 +45,13 @@ void lay(inout vec3 colour, inout vec3 relief, float layer, vec2 uv, vec3 tint, 
 
 #ifdef REGION
 #include "../region/region_ground.gdshaderinc"
+#define EARTH earth
+#define BARE_FROM bare_from
+#define SNOW_FROM snow_from
+#else
+#define EARTH 1.
+#define BARE_FROM 52.
+#define SNOW_FROM 104.
 #endif
 
 void fragment() {
@@ -77,14 +84,22 @@ void fragment() {
 	vec3 mood = mix(vec3(.80, .98, .62), vec3(1.42, 1.18, .60), smoothstep(.35, .85, n1 * .7 + n2 * .3));
 	mood = mix(mood, vec3(.62, .84, .60), smoothstep(.62, .3, n2) * .55);
 	colour *= mood * (.82 + .36 * n3);
+#ifdef REGION
+	colour = mix(colour, turf.rgb * (.35 + 1.6 * dot(colour, vec3(.33))) * (.8 + .4 * n2), turf.a);
+#endif
 
 	// Woods on the far hills are carried by darker, cooler ground.
 	float woods = smoothstep(.5, .68, field(p * .016 + 4.) * .7 + n1 * .3) * smoothstep(60., 160., away);
 	colour = mix(colour, colour * vec3(.42, .56, .5), woods);
 
 	vec3 pale = vec3(1.25, 1.12, .92);
+#ifdef REGION
+	pale *= sand;
+	// Open shores: sand from the low-water mark to where the first plants hold.
+	lay(colour, relief, SOIL, p * .7 + 3., pale * 1.25, (smoothstep(beach.y, beach.x, world.y + (n1 - .5) * 1.6) - .02) * smoothstep(.34, .16, steep), .2);
+#endif
 	lay(colour, relief, LITTER, p * .5, vec3(1.05), map.b * .85 + (n2 - .5) * .5, .22);
-	lay(colour, relief, SOIL, p * .36, vec3(1.18, 1.05, .9), map.g + (n3 - .5) * .28, .16);
+	lay(colour, relief, SOIL, p * .36, vec3(1.18, 1.05, .9) * EARTH, map.g + (n3 - .5) * .28, .16);
 	lay(colour, relief, SOIL, p * .7 + 3., pale * 1.15, map.a + (n3 - .5) * .25, .14);
 #ifdef REGION
 	plough(colour, relief, p, more, n2, n3, close);
@@ -93,7 +108,7 @@ void fragment() {
 	lay(colour, relief, COBBLE, p * .47, mix(vec3(.62, .57, .52), vec3(.86, .78, .66), n2) * (.9 + .2 * n1), map.r + (n3 - .5) * .12, .08);
 
 	// Bare rock where it is steep or high; planar on its own face.
-	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .14) + smoothstep(52., 84., world.y + 26. * (n1 - .5));
+	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .14) + smoothstep(BARE_FROM, BARE_FROM + 32., world.y + 26. * (n1 - .5));
 	if (bare > .02) {
 		// Two side projections and one from above, blended so no seam shows.
 		float tile = away > 120. ? .035 : .24;  // painted rock never shows its repeat from afar
@@ -130,13 +145,13 @@ void fragment() {
 			bump += side[i] * textureGrad(surface_relief, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
 		}
 #ifdef REGION
-		stone = strata(stone, world, n2);
+		stone = strata(stone, world, n2) * stone_tint;
 #endif
 		float k = smoothstep(.3, .7, min(bare, 1.) + (bump.b - relief.b) * .3);
 		colour = mix(colour, stone * vec3(1.05, 1.04, 1.02), k);
 		relief = mix(relief, bump, k);
 	}
-	float snow = smoothstep(104., 126., world.y + 30. * (n1 - .5) + 14. * (n2 - .5)) * smoothstep(.62, .4, steep);
+	float snow = smoothstep(SNOW_FROM, SNOW_FROM + 22., world.y + 30. * (n1 - .5) + 14. * (n2 - .5)) * smoothstep(.62, .4, steep);
 	colour = mix(colour, vec3(.82, .87, .93), snow);
 
 	// Worn, muddy hollows on the cobbles, and damp ground by the water.

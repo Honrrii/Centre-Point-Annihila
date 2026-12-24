@@ -1,0 +1,12 @@
+{
+	"herds": [
+		{"id": "kiln_pips", "who": {"cinder_pip": 5}, "x": 20, "z": 150, "roam": 13, "need": "dry", "about": "They follow the Walking Kiln about, for the warmth."},
+		{"id": "ash_skinks", "who": {"emberskink": 4}, "x": 60, "z": 120, "roam": 10, "need": "dry", "hours": [7.0, 20.0]}
+	],
+	"swarms": [
+		{"kind": "firefly", "count": 14, "x": 20, "z": 150, "roam": 18}
+	],
+	"giants": [
+		
+	]
+}

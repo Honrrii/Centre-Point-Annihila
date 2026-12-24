@@ -20,7 +20,7 @@ enum { ASLEEP, WAKING, UP, SETTLING }
 enum { SILENT, KNEELING, LISTENING, RISING, POINTING }
 
 var row: Dictionary
-var region: GreaterBellhaven
+var region: Land
 var model: CreatureModel
 var legs: Array[GiantLeg] = []
 var state := UP
@@ -38,7 +38,7 @@ var _ear: Interactable
 var _guest_at := Vector3.ZERO
 
 
-func setup(of: Dictionary, in_region: GreaterBellhaven) -> void:
+func setup(of: Dictionary, in_region: Land) -> void:
 	row = of
 	region = in_region
 	name = String(row.id).to_pascal_case()

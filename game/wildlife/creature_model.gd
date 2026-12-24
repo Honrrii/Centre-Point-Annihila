@@ -177,7 +177,7 @@ func bone(name_: String) -> Vector3:
 
 ## Leans with the ground: `along` and `across` are how far apart the feet are.
 ## Returns the turn to give a body that faces `yaw` there.
-static func lean(region: GreaterBellhaven, at_: Vector3, yaw: float, along: float, across: float, most := 0.5) -> Basis:
+static func lean(region: Land, at_: Vector3, yaw: float, along: float, across: float, most := 0.5) -> Basis:
 	var turn := Basis(Vector3.UP, yaw)
 	var f := turn.z * along * 0.5
 	var r := turn.x * across * 0.5

@@ -27,10 +27,28 @@ signal found(place: String)
 
 var met := {}
 var places := {}
-var region: GreaterBellhaven
+var region: Land
 ## Set by the weather: returns the word for today's sky.
 var sky := Callable()
 var _clock := 1.0
+
+
+## Notes a place, and says whether that is worth telling.
+func _is_news(place: String) -> bool:
+	if places.has(place):
+		return false
+	places[place] = int(Game.minutes)
+	World.find(region.id, place)  # the map's own list outlasts going back to an earlier moment
+	return true
+
+
+## Rows as in DISTRICTS and FINDS, for the land this is.
+func districts() -> Array:
+	return DISTRICTS
+
+
+func finds() -> Array:
+	return FINDS
 
 
 static func landmark(at: Vector3) -> String:
@@ -40,7 +58,7 @@ static func landmark(at: Vector3) -> String:
 	return ""
 
 
-func setup(of: GreaterBellhaven) -> void:
+func setup(of: Land) -> void:
 	region = of
 	var hud := of.level.hud
 	hud.add_pause_button("Save this moment", save)
@@ -53,18 +71,29 @@ func _process(delta: float) -> void:
 		return
 	_clock = 0.5
 	var at := region.level.player.global_position
-	for d: Array in DISTRICTS + FINDS:
-		if not places.has(d[0]) and at.y > -10.0 and Vector2(at.x - d[1], at.z - d[2]).length() < d[3]:
-			places[d[0]] = int(Game.minutes)
-			var is_find: bool = d in FINDS
+	if at.y < -10.0:
+		return
+	World.walk(region.id, at)
+	for d: Array in districts() + finds():
+		if Vector2(at.x - d[1], at.z - d[2]).length() < d[3] and _is_news(d[0]):
+			var is_find: bool = d in finds()
 			Game.say(("You found %s." if is_find else "%s") % d[0], 4.0)
 			found.emit(d[0])
 
 
 func to_dict() -> Dictionary:
+	var d := _moment()
+	d.met = met
+	d.places = places
+	d.taken = (region as GreaterBellhaven).people.shops.taken
+	return d
+
+
+## The part of a saved moment that is the same in every land.
+func _moment() -> Dictionary:
 	var p := region.level.player
-	return {"version": VERSION, "minutes": Game.minutes, "at": [p.global_position.x, p.global_position.y, p.global_position.z], "yaw": region.level.camera_rig.yaw,
-		"met": met, "places": places, "taken": region.people.shops.taken, "flags": Game.flags.keys().filter(func(k: Variant) -> bool: return Game.flags[k]).map(func(k: Variant) -> String: return String(k)),
+	return {"version": VERSION, "land": String(region.id), "minutes": Game.minutes, "at": [p.global_position.x, p.global_position.y, p.global_position.z], "yaw": region.level.camera_rig.yaw,
+		"flags": Game.flags.keys().filter(func(k: Variant) -> bool: return Game.flags[k]).map(func(k: Variant) -> String: return String(k)),
 		"weather": region.weather.to_dict(), "avatar_y": p.rotation.y}
 
 
@@ -94,6 +123,9 @@ func restore(path := PATH) -> bool:
 	if d is not Dictionary or int(d.get("version", 0)) != VERSION or not d.has("at") or (d.at as Array).size() != 3:
 		Game.say("That save can't be read, so nothing was changed.", 6.0)
 		return false
+	if World.land_of(d) != region.id:
+		World.go_to_moment(d)  # it was saved in another land
+		return true
 	from_dict(d)
 	Game.say("Back where you were.")
 	return true
@@ -101,18 +133,45 @@ func restore(path := PATH) -> bool:
 
 func from_dict(d: Dictionary) -> void:
 	Game.minutes = float(d.minutes)
-	met = d.get("met", {})
-	places = d.get("places", {})
-	region.people.shops.taken = d.get("taken", {})
-	for r in region.people.people:
-		r.lag = 0.0
 	Game.flags.clear()
 	for f: String in d.get("flags", []):
 		Game.set_flag(StringName(f))
+	take_back(d)
+	_stand(d)
+
+
+## Leaving for another land: what this one remembers waits in World.kept.
+func put_by() -> void:
+	World.kept[String(region.id)] = {"met": met, "places": places, "taken": (region as GreaterBellhaven).people.shops.taken}
+
+
+## Back from another land.
+func come_home() -> void:
+	if World.kept.has(String(region.id)):
+		var d: Dictionary = World.kept[String(region.id)]
+		met = d.met
+		places = d.places
+		(region as GreaterBellhaven).people.shops.taken = d.taken
+
+
+## What this land itself remembers, without moving the traveler or the clock: for
+## coming home from another land as well as for loading.
+func take_back(d: Dictionary) -> void:
+	met = d.get("met", {})
+	places = d.get("places", {})
+	var people := (region as GreaterBellhaven).people
+	people.shops.taken = d.get("taken", {})
+	for r in people.people:
+		r.lag = 0.0
 	region.weather.from_dict(d.get("weather", {}))
+
+
+func _stand(d: Dictionary) -> void:
+	var p := region.level.player
+	if StringName(d.get("land", World.HOME)) != region.id:
+		return  # kept in a land this version doesn't have: start from the door
 	var at := Vector3(d.at[0], d.at[1], d.at[2])
 	region.settle(at)
-	var p := region.level.player
 	p.global_position = at + Vector3.UP * 0.05
 	p.velocity = Vector3.ZERO
 	p.rotation.y = d.get("avatar_y", 0.0)

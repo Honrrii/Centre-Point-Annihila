@@ -14,7 +14,7 @@ const FIRST := Vector2(-289, 3)
 
 var dens: Array[FoeDen] = []
 var level: Level
-var region: GreaterBellhaven
+var region: Land
 var _next := 0
 
 
@@ -23,7 +23,7 @@ func _ready() -> void:
 	add_to_group(&"frontier")
 	level = get_parent()
 	region = level.get_node("Region")
-	for row: Dictionary in Bestiary.dens():
+	for row: Dictionary in Bestiary.dens(region.id):
 		var den := FoeDen.new(row, region)
 		add_child(den)
 		dens.append(den)
@@ -32,7 +32,8 @@ func _ready() -> void:
 	Foes.noise.connect(_on_noise)
 	Game.reset_requested.connect(clear)
 	region.memory.found.connect(_on_found)
-	level.hud.add_pause_button("Go to the edge of the wilds", visit)
+	if region.id == World.HOME:
+		level.hud.add_pause_button("Go to the edge of the wilds", visit)
 
 
 ## A short cut for trying things out, like the one to the training yard.
@@ -89,8 +90,8 @@ func clear() -> void:
 
 ## Finding a hidden place is worth something, once. Districts are not hidden.
 func _on_found(place: String) -> void:
-	if RegionMemory.FINDS.any(func(f: Array) -> bool: return f[0] == place):
-		Progress.pay(StringName("found/" + place), "Found " + place, FIND)
+	if region.memory.finds().any(func(f: Array) -> bool: return f[0] == place):
+		Progress.pay(StringName("found/" + ("" if region.id == World.HOME else String(region.id) + "/") + place), "Found " + place, FIND)
 
 
 func _on_noise(at: Vector3, carries: float, _by: Node3D) -> void:

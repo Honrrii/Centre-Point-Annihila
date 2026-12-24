@@ -3,6 +3,8 @@ uniform sampler2D ground_map : filter_linear, repeat_disable;
 uniform sampler2D cover_b : filter_linear, repeat_disable;
 uniform sampler2D normals : filter_linear, repeat_disable;
 uniform vec4 map_area = vec4(0., 0., 1., 1.);
+/** Height below which nothing takes root: the reach of the tide. */
+uniform float tide = -.35;
 /** Core land is planted by env004: x, z, width, depth. */
 uniform vec4 core = vec4(0.);
 /** 0 short grass, 1 tall grass, 2 clover, 3-5 flowers, 6 ferns, 7 fallen leaves, 8 crops. */
@@ -27,7 +29,7 @@ float thrives(vec2 p, float y) {
 	if (c.x > .4 && c.y > .4 && c.x < core.z - .4 && c.y < core.w - .4) return 0.;
 	vec2 n = textureLod(normals, at, 0.).rg * 2. - 1.;
 	float steep = 1. - sqrt(max(1. - dot(n, n), 0.));
-	float room = (1. - smoothstep(.22, .5, max(max(bare, b.g), a.a))) * (1. - smoothstep(.16, .28, steep)) * step(-.35, y) * (1. - smoothstep(70., 105., y));
+	float room = (1. - smoothstep(.22, .5, max(max(bare, b.g), a.a))) * (1. - smoothstep(.16, .28, steep)) * step(tide, y) * (1. - smoothstep(70., 105., y));
 	float woods = a.b;
 	float patch = field(p * .09 + float(habit) * 17.), small = field(p * .31 + float(habit) * 5.);
 	float want = 1.;

@@ -5,7 +5,7 @@ extends MultiMeshInstance3D
 
 var row: Dictionary
 var kind: Dictionary
-var region: GreaterBellhaven
+var region: Land
 var _spots: PackedVector3Array = []  # where each of them may be, found once
 var _shift := PackedVector2Array()
 var _dice: int
@@ -25,7 +25,7 @@ var _hops := 0
 static var _looks := {}
 
 
-func setup(of: Dictionary, in_region: GreaterBellhaven, number: int) -> void:
+func setup(of: Dictionary, in_region: Land, number: int) -> void:
 	row = of
 	region = in_region
 	kind = Species.SWARMS[row.kind]

@@ -15,6 +15,9 @@ import glb  # noqa: E402
 
 KINDS = {"deer_hind": "deer.Hind", "deer_stag": "deer.Stag", "deer_fawn": "deer.Fawn", "hollow_stag": "deer.HollowStag",
          "boar": "beasts.Boar", "hare": "beasts.Hare", "lampback": "beasts.Lampback", "fernback": "beasts.Fernback", "rake": "beasts.Rake", "thornback": "beasts.Thornback", "hedgehog": "beasts.Hedgehog",
+         "cliff_goat": "far_beasts.CliffGoat", "crown_elk": "far_beasts.CrownElk", "rhoswen": "far_beasts.Rhoswen", "campanella": "far_beasts.Campanella", "campanella_calf": "far_beasts.CampanellaCalf",
+         "korrum": "far_beasts.Korrum", "cinder_pip": "far_beasts.CinderPip", "slagjaw": "far_beasts.Slagjaw",
+         "quay_gull": "shore_and_grove.Gull", "skimmer": "shore_and_grove.Skimmer", "cove_seal": "shore_and_grove.Seal", "hullback": "shore_and_grove.HullbackCrab", "honeymantle": "shore_and_grove.Honeymantle", "briar_lurker": "shore_and_grove.BriarLurker",
          "heron": "birds.Heron", "mossgrouse": "birds.Grouse", "rook": "birds.Rook", "duskowl": "birds.Duskowl",
          "emberskink": "small.Lizard", "bellfrog": "small.Frog", "gloomcrawler": "small.Crawler",
          "trout": "swarm.Trout", "moss_carp": "swarm.Carp", "dragonfly": "swarm.Dragonfly", "firefly": "swarm.Firefly", "glow_moth": "swarm.Moth", "skyveil": "swarm.Skyveil"}

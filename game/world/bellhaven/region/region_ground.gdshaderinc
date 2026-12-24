@@ -7,6 +7,16 @@ uniform sampler2D cover_b : filter_linear, repeat_disable;
 uniform sampler2D shore : filter_linear, repeat_disable;
 /** The land beyond the region carries its own shape. */
 uniform bool far_land = false;
+// Another land's own ground (RegionBank.look.ground). As they stand here they are Bellhaven's.
+/** What the turf leans towards, and how far. */
+uniform vec4 turf : source_color = vec4(0.);
+uniform vec3 earth = vec3(1.);
+uniform vec3 sand = vec3(1.);
+uniform vec3 stone_tint = vec3(1.);
+/** Heights between which sand gives way to turf; as they stand, no sand. */
+uniform vec2 beach = vec2(-900., -899.);
+uniform float bare_from = 52.;
+uniform float snow_from = 104.;
 
 const float FLAG = 17., FURROW = 22.;
 
