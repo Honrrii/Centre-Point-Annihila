@@ -53,6 +53,8 @@ done
 # by the wall clock instead of game time (the old interaction cooldown).
 run market_fixed_fps 600 --headless --fixed-fps 60 --script tests/run.gd -- market
 run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd -- interaction
+# Feet stay where they are put down; heads lead a turn.
+run steps 300 --headless --fixed-fps 60 --script tests/run.gd -- steps
 # Greater Bellhaven in parts, because all of it walks a long way.
 for part in residents talk shops weather saving doors south north city water rivers land giant grounded steady; do
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"

@@ -127,3 +127,11 @@ godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> [lineup|crowd <sp
 **Standing still.** People shift their weight, breathe, blink and glance around. Animals turn and flick each ear on its own and lay them back at a run. Strixis cock their heads.
 
 **Not there yet.** Lamia. Iridescent scales. Scale patterns and star specks are on the head only. Expressions other than blinking and talking. Frame rate on a graphics card has not been measured.
+
+## Round four: The Living Frontier (23 Dec 2026)
+
+The full account, with pictures and measurements, is in [the character report](living-frontier-characters.md).
+
+- **Levels.** A person now has four: within 7 m of the camera the finest pieces that fit in 40,000 triangles (`Villager.CLOSE_BUDGET`), then the near body, the same body at ten poses a second, and the far one.
+- **Constructs** wear stone, not clothes: `stone_core`, `stone_body` and `stone_moss`, whatever their work.
+- **Feet** stay where they are put down (`foot_plant.gd`), and the player's body breathes, leans and leads a turn with the head (`poise.gd`).

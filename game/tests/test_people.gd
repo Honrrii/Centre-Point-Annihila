@@ -2,6 +2,9 @@
 # Studio pictures of the townspeople kit. Needs a renderer; not a pass/fail test.
 #   crowd [species] [seed]      twelve varied people
 #   trades [species]                   one of each occupation at work
+#   portraits <species:preset,..> [turn,turn] [zoom]   the creator's own people side
+#                              by side, eyes level: front and three-quarter
+#   figures <species:preset,..> [turn,turn] [zoom]   the same, from head to foot
 #   heads <id,id>               portraits: front, three-quarter, side, rear
 #   face <head or recipe>      one face: open, blinking, talking
 #   recipes <id,id>            saved people from npc/recipes
@@ -179,6 +182,68 @@ func _ready() -> void:
 			await shot("face_blink")
 			v.skeleton.set_bone_pose_rotation(v._bones.jaw, Quaternion(Vector3.RIGHT, -float(v._head.get("jaw_turn", 0.085))))
 			await shot("face_talk")
+		"portraits", "figures", "hands":
+			var turns: PackedStringArray = args[4].split(",") if args.size() > 4 else PackedStringArray(["0", "35"])
+			var zoom := float(args[5]) if args.size() > 5 else 1.0
+			var who := extra.split(",")
+			var whole := what == "figures"
+			get_window().size = Vector2i(who.size() * (440 if whole else 480), 900 if whole else 540)
+			camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+			camera.size = (2.1 if whole else 0.50) / zoom
+			look(Vector3(0, 1 if whole else 0, -5), Vector3(0, 1 if whole else 0, 0))
+			var row: Array[Avatar] = []
+			for i in who.size():
+				var id := who[i].get_slice(":", 0)
+				var wear := CharacterLook.of(id)
+				for p: Dictionary in SpeciesLibrary.species(id).presets():
+					if p.id == who[i].get_slice(":", 1):
+						for c: String in p.values:
+							wear.set_value(c, p.values[c])
+				var a := Avatar.new()
+				add_child(a)
+				a.wear(wear)
+				if a.figure().has_method("finish"):
+					a.figure().finish()
+				a.position = Vector3((who.size() / 2.0 - 0.5 - i) * (1.027 if whole else 0.445) / zoom, 0.0 if whole else -a.figure_height() * 0.93, 0)
+				row.append(a)
+			for t in turns:
+				for a in row:
+					a.rotation_degrees.y = float(t)
+				await frames(8)
+				if what == "hands":  # one after the other, close to the right hand
+					camera.size = 0.34 / zoom
+					get_window().size = Vector2i(600, 600)
+					for i in row.size():
+						var v: Villager = row[i].figure().villager if row[i].figure() is PlayerBody else null
+						var skeleton: Skeleton3D = v.skeleton if v else row[i].figure().skeleton
+						var at := skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("middle_01_r")).origin
+						look(at + Vector3(0, 0, -3), at)
+						await shot("hand_%s_%d" % [t, i])
+					continue
+				await shot(what + "_" + t)
+		"fallen":  # species,...: beaten, on their backs and on their faces, in long clothes
+			var who := extra.split(",")
+			get_window().size = Vector2i(1600, 900)
+			for clip: String in ["fall_b", "fall_f"]:
+				for i in who.size():
+					var r := VillagerCasting.varied(30 + i, "traveller", who[i])
+					if r.outfit.has("shirt"):
+						r.outfit = PackedStringArray([["shirt", "jerkin", "skirt_short", "trousers", "boots", "belt", "cloak", "arms"], ["shirt", "coat", "coat_tail", "trousers", "boots", "shawl", "arms"], ["robe_top", "skirt_long", "sash", "arms", "shoes", "scarf"]][i % 3])
+					if r.hair != "":
+						r.hair = "long"
+					var v := place(r, Vector3((i - who.size() * 0.5 + 0.5) * 1.9, 0, 0), 0)
+					v.animation.add_animation_library("fight", load(PeopleKit.PATH + "combat/%s.res" % v._build.family))
+					var id := "fight/" + Moves.clip_name("fists", clip, false)
+					v.feet.grip = 0.0
+					v.animation.play(id)
+					v.animation.seek(v.animation.get_animation(id).length - 0.01, true)
+					v.animation.pause()
+					v._small_motions(0.0)
+				look(Vector3(0, 4.2, -6.5), Vector3(0, 0.1, 0.2), 7.0 * who.size())
+				await shot(clip)
+				for c in get_children():
+					if c is Villager:
+						c.queue_free()
 		"recipes":  # saved people, front and three-quarter: orren,nell,...
 			var i := 0
 			var names := extra.split(",")

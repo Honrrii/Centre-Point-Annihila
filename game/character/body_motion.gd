@@ -151,7 +151,7 @@ func advance(delta: float, speed: float, airborne: bool) -> void:
 	_moving = move_toward(_moving, 1.0 if speed > 0.25 else 0.0, delta * 6.0)
 	tree["parameters/moving/blend_amount"] = smoothstep(0.0, 1.0, _moving)
 	tree["parameters/gait/blend_position"] = _speed
-	tree["parameters/cadence/scale"] = LioraBody.cadence(_speed) * pow(1.0 / leg, 0.62)
+	tree["parameters/cadence/scale"] = LioraBody.cadence(_speed) / leg
 	_air_time = _air_time + delta if airborne else 0.0
 	var flying := airborne and _air_time > 0.05  # a short drop off a kerb is no jump
 	if flying and not _was_airborne:
@@ -168,8 +168,18 @@ func advance(delta: float, speed: float, airborne: bool) -> void:
 	tree.advance(delta)
 
 
+## Metres a second the gait is drawn at.
+func pace() -> float:
+	return _speed
+
+
 func grounded() -> float:
 	return 1.0 - _air
+
+
+## How much of what is seen is a fighting stance, 0 to 1.
+func fighting() -> float:
+	return _armed
 
 
 ## How much of what is seen is the activity, 0 to 1.

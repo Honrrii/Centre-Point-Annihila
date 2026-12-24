@@ -29,11 +29,15 @@ import clips as C
 import cloth
 import face
 import faces
+import folds
+import stone
 import garments as GA
 import hairs
+import lashes
 import marks
 import props
 import shapes as face_shapes
+import skins
 from bodies import BUILDS, K, ORDER, RIG
 from heads import G as MH, canonical, corner_uv, huv, joint, ss
 from rast import raster, tris, vnormals
@@ -330,19 +334,27 @@ TUSK = 48
 BAKES = {}  # the bare limbs, to be painted again in fur, scales and stone
 
 
-def add_piece(name, P, F, uv, W, kind, lay, rect, slot, lods, two=0, metal=0.0, organic=0.0, ao=None, extra=None):
-    """Topology of one piece at each level of detail."""
+def add_piece(name, P, F, uv, W, kind, lay, rect, slot, lods, two=0, metal=0.0, organic=0.0, ao=None, extra=None, fine=None, n=None):
+    """Topology of one piece at each level of detail, near and far. `fine` is for
+    people seen from very near: the share of the triangles to keep, or a surface of
+    its own on the same points as (triangles, UVs) and maybe the share of it to keep,
+    laid out like `uv`."""
     x0, y0, w = rect
-    uv = [(np.array(q) * w / S + [x0 / S, 1 - (y0 + w) / S]).tolist() for q in uv]
+    laid = lambda uv: [(np.array(q) * w / S + [x0 / S, 1 - (y0 + w) / S]).tolist() for q in uv]
+    uv = laid(uv)
     rec = dict(kind=kind, layer=lay, slot=slot, two=two, metal=metal, organic=organic, lods=[], **(extra or {}))
     rec["_"] = []
     T = tris(F)
-    n = vnormals(P, T)
+    n = vnormals(P, T) if n is None else n
     fingers = [BI[b] for b in ORDER if b[-4:-2] in ("01", "02", "03") and b.split("_")[0] in ("thumb", "index", "middle", "ring", "pinky")]
     hands = 0.5 * np.clip(W[:, fingers + [BI["hand_l"], BI["hand_r"]]].sum(1) * 1.5, 0, 1) if name == "arms" else None
-    for r in lods:
-        if r <= 0:
-            continue
+    todo = [(F, uv, r) for r in lods if r > 0]
+    if fine is not None:
+        rec["fine"] = len(todo)
+        todo.append((F, uv, fine) if isinstance(fine, float) else (fine[0], laid(fine[1]), fine[2] if len(fine) > 2 else 1))
+    if isinstance(fine, tuple) and lods:  # each surface has its own normals
+        n = np.where(np.isin(np.arange(len(P)), np.unique(tris(fine[0])))[:, None], vnormals(P, tris(fine[0])), n)
+    for F, uv, r in todo:
         Fv, Fu, idx, bary = reduce(P, F, uv, r, keep=hands if r > 0.2 else None)
         src, U, Fi = split(Fv, Fu)
         idx, bary = idx[src], bary[src]
@@ -373,6 +385,11 @@ def add_piece(name, P, F, uv, W, kind, lay, rect, slot, lods, two=0, metal=0.0, 
         rec["_"].append((idx, bary))
     PIECES[name] = rec
     return rec
+
+
+def most(F, n):
+    """The share of a surface that stays within `n` triangles."""
+    return min(1.0, n / len(tris(F)))
 
 
 def shapes(rec, P, n):
@@ -411,8 +428,8 @@ def bare(b):
 
 
 PAINT = {
-    "shirt": lambda b: cloth.cloth(b, 1.0, 0.020, None, gradient=(0.75, 1.3), seed=1),
-    "shirt_rolled": lambda b: cloth.cloth(b, 0.9, 0.024, None, gradient=(0.75, 1.3), seed=2),
+    "shirt": lambda b: cloth.placket(b, GA.figure("woman"), cloth.cloth(b, 1.0, 0.020, None, gradient=(0.75, 1.3), seed=1)),
+    "shirt_rolled": lambda b: cloth.placket(b, GA.figure("woman"), cloth.cloth(b, 0.9, 0.024, None, gradient=(0.75, 1.3), seed=2)),
     "robe_top": lambda b: cloth.cloth(b, 0.9, 0.036, "wave", gradient=(0.75, 1.3), seed=3),
     "vest": lambda b: cloth.cloth(b, 0.45, 0.034, "leaf", seed=4),
     "jerkin": lambda b: cloth.leather(b, 0.012, seed=24),
@@ -426,18 +443,18 @@ PAINT = {
     "shins": bare,
     "bust": bare,
     "shanks": bare,
-    "skirt_short": lambda b: cloth.cloth(b, 0.7, 0.032, "wave", gradient=(0.6, 1.0), seed=8),
-    "skirt_long": lambda b: cloth.cloth(b, 0.8, 0.040, "leaf", gradient=(0.05, 0.6), worn=1.0, seed=9),
-    "coat_tail": lambda b: cloth.cloth(b, 0.7, 0.036, "diamond", gradient=(0.3, 0.8), worn=0.8, seed=5),
+    "skirt_short": lambda b: cloth.cloth(b, 0.7, 0.032, "wave", gradient=(0.6, 1.0), seed=8, pleats=45),
+    "skirt_long": lambda b: cloth.cloth(b, 0.8, 0.040, "leaf", gradient=(0.05, 0.6), worn=1.0, seed=9, pleats=45),
+    "coat_tail": lambda b: cloth.cloth(b, 0.7, 0.036, "diamond", gradient=(0.3, 0.8), worn=0.8, seed=5, pleats=45),
     "apron": lambda b: cloth.cloth(b, 0.5, 0.014, None, gradient=(0.4, 0.8), worn=1.2, seed=10),
-    "cloak": lambda b: cloth.cloth(b, 0.8, 0.036, "wave", gradient=(0.3, 1.0), worn=0.8, seed=11),
+    "cloak": lambda b: cloth.cloth(b, 0.8, 0.036, "wave", gradient=(0.3, 1.0), worn=0.8, seed=11, pleats=45),
     "shawl": cloth.knit, "scarf": cloth.knit, "sash": cloth.knit, "sash_over": cloth.knit,
     "collar": lambda b: cloth.cloth(b, 0.6, 0.010, seed=12),
     "belt": cloth.leather, "belt_over": cloth.leather, "strap": cloth.leather, "pouch": cloth.leather, "satchel": cloth.leather,
     "buckle": cloth.metal,
 }
 FAR = {"skirt_long": 0.22, "skirt_short": 0.2, "coat_tail": 0.2, "cloak": 0.2, "apron": 0.2, "shawl": 0.15, "scarf": 0.12, "arms": 0.022, "shins": 0.02, "bust": 0.0, "shanks": 0.10}
-NEAR = {"arms": 0.42, "shins": 0.32, "coat": 0.55, "shirt": 0.5, "shirt_rolled": 0.5, "robe_top": 0.55, "vest": 0.65, "jerkin": 0.6, "breeches": 0.7, "boots": 0.6, "trousers": 0.5, "shawl": 0.8}
+NEAR = {"arms": 0.38, "shins": 0.32, "coat": 0.55, "shirt": 0.5, "shirt_rolled": 0.5, "robe_top": 0.55, "vest": 0.65, "jerkin": 0.6, "breeches": 0.7, "boots": 0.6, "trousers": 0.5, "shawl": 0.45, "cloak": 0.45, "coat_tail": 0.7, "scarf": 0.75}
 
 
 def write_clothes():
@@ -454,12 +471,14 @@ def write_clothes():
         b = cloth.bake(P, F, uv, S, rect)
         if lay == "limbs":
             BAKES[name] = b
+        if name in folds.CLOTH:
+            b["crease"] = folds.light(b, fig, name)
         if name in ("shawl", "scarf"):
             b["d"] = np.where(b["pos"][..., 1] < fig.neck[1] - 0.01, b["d"], 9)
         img = np.stack([np.clip(c, 0, 1) for c in PAINT[name](b)], -1)
         LAYERS[L][1][b["cell"]] = img[b["cell"]]
         far = FAR.get(name, 0.0 if name in ("buckle", "pouch", "satchel", "strap", "belt", "belt_over", "bracers", "collar") else 0.08)
-        add_piece(name, P, F, uv, wide(base[name]["W"]), "body", L, rect, p["slot"], (NEAR.get(name, 1), far), p.get("two", 0), p.get("metal", 0), p.get("organic", 0))
+        add_piece(name, P, F, uv, wide(base[name]["W"]), "body", L, rect, p["slot"], (NEAR.get(name, 1), far), p.get("two", 0), p.get("metal", 0), p.get("organic", 0), fine=1.0 if name in NEAR else None)
     return {n: GA.build(n) for n in BUILDS}
 
 
@@ -603,7 +622,7 @@ def write_heads():
     for n, img in marks.people(S).items():
         layer(n, img)
     p = N[ids]
-    rec = add_piece("human_head", p, F, uv, head_weights(N, ids), "head", layer("face_woman"), full, 4, (0.60, 0.045), organic=1.0)
+    rec = add_piece("human_head", p, F, uv, head_weights(N, ids), "head", layer("face_woman"), full, 4, (0.60, 0.045), organic=1.0, fine=1.0)
     L = layer("eyes", cloth.eyes(S))
     layer("lamp", cloth.lamp(S))
     Pe, Fe, ue = eye_mesh(np.zeros(3), 1.0)
@@ -614,20 +633,26 @@ def write_heads():
     er = shapes(PIECES["eye_round_l"], Pe, vnormals(Pe, tris(Fe)))
     H = layer("hair", cloth.hair_strips(S))
     for n, fn in hairs.STYLES.items():
-        d = fn()
+        d, bundles = hairs.twice(fn)
         W = one(len(d["P"]), head=1)
         h = d["hang"]
         W[:, BI["hair_01"]], W[:, BI["hair_02"]] = ss(0.25, 0.6, h) * (1 - ss(0.6, 1, h)), 0.9 * ss(0.6, 1, h)
         W[:, BI["head"]] = 1 - W[:, BI["hair_01"]] - W[:, BI["hair_02"]]
         far = 0.08
-        r = add_piece("hair_" + n, d["P"], d["F"], d["uv"], W, "hair", H, full, 5, (1, far))
-        r["shape"] = shapes(r, d["P"], vnormals(d["P"], tris(d["F"])))
-        ON_HEAD["hair_" + n] = d["P"], tris(d["F"])
+        r = add_piece("hair_" + n, d["P"], d["F"], d["uv"], W, "hair", H, full, 5, (1, far), fine=bundles, ao=d["ao"])
+        every = tris(d["all"])
+        r["shape"] = shapes(r, d["P"], vnormals(d["P"], every))
+        ON_HEAD["hair_" + n] = d["P"], every
         PLAITS["hair_" + n] = d["plaits"]
     tk = [tooth(np.array([s * 0.19, 0, 0]), 0.17, 0.036) for s in (1, -1)]
     Pt = np.concatenate([t[0] for t in tk])
     Ft = tk[0][1] + [[a + len(tk[0][0]) for a in q] for q in tk[1][1]]
     add_piece("tusks", Pt, Ft, tk[0][2] + tk[1][2], one(len(Pt), jaw=1), "head", layer("bone"), full, 6, (1,))
+    # black as a pupil: the middle of the first eye on its layer
+    side = np.repeat(lashes.roots()[2], 5) > 0
+    Wl = np.zeros((len(side), len(BONES)), "f4")
+    Wl[:, BI["lid_l"]], Wl[:, BI["lid_r"]] = side, ~side
+    add_piece("lashes", lashes.points(N), lashes.FACES, [[[0.27, 0.73]] * len(q) for q in lashes.FACES], Wl, "head", L, full, 7, (1,), organic=0.955)
     out = {}
     for n in faces.PEOPLE:
         U = faces.person(n)
@@ -642,6 +667,8 @@ def write_heads():
         q[:, 1] += np.where(near & (gap > -0.004) & (gap < 0.10), 0.016 * (1 - ss(0.0, 0.10, gap)), 0)
         q[:, 1] -= np.where(near & (gap <= -0.004) & (gap > -0.06), 0.010 * (1 - ss(0.0, 0.06, -gap)), 0)
         pcs = {"human_head": shapes(rec, q, nn[ids])}
+        Pl = lashes.points(U, 1.0 if faces.PEOPLE[n][0] == "female" else 0.55) - c
+        pcs["lashes"] = shapes(PIECES["lashes"], Pl, vnormals(Pl, tris(lashes.FACES)))
         fits = {}
         for h, (k, o) in (("hair", hairs.fit(U, ids)), ("beard", hairs.fit_beard(U, ids))):
             fits[h] = [*k.tolist(), *game(o - c).tolist()]
@@ -740,6 +767,7 @@ def main(out):
     moves = {}
     beasts.write(sys.modules[__name__], heads, builds, built, moves)
     coats.write(sys.modules[__name__], heads, builds, built)
+    stone.write(sys.modules[__name__], builds, built)
     props.write(sys.modules[__name__])
     print("beasts", time.time() - T0, flush=True)
     moves = face_shapes.to_game({**moves, **face_shapes.write(sys.modules[__name__])}, sys.modules[__name__])
@@ -748,6 +776,7 @@ def main(out):
     print("clips", time.time() - T0, flush=True)
     for i, (n, im) in enumerate(LAYERS):
         cv2.imwrite(f"{out}/layer_{i:02d}.png", (np.clip(im[..., ::-1], 0, 1) * 255).astype("uint8"))
+    skins.write(out, FACES)
     for r in PIECES.values():
         r.pop("_")
     open(out + "/kit.bin", "wb").write(b"".join(blob.data))

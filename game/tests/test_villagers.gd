@@ -59,6 +59,7 @@ func _ready() -> void:
 	print("adding one to the scene: median %.1f ms on the main thread, worst %.1f" % [times[times.size() / 2], times[-1]])
 	_faces()
 	await _facing()
+	await _closer()
 	await _routines()
 	_tools_and_hats()
 	await _ground()
@@ -91,6 +92,41 @@ func _facing() -> void:
 	v.set_detail(0)
 	check(v.body.visible, "and back")
 	v.queue_free()
+
+## Somebody one stands beside is drawn more finely, within a budget, and only for as long.
+func _closer() -> void:
+	var most := 0
+	var worst := 0.0
+	var took: Array[float] = []
+	for species: String in VillagerCasting.SPECIES:
+		var v := Villager.new()
+		v.recipe = VillagerCasting.varied(11, "resident", species)
+		add_child(v)
+		v.finish()
+		var plain := v.triangles(0)
+		v.set_detail(-1)
+		for i in 600:
+			if v._closing < 0 or WorkerThreadPool.is_task_completed(v._closing):
+				break
+			await get_tree().process_frame
+		if v._closing >= 0:
+			var from := Time.get_ticks_usec()
+			v._come_close()
+			took.append((Time.get_ticks_usec() - from) / 1000.0)
+		if v._close:
+			var n: int = v._close.mesh.surface_get_array_index_len(0) / 3
+			most = maxi(most, n)
+			check(n > plain and not v.body.visible, "%s gains detail up close" % species)
+			v.set_detail(0)
+			check(v._close != null, "%s keeps it a step further away" % species)
+		else:
+			check(v.body.visible, "%s stays as it is" % species)
+		v.set_detail(1)
+		check(v._close == null and v.body.visible, "%s lets go of it again" % species)
+		v.free()
+	took.sort()
+	check(most <= Villager.CLOSE_BUDGET, "%d triangles for somebody close" % most)
+	print("closer: at most %d triangles; shown in %.1f ms (median), %.1f at worst, for %d peoples" % [most, took[took.size() / 2], took[-1], took.size()])
 
 func _points(v: Villager) -> PackedVector3Array:
 	v.finish()

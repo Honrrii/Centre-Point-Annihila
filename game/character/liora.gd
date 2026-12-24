@@ -39,6 +39,7 @@ var _rests: Array[Transform3D] = []
 var _skins := {}
 var _figure := {}
 var carriage := Carriage.new()
+var poise := Poise.new()
 var _face: MeshInstance3D
 var _shaped: Array[MeshInstance3D] = []
 var _blink_in := 2.0
@@ -70,6 +71,8 @@ func _ready() -> void:
 	carriage.name = "Carriage"
 	carriage.active = false
 	skeleton.add_child(carriage)
+	poise.name = "Poise"
+	skeleton.add_child(poise)
 	feet = FootPlant.new()
 	feet.name = "Feet"
 	skeleton.add_child(feet)
@@ -410,12 +413,15 @@ func animate(delta: float, speed: float, airborne: bool) -> void:
 	_air = move_toward(_air, 1.0 if flying else 0.0, delta * (11.0 if flying else 9.0))
 	tree["parameters/air/blend_amount"] = _air
 	feet.grip = 1.0 - _air
+	feet.pace = _speed
 	if speed > 1.0 and tree["parameters/reach/active"]:
 		tree["parameters/reach/request"] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
 	# Lean into turns, more at speed.
 	var yaw := global_rotation.y
 	var turn := wrapf(yaw - _last_yaw, -PI, PI) / maxf(delta, 0.001)
 	_last_yaw = yaw
+	poise.amount = 1.0 - 0.8 * _armed
+	poise.advance(delta, speed, turn)
 	_lean = lerpf(_lean, clampf(turn * _speed * 0.0065, -0.22, 0.22), 1.0 - exp(-8.0 * delta))
 	rotation.z = _lean
 

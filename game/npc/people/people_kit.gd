@@ -24,6 +24,7 @@ const KIN := {"f": "human", "m": "human"}
 static var _kit: PeopleKit
 static var _shapes := {}
 static var _paint: TextureLayered
+static var _skin: TextureLayered
 
 static func shared() -> PeopleKit:
 	if _kit == null:
@@ -34,6 +35,18 @@ static func paint() -> TextureLayered:
 	if _paint == null:
 		_paint = load(PATH + "people_paint.png")
 	return _paint
+
+## What the people's materials share: every painted layer, and the painted skin of
+## those who have bare faces (see skins.py: two pictures for each of three faces).
+static func dress(m: ShaderMaterial) -> void:
+	if _skin == null:
+		_skin = load(PATH + "people_skin.webp")
+	var layers := shared().layers
+	m.set_shader_parameter("paint", paint())
+	m.set_shader_parameter("skin", _skin)
+	m.set_shader_parameter("skin_first", layers.find("face_woman"))
+	m.set_shader_parameter("limbs_layer", layers.find("limbs"))
+	m.set_shader_parameter("hair_layer", layers.find("hair"))
 
 ## The shape data of a build or head: {.., pieces: {name: [[positions, normals]]}}
 static func shape(kind: String, id: String) -> Dictionary:

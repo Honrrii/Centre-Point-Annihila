@@ -16,6 +16,9 @@ signal built
 ## Nothing under the skin to show: fungus and stone do not leave skeletons.
 const BONELESS := ["mushroom", "construct"]
 const CLIP_BLEND := 0.28
+## Within this many metres of the camera, which hangs some way behind the player, a resident is drawn as finely as CLOSE_BUDGET triangles allow.
+const CLOSE := 7.0
+const CLOSE_BUDGET := 40000
 ## Worn under a belt, these need the wider one.
 const BULKY := ["vest", "jerkin", "coat", "robe_top", "skirt_short", "skirt_long", "apron"]
 ## How far a head cocks to one side when something catches its eye, in radians.
@@ -53,7 +56,13 @@ var _build: Dictionary
 var _head: Dictionary
 var _bones: Dictionary[String, int] = {}
 var _far: MeshInstance3D
+var _close: MeshInstance3D  # only while somebody stands near, see set_detail()
+var _closing := -1
+var _close_mesh: ArrayMesh
 var _task := -1
+## Somebody the camera comes very close to, such as the player: single locks of hair,
+## and rounder faces and clothes. Set before the body is built.
+var fine := false
 var _merged := []
 ## The body before any face slider, kept once somebody has started to move them:
 ## per level {verts, normals, spans}, so a slider only redraws what it touches.
@@ -115,6 +124,9 @@ func _exit_tree() -> void:
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
+	if _closing >= 0:
+		WorkerThreadPool.wait_for_task_completion(_closing)
+		_closing = -1
 
 ## Waits for the mesh instead of letting it appear when ready.
 func finish() -> void:
@@ -133,6 +145,7 @@ func finish() -> void:
 		_start(what)
 
 func _start(what: Callable) -> void:
+	_step_back()
 	_wanted = recipe.shapes.duplicate()
 	_load_shapes()  # here, not on the worker: files loaded there leak at exit
 	_task = WorkerThreadPool.add_task(what)
@@ -141,7 +154,9 @@ func _start(what: Callable) -> void:
 func _process(_delta: float) -> void:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		finish()
-	if _task < 0:
+	if _closing >= 0 and WorkerThreadPool.is_task_completed(_closing):
+		_come_close()
+	if _task < 0 and _closing < 0:
 		set_process(false)
 
 ## Shows other choices on the same build and head: colours, clothes, hair. The
@@ -212,7 +227,8 @@ func show_marks() -> void:
 	var known := PeopleKit.marks(recipe.head)
 	var any := recipe.marks.values().any(func(v: float) -> bool: return v > 0.0)
 	var line := _hairline()
-	if not is_built or known.is_empty() or not (any or _marked or line > 0.0):
+	var beard := recipe.beard != "" and _head.has("fits")
+	if not is_built or known.is_empty() or not (any or _marked or beard or line > 0.0):
 		return
 	_marked = true
 	var head_layer := recipe.face if _head.has("fits") else "head_" + str(_head.kin)
@@ -222,13 +238,18 @@ func show_marks() -> void:
 	var on := Vector4(PeopleKit.shared().layers.find(head_layer), known[0], known[1], age)
 	var amounts := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 	for i: int in known[2].size():
-		amounts[i / 3][i % 3] = recipe.marks.get(known[2][i], 0.0)
+		var amount: float = recipe.marks.get(known[2][i], 0.0)
+		if beard and known[2][i] == "stubble":  # a beard grows out of the skin, not on it
+			amount = maxf(amount, 0.95)
+		amounts[i / 3][i % 3] = amount
 	var ink := recipe.ink
 	if not any and line <= 0.0:  # what the shader takes when nothing was ever said
 		on = Vector4(-1.0, 0.0, 0.0, 0.0)
 		ink = Color(0.10, 0.16, 0.22)
 	var roots := Color(recipe.palette(VillagerRecipe.Slot.HAIR)[0].darkened(0.2), line) if line > 0.0 else Color(0, 0, 0, 0)
-	for m: MeshInstance3D in [body, _far]:
+	for m: MeshInstance3D in [body, _far, _close]:
+		if m == null:
+			continue
 		m.set_instance_shader_parameter("marks_on", on)
 		for i in amounts.size():
 			m.set_instance_shader_parameter("marks_" + "abcde"[i], amounts[i])
@@ -310,22 +331,87 @@ func face_toward(point: Vector3, weight := 1.0) -> void:
 func look_toward(point: Variant) -> void:
 	_look_at = point
 
+## -1: everything, with the finest fur, hair and lashes the budget allows.
 ## 0: everything. 1: about 10 poses a second, no small motions.
 ## 2: a frozen pose on one cheap mesh.
 func set_detail(level: int) -> void:
 	if level == detail:
 		return
 	detail = level
+	if level > 0:
+		_step_back()
 	if is_built:
-		body.visible = level < 2
+		body.visible = level < 2 and _close == null
 		_far.visible = level >= 2
+		if level < 0:
+			_lean_in()
 	_tool.visible = level < 2 and _tool_id != ""
-	feet.active = level == 0
+	feet.active = level <= 0
 	feet.sunk = 0.0
 
 ## A sensible detail level for somebody this many metres from the camera.
 static func detail_for(distance: float) -> int:
-	return 0 if distance < 16.0 else (1 if distance < 42.0 else 2)
+	return -1 if distance < CLOSE else (0 if distance < 16.0 else (1 if distance < 42.0 else 2))
+
+## Makes the close body beside the game. It stays until they are well away again,
+## so walking to and fro in front of somebody does not make it twice.
+func _lean_in() -> void:
+	if fine or _close or _closing >= 0 or _task >= 0 or _molding or _has_bones:
+		return
+	var parts := _parts()
+	var finest := _spend(parts)
+	if finest.is_empty():
+		return
+	_closing = WorkerThreadPool.add_task(func() -> void: _close_mesh = _mesh_of(_merge(parts, 0, finest)))
+	set_process(true)
+
+func _come_close() -> void:
+	WorkerThreadPool.wait_for_task_completion(_closing)
+	_closing = -1
+	if detail > 0 or _task >= 0 or _has_bones:
+		_close_mesh = null
+		return
+	_close = _mesh_node("BodyClose")
+	_close.mesh = _close_mesh
+	_close.skin = body.skin
+	_close_mesh = null
+	show_marks()
+	body.visible = false
+
+func _step_back() -> void:
+	if _closing >= 0:
+		WorkerThreadPool.wait_for_task_completion(_closing)
+		_closing = -1
+		_close_mesh = null
+	if _close:
+		_close.queue_free()
+		_close = null
+		body.visible = detail < 2
+
+## Which pieces to draw at their finest within CLOSE_BUDGET, the face first.
+func _spend(parts: Array) -> PackedStringArray:
+	var kit := PeopleKit.shared()
+	var left := CLOSE_BUDGET - triangles(0)
+	var out := PackedStringArray()
+	var wish := []
+	for part: Array in parts:
+		var piece: Dictionary = kit.pieces[part[0]]
+		var finest: int = piece.get("fine", -1)
+		if finest < 0:
+			continue
+		var plain := _cut(piece, 0)
+		var more: int = piece.lods[finest].index.size() - (piece.lods[plain].index.size() if plain >= 0 else 0)
+		var id: String = part[0]
+		var turn := 1 if piece.kind == "hair" else 3
+		if _head.pieces.has(id):
+			turn = 2 if id.ends_with("_fur") or id.ends_with("_light") else 0
+		wish.append([turn, more / 3, id])
+	wish.sort()
+	for w: Array in wish:
+		if w[1] <= left:
+			left -= w[1]
+			out.append(w[2])
+	return out
 
 func animate(delta: float, speed := 0.0) -> void:
 	_speed = lerpf(_speed, speed, minf(1.0, delta * 9.0))
@@ -343,18 +429,19 @@ func animate(delta: float, speed := 0.0) -> void:
 		clip = "run" if _speed > 2.8 else ("carry_walk" if activity == "carry" else "walk")
 		var g: Array = GAITS[clip]
 		# Strides lengthen as well as quicken, and long legs take fewer.
-		rate = g[1] * pow(_speed / (g[0] * _leg), 0.62)
+		rate = g[1] * pow(_speed / (g[0] * _leg), 0.8)
 	elif talking:
 		clip = activity if activity in OWN_WORDS else "sit_talk" if activity in SITTING else ("talk_both" if recipe.seed % 2 else "talk")
 	elif activity == "idle" and _build.family != "large" and fmod(_clock + recipe.seed * 3.1, 23.0) > 15.0:
 		clip = "idle_hands"
 	feet.grip = 0.0 if clip in SITTING else 1.0
+	feet.pace = _speed
 	if animation.current_animation != clip:
 		var low := (clip in LOW) != (animation.current_animation in LOW)
 		animation.play(clip, LOW_BLEND if low else CLIP_BLEND)
 	animation.speed_scale = rate
 	animation.advance(delta)
-	if detail == 0:
+	if detail <= 0:
 		_small_motions(delta)
 	if _tool.visible:
 		_place_tool()
@@ -442,7 +529,8 @@ func _small_motions(delta: float) -> void:
 	_blink -= delta
 	if _blink < -0.14:
 		_blink = 2.0 + fmod(_clock * 7.7, 3.5)
-	var shut := sin(clampf(-_blink / 0.14, 0.0, 1.0) * PI)
+	var lying := _lying()
+	var shut := maxf(lying, sin(clampf(-_blink / 0.14, 0.0, 1.0) * PI))
 	for lid in ["lid_l", "lid_r"]:
 		var hinge := Vector3.RIGHT
 		if _head.has("lid_rest"):  # eyes that look to the side close to the side
@@ -484,6 +572,24 @@ func _small_motions(delta: float) -> void:
 	var sway := sin(_clock * 1.7) * 0.02 + _speed * 0.03
 	_turn("hair_01", Quaternion(Vector3.RIGHT, -sway))
 	_turn("hair_02", Quaternion(Vector3.RIGHT, -sway * 1.6 - 0.02 * sin(_clock * 6.0) * minf(_speed, 2.0)))
+	if lying > 0.0 and _head.has("tail_pieces") and not _head.tail_pieces.is_empty():
+		_lay_tail(lying)
+
+## 1 for somebody flat on the ground, or in bed; 0 for anybody upright or seated.
+func _lying() -> float:
+	var hips := skeleton.get_bone_global_pose(_bones.pelvis).basis * skeleton.get_bone_global_rest(_bones.pelvis).basis.inverse()
+	return 1.0 - smoothstep(0.25, 0.55, hips.y.y / hips.y.length())
+
+## A tail has weight: beside somebody on the ground it lies on the ground.
+func _lay_tail(amount: float) -> void:
+	var from := skeleton.get_bone_global_pose(_bones.tail_01)
+	var way := (skeleton.get_bone_global_pose(_bones.tail_02).origin - from.origin).normalized()
+	var flat := Vector3(way.x, 0.0, way.z)
+	if flat.length() < 0.05:
+		return
+	var low := clampf(from.origin.y * 0.8, 0.0, 0.5)  # down from where it grows
+	from.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(way, (flat.normalized() + Vector3.DOWN * low).normalized()), amount)) * from.basis
+	skeleton.set_bone_global_pose(_bones.tail_01, from)
 
 ## The same number from 0 to 1 for as long as this glance lasts.
 func _chance(of: int) -> float:
@@ -671,7 +777,8 @@ func _parts() -> Array:
 
 ## The outfit on this body: paws, hooves and talons go bare instead of booted.
 func _worn() -> PackedStringArray:
-	var out := PackedStringArray(["bust"])
+	var stone := recipe.outfit.has("stone_core")  # there is no skin to show
+	var out := PackedStringArray([] if stone else ["bust"])
 	var bulky := false
 	for id in BULKY:
 		bulky = bulky or recipe.outfit.has(id)
@@ -680,9 +787,11 @@ func _worn() -> PackedStringArray:
 			id += "_over"
 		if _head.has("feet") and id in ["boots", "shoes", "shins"]:
 			continue
+		if id == "shins" and recipe.outfit.has("boots") and recipe.outfit.has("breeches"):
+			continue  # they meet inside the boot, and skin would show at its rim
 		out.append(id)
 	if _head.has("feet"):
-		out.append_array(["shanks", "feet_" + str(_head.feet)])
+		out.append_array(["feet_" + str(_head.feet)] if stone else ["shanks", "feet_" + str(_head.feet)])
 	out.append_array(_coat())
 	return out
 
@@ -716,10 +825,9 @@ func _merge_all() -> void:
 
 ## The sliders alone have moved: only the head is drawn again.
 func _merge_shapes() -> void:
-	_merged = [_mold(0), _mold(1)]
+	_merged = [_mold(_unshaped[0], 0), _mold(_unshaped[1], 1)]
 
-func _mold(level: int) -> Array:
-	var kept: Dictionary = _unshaped[level]
+func _mold(kept: Dictionary, level: int) -> Array:
 	var arrays: Array = kept.arrays.duplicate()  # shares everything but what is replaced here
 	var verts: PackedVector3Array = kept.arrays[Mesh.ARRAY_VERTEX].duplicate()
 	var normals: PackedVector3Array = kept.arrays[Mesh.ARRAY_NORMAL].duplicate()
@@ -738,12 +846,13 @@ func _mold(level: int) -> Array:
 		var from: Dictionary = _face if _head.pieces.has(id) else _on_hair
 		for shape: String in _wanted:
 			var moves: Array = from.get(shape, {}).get("pieces", {}).get(id, [])
-			if level >= moves.size():
+			var cut: int = span[3]
+			if cut >= moves.size():
 				continue
 			var amount: float = _wanted[shape]
-			var at: PackedInt32Array = moves[level][0]
-			var by := Transform3D(xf.basis * amount, Vector3.ZERO) * (moves[level][1] as PackedVector3Array)
-			var tilt := Transform3D(upright.basis * amount, Vector3.ZERO) * (moves[level][2] as PackedVector3Array)
+			var at: PackedInt32Array = moves[cut][0]
+			var by := Transform3D(xf.basis * amount, Vector3.ZERO) * (moves[cut][1] as PackedVector3Array)
+			var tilt := Transform3D(upright.basis * amount, Vector3.ZERO) * (moves[cut][2] as PackedVector3Array)
 			for k in at.size():
 				var i := base + at[k]
 				verts[i] += by[k]
@@ -755,7 +864,15 @@ func _mold(level: int) -> Array:
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	return arrays
 
-func _merge(parts: Array, level: int) -> Array:
+## Which of a piece's surfaces to use at a level: 0 near, 1 far; -1 for none.
+func _cut(piece: Dictionary, level: int) -> int:
+	var finest: int = piece.get("fine", -1)
+	if level == 0 and fine and finest >= 0:
+		return finest
+	return -1 if level >= piece.lods.size() or level == finest else level
+
+## `finest` names pieces to draw at their finest, for somebody who is only near for now.
+func _merge(parts: Array, level: int, finest := PackedStringArray()) -> Array:
 	var kit := PeopleKit.shared()
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -769,14 +886,15 @@ func _merge(parts: Array, level: int) -> Array:
 	var shaped := not _face.is_empty()
 	for part in parts:
 		var piece: Dictionary = kit.pieces[part[0]]
-		if level >= piece.lods.size():
+		var cut: int = piece.fine if finest.has(part[0]) else _cut(piece, level)
+		if cut < 0:
 			continue
-		var lod: Dictionary = piece.lods[level]
-		var shape: Array = part[1][level]
+		var lod: Dictionary = piece.lods[cut]
+		var shape: Array = part[1][cut]
 		var xf: Transform3D = part[2]
 		var base := verts.size()
 		if shaped and (_head.pieces.has(part[0]) or piece.kind == "hair" or piece.kind == "eye"):
-			spans.append([part[0], base, xf])
+			spans.append([part[0], base, xf, cut])
 		verts.append_array(xf * (shape[0] as PackedVector3Array))
 		normals.append_array(Transform3D(xf.basis.orthonormalized(), Vector3.ZERO) * (shape[1] as PackedVector3Array))
 		uvs.append_array(lod.uv)
@@ -834,8 +952,10 @@ func _merge(parts: Array, level: int) -> Array:
 	arrays[Mesh.ARRAY_CUSTOM2] = custom[2]
 	if not shaped:
 		return arrays
-	_unshaped.append({arrays = arrays, spans = spans, on_head = _on_head()})
-	var out := _mold(level)
+	var kept := {arrays = arrays, spans = spans, on_head = _on_head()}
+	var out := _mold(kept, level)
+	if finest.is_empty():
+		_unshaped.append(kept)
 	if level == 1 and not _molding:
 		_unshaped = []  # a passer-by whose face stays as it is
 	return out
@@ -857,10 +977,7 @@ func _show_mesh() -> void:
 	var skin := _skin()
 	var nodes := [body, _far]
 	for i in 2:
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _merged[i], [], {}, _format())
-		mesh.surface_set_material(0, material())
-		nodes[i].mesh = mesh
+		nodes[i].mesh = _mesh_of(_merged[i])
 		nodes[i].skin = skin
 	_merged = []
 	is_built = true
@@ -868,13 +985,21 @@ func _show_mesh() -> void:
 	show_marks()
 	body.visible = detail < 2
 	_far.visible = detail >= 2
+	if detail < 0:
+		_lean_in()
 	built.emit()
+
+static func _mesh_of(arrays: Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _format())
+	mesh.surface_set_material(0, material())
+	return mesh
 
 static func undead_material() -> ShaderMaterial:
 	if _dead_material == null:
 		_dead_material = ShaderMaterial.new()
 		_dead_material.shader = load("res://npc/people/people_undead.gdshader")
-		_dead_material.set_shader_parameter("paint", PeopleKit.paint())
+		PeopleKit.dress(_dead_material)
 	return _dead_material
 
 ## Everybody shares it, so a crowd is one shader and one texture.
@@ -882,7 +1007,7 @@ static func material() -> ShaderMaterial:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = load("res://npc/people/people.gdshader")
-		_material.set_shader_parameter("paint", PeopleKit.paint())
+		PeopleKit.dress(_material)
 	return _material
 
 func triangles(level := 0) -> int:
