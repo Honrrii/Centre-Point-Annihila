@@ -1,4 +1,5 @@
 # xvfb-run godot --script tests/run.gd -- camp_pictures <out_dir> [den,den] [hour]
+# With --fixed-fps 4: without a graphics card every frame costs seconds, drawn or not.
 # Pictures of the hostile camps with their people in them. Needs a renderer.
 extends Node
 
@@ -42,12 +43,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 			region.places._collect(9)
 		region.settle(at, eye.global_position)
-		print("settled ", Time.get_ticks_msec() / 1000)
 		den.wake()
-		if OS.has_environment("NO_FIRE"):
-			for f in den.find_children("*", "CampFire", true, false):
-				f.free()
-		print("awake ", Time.get_ticks_msec() / 1000)
 		for i in 90:
 			await get_tree().physics_frame
 		var n := 0
@@ -61,7 +57,6 @@ func _ready() -> void:
 			eye.look_at(to)
 			for i in 20:
 				await get_tree().physics_frame
-			print("drawing ", Time.get_ticks_msec() / 1000)
 			get_tree().paused = true
 			RenderingServer.render_loop_enabled = true
 			await get_tree().process_frame
