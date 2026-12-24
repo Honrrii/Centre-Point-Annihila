@@ -45,15 +45,12 @@ func _ready() -> void:
 	await ticks(3)
 	var args := OS.get_cmdline_user_args()
 	var part := args[1] if args.size() > 1 else ""
-	# Whoever lives nearby would join in: only the world part has them about.
-	var lonely := func(p: String) -> void:
-		frontier.set_physics_process(p in ["world", "defeat"])
-		if p not in ["world", "defeat"]:
-			frontier.clear()
 	for p in ["rows", "senses", "fight_people", "fight_dead", "fight_rest", "boss", "neutral", "record", "world", "defeat"]:
 		if part in ["", p]:
 			print(p)
-			lonely.call(p)
+			# Those who live near the glade stay out of single fights.
+			frontier.clear()
+			frontier.set_physics_process(p in ["world", "defeat"])
 			await call(p)
 	Engine.time_scale = 1.0
 	for f in get_tree().get_nodes_in_group(Fighter.GROUP):

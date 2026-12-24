@@ -57,6 +57,7 @@ func _ready() -> void:
 			await shoot(v[0])
 	elif part == "panel":
 		Progress.xp = 300
+		Progress.mastery = {&"longsword": 121, &"bow": 34, &"fists": 12, &"spear": 1600, &"shield": 27}
 		(market.hud.get_node("SkillsPanel") as SkillsPanel).open()
 		(market.hud.get_node("SkillsPanel") as SkillsPanel).plan_point(&"vitality")
 		await shoot("skills")

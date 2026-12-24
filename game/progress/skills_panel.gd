@@ -85,6 +85,8 @@ func _ready() -> void:
 		bar.custom_minimum_size = Vector2(190, 18)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.show_percentage = false
+		bar.add_theme_stylebox_override("background", HouseStyle.box(Color(1, 1, 1, 0.10), Color(HouseStyle.BRONZE, 0.6), 1))
+		bar.add_theme_stylebox_override("fill", HouseStyle.box(Color("a8782f")))
 		var count := _label("", 16)
 		count.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
