@@ -427,6 +427,7 @@ func _fight(delta: float) -> void:
 	var far := to.length()
 	var ahead := to / maxf(far, 0.01)
 	var skin: float = far - target.blow_radius()
+	var chases := _chases()
 	foe.yaw = _yaw_to(target.global_position)
 	foe.figure.look_toward(target.global_position + Vector3.UP * 1.4)
 	_wait -= delta
@@ -460,7 +461,7 @@ func _fight(delta: float) -> void:
 	if _warned >= 0.0:
 		_warned -= delta
 		if skin > _suits(_picked) * 0.9:
-			way = _steer(ahead) * minf(foe.kind.run, 1.6)
+			way = _steer(ahead) * (foe.kind.run if chases else minf(foe.kind.run, 1.6))
 		if _warned < 0.0:
 			_strike()
 		return
@@ -472,9 +473,17 @@ func _fight(delta: float) -> void:
 			_warned = _picked.warn
 			foe.effects.warn(foe.figure.warn_point(_picked.move), Fighter.is_big(_picked.move))
 		else:
-			way = _steer(ahead) * (foe.kind.run if skin > 5.0 else lerpf(foe.kind.walk, foe.kind.run, 0.55))
+			way = _steer(ahead) * (foe.kind.run if skin > 5.0 or chases else lerpf(foe.kind.walk, foe.kind.run, 0.55))
+		return
+	if chases and skin > float(temper.keep):
+		way = _steer(ahead) * foe.kind.run
 		return
 	_place(ahead, skin, delta)
+
+
+## Prey that runs is run down, not sized up.
+func _chases() -> bool:
+	return target is Animal and (target as Animal).state == Animal.FLEE
 
 
 ## Between attacks: just outside its reach, circling. A band and a pack spread
@@ -597,7 +606,12 @@ func _strike() -> void:
 	else:
 		_follow = 0
 		_cools[_picked.move.clip] = _picked.move.get("cool", 0.0)
-		ok = foe.fighter.use(_picked.move)
+		var move: Dictionary = _picked.move
+		if _chases():
+			# Taken at a run, or what flees is never there when it lands.
+			move = move.duplicate()
+			move.step = maxf(float(move.get("step", 0.0)), float(foe.kind.run) * float(move.from))
+		ok = foe.fighter.use(move)
 	if ok:
 		_wait = rng.randf_range(gap.x, gap.y) + float(_picked.move.time)
 	if foe.den:
