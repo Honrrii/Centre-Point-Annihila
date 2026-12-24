@@ -59,6 +59,10 @@ func _ready() -> void:
 	add_child(weather)
 	weather.law = look.get("weather", {})
 	weather.setup(hours)
+	mist = RegionMist.new()
+	mist.name = "Air"
+	add_child(mist)
+	mist.setup(self)
 	weather.call_up("", true)  # the sky is as it should be from the first frame
 	memory = LandMemory.new()
 	memory.name = "Memory"
@@ -126,6 +130,7 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 	growth.tend(eye, true)
 	growth.firm(at)
 	rocks.tend(at, true)
+	mist.follow(eye)
 	_light(eye)
 
 

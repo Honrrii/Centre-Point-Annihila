@@ -16,6 +16,7 @@ var land: RegionLand
 var places: RegionPlaces
 var growth: RegionGrowth
 var rocks: RegionRocks
+var mist: RegionMist
 var weather: RegionWeather
 var memory: RegionMemory
 var wildlife: Wildlife

@@ -62,6 +62,10 @@ func _ready() -> void:
 	weather.name = "Weather"
 	add_child(weather)
 	weather.setup(hours)
+	mist = RegionMist.new()
+	mist.name = "Air"
+	add_child(mist)
+	mist.setup(self)
 	memory = RegionMemory.new()
 	memory.name = "Memory"
 	add_child(memory)
@@ -118,6 +122,7 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 	growth.tend(eye, true)
 	growth.firm(at)
 	rocks.tend(at, true)
+	mist.follow(eye)
 	people.gather(eye, true)
 	hours.roofed = 0.0 if places.inside_of.is_empty() else 1.0
 	_light(eye)
