@@ -103,4 +103,4 @@ In the cloud container (4 threads of a Xeon at 2.1 GHz), without a graphics card
 - **bodies**: both ends of every proportion at once, standing to sprinting, feet at the ground.
 - **journey**: title, creation, Bellhaven, save, title, Continue, second journey, older and damaged saves.
 
-`TRAVELER=dwarf` in front of any test plays it as that people. CI plays the market, the outskirts and the fights as a dwarf and a strixis.
+`TRAVELER=dwarf` in front of any test plays it as that people. CI plays the market, the outskirts and the fights as a dwarf, a strixis, a lamia, a pangolin and a frog.

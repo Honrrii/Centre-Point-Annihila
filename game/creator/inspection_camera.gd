@@ -117,6 +117,8 @@ func _process(delta: float) -> void:
 	if avatar:
 		avatar.rotation.y = PI + _turn_now
 	var home: Vector3 = stage.stand.global_position if stage and stage.get("stand") else Vector3.ZERO
+	if avatar:
+		home.y += avatar.position.y * 0.9  # a jump stays in the picture, and still reads as one
 	var shape := get_viewport().get_visible_rect().size
 	var half := tan(deg_to_rad(_fov) * 0.5) * shape.x / maxf(shape.y, 1.0)
 	var aside := Vector3(-beside * half * _far, 0, 0)

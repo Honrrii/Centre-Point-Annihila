@@ -9,14 +9,15 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+import folk
 import hairs
 from form import around
 from heads import G
 from rast import tris, vnormals
 
 FUR, EAR, HORN = 9, 11, 12
-BUILDS = {"shaggy": ("lithe", "lean", "bear", "ox"), "short": ("sleek", "graceful"), "wool": ("graceful", "ox"), "feather": ("plumed",), "scale": ("scaled",), "fin": ("finned",)}
-COAT = {"lynx": "shaggy", "wolf": "shaggy", "bear": "shaggy", "highland": "shaggy", "otter": "short", "deer": "short", "ram": "wool", "strixis": "feather", "dragonborn": "scale", "aquatic": "fin"}
+BUILDS = {"shaggy": ("lithe", "lean", "bear", "ox"), "short": ("sleek", "graceful"), "wool": ("graceful", "ox"), "feather": ("plumed",), "scale": ("scaled",), "fin": ("finned",), "shingle": ("shingled", "shingled_man"), "wet": ("leaper", "leaper_man")}
+COAT = {"lynx": "shaggy", "wolf": "shaggy", "bear": "shaggy", "highland": "shaggy", "otter": "short", "deer": "short", "ram": "wool", "strixis": "feather", "dragonborn": "scale", "aquatic": "fin", "pangolin": "shingle", "frog": "wet"}
 CLAWED = ("lynx", "wolf", "bear", "otter", "strixis", "dragonborn", "aquatic")
 
 
@@ -144,6 +145,13 @@ MAKE = {
     "scale_arm": ("scale", "arm", HORN, 0.0, (1,), lambda f: fins(f, "lowerarm", ((0.02, 1.25), (0.20, 1.1), (0.38, 0.95), (0.55, 0.8), (0.71, 0.65)), -78, 0.034, 0.0125, point=1.5) + fins(f, "upperarm", ((0.70, 0.8), (0.87, 1.0)), -80, 0.032, 0.0125, point=1.5)),
     "scale_leg": ("scale", "leg", HORN, 0.0, (1,), lambda f: fins(f, "calf", ((0.54, 0.9), (0.70, 0.7)), -88, 0.032, 0.0125, point=1.5)),
     "fin_arm": ("fin", "arm", EAR, 0.95, (1,), lambda f: fins(f, "lowerarm", ((0.10, 1.0), (0.32, 1.15), (0.54, 0.9)), -80, 0.062, 0.030, point=0.6)),
+    "shingle_arm": ("shingle", "arm", "scale", 0.85, (1, 0.35), lambda f: folk.shingles(f, "lowerarm", (0.0, 0.17, 0.34, 0.51, 0.68, 0.84), 5, (-165, 55), 0.105, 0.012, 41) + folk.shingles(f, "upperarm", (0.60, 0.80), 5, (-160, 40), 0.115, 0.014, 42)),
+    "shingle_leg": ("shingle", "leg", "scale", 0.85, (1, 0.35), lambda f: folk.shingles(f, "calf", (0.52, 0.66), 7, (-180, 130), 0.120, 0.012, 43)),
+    "shingle_cuff": ("shingle", "cuff", "scale", 0.85, (1,), lambda f: folk.shingles(f, "lowerarm", (0.86,), 6, (-165, 75), 0.060, 0.010, 44)),
+    "shingle_hock": ("shingle", "hock", "scale", 0.85, (1,), lambda f: folk.shingles(f, "calf", (0.80,), 8, (-180, 180), 0.085, 0.012, 45)),
+    "shingle_foot": ("shingle", "always", "scale", 0.85, (1,), lambda f: folk.shingles(f, "calf", (0.88,), 8, (-180, 180), 0.070, 0.008, 46)),
+    "shingle_claws": ("shingle", "always", HORN, 0.0, (1,), lambda f: claws(f, 0.046, 0.0078, 0.62)),
+    "wet_pads": ("wet", "always", "pad", 0.95, (1,), folk.pads),
     "fin_leg": ("fin", "leg", EAR, 0.95, (1,), lambda f: fins(f, "calf", ((0.54, 1.1), (0.70, 0.9)), -88, 0.058, 0.030, point=0.6)),
 }
 
@@ -151,6 +159,7 @@ MAKE = {
 def write(pk, heads, builds, built):
     hair, parts, S = pk.layer("hair"), pk.layer("parts"), pk.S
     H = S // 2
+    own = pk.layer("folk")
     cell = {EAR: (H + 3, 3, H - 6), HORN: (3, H + 3, H - 6)}
 
     def add(name, slot, organic, lods, make, names):
@@ -173,9 +182,11 @@ def write(pk, heads, builds, built):
             lay, rect = hair, (0, 0, S)
             half = sum(len(p[0]) for p in first[0])
             ao = np.concatenate([hairs.openness(base, F[k], 0.1)[on] for k, on in ((0, slice(half)), (1, slice(half, None)))])
+        elif slot in folk.CELLS:  # what folk.py paints, in the colours of a coat
+            lay, rect, slot = own, folk.cell(S, slot), FUR
         else:
             lay, rect = parts, cell[slot]
-        rec = pk.add_piece(name, base, F[0], uv[0], W, "body", lay, rect, slot, lods, two=1 if slot == EAR else 0, organic=organic, ao=ao, fine=(F[1], uv[1], pk.most(F[1], 3000)) if slot == FUR else None)
+        rec = pk.add_piece(name, base, F[0], uv[0], W, "body", lay, rect, slot, lods, two=1 if slot == EAR else 0, organic=organic, ao=ao, fine=(F[1], uv[1], pk.most(F[1], 3000)) if F[1] else None)
         for bn in names:
             P = np.concatenate([p[0] for part in both(built[bn][0]) for p in part])
             builds[bn]["pieces"][name] = pk.shapes(rec, P, vnormals(P, every))
@@ -201,8 +212,8 @@ def pelt(P, fig, kind):
     f = P.reshape(-1, 3)
     size = fig.size
     val, best = np.full(len(f), 0.45), np.full(len(f), 9.0)
-    long = {"fur": 0.034, "feather": 0.030}[kind]
-    wide = {"fur": 0.013, "feather": 0.020}[kind]
+    long = {"fur": 0.034, "feather": 0.030, "shingle": 0.052}[kind]
+    wide = {"fur": 0.013, "feather": 0.020, "shingle": 0.034}[kind]
     for bone in ("upperarm", "lowerarm", "thigh", "calf"):
         for s in "lr":
             t, a, _, d = around(f, fig.J, bone, s)
@@ -211,10 +222,10 @@ def pelt(P, fig, kind):
             best[hit] = far[hit]
             nxt = {"upperarm": "lowerarm", "lowerarm": "hand", "thigh": "calf", "calf": "foot"}[bone]
             L = np.linalg.norm(fig.J[f"{nxt}_{s}"][0] - fig.J[f"{bone}_{s}"][0]) / size
-            wob = vn((f[hit][None] * 38 + 200).astype("f4"), 5)[0] - 0.5
+            wob = (vn((f[hit][None] * 38 + 200).astype("f4"), 5)[0] - 0.5) * (0.12 if kind == "shingle" else 1)
             y = t[hit] * L / long + 0.9 * wob
             n = max(6, round(2 * np.pi * 0.042 / wide))
-            x = a[hit] / 360 * n + 0.35 * (vn((f[hit][None] * 30 + 90).astype("f4"), 8)[0] - 0.5)
+            x = a[hit] / 360 * n + (0.04 if kind == "shingle" else 0.35) * (vn((f[hit][None] * 30 + 90).astype("f4"), 8)[0] - 0.5)
             out = np.full(hit.sum(), 0.40)
             for up in (0, 1):  # the row itself, then the one above that hangs over it
                 r = np.floor(y) - up
@@ -223,10 +234,12 @@ def pelt(P, fig, kind):
                 c = np.floor(u)
                 rnd = np.sin(c * 91.7 + r * 47.3) * 43758.5 % 1.0
                 e = np.abs(u - c - 0.5) * 2
-                edge = (1 - np.clip(k + 0.12 * (rnd - 0.5), 0, 1) ** (2.6 if kind == "fur" else 4.0)) * 1.02
+                edge = (1 - np.clip(k + 0.12 * (rnd - 0.5), 0, 1) ** (2.6 if kind != "feather" else 4.0)) * 1.02
                 on = e < edge
                 lit = 0.40 + 0.17 * np.sin(np.pi * np.clip(k, 0, 1)) + 0.12 * (1 - e) + 0.10 * (rnd - 0.5)
                 lit -= 0.20 * np.clip((e - edge + 0.16) / 0.16, 0, 1) + 0.16 * np.clip(0.30 - k, 0, 1) / 0.30
+                if kind == "shingle":  # a hard rim and a keel
+                    lit += 0.12 * np.exp(-((e / 0.10) ** 2)) + 0.12 * np.clip((e - edge + 0.20) / 0.10, 0, 1) - 0.10 * np.clip(0.45 - k, 0, 1)
                 if kind == "feather":
                     lit += 0.10 * np.exp(-((e / 0.10) ** 2)) - 0.05 * (np.sin((k * 9 + e * 3) * 2 * np.pi) > 0.3)
                 out = np.where(on, lit, out)

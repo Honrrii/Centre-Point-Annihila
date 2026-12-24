@@ -86,7 +86,7 @@ Pictures here come from the running game, drawn by software. Nobody has played t
 - A few specks of shirt still show at the shoulder of some coats and jerkins.
 - Cloth does not hang by itself: a cloak on somebody who has fallen keeps its shape.
 - Neighbours do not lead a turn with the head as the player does.
-- Lamia are still deferred, as decided.
+- Lamia were still deferred here. They came with [the new peoples](unfolding-peoples.md).
 
 ## Sources and licences
 

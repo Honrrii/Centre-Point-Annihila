@@ -99,6 +99,6 @@ func town(look: CharacterLook) -> void:
 	await shoot("armed")
 	combat.fighter.mortal = false
 	player.avatar.blow("fall_b", 0.1)
-	for t: Array in [["falling", 0.5], ["fallen", 1.2]]:
+	for t: Array in [["falling", 0.5], ["fallen", 0.4]]:
 		await wait(t[1])
 		await shoot(t[0])

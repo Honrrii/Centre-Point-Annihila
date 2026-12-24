@@ -1,19 +1,19 @@
 # The Unfolding World and The Living Landscape
 
-The two missions of 24 December 2026, joined on `claude/unfolding-world` (PR 19, on top of PR 15). This page is the way in: what there is, how to walk through it, what it costs and what is missing. It is still being joined; what is not in yet is said below.
+The two missions of 24 December 2026, joined on `claude/unfolding-world` (PR 19, on top of PR 15). This page is the way in: what there is, how to walk through it, what it costs and what is missing.
 
 Names, places, lines of speech and reasons for anything new are **proposals** until Honri agrees. Nothing here has been played by hand by its makers, and no frame rate has been measured on a graphics card.
 
 ## What there is
 
-| Part | In short | State | More |
+| Part | In short | State | Report |
 | --- | --- | --- | --- |
-| New lands | Aster Quay, Sylvaris and Varkhûl, reached by ship. Each keeps its own state; the saved game remembers which one you are in | Playable | [contracts](unfolding-world-contracts.md) |
-| Creatures and constructs | Five new constructs, one of them the first boss, and the lands' own animals | Playable | [unfolding-world-creatures.md](unfolding-world-creatures.md) |
+| New lands | Aster Quay, Sylvaris and Varkhûl, reached by ship, and a map on **N**. The world remembers each, and so does the saved moment | Three lands complete enough to play; 28 more are only on the chart | [lands.md](lands.md) |
+| Creatures and constructs | Five new constructs, one of them the first boss, and the lands' own animals | Complete; fairness of the boss unproven | [unfolding-world-creatures.md](unfolding-world-creatures.md) |
 | Camps | A lookout, a stronghold and a hunters' camp, laid out for whoever lives there | Complete in Bellhaven, none in the new lands | below |
 | Weapon mastery | 13 disciplines, learned from kills and training only | Complete; numbers are first guesses | [weapon-mastery.md](weapon-mastery.md) |
-| Species | The Lamia, with a serpent's movement of her own | Playable; feet of the body sliders being corrected | |
-| Landscape | Bellhaven's land reshaped, with layered ground and far mountains | Playable; the last rebuild with rock pieces is to come | |
+| New peoples | Lamia, Pangolin folk and Frog folk to play | Complete, but the pangolin and the frog borrow walking clips; names provisional | [unfolding-peoples.md](unfolding-peoples.md) |
+| Landscape | Bellhaven's land reshaped: rock set into it, old forests, streams that hold, valley mist | Complete; drawing cost being brought down | |
 | Placement | One set of rules for seating anything on any ground, and a checker | Complete | [placement.md](placement.md) |
 
 ## Camps
@@ -46,9 +46,9 @@ No file needs changing. Every place can also be walked to.
 10. Varkhûl's short cut leads to the first boss.
 11. Quit in another land and choose **Continue**. *You are where you left.*
 
-**The Lamia**
+**The new peoples**
 
-12. In the creator choose the Lamia, then walk a stair and turn sharply in town. *Her tail follows the way she came.*
+12. In the creator choose the Lamia, then walk a stair and turn sharply in town. *Her tail follows the way she came.* Then Pangolin folk and Frog folk; [their page](unfolding-peoples.md) says what to try.
 
 ## What it costs
 

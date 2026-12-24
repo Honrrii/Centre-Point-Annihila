@@ -66,7 +66,7 @@ done
 for part in ground rocks woods air settings; do
 	run "landscape_$part" 400 --headless --fixed-fps 60 --script tests/run.gd -- landscape "$part"
 done
-for body in dwarf strixis lamia bear; do
+for body in dwarf strixis lamia pangolin frog bear; do
 	TRAVELER=$body run "landscape_paths_$body" 400 --headless --fixed-fps 60 --script tests/run.gd -- landscape paths
 done
 # Every door and room: the rules, what is remembered, and a walk through each.
@@ -78,7 +78,7 @@ for part in record controls screen haste bodies journey; do
 	run "creator_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- creator "$part"
 done
 run creator_speed 120 --headless --script tests/run.gd -- creator_speed 4
-for who in dwarf strixis lamia; do
+for who in dwarf strixis lamia pangolin frog; do
 	export TRAVELER=$who
 	run "market_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- market
 	run "outskirts_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- outskirts
@@ -108,6 +108,11 @@ done
 # What lives in the lands across the sea has ground that suits it.
 for land in aster_quay sylvaris varkhul; do
 	run "land_life_$land" 300 --headless --fixed-fps 60 --script tests/run.gd -- land_life "$land"
+done
+# The lands themselves: the chart, sailing, what is kept, the map, and the player
+# on foot from each landing to every place in it.
+for part in atlas voyage moment map edge stands folk walk_aster walk_sylvaris walk_varkhul; do
+	run "lands_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- lands "$part"
 done
 run assets 600 --headless --script tests/run.gd -- assets
 run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd

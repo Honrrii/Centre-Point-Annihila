@@ -25,7 +25,7 @@ uniform vec2 beach = vec2(-900., -899.);
 /** Metres up where bare stone begins, and where snow does. */
 uniform float bare_from = 56.;
 uniform float snow_from = 104.;
-/** How far paving keeps bare rock off itself where the whole land is bare. */
+/** 1 where the whole land is bare: rock also lies open on level ground, and paving keeps it off itself. */
 uniform float paved = 0.;
 uniform vec3 paving = vec3(1.);
 /** Moss on the ledges of bare rock. */
@@ -225,7 +225,7 @@ void fragment() {
 	lay(colour, relief, COBBLE, p * .47, mix(vec3(.62, .57, .52), vec3(.86, .78, .66), n2) * (.9 + .2 * n1) * paving, map.r + (n3 - .5) * .12, .08);
 
 	// Bare rock where it is steep or high, with its own rubble round it.
-	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .12) + smoothstep(bare_from, bare_from + 44., world.y + 40. * (n1 - .5) + 30. * (country - .5)) * smoothstep(.02, .14, steep + (n2 - .5) * .06);
+	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .12) + smoothstep(bare_from, bare_from + 44., world.y + 40. * (n1 - .5) + 30. * (country - .5)) * mix(smoothstep(.02, .14, steep + (n2 - .5) * .06), 1., paved);
 	bare *= 1. - paved * smoothstep(.4, .7, max(max(more.r, map.r), map.g * .8));
 	float loose = max(live.g, smoothstep(.10, .22, steep + (n2 - .5) * .1) * smoothstep(.0, .5, live.g + live.b * .4 + (n1 - .4)) * .8);
 	lay(colour, relief, SCREE, p * .4, mix(vec3(.8, .78, .78), vec3(1.05, .98, .88), n1) * tint_scree, loose * (1. - max(map.r, more.r)) + (n3 - .5) * .35, .2);

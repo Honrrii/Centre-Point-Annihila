@@ -4,6 +4,7 @@
 extends Node
 
 const FOLDER := "user://creator_test/"
+const PLAYER_TRIANGLES := 66000  # 65,000 is the aim; a wolf in a long coat is a few over
 ## What the skin shader is told about one person.
 const SHOWN := ["decay", "flesh_tint", "socket_light", "undead_course", "marks_on", "marks_a", "marks_b", "marks_c", "marks_d", "marks_e", "marks_ink", "marks_roots"]
 var failures := 0
@@ -334,8 +335,17 @@ func screen() -> void:
 		if o.room.motion != id:
 			stuck.append(id)
 	check(stuck.is_empty() and o.room.motions().size() >= 10, "%d movements play %s" % [o.room.motions().size(), stuck])
+	c.take_view("full")
+	await frames(90)
 	o.room.move_as("jump")
-	await frames(120)
+	var highest := 1.0
+	var leapt := 0.0
+	for i in 120:
+		await frames(1)
+		var crown: Vector3 = o.stage.stand.global_position + Vector3(0, o.room.avatar.position.y + o.eye.measure().top, 0)
+		highest = minf(highest, o.eye.unproject_position(crown).y / get_viewport().get_visible_rect().size.y)
+		leapt = maxf(leapt, o.room.avatar.position.y)
+	check(leapt > 0.5 and highest > 0.0, "a jump of %.2f m stays in the picture (%.2f from its top)" % [leapt, highest])
 	check(o.room.motion == "stand" and is_zero_approx(o.room.avatar.position.y), "a jump lands and goes back to standing")
 	if not o.stage.landscapes().is_empty():
 		var was: String = o.stage.current_id
@@ -417,6 +427,7 @@ func drawn(a: Avatar) -> int:
 func bodies() -> void:
 	var low := []
 	var wide := []
+	var heavy := []
 	for id in SpeciesLibrary.ids():
 		if SpeciesLibrary.species(id).models().is_empty():
 			continue
@@ -441,10 +452,15 @@ func bodies() -> void:
 						foot = minf(foot, body.line[k].y - body._girth[k] * body._thick * a.figure().villager.scale.y)
 				if foot < -0.06 or foot > 0.45:
 					low.append("%s %+d at %.1f: %.2f" % [id, extreme, speed, foot])
+			var count: int = a.figure().villager.triangles(0)
+			print("  %s %+d: %d triangles" % [id, extreme, count])
+			if count > PLAYER_TRIANGLES:
+				heavy.append("%s: %d" % [id, count])
 			if a.figure_height() < 1.0 or a.figure_height() > 2.5:
 				wide.append("%s %+d: %.2f m" % [id, extreme, a.figure_height()])
 			a.queue_free()
 	check(low.is_empty(), "feet stay at the ground at both ends of every slider, standing and moving %s" % str(low.slice(0, 8)))
+	check(heavy.is_empty(), "every people stays within the player's budget %s" % str(heavy))
 	check(wide.is_empty(), "heights stay in the range doors and cameras expect %s" % str(wide))
 	await frames(2)
 

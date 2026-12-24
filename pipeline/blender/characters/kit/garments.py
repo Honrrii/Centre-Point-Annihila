@@ -451,23 +451,31 @@ def _satchel(f):
 @grid_piece("strap", "drape", 3, 30, 4, True, None)
 def _strap(f, us, ts):
     """Across the body, from the right shoulder to the satchel on the left hip."""
-    top = np.array([-0.085 * f.size, f.neck[1] - 0.015 * f.size, f.chest[2]])
+    wide = f.ring(np.pi, f.neck[1] + 0.03 * f.size)  # beside the neck, however thick that is
+    top = np.array([-max(0.085 * f.size, wide + 0.026 * f.size), f.neck[1] - 0.015 * f.size, f.chest[2]])
     low, _ = on_waist(f, 0.0, -0.05, 0.0)
     c = (top + low) / 2
-    ax = (top - low) / np.linalg.norm(top - low)
-    P = np.zeros((len(us), 4, 3))
+    L = np.linalg.norm(top - low) / 2
+    ax = (top - low) / (2 * L)
     side = np.cross(ax, [0, 0, 1.0])
-    for i, u in enumerate(us):
-        a = u * 2 * np.pi
-        d = ax * np.cos(a) + np.array([0, 0, 1.0]) * np.sin(a)
-        L = np.linalg.norm(top - low) / 2
-        far = c + ax * np.cos(a) * L * 1.12 + np.array([0, 0, 1.0]) * np.sin(a) * 0.42 * f.size
-        q = f.ray(far, c + ax * np.cos(a) * L * 0.80)
-        q = q if q is not None else far
-        o = q + (far - c) / np.linalg.norm(far - c) * 0.036 * f.size
-        for j, (w, h) in enumerate(((-0.017, -0.006), (-0.015, 0.004), (0.015, 0.004), (0.017, -0.006))):
-            P[i, j] = o + side * w * f.size + (far - c) / np.linalg.norm(far - c) * h * f.size
-    return P
+    O = []
+    for a in np.linspace(0, 2 * np.pi, 240, endpoint=False):
+        out = ax * np.cos(a) * L * 1.12 + np.array([0, 0, 1.0]) * np.sin(a) * 0.42 * f.size
+        q = f.ray(c + out, c + ax * np.cos(a) * L * 0.80)
+        q = q if q is not None else c + out
+        O.append(q + out / np.linalg.norm(out) * (0.036 - 0.008 * max(np.cos(a), 0) ** 4) * f.size)
+    O = np.array(O)
+    # laid out evenly along its length, so it bends over the shoulder instead of folding there
+    for _ in range(12):
+        O = 0.5 * O + 0.25 * (np.roll(O, 1, 0) + np.roll(O, -1, 0))
+    O = np.vstack([O, O[:1]])
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(O, axis=0), axis=1))]
+    O = np.stack([np.interp(np.asarray(us) * s[-1], s, O[:, k]) for k in range(3)], 1)
+    run = np.roll(O, -1, 0) - np.roll(O, 1, 0)
+    N = np.cross(side, run)
+    N /= np.linalg.norm(N, axis=1, keepdims=True)
+    N *= np.sign(((O - c) * N).sum(1))[:, None]
+    return np.stack([O + side * w * f.size + N * h * f.size for w, h in ((-0.017, -0.006), (-0.015, 0.004), (0.015, 0.004), (0.017, -0.006))], 1)
 
 
 @functools.lru_cache(None)

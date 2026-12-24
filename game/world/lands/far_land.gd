@@ -12,6 +12,7 @@ const EDGE := 12.0  # metres short of the last ground where the traveler turns b
 
 var sound: LandSound
 var colossus: RegionColossus
+var folk: LandFolk
 var sea: LandSea
 var harbor: Harbor
 var build_ms := 0.0
@@ -68,6 +69,10 @@ func _ready() -> void:
 	add_child(memory)
 	memory.sky = weather.word
 	memory.setup(self)
+	folk = LandFolk.new()
+	folk.name = "Folk"
+	add_child(folk)
+	folk.setup(self)
 	wildlife = Wildlife.new()
 	wildlife.name = "Wildlife"
 	add_child(wildlife)
@@ -88,6 +93,7 @@ func _ready() -> void:
 	World.arrive(id)
 	harbor = Harbor.new(self, _v3(bank.plan.harbor))
 	add_child(harbor)
+	level.hud.add_child(WorldMap.new(self))
 	for n: Array in bank.plan.get("notes", []):
 		add_child(LandNote.new(self, n))
 	settle(level.player.global_position)
@@ -109,6 +115,10 @@ func treasures() -> Array:
 
 func landing() -> Array:
 	return bank.plan.landing
+
+
+func harbor_at() -> Vector3:
+	return Vector3(bank.plan.harbor[0], 0.0, bank.plan.harbor[1])
 
 
 func settle(at: Vector3, eye := Vector3.INF) -> void:

@@ -63,7 +63,9 @@ g.path("ridge_way", [(-26, -118), (-74, -98), (-124, -92), (-172, -78), (-200, -
 g.path("east_way", [(72, -10, 6.6), (98, -16), (126, -30), (160, -26), (196, -20), (232, -12), (256, -4)], 3.0, "soil", .32)
 g.path("beach_way", [(196, -20), (210, 6), (202, 30), (206, 46, 1.6)], 2.2, "soil", .36)
 g.path("light_way", [(-70, 26, QUAY), (-84, 40, 2.6), (-92, 66), (-99, 92), (-108, 104)], 3.0, "cobble", .32)
-g.path("mole_way", [(72, 26, QUAY), (88, 46, 2.4), (100, 72), (112, 98, 2.4), (110, 112, QUAY)], 3.0, "cobble", .32)
+g.path("mole_way", [(72, 26, QUAY), (88, 46, 2.4), (100, 72), (112, 98, 2.4), (109, 112, QUAY), (104, 118.5, QUAY)], 3.0, "cobble", .32)
+for x, z in ((110, 111), (108.5, 114), (106.5, 117), (106, 120)):  # firm ground onto the mole
+    g.level(g.disc(x, z, 4.), QUAY, 6)
 light_y = float(g.at(-110, 106))
 g.level(g.disc(-113, 108, 9), light_y, 5, "flag")
 
@@ -195,6 +197,19 @@ g.scatter("reeds", (np.hypot(X - 170, Z - 58) < 24) * (g.h < 2.4) * 1., 90, (.6,
 
 # --- What the game asks of the place --------------------------------------------------------------------
 g.plan.update({
+    # x, z, turn, what, trade, species, age, from, till, and for strollers the other end. Nobody has a name yet.
+    "folk": [
+        [-18, 28.5, 90, "carry", "deckhand", "bear", 34, 5, 20], [31.5, 29, 200, "carry", "porter", "otter", 29, 5, 19], [16, 26, 270, "look_out", "sailor", "human", 47, 6, 23],
+        [-24, 64, 180, "fish", "fisher", "otter", 61, 5, 12], [30, 64, 180, "fish", "fisher", "human", 38, 14, 21], [58, 52, 180, "fish", "fisher", "aquatic", 25, 5, 18],
+        [-56, 19, 0, "work_counter", "seller", "lynx", 44, 7, 19], [-40, 19, 0, "work_counter", "merchant", "dwarf", 52, 7, 19], [14, 15, 0, "work_counter", "seller", "elf", 33, 7, 19], [46, 19, 0, "work_counter", "seller", "strixis", 40, 7, 19],
+        [-54, 24, 180, "talk", "resident", "human", 31, 8, 21], [-52.6, 24.6, 130, "talk", "resident", "deer", 28, 8, 21],
+        [64, 29, 180, "work_hammer", "sailmaker", "wolf", 50, 7, 18], [-62, 28.9, 180, "sit", "resident", "dwarf", 70, 9, 22],
+        [6.5, -31.5, 180, "idle", "resident", "highland", 40, 6, 21], [2, -66, 180, "read", "pilot", "strixis", 58, 8, 20], [-103, 99, 200, "talk", "keeper", "human", 66, 0, 24],
+        [-70, 24.6, 270, "idle", "resident", "lynx", 27, 7, 22, 70, 24.6], [68, 10.4, 90, "idle", "courier", "wolf", 23, 6, 21, -66, 10.4], [0, 6, 0, "idle", "sailor", "human", 36, 7, 24, 0, -52],
+        [-60, -12, 270, "idle", "resident", "elf", 45, 8, 21, 58, -12],
+    ],
+    "sayings": ["Ring the bell at the west pier and somebody sails.", "The breakwater is dry all the way out, if you mind the last stone.", "Up the steps for the Pilots' Hall. Mind the last flight.", "The pines are a quiet walk, if the pines leave you quiet.",
+                "Sylvaris takes a day under sail. Varkhûl takes longer and feels it.", "If the light hums, that's the wind. If it stops, that's also the wind.", "There is an old arcade west of the town. Nobody here built it."],
     "quay": [22, QUAY, 27, 5], "harbor": [-14.5, 32.2, 180], "landing": [-24, 60, 0, QUAY], "words": "Aster Quay, the free port",
     "rests": [["the lodging above the quay in Aster Quay", -41, 12.6, 0]],
     "edge": "Open sea. Only a ship goes further.",

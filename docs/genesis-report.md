@@ -23,7 +23,6 @@ State of branch `claude/project-thread-4vram9`, 23 December 2026. How it works a
 | Missing | What it needs | From whom |
 | --- | --- | --- |
 | Voices | Recordings, a few short lines each. The page appears with the first one | Honri: which voices, and how they may be made |
-| Lamia | A serpentine skeleton, model, movement and fighting clips of her own | Characters work. Deferred by Honri |
 | Dragonborn, Abyssal | A dark iridescent scale material | Characters work |
 | Liora's undead skull | Following her new face sliders | Characters work |
 | Sharper lands | The same 22 paintings at 3840 x 1646 or larger, exported again and not newly made. Optional | Honri |

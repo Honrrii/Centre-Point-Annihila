@@ -1,6 +1,7 @@
 # godot --headless --fixed-fps 60 --script tests/run.gd -- serpent
 # The body of a people without legs: that it lies on what is under it, goes where
 # she went, keeps its length and never folds, through everything the player can do.
+# Also the tails that lie on the ground: see HeavyTail.
 # With a renderer: -- serpent pictures <folder> [species:preset]
 extends Node
 
@@ -34,6 +35,8 @@ func _ready() -> void:
 		if data.has("serpent"):
 			await _all(build)
 	_dressed()
+	for species: String in SpeciesLibrary.playable():
+		_tailed(species)
 	print("SERPENT " + ("OK" if _failed == 0 else "%d FAILED" % _failed))
 	get_tree().leave(0 if _failed == 0 else 1)
 
@@ -144,7 +147,7 @@ func _go(seconds: float, ahead: float, right := 0.0, turn := 0.0, see := true) -
 		_who.global_position += Vector3(way.x, 0, way.z) * DELTA
 		var hit := _who.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_who.global_position + Vector3.UP * 0.6, _who.global_position + Vector3.DOWN * 3, 1))
 		_who.global_position.y = lerpf(_who.global_position.y, hit.position.y if hit else 0.0, 0.25)
-		var before := _who.villager.serpent.line.duplicate()
+		var before := _who.villager.serpent.line.duplicate() if _who.villager.serpent else PackedVector3Array()
 		_who.animate(DELTA, _going.length(), false)
 		if see:
 			_see(before, _going.length() + absf(turn) * 0.6)
@@ -290,7 +293,8 @@ func _pictures(who: String) -> void:
 	_body(look)
 	_who.position = Vector3(0, 0, 12)
 	await get_tree().physics_frame
-	_who.villager.serpent.settle()
+	if _who.villager.serpent:
+		_who.villager.serpent.settle()
 	_go(3.0, 0.0, 0, 0, false)
 	await _shoot("stand_front", 0.35, 5.0)
 	await _shoot("stand_back", 2.6, 5.0)
@@ -361,6 +365,39 @@ func _pictures(who: String) -> void:
 		_who.position = Vector3(0, 0, 14)
 		_go(3.0, 0.0, 0, 0, false)
 		await _shoot("undead_%d" % (stage * 100), 0.5, 5.0)
+
+
+## A tail with weight stays on top of the ground, keeps up, and never leaps.
+func _tailed(species: String) -> void:
+	var look := CharacterLook.of(species)
+	if not PeopleKit.shape("heads", look.value("face")).has("tail_line"):
+		return
+	print("-- the tail of ", species)
+	for size: float in [-1.0, 1.0]:
+		for id in ["tail_length", "tail_size", "height"]:
+			look.set_value(id, size)
+		_body(look)
+		var body := _who.villager.skeleton
+		var last := body.find_bone("tail_05")
+		var under := 0.0
+		var lifted := 0.0
+		var quick := 0.0
+		_who.position = Vector3(0, 0, 14)
+		_go(1.0, 0.0, 0, 0, false)
+		var was := body.global_transform * body.get_bone_global_pose(last).origin
+		for step: Array in [[1.0, 0.0, 0.0, 0.0, ""], [2.0, 1.5, 0.0, 0.0, ""], [1.5, 7.0, 0.0, 0.8, ""], [1.0, 0.0, 0.0, 3.1, ""], [1.0, -1.6, 0.0, 0.0, ""], [2.5, 0.0, 0.0, 0.0, "sit_ground"], [1.0, 0.0, 0.0, 0.0, ""], [2.5, 0.0, 0.0, 0.0, "sit"], [2.0, 0.0, 0.0, 0.0, ""]]:
+			_who.perform(step[4])
+			for f in int(step[0] / DELTA):
+				_go(DELTA * 1.01, step[1], step[2], step[3], false)
+				var end := body.global_transform * body.get_bone_global_pose(last).origin
+				under = minf(under, end.y)
+				quick = maxf(quick, end.distance_to(was) / DELTA - _going.length())
+				was = end
+		lifted = was.y
+		check(under > -0.02, "it stays out of the ground (%.1f cm at worst)" % (under * 100))
+		if size > 0.0:  # the shortest one does not reach down
+			check(lifted < 0.16, "it lies down again when they stand still (%.1f cm up)" % (lifted * 100))
+		check(quick < 7.0, "it swings and never leaps (%.1f m/s faster than they go)" % quick)
 
 
 ## `turn` is how far round from her face, `up` radians above the level.
