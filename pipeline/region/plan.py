@@ -120,8 +120,8 @@ GLADE = (-430, 46, 24, 20)
 # the last lets the ranger's lodge down to the path.
 CLEARINGS = [(-430, 46, 24, 27.0), (-462, 82, 12), (-470, -110, 12), (-330, -40, 12), (-240, 20, 12), (-264, -182, 24, 35.0)]
 
-# Level floors for camps: x, z, radius, flat to about 0.4 m. Those who live there are in game/foes.
-CAMPS = [(-442, -4, 19), (-289, 6, 12), (-414, 70, 11)]
+# Level floors for camps and for constructs that keep a round: x, z, radius, flat to about 0.4 m.
+CAMPS = [(-442, -4, 19), (-289, 6, 12), (-414, 70, 11), (-317, -26, 8), (-258, -15, 9)]
 
 # --- Buildings: (piece, x, z, yaw degrees). Fronts face +z (south) before turning.
 # A piece name ending in _o opens: its door stands open and it has rooms inside.

@@ -51,6 +51,8 @@ uniform bool far_mapped = true;
 
 const float FLAG = 17., FURROW = 22., MOSS = 24., SCREE = 25., MUD = 26., HEATH = 28., CLOVER = 29., NEEDLES = 31.;
 
+#include "turf.gdshaderinc"
+
 #ifndef ROCK_PIECE
 float raised(ivec2 at) {
 	return texelFetch(heights, at, 0).r;
@@ -128,6 +130,16 @@ void face_of_rock(inout vec3 stone, inout vec3 bump, vec2 q, float k, float near
 	vec2 u = q * vec2(.125, .15);
 	vec3 fine = textureGrad(surface_colour, vec3(u, layer_rock), dFdx(u), dFdy(u)).rgb;
 	vec3 fine_bump = textureGrad(surface_relief, vec3(u, layer_rock), dFdx(u), dFdy(u)).rgb;
+	// Within a few steps, the grain of the stone itself.
+	vec2 grain = abs(dFdx(q)) + abs(dFdy(q));
+	float tight = 1. - smoothstep(.006, .022, max(grain.x, grain.y));
+	if (tight > .01) {
+		vec2 v = mat2(vec2(.8, .6), vec2(-.6, .8)) * q * .61;
+		vec3 speck = textureGrad(surface_colour, vec3(v, layer_rock), dFdx(v), dFdy(v)).rgb;
+		vec3 speck_bump = textureGrad(surface_relief, vec3(v, layer_rock), dFdx(v), dFdy(v)).rgb;
+		fine *= mix(1., .35 + 2.1 * dot(speck, vec3(.33)) / max(dot(fine, vec3(.33)) + .12, .1) * .55, tight * .75);
+		fine_bump = mix(fine_bump, vec3((fine_bump.rg + speck_bump.rg) * .5, fine_bump.b * .5 + speck_bump.b * .5), tight * .8);
+	}
 	stone += k * mix(broad, fine * (.38 + broad * 1.7), near * .8);
 	bump += k * mix(broad_bump, vec3((fine_bump.rg + broad_bump.rg) * .5, fine_bump.b * .6 + broad_bump.b * .4), near);
 }
@@ -175,9 +187,7 @@ void fragment() {
 	vec3 relief = texture(surface_relief, vec3(uv, layer_grass)).rgb;
 	vec3 wide = texture(surface_colour, vec3(mat2(vec2(.8, .6), vec2(-.6, .8)) * p * .11, layer_grass)).rgb;
 	colour = mix(wide, colour, .35 + .4 * close);
-	vec3 mood = mix(vec3(.80, .98, .62), vec3(1.42, 1.18, .60), smoothstep(.35, .85, n1 * .7 + n2 * .3));
-	mood = mix(mood, vec3(.62, .84, .60), smoothstep(.62, .3, n2) * .55);
-	mood = mix(mood, mood * mix(vec3(.80, .93, .86), vec3(1.16, 1.06, .82), country), .8 * smoothstep(0., .1, live.r + live.b));
+	vec3 mood = turf_mood(n1, n2, country, live.r + live.b);
 	colour *= mood * (.82 + .36 * n3) * tint_grass;
 
 	colour = mix(colour, turf.rgb * (.35 + 1.6 * dot(colour, vec3(.33))) * (.8 + .4 * n2), turf.a);

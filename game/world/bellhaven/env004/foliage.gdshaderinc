@@ -32,6 +32,7 @@ float field(vec2 p) {
 #include "../region/meadow.gdshaderinc"
 #endif
 
+#ifndef SWARD
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 #ifdef MEADOW
@@ -56,6 +57,9 @@ void vertex() {
 	if (dot(INSTANCE_CUSTOM.rgb, vec3(1.)) < .001) {
 		plant_tint = COLOR.rgb;
 	}
+#ifdef MEADOW
+	if (habit < 2) plant_tint *= vec3(.84, 1.14, .86);  // nearer the turf they stand in
+#endif
 	float age = field(origin.xz * .21) - .5;
 	plant_tint *= (1. + vec3(.3, .02, -.2) * age) * cloud_shade(world.xz);
 }
@@ -82,3 +86,4 @@ void fragment() {
 	AO_LIGHT_AFFECT = .35;
 	BACKLIGHT = ALBEDO * translucency * vec3(1.1, .95, .5) * deep;
 }
+#endif

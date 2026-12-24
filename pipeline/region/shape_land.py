@@ -407,6 +407,11 @@ for name, half, kind, pts in ROADS:
                 if not fixed[j]:
                     ys[j] = np.clip(ys[j], ys[n] - lim, ys[n] + lim)
     ys = np.where(fixed, y, ys)
+    # Where a path crosses the stream its banks come up to the water, not the other way round.
+    gap = np.hypot(line[:, None, 0] - stream[None, :, 0], line[:, None, 1] - stream[None, :, 1])
+    for j in np.flatnonzero((gap.min(1) < 6) & ~fixed):
+        need = stream_y[gap[j].argmin()] + .6
+        ys = np.where(fixed, ys, np.maximum(ys, need - lim * np.maximum(np.abs(np.arange(len(ys)) - j) - 1, 0)))
     d, i = near(line, 62)
     on = np.isfinite(d) & (d < 60)
     road_d[kind] = np.minimum(road_d[kind], np.where(on, d - half, 1e3))
@@ -422,6 +427,11 @@ for name, half, kind, pts in ROADS:
 
 for place in CLEARINGS[:5]:  # paths cross these without a cutting
     h = lerp(h, settle(h, *place[:3]), .8)
+
+# Whatever was graded beside it, the stream keeps banks that hold its water.
+d, i = near(stream, 9)
+d = np.where(np.isfinite(d), d, 99)
+h = np.where((d > 2.1) & (d < 9), np.maximum(h, stream_y[i] + .3 * s(2.1, 3, d) - .1 - .55 * np.maximum(d - 5, 0)), h)
 
 # Level floors for camps, falling away gently: x, z, radius.
 for x, z, r in CAMPS:
