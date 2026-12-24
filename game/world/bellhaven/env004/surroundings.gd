@@ -365,6 +365,8 @@ func _soft_dot() -> GradientTexture2D:
 
 
 func _billboard(size: float, colour: Color, glow := 0.0) -> QuadMesh:
+	if _dot == null:
+		_dot = _soft_dot()
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_texture = _dot
@@ -391,7 +393,6 @@ var _smoke_rule: ParticleProcessMaterial
 
 func _smoke(at: Vector3, weight := 1.0) -> void:
 	if _smoke_look == null:
-		_dot = _soft_dot()
 		_smoke_look = _billboard(1.0, Color(0.80, 0.80, 0.82, 0.34))
 		_smoke_rule = ParticleProcessMaterial.new()
 		_smoke_rule.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE

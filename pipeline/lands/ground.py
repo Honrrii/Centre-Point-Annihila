@@ -237,7 +237,7 @@ class Ground:
         bank = lvl + .3 + np.maximum(e - w, 0) * .22
         cut = lvl + .35 + np.maximum(e - w - 1, 0) * gorge
         h = np.where(e > w, np.minimum(self.h, np.maximum(cut, bank)), self.h)
-        h = np.where((e > w) & (e < w + 5), np.maximum(h, lerp(lvl + .3, h, smooth(1.5, 5, e - w))), h)  # what holds the water in
+        h = np.where((e > w) & (e < w + 5) & (self.h > SEA + 1.2), np.maximum(h, lerp(lvl + .3, h, smooth(1.5, 5, e - w))), h)  # what holds the water in
         h = np.where(e <= w, bed, h)
         self.h = np.where(far, self.h, h)
         self.fresh_d = np.minimum(self.fresh_d, np.where(far, 99, d - w))
@@ -390,7 +390,7 @@ class Ground:
 
     def far_at(self, x, z):
         fx0, fz0, g = self.far
-        return map_coordinates(g, [(np.asarray(z, float) - fz0) / FAR_STEP, (np.asarray(x, float) - fx0) / FAR_STEP], order=1)
+        return map_coordinates(g, [np.atleast_1d(np.asarray(z, float) - fz0) / FAR_STEP, np.atleast_1d(np.asarray(x, float) - fx0) / FAR_STEP], order=1)[0]
 
     # --- writing it down ----------------------------------------------------------------------------
 

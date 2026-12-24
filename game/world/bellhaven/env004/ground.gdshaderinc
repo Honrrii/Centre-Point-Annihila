@@ -46,10 +46,12 @@ void lay(inout vec3 colour, inout vec3 relief, float layer, vec2 uv, vec3 tint, 
 #ifdef REGION
 #include "../region/region_ground.gdshaderinc"
 #define EARTH earth
+#define PAVING paving
 #define BARE_FROM bare_from
 #define SNOW_FROM snow_from
 #else
 #define EARTH 1.
+#define PAVING 1.
 #define BARE_FROM 52.
 #define SNOW_FROM 104.
 #endif
@@ -103,12 +105,15 @@ void fragment() {
 	lay(colour, relief, SOIL, p * .7 + 3., pale * 1.15, map.a + (n3 - .5) * .25, .14);
 #ifdef REGION
 	plough(colour, relief, p, more, n2, n3, close);
-	lay(colour, relief, FLAG, p * .3, mix(vec3(.98, .92, .82), vec3(1.12, 1.08, 1.), n2), more.r + (n3 - .5) * .1, .07);
+	lay(colour, relief, FLAG, p * .3, mix(vec3(.98, .92, .82), vec3(1.12, 1.08, 1.), n2) * paving, more.r + (n3 - .5) * .1, .07);
 #endif
-	lay(colour, relief, COBBLE, p * .47, mix(vec3(.62, .57, .52), vec3(.86, .78, .66), n2) * (.9 + .2 * n1), map.r + (n3 - .5) * .12, .08);
+	lay(colour, relief, COBBLE, p * .47, mix(vec3(.62, .57, .52), vec3(.86, .78, .66), n2) * (.9 + .2 * n1) * PAVING, map.r + (n3 - .5) * .12, .08);
 
 	// Bare rock where it is steep or high; planar on its own face.
 	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .14) + smoothstep(BARE_FROM, BARE_FROM + 32., world.y + 26. * (n1 - .5));
+#ifdef REGION
+	bare *= 1. - paved * smoothstep(.4, .7, max(max(more.r, map.r), map.g * .8));
+#endif
 	if (bare > .02) {
 		// Two side projections and one from above, blended so no seam shows.
 		float tile = away > 120. ? .035 : .24;  // painted rock never shows its repeat from afar
