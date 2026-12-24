@@ -28,7 +28,6 @@
 ##              neutral (true: fights only once it is struck; curious: metres at
 ##              which it looks at who goes by; looks: for how many seconds)
 ##   phases     how a great one changes as it is worn down (FoeMind._next_phase)
-##   land       id of the land whose book it is in; only a note for readers
 ##   An attack may also have: ground (GroundBlast), open [from, to] (seconds in
 ##   which blows go deeper: Foe.open)
 ##   leads      true for one of a kind: never returns, and the others lose heart
@@ -36,6 +35,7 @@
 ##
 ## A DENS row:
 ##   id, x, z   never a height: ask the region for that
+##   land       the land it is in; left out, Bellhaven's
 ##   roam       metres they wander; who: kinds, one a head
 ##   back       game days until those beaten are replaced; 0 for never
 ##   hours      [from, to] when they are about; left out for always
@@ -44,7 +44,7 @@
 class_name Bestiary
 extends RefCounted
 
-const BOOKS: PackedStringArray = ["res://foes/people_foes.gd", "res://foes/creature_foes.gd"]
+const BOOKS: PackedStringArray = ["res://foes/people_foes.gd", "res://foes/creature_foes.gd", "res://foes/far_foes.gd"]
 
 static var _kinds := {}
 static var _dens := []
@@ -64,6 +64,7 @@ static func kind(id: StringName) -> Dictionary:
 	return kinds()[id]
 
 
-static func dens() -> Array:
+## The dens of one land.
+static func dens(land := &"bellhaven") -> Array:
 	kinds()
-	return _dens
+	return _dens.filter(func(d: Dictionary) -> bool: return d.get("land", &"bellhaven") == land)
