@@ -39,6 +39,7 @@ func _ready() -> void:
 	herds()
 	giants()
 	await dens(frontier)
+	await short_cut(frontier)
 	for effects: BlowEffects in level.find_children("*", "BlowEffects", true, false):
 		effects.hush()
 	print("PASS" if failures == 0 else "FAIL: %d" % failures)
@@ -109,3 +110,14 @@ func dens(frontier: Frontier) -> void:
 			check(absf(f.global_position.y - region.height(f.global_position.x, f.global_position.z)) < 0.6, "%s stands on the ground (%.2f m)" % [f.kind.title, f.global_position.y - region.height(f.global_position.x, f.global_position.z)])
 		d.sleep()
 		await ticks(3)
+
+
+## The pause menu's button puts the traveler on dry, open ground, and not in
+## the middle of a fight.
+func short_cut(frontier: Frontier) -> void:
+	frontier.visit()
+	await ticks(60)
+	var at := level.player.global_position
+	var to: Vector2 = Frontier.SHORT_CUTS[region.id][1]
+	check(Vector2(at.x, at.z).distance_to(to) < 1.5 and level.player.is_on_floor() and not region.habitat(at.x, at.z).water, "the short cut lands on dry ground")
+	check(frontier.dens.all(func(d: FoeDen) -> bool: return d.position.distance_to(at) > 18.0), "and not beside anything dangerous")
