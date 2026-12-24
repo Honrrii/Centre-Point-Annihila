@@ -1,6 +1,6 @@
 ## The lands across the sea: the chart, sailing between them, what is kept, the
 ## map, and a walk with the real player from the landing to every place in each.
-##   tests/run.gd -- lands <atlas|voyage|moment|map|edge|stands|walk_aster|walk_sylvaris|walk_varkhul>
+##   tests/run.gd -- lands <atlas|voyage|moment|map|edge|stands|folk|walk_aster|walk_sylvaris|walk_varkhul>
 extends Node
 
 const MOMENT := "user://test_lands_moment.json"
@@ -46,6 +46,8 @@ func _ready() -> void:
 			await _edge()
 		"stands":
 			await _stands()
+		"folk":
+			await _folk()
 		"walk_aster":
 			await _walks("aster_quay")
 		"walk_sylvaris":
@@ -498,3 +500,42 @@ func _walks(id: String) -> void:
 		check(World.has_found(region.id, row[0]), "%s is on the map now" % row[0])
 	var seen: int = World.explored[id].size()
 	print("      %d minutes on foot, %d of %d squares of the map uncovered" % [walked / 3600, seen, region.bank.area.get_area() / 1024])
+
+
+# --- People about ---------------------------------------------------------------------------------------
+
+func _folk() -> void:
+	await _land("aster_quay")
+	var folk: LandFolk = (region as FarLand).folk
+	check(folk.people.size() >= 18, "%d people about in Aster Quay" % folk.people.size())
+	Game.minutes = 10.0 * 60.0
+	for s in folk.people:
+		if not folk.out_now(s):
+			continue
+		level.player.global_position = s.home + Vector3(3, 0.5, 3)
+		region.settle(level.player.global_position)
+		await ticks(2)
+		folk.gather(level.player.global_position, true)
+		await ticks(3)
+		if s.body == null:
+			check(false, "%s at %d, %d has a body" % [s.row[4], s.row[0], s.row[1]])
+			continue
+		var at := s.body.global_position
+		var shape := PhysicsShapeQueryParameters3D.new()
+		shape.shape = CapsuleShape3D.new()
+		shape.shape.radius = 0.22
+		shape.shape.height = 1.2
+		shape.transform.origin = at + Vector3.UP * 1.1
+		shape.collision_mask = 1
+		var into := level.get_world_3d().direct_space_state.intersect_shape(shape)
+		check(at.y > 0.5 and into.is_empty(), "the %s (%s) stands clear and dry at %s%s" % [s.row[4], s.row[5], at.snappedf(0.1), " in " + str(into[0].collider.name) if into else ""])
+	var walker: LandFolk.Someone = folk.people.filter(func(s: LandFolk.Someone) -> bool: return folk.strolls(s))[0]
+	level.player.global_position = walker.at + Vector3(0, 0.5, 8)
+	await ticks(30)
+	var before := walker.at
+	await ticks(240)
+	check(walker.at.distance_to(before) > 2.0, "somebody passes by, %.1f m in four seconds" % walker.at.distance_to(before))
+	Game.minutes = 3.0 * 60.0
+	folk.gather(level.player.global_position, true)
+	await ticks(3)
+	check(folk.people.filter(func(s: LandFolk.Someone) -> bool: return s.body != null).size() <= 1, "at night the quays are left to the keeper of the light")
