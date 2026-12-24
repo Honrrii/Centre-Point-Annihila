@@ -120,6 +120,7 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 	growth.tend(eye, true)
 	growth.firm(at)
 	rocks.tend(at, true)
+	mist.follow(eye)
 	_light(eye)
 
 

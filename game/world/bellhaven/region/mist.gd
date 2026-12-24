@@ -4,7 +4,7 @@
 class_name RegionMist
 extends Node3D
 
-const SHEETS := 110
+const SHEETS := 150
 const BEAMS := 30
 const PLOT := 13.0
 
@@ -59,11 +59,11 @@ func _lie() -> Array:
 				var q := p + Vector2.from_angle(k * TAU / 8.0) * 95.0
 				ring += minf(maxf(land.bank.height(q.x, q.y), here - 6.0) - here, 45.0) / 8.0
 			if ring > 5.0:
-				found.append([ring + dice.randf() * 14.0, p, here])
+				found.append([minf(ring, 14.0) + dice.randf() * 22.0, p, here])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	for row: Array in found.slice(0, SHEETS):
 		var wide := dice.randf_range(70.0, 130.0)
-		var tall := dice.randf_range(12.0, 26.0)
+		var tall := dice.randf_range(18.0, 34.0)
 		out.append(Transform3D(Basis.from_scale(Vector3(wide, tall, 1)), Vector3(row[1].x, row[2] + tall * 0.34, row[1].y)))
 	return out
 
@@ -85,7 +85,7 @@ func settle(hours: Node3D) -> void:
 	_ray = sun.global_basis.z
 	var bright := smoothstep(5.5, 7.5, hour) * (1.0 - smoothstep(17.8, 19.2, hour)) * (1.0 - float(hours.cloud)) * (1.0 - float(hours.murk))
 	var low := 1.0 - smoothstep(0.35, 0.95, _ray.y)  # slanting light shows best
-	_light.set_shader_parameter("strength", bright * (0.07 + 0.13 * low))
+	_light.set_shader_parameter("strength", bright * (0.12 + 0.24 * low))
 	_light.set_shader_parameter("hue", sun.light_color)
 	beams.visible = share > 0.25 and bright > 0.02 and sun.visible
 
@@ -93,11 +93,13 @@ func settle(hours: Node3D) -> void:
 func _process(delta: float) -> void:
 	_clock -= delta
 	var camera := get_viewport().get_camera_3d()
-	if _clock > 0.0 or land == null or camera == null:
-		return
+	if _clock <= 0.0 and land and camera:
+		follow(camera.global_position)
+
+
+func follow(eye: Vector3) -> void:
 	_clock = 0.25
 	settle(land.get_node("../GoldenHours"))
-	var eye := camera.global_position
 	if beams.visible and eye.distance_to(_at) > 6.0:
 		_at = eye
 		_place(eye)
