@@ -5,7 +5,7 @@ class_name RegionRocks
 extends Node3D
 
 const PIECE := "res://assets/bellhaven/region/rocks/%s.res"
-const CELL := 128.0
+const CELL := 64.0
 const SOLID_REACH := 34.0
 ## Small pieces are not drawn from across the lake.
 const ENDS := {"slab_a": 260.0, "slab_b": 200.0, "stones_a": 220.0, "stones_b": 160.0}
@@ -41,6 +41,7 @@ func setup(bank: RegionBank, land: RegionLand) -> void:
 			it.multimesh = items
 			it.material_override = look
 			it.position = middle
+			it.lod_bias = 0.6
 			it.set_meta("ends", ENDS.get(kind, 0.0))
 			add_child(it, true)
 	tend(Vector3.INF)

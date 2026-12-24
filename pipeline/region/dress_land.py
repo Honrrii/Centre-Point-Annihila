@@ -613,6 +613,7 @@ for kind, spots in (("crystals", [(-470, -141), (-486, -160), (-466, -163)]), ("
                     ("mushrooms", [(-398 + 7 * math.cos(i * .9), -120 + 7 * math.sin(i * .9)) for i in range(7)] + [(-462 + 14 * math.cos(i), 82 + 12 * math.sin(i)) for i in range(6)]),
                     ("bell_tree", [(-222, -30), (-330, -70), (-140, 60 - 26), (-62 + 34, -640)]), ("horn_fern", [(-318 + 12 * math.cos(i), -44 + 14 * math.sin(i)) for i in range(8)])):
     p = np.array(spots, float)
+    p = p[clear(p[:, 0], p[:, 1], .5)] if kind != "bell_tree" else p
     put(kind, p[:, 0], p[:, 1], r.uniform(.8, 1.2, len(p)), r, placed=True)
 
 # Woods beyond the region, on the far land's own triangles. Seen, never reached.
