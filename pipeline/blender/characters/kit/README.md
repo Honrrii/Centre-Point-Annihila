@@ -1,7 +1,7 @@
 # People kit: how it is made
 
 ```
-python pack.py OUT                                                        # about 8 minutes
+python pack.py OUT                                                        # about 12 minutes
 godot --headless --script tools/import_people_kit.gd -- OUT               # from game/
 godot --headless --editor --import
 ```
@@ -14,7 +14,7 @@ Run it in a scratch folder: it caches slow steps in the current directory.
 | File | Makes |
 | --- | --- |
 | `heads.py`, `faces.py`, `face.py` | the shared head, the people's faces, their paint |
-| `bodies.py` | 24 body builds in five skeleton families |
+| `bodies.py` | 30 body builds in six skeleton families |
 | `garments.py`, `cloth.py` | clothes cut to every build, their paint |
 | `hairs.py` | hair and beards; `LINE` is the natural hairline, which the styles start from and `marks.py` paints roots along |
 | `clips.py` | every clip, solved for each family's own joints |
@@ -36,7 +36,7 @@ it in `garments.py`, give it a cell in `CELL` and paint in `PAINT` in `pack.py`.
 ## Added in round three
 
 - `shapes.py`: what each face slider moves, as sparse offsets per people. Add a slider there; one that moves less than `SEEN` is dropped.
-- `marks.py`: masks for freckles, scars, ink, years and lineage marks. Three to a layer; the sheet has room for 64 layers and 61 are used.
+- `marks.py`: masks for freckles, scars, ink, years and lineage marks. Three to a layer; the sheet has room for 128 layers and 73 are used.
 - `beasts._tuck` and `beasts._over`: a second neck and ruff for each animal head, for wear under a collar and under a scarf or shawl, shaped to the bodies in `WEARERS`. A new animal people needs a line there. In the game `villager.gd` `_parts()` picks them.
 - `bones.fit_people`: the human skull drawn into each face, under its skin.
 
@@ -51,3 +51,10 @@ it in `garments.py`, give it a cell in `CELL` and paint in `PAINT` in `pack.py`.
 
 `add_piece(fine=...)` gives a piece a third level. Only the player's own body and the
 creator ask for it (`Villager.fine`); a resident keeps the two it always had.
+
+## Added for The Unfolding World
+
+- `folk.py`: pangolin folk and frog folk. Their heads, the hood, limbs and tail of horn scales (`leaf`, `mane`, `shingles`, `along_tail`), finger pads, long webbed feet, wet skin. The layer "folk" holds one scale, one pad and the foot.
+- A head with tail style "shingles" writes `tail_pieces`, `tail_line` and `tail_thick`; the game then gives it a `HeavyTail`.
+- The `serpent` family: the Lamia's builds in `bodies.py` carry `serpent` data (joints, girth, root) that `game/character/serpent.gd` moves.
+- The satchel strap starts outside the neck of each build and is spaced evenly along its length.
