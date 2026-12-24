@@ -35,11 +35,23 @@ def turret(p, x, z, r, y0, y1, gold=True):
 
 # --- Terraced houses --------------------------------------------------------------
 
-def upper_house(name, seed, w, d, y1, y2, front, up, c, roof_, inside=None, extra=None):
+def clear_floor(p, w, d, ways):
+    """The plinth is one block; take it out where the rooms and doorways are."""
+    p.cut(-w / 2 + .1, w / 2 - .1, FLOOR - .02, 1.0, -d / 2 + .1, d / 2 - .1)
+    for k, gaps in ways.items():
+        x, z, yaw, _ = sides(w, d)[k]
+        with p.at(x, 0, z, yaw):
+            for a, dw, top_ in gaps:
+                p.cut(a - dw / 2 - .02, a + dw / 2 + .02, FLOOR + .001, FLOOR + .5, .06, .8)
+
+
+def upper_house(name, seed, w, d, y1, y2, front, up, c, roof_, extra=None, floor_=(.46, .31, .21)):
     for far in (False, True):
         p = Piece(name, seed, far)
         p.box((0, .2, 0), (w + .3, .5, d + .3), ASHLAR, IVORY, along=0, vary=.02, skip="b")
         ways = storey(p, w, d, 0, y1, *WALLS, front, dressed=True)
+        if not far:
+            clear_floor(p, w, d, ways)
         cornice(p, w, d, y1 - .15, .22, .3, PALE)
         storey(p, w, d, y1 + .1, y2, *WALLS, up)
         if not far:
@@ -58,10 +70,9 @@ def upper_house(name, seed, w, d, y1, y2, front, up, c, roof_, inside=None, extr
                 x = s * (w / 2 - .8)
                 p.box((x, .35, d / 2 + .7), (.7, .7, .7), CARVED, IVORY, vary=.03)
                 p.rock((x, 1.35, d / 2 + .7), (.48, .8, .48), GRASS, (.5, .68, .38), 9, 6, .16)
-    if inside:
-        q = Piece(name + "__in", seed + 500)
-        room(q, w - INNER * 2, d - INNER * 2, y1 - .2, holes_of(front, y1), FLAG, PALE, PLASTER, (.84, .8, .74), dado=(.34, .42, .44))
-        inside(q, w / 2 - INNER, d / 2 - INNER, y1 - .2)
+    q = Piece(name + "__in", seed + 500)
+    room(q, w - INNER * 2, d - INNER * 2, y1 - .2, holes_of(front, y1), BOARDS, floor_, PLASTER, (.84, .8, .74), dado=(.34, .42, .44))
+    SHELLS[name] = dict(X=w / 2 - INNER, Z=d / 2 - INNER, h=y1 - .2, holes=holes_of(front, y1), hearth=None, fine=True)
 
 
 def houses():
@@ -102,24 +113,8 @@ def houses():
     upper_house("up_house_d", 504, 10.6, 9.0, 3.9, 11.4, {"f": [("door", 0, OCHRE, 1), *F(-3.4, 3.4)], "b": F(0), "l": F(-2, 2), "r": F(-2, 2)},
                 {k: [("arch", x, y, 1.0, 1.9, {"balcony": k == "f" and x == 0}) for y in (4.8, 8.3) for x in xs] for k, xs in {"f": (-3.4, 0, 3.4), "b": (-3, 3), "l": (-2, 2), "r": (-2, 2)}.items()}, TEAL, clay)
 
-    def salon(p, X, Z, h):
-        hearth(p, X - .02, -Z * .25, -90, 2.2, h, ASHLAR, pot=False)
-        rug(p, X * .4, -Z * .1, 3.0, 2.2, 0, TEAL)
-        seat(p, X * .3, .7, 150, "broad")
-        seat(p, X * .62, 1.0, 200, "broad")
-        dining(p, -X * .3, -Z * .5, 0, 2.3, ("broad", "mid", "small", "mid"))
-        bed(p, -X + 1.4, Z - 1.5, 180, "round", (.4, .44, .6))
-        bed(p, X - .9, Z - 1.4, 180, "mid", ROSE)
-        for x in (-X * .75, X * .1, X * .55):
-            shelves(p, x, -Z + .22, 2.2, 2.8, 0, 6, books if x < 0 else pots)
-        for x in (-X * .15, X * .15):
-            column(p, x * 1.6, Z * .15, FLOOR, h, .16, PALE)
-            p.solid((x * 1.6, 1.5, Z * .15), (.4, 3, .4))
-        lamp_hang(p, -X * .3, -Z * .4, h, .9)
-        lamp_hang(p, X * .4, .3, h, .9)
-        banner_wall(p, -X * .3, h - .3, -Z + .05, .8, 1.6)
     upper_house("up_house_c_o", 503, 13.0, 9.6, 4.1, 8.1, {"f": [("open", 0, DOOR_W, DOOR_H, TEAL), *F(-4.4, 4.4)], "b": F(-1.4), "l": F(1.5)},
-                {"f": U(4.9, (-4.4, -2.2, 0, 2.2, 4.4)), "b": U(4.9, (-3, 3)), "l": U(4.9, (0,)), "r": U(4.9, (0,))}, TEAL, tiled, salon,
+                {"f": U(4.9, (-4.4, -2.2, 0, 2.2, 4.4)), "b": U(4.9, (-3, 3)), "l": U(4.9, (0,)), "r": U(4.9, (0,))}, TEAL, tiled,
                 extra=lambda p, w, d, y1, y2: (turret(p, -w / 2 + .3, -d / 2 + .3, 1.5, 0, y2 + 2.4), stack(p, w * .4, -d * .12, y2 + .3, y2 + 3.4)))
 
 
@@ -145,11 +140,24 @@ def city_gate():
             p.box((0, 13.6, 0), (3.2, .5, .7), CARVED, IVORY, along=0)
         for s in (-1, 1):
             turret(p, s * 7.6, -1.6, 2.9, 0, 14.5)
-            p.solid((s * 7.6, 7, -1.6), (5.8, 14, 5.8))
+            if s < 0:
+                p.solid((s * 7.6, 7, -1.6), (5.8, 14, 5.8))
             p.solid((s * 4.2, 5, -1.6), (2.0, 10, 3.2))
             lantern(p, s * 3.7, 3.6, .1) if not far else None
             p.light((s * 3.7, 3.7, .7), 1.3, 9)
         p.solid((0, 9.6, -1.6), (10.5, 2.6, 3.2))
+        with p.at(7.6, 0, -1.6):  # the watch keeps a room in the right-hand tower
+            if not far:
+                p.cut(-.95, .95, -.1, FLOOR + HOME_H, 1.2, 3.4)
+                p.cut(-1.9, 1.9, -.1, 3.4, -1.9, 1.9)
+            deep_door(p, HOME_W, HOME_H, 1.75, 3.05, ASHLAR, PALE, TEAL)
+            shell_solids(p, 5.8, 5.8, 3.5, {"f": [(0, HOME_W, FLOOR + HOME_H)]}, 1.15)
+            p.solid((0, 9, 0), (5.8, 10.8, 5.8))
+    q = Piece("city_gate__in", 1020)
+    front = {"f": [("door", 0, TEAL)]}
+    with q.at(7.6, 0, -1.6):
+        room(q, 3.5, 3.5, 3.4, holes_of(front, 3.4), FLAG, PALE, ASHLAR, IVORY)
+    SHELLS["city_gate"] = dict(X=1.75, Z=1.75, h=3.4, holes=holes_of(front, 3.4), at=(7.6, 0, -1.6), hearth=None, fine=True)
 
 
 def great_house(name, seed, w, d, h, front, others, body, inside, floor=(FLAG, PALE), dado=(.32, .4, .42)):
@@ -158,6 +166,8 @@ def great_house(name, seed, w, d, h, front, others, body, inside, floor=(FLAG, P
         p = Piece(name, seed, far)
         p.box((0, .15, 0), (w + 1.0, .4, d + 1.0), ASHLAR, IVORY, along=0, vary=.02, skip="b")
         ways = storey(p, w, d, 0, h, *WALLS, op, dressed=True)
+        if not far:
+            clear_floor(p, w, d, ways)
         if not far:
             for k, (x, z, yaw, W) in sides(w, d).items():
                 with p.at(x, 0, z, yaw):

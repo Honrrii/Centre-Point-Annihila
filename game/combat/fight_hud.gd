@@ -6,7 +6,7 @@ extends Control
 const HEALTH := Color("c8483c")
 const BREATH := Color("6fae6a")
 const GOLD := Color("e9b75a")
-const FIGHT_KEYS := "Left mouse strike  ·  Q heavy  ·  Right mouse guard (just in time turns a blow aside)  ·  Ctrl dodge  ·  Tab slow time  ·  1-5 weapons  ·  F lower  ·  Shift run"
+const FIGHT_KEYS := "Left mouse strike  ·  Q heavy  ·  Right mouse guard (just in time turns a blow aside)  ·  Ctrl dodge  ·  Tab slow time  ·  1-5 belt  ·  F lower  ·  Shift run"
 
 var combat: PlayerCombat
 var _own := {}
@@ -45,8 +45,23 @@ func _ready() -> void:
 	combat.changed.connect(_refresh)
 	Progress.changed.connect(_refresh)
 	Progress.gained.connect(func(title: String, amount: int) -> void: _queue.append("%s  +%d XP" % [title, amount]))
-	Progress.levelled.connect(func(level: int, points: int) -> void: _queue.append("Level %d  ·  %d skill points to spend (K)" % [level, points]))
+	Belongings.got.connect(func(text: String) -> void: _queue.append(text))
+	Belongings.broke.connect(func(id: StringName) -> void: _queue.append("%s is broken" % Arsenal.title(id)))
+	Progress.levelled.connect(_on_level)
+	add_child(_banner)
 	_refresh()
+
+
+## Rising a level is worth a moment: a banner, a chime, light round the feet,
+## and full health and breath.
+func _on_level(level: int, points: int) -> void:
+	_banner.show_level(level, points)
+	combat.fighter.fill()
+	combat.effects.sound("level", combat.player.global_position + Vector3.UP)
+	combat.effects.burst(combat.player.global_position + Vector3.UP * 1.1, GOLD, 1.8, 0.7)
+	combat.effects.burst(combat.player.global_position + Vector3.UP * 0.2, GOLD, 1.2, 0.9)
+
+var _banner := LevelBanner.new()
 
 
 func _hud() -> Hud:
@@ -121,21 +136,56 @@ func _refresh() -> void:
 	_level.text = "Level %d  ·  %d / %d XP" % [Progress.level(), into.x, into.y]
 	if points > 0:
 		_level.text += "  ·  %d points (K)" % points
-	(_own.title as Label).text = Moves.LABELS[combat.weapon]
+	(_own.title as Label).text = _in_hand()
+
+
+## What is in the hand, how it holds up, and what is left to shoot.
+func _in_hand() -> String:
+	var id := Belongings.id_of(combat.holding)
+	if id == &"":
+		return Moves.LABELS[combat.weapon]
+	var out := Arsenal.title(id)
+	if combat.shield():
+		out += " and " + Arsenal.title(combat.shield())
+	if Arsenal.soundness(id, Belongings.wear_of(combat.holding)) < 0.5:
+		out += "  ·  " + Arsenal.condition(id, Belongings.wear_of(combat.holding)).to_lower()
+	if Arsenal.AMMO.has(combat.weapon):
+		out += "  ·  %d %ss" % [Belongings.count(Arsenal.AMMO[combat.weapon]), Arsenal.AMMO[combat.weapon]]
+	return out
+
+
+## Whose health to show: the partner in a bout, or the foe being faced, for a
+## moment after it falls too.
+func _facing(delta: float) -> Node3D:
+	if combat.opponent:
+		return combat.opponent
+	if is_instance_valid(combat.target) and combat.target is Foe:
+		_kept = combat.target
+		_kept_left = 1.6
+	_kept_left -= delta
+	return _kept if _kept_left > 0.0 and is_instance_valid(_kept) else null
+
+var _kept: Node3D
+var _kept_left := 0.0
+var _was: Node3D
 
 
 func _process(delta: float) -> void:
 	delta /= maxf(Engine.time_scale, 0.05)
 	var quiet := _hud().in_dialogue() or _hud().is_paused()
-	var own := combat.raised() and not quiet
+	# With the weapon away it still shows while something hunts you or you hurt.
+	var own := (combat.raised() or Foes.hunted() or combat.fighter.health < combat.fighter.health_most - 0.5) and not quiet
 	_show_bars(_own, own)
 	if own:
 		_fill(_own, combat.fighter, delta)
-	var foe := combat.opponent as SparringPartner
-	_show_bars(_theirs, foe != null and not quiet)
-	if foe and not quiet:
-		(_theirs.title as Label).text = foe.label
-		_fill(_theirs, foe.fighter, delta)
+	var who := _facing(delta)
+	_show_bars(_theirs, who != null and not quiet)
+	if who and not quiet:
+		(_theirs.title as Label).text = who.label if who is SparringPartner else who.kind.title
+		if who != _was:
+			_was = who
+			_theirs.healthlost.size.x = 0.0
+		_fill(_theirs, who.fighter, delta)
 	_tint.visible = combat.slowed()
 	_focus.visible = combat.slowed()
 	var yard := get_tree().get_first_node_in_group("training_yard") as TrainingYard
@@ -145,5 +195,5 @@ func _process(delta: float) -> void:
 		_toast.text = ""
 		if not _queue.is_empty():
 			_toast.text = _queue.pop_front()
-			_toast_left = 4.0
+			_toast_left = 4.0 if _queue.is_empty() else 1.4
 	_toast.modulate.a = clampf(_toast_left / 0.6, 0.0, 1.0)

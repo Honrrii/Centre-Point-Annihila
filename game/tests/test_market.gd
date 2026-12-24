@@ -142,4 +142,4 @@ func _ready() -> void:
 	check(player.global_position.distance_to(market.thread_end.global_position) < 3.0, "pier end reaches the thread's end")
 
 	print("PASS market" if failures == 0 else "FAILED %d check(s)" % failures)
-	get_tree().quit(1 if failures else 0)
+	get_tree().leave(1 if failures else 0)

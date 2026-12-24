@@ -21,7 +21,7 @@ func _ready() -> void:
 		o.stage.set_quality(int(OS.get_environment("LEVEL")) if OS.has_environment("LEVEL") else 2)
 		o.room.finish()
 	await call(args[2])
-	get_tree().quit()
+	get_tree().leave()
 
 
 func take(seconds: float) -> void:

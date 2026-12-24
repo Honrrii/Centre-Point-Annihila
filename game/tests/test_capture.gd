@@ -78,4 +78,4 @@ func _ready() -> void:
 	realm.hud.controls.visible = false
 	await frames(40)
 	await shot(out, "11_realm_jump_test_space")
-	get_tree().quit()
+	get_tree().leave()

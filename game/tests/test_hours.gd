@@ -32,4 +32,4 @@ func _ready():
 		assert(hours.sun.transform.is_finite())
 	await get_tree().create_timer(1.5).timeout
 	print("PASS lighting presets, clock isolation, mist, economy, eight-day cycle")
-	get_tree().quit()
+	get_tree().leave()

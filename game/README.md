@@ -61,7 +61,10 @@ Press **F** to raise your hands. Full description: [martial-combat.md](../docs/m
 | Q | RT | Heavy blow |
 | Right mouse, held | LB | Guard. Raised just before a blow lands it turns the blow aside |
 | Ctrl with a direction | B | Dodge |
-| 1 2 3 4 5 | D-pad left, right | Bare hands, dagger, longsword, spear, staff |
+| 1 2 3 4 5 | D-pad left, right | Bare hands, then the four places on the belt |
+| I | | The pack: weapons, belt, goods |
+| B beside a keeper at work | | Trade: buy, sell, mend |
+| E | X | Open a chest, pick up what a foe dropped |
 | Tab | LT | Slow time, on and off |
 | Shift | Left stick click | Run with the weapon in hand |
 
@@ -112,6 +115,8 @@ Numbers from the cloud container used to build this (software rendering, no GPU)
 | `world/` | The market, its streamed harbor cell, the realm test space, region streamer, brass thread and water shaders |
 | `ui/` | HUD, dialogue, pause menu, character panel |
 | `combat/` | Moves and their numbers, the fighting rules, weapons, the training yard and its partners |
+| `items/` | Every weapon and good, loot tables, chests, what the traveler owns (`Belongings`) |
+| `trade/` | Keepers' shops, the pack and the trading screens |
 | `progress/` | Experience, levels, skill points and the skills panel (`Progress`) |
 | `debug/` | Performance overlay, logs and benchmark (`Perf`) |
 | `assets/` | Imported art. `pipeline_test/` holds the Blender import test crate |

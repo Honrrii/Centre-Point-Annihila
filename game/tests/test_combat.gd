@@ -74,7 +74,7 @@ func _ready() -> void:
 	while Time.get_ticks_msec() < until:
 		await get_tree().process_frame
 	print("PASS" if failures == 0 else "FAIL: %d" % failures)
-	get_tree().quit(mini(failures, 1))
+	get_tree().leave(mini(failures, 1))
 
 
 # --- Rules -------------------------------------------------------------------------------
@@ -197,8 +197,10 @@ func rules() -> void:
 	p.go_home_now()
 	var others := 0
 	for n in get_tree().get_nodes_in_group(Fighter.GROUP):
-		if not (n is PlayerCombat or n is TrainingPost or n is SparringPartner):
+		# Wild animals can be hunted, though that pays nothing. Residents never.
+		if not (n is PlayerCombat or n is TrainingPost or n is SparringPartner or n.blow_side() == Sides.PREY):
 			others += 1
+			print("       ", n.get_path())
 	check(others == 0, "nobody in Bellhaven can be struck")
 	combat.calm()
 

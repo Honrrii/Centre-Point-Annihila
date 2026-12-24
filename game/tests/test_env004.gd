@@ -195,4 +195,4 @@ func _ready() -> void:
 	song.audio.stop()
 	await get_tree().create_timer(0.5).timeout
 	print("PASS env004" if failures == 0 else "FAILED %d check(s)" % failures)
-	get_tree().quit(1 if failures else 0)
+	get_tree().leave(1 if failures else 0)

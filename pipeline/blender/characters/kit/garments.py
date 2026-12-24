@@ -475,17 +475,32 @@ def figure(name):
     return Figure(name)
 
 
+SHIRTS = ("shirt", "shirt_rolled")
+OVER = {"vest": 0.014, "jerkin": 0.018, "coat": 0.016}
+
+
 def build(name):
     """All pieces of one build: positions, normals and (once) their topology."""
     fig = figure(name)
     out = {}
-    for k, p in PIECES.items():
+    under = []  # shirts first: what goes over them is laid clear of them
+    for k, p in sorted(PIECES.items(), key=lambda kp: kp[0] not in SHIRTS):
         if "solid" in p:
             P, F = p["solid"](fig)
             p["F"] = F
         else:
             P = p["make"](fig)
             F = p["F"]
+        if k in SHIRTS:
+            under.append(BVHTree.FromPolygons([Vector(q) for q in P], tris(F).tolist()))
+        elif k in OVER:
+            arm = p["w"][:, [BI[b + s] for b in ("upperarm_", "lowerarm_", "hand_") for s in "lr"]].sum(1) > 0.5
+            for tree, hem in [(under[0], False), (under[1], True)] * 2:
+                for i, q in enumerate(P):
+                    at, m, _, _ = tree.find_nearest(Vector(q))
+                    d = (q - np.array(at)) @ np.array(m)
+                    if -0.05 * fig.size < d and not (hem and arm[i]):  # a rolled sleeve ends inside a long one
+                        P[i] += np.array(m) * max(OVER[k] * fig.size - d, 0)
         if p.get("grid"):  # make grids face outward
             q = tris(F)
             nn = np.cross(P[q[:, 1]] - P[q[:, 0]], P[q[:, 2]] - P[q[:, 0]])
@@ -495,7 +510,7 @@ def build(name):
                     p["uv"] = [a[::-1] for a in p["uv"]]
                     p["flipped"] = True
         out[k] = dict(P=P, n=vnormals(P, tris(F)), W=piece_weights(p, fig, P))
-    return fig, out
+    return fig, {k: out[k] for k in PIECES}
 
 
 def piece_weights(p, fig, P):

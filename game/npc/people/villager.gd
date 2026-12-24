@@ -529,7 +529,8 @@ func _small_motions(delta: float) -> void:
 	_blink -= delta
 	if _blink < -0.14:
 		_blink = 2.0 + fmod(_clock * 7.7, 3.5)
-	var shut := sin(clampf(-_blink / 0.14, 0.0, 1.0) * PI)
+	var lying := _lying()
+	var shut := maxf(lying, sin(clampf(-_blink / 0.14, 0.0, 1.0) * PI))
 	for lid in ["lid_l", "lid_r"]:
 		var hinge := Vector3.RIGHT
 		if _head.has("lid_rest"):  # eyes that look to the side close to the side
@@ -571,6 +572,24 @@ func _small_motions(delta: float) -> void:
 	var sway := sin(_clock * 1.7) * 0.02 + _speed * 0.03
 	_turn("hair_01", Quaternion(Vector3.RIGHT, -sway))
 	_turn("hair_02", Quaternion(Vector3.RIGHT, -sway * 1.6 - 0.02 * sin(_clock * 6.0) * minf(_speed, 2.0)))
+	if lying > 0.0 and _head.has("tail_pieces") and not _head.tail_pieces.is_empty():
+		_lay_tail(lying)
+
+## 1 for somebody flat on the ground, or in bed; 0 for anybody upright or seated.
+func _lying() -> float:
+	var hips := skeleton.get_bone_global_pose(_bones.pelvis).basis * skeleton.get_bone_global_rest(_bones.pelvis).basis.inverse()
+	return 1.0 - smoothstep(0.25, 0.55, hips.y.y / hips.y.length())
+
+## A tail has weight: beside somebody on the ground it lies on the ground.
+func _lay_tail(amount: float) -> void:
+	var from := skeleton.get_bone_global_pose(_bones.tail_01)
+	var way := (skeleton.get_bone_global_pose(_bones.tail_02).origin - from.origin).normalized()
+	var flat := Vector3(way.x, 0.0, way.z)
+	if flat.length() < 0.05:
+		return
+	var low := clampf(from.origin.y * 0.8, 0.0, 0.5)  # down from where it grows
+	from.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(way, (flat.normalized() + Vector3.DOWN * low).normalized()), amount)) * from.basis
+	skeleton.set_bone_global_pose(_bones.tail_01, from)
 
 ## The same number from 0 to 1 for as long as this glance lasts.
 func _chance(of: int) -> float:

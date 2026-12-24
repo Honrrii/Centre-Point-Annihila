@@ -79,7 +79,7 @@ func _ready() -> void:
 	f.store_string("\n".join(lines) + "\n")
 	f.close()
 	print("PASS census written to ", out)
-	get_tree().quit()
+	get_tree().leave()
 
 
 func _view(pos: Vector3, yaw_deg: float, pitch_deg: float) -> void:

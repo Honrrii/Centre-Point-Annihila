@@ -137,8 +137,8 @@ MAKE = {
     "short_arm": ("short", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.02, 0.24, 0.46), 4, (-150, -10), 0.050, 0.0095, 0.006, 26) + locks(f, "upperarm", (0.86,), 4, (-140, -40), 0.055, 0.010, 0.008, 27)),
     "short_leg": ("short", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.54, 0.70), 4, (-160, -20), 0.060, 0.0105, 0.007, 28)),
     "short_foot": ("short", "always", FUR, 0.85, (0.6,), lambda f: locks(f, "calf", (0.93,), 8, (-180, 135), 0.050, 0.0135, 0.007, 36, stop=1.0)),
-    "wool_arm": ("wool", "arm", FUR, 0.85, (1,), lambda f: fleece(f, "lowerarm", (0.03, 0.18, 0.33, 0.47), 7, 0.0235, 29) + fleece(f, "upperarm", (0.78, 0.92), 7, 0.0260, 30)),
-    "wool_leg": ("wool", "leg", FUR, 0.85, (1,), lambda f: fleece(f, "calf", (0.54, 0.66), 8, 0.0285, 31)),
+    "wool_arm": ("wool", "arm", FUR, 0.85, (0.82,), lambda f: fleece(f, "lowerarm", (0.03, 0.18, 0.33, 0.47), 7, 0.0235, 29) + fleece(f, "upperarm", (0.78, 0.92), 7, 0.0260, 30)),
+    "wool_leg": ("wool", "leg", FUR, 0.85, (0.82,), lambda f: fleece(f, "calf", (0.54, 0.66), 8, 0.0285, 31)),
     "feather_arm": ("feather", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.0, 0.17, 0.34, 0.51, 0.68), 4, (-150, 10), 0.095, 0.0170, 0.016, 32, thick=0.16, jitter=0.4) + locks(f, "upperarm", (0.60, 0.84), 4, (-140, -10), 0.100, 0.0180, 0.018, 33, thick=0.16, jitter=0.4)),
     "feather_leg": ("feather", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.52, 0.68), 7, (-180, 180), 0.085, 0.0170, 0.014, 34, thick=0.16, jitter=0.5)),
     "scale_arm": ("scale", "arm", HORN, 0.0, (1,), lambda f: fins(f, "lowerarm", ((0.02, 1.25), (0.20, 1.1), (0.38, 0.95), (0.55, 0.8), (0.71, 0.65)), -78, 0.034, 0.0125, point=1.5) + fins(f, "upperarm", ((0.70, 0.8), (0.87, 1.0)), -80, 0.032, 0.0125, point=1.5)),
@@ -175,7 +175,7 @@ def write(pk, heads, builds, built):
             ao = np.concatenate([hairs.openness(base, F[k], 0.1)[on] for k, on in ((0, slice(half)), (1, slice(half, None)))])
         else:
             lay, rect = parts, cell[slot]
-        rec = pk.add_piece(name, base, F[0], uv[0], W, "body", lay, rect, slot, lods, two=1 if slot == EAR else 0, organic=organic, ao=ao, fine=(F[1], uv[1], pk.most(F[1], 4200)) if slot == FUR else None)
+        rec = pk.add_piece(name, base, F[0], uv[0], W, "body", lay, rect, slot, lods, two=1 if slot == EAR else 0, organic=organic, ao=ao, fine=(F[1], uv[1], pk.most(F[1], 3000)) if slot == FUR else None)
         for bn in names:
             P = np.concatenate([p[0] for part in both(built[bn][0]) for p in part])
             builds[bn]["pieces"][name] = pk.shapes(rec, P, vnormals(P, every))

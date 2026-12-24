@@ -72,4 +72,4 @@ func _ready() -> void:
 	Progress.levelled.disconnect(count)
 	fresh()
 	print("PASS" if failures == 0 else "FAIL: %d" % failures)
-	get_tree().quit(mini(failures, 1))
+	get_tree().leave(mini(failures, 1))

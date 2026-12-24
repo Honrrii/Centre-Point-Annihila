@@ -28,7 +28,7 @@ func _ready() -> void:
 	for id: String in ["human", "wolf"]:
 		await alive(id)
 	print("STEPS PASSED" if bad == 0 else "STEPS FAILED: %d" % bad)
-	get_tree().quit(1 if bad else 0)
+	get_tree().leave(1 if bad else 0)
 
 ## The head turns a corner before the hips, and a run is heard in the breath for a while.
 func alive(id: String) -> void:

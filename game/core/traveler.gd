@@ -8,8 +8,11 @@ extends Node
 signal changed
 
 const PATH := "user://character.json"
-## Everything that belongs to one journey.
-const FILES := ["character.json", "progress.json", "greater_bellhaven.json", "lake_song.cfg"]
+## Everything that belongs to one journey: one file for each system that keeps
+## anything. To add one, name its file here, keep it with write() and read(), and
+## put the node in the group "journey" with forget() (start clean, write nothing)
+## and restore() (take in what is on disk).
+const FILES := ["character.json", "progress.json", "greater_bellhaven.json", "lake_song.cfg", "foes.json", "belongings.json", "wildlife.json", "homes.json"]
 
 ## null until someone has been made: older saves walk on as they were.
 var look: CharacterLook
@@ -106,6 +109,7 @@ func mend(who: CharacterLook) -> Error:
 
 func _start_clean() -> void:
 	Progress.forget()
+	get_tree().call_group(&"journey", &"forget")
 	Game.flags.clear()
 	Game.minutes = 11.0 * 60.0 + 45.0
 
@@ -164,8 +168,39 @@ func take_up(place: String) -> Error:
 	DirAccess.remove_absolute(set_aside + place)  # only ever removes an empty folder
 	_start_clean()
 	Progress.restore()
+	get_tree().call_group(&"journey", &"restore")
 	restore()
 	return OK
+
+
+# --- Keeping things ------------------------------------------------------------------------
+
+## Writes one of FILES whole: beside the old one first, so that a crash or a full
+## disk never leaves half a file. Keeps nothing in tests and benchmarks.
+func write(file: String, d: Dictionary) -> Error:
+	assert(file in FILES)
+	if folder == "":
+		return OK
+	var out := FileAccess.open(folder + file + ".new", FileAccess.WRITE)
+	if out == null:
+		Game.say("%s could not be saved: %s" % [file.get_basename().capitalize(), error_string(FileAccess.get_open_error())], 6.0)
+		return FileAccess.get_open_error()
+	out.store_string(JSON.stringify(d, "\t"))
+	out.close()
+	return DirAccess.rename_absolute(folder + file + ".new", folder + file)
+
+
+## Reads one back; empty if there is none or it can't be read. A file that can't
+## be read is set aside, never written over.
+func read(file: String) -> Dictionary:
+	if folder == "" or not FileAccess.file_exists(folder + file):
+		return {}
+	var reader := JSON.new()
+	if reader.parse(FileAccess.get_file_as_string(folder + file)) == OK and reader.data is Dictionary:
+		return reader.data
+	push_warning("Traveler: %s can't be read; it is kept as %s.unreadable" % [file, file])
+	DirAccess.rename_absolute(folder + file, folder + file + ".unreadable")
+	return {}
 
 
 static func describe(who: CharacterLook) -> String:

@@ -10,20 +10,26 @@ extends Node3D
 const BANK := "res://world/bellhaven/region/baked/region.res"
 ## Where the village's south wall and North Road's north wall open: x from, x to.
 const SOUTH_GATE := Vector2(-0.6, 2.4)
+const HILL_GATE := Vector2(-10.2, -6.8)  # along z
+const HALL_GATE := Vector2(-48.0, -36.0)
+const QUAY_GATE := Vector2(-49.1, -47.7)  # along z
 const NORTH_GATE := Vector2(-17.0, -9.0)
 const NORTH_PATH: Array[Vector2] = [Vector2(-15.5, -95), Vector2(-15.8, -106), Vector2(-13.5, -117), Vector2(-12, -126), Vector2(-12, -135)]
 const HAZE := 0.0006
-## Deepest water anyone wades into before turning back.
-const WADE := -1.15
+## Deepest water anyone wades into before turning back: in the lake, and in a river.
+const WADE := 0.6
+const FORD := 0.8
 
 var bank: RegionBank
 var land: RegionLand
 var places: RegionPlaces
 var growth: RegionGrowth
 var people: RegionPeople
+var interiors: RegionInteriors
 var weather: RegionWeather
 var memory: RegionMemory
 var life: RegionLife
+var wildlife: Wildlife
 var colossus: RegionColossus
 var sound: RegionSound
 var build_ms := 0.0
@@ -71,11 +77,21 @@ func _ready() -> void:
 	people.name = "People"
 	add_child(people)
 	people.setup(level, memory)
+	interiors = RegionInteriors.new()
+	interiors.name = "Interiors"
+	add_child(interiors)
+	interiors.setup(self)
+	_clear_rooms()
+	people.interiors = interiors
 	VillagerRoutine.water = float(bank.plan.water)
 	life = RegionLife.new()
 	life.name = "Life"
 	add_child(life)
 	life.setup(self)
+	wildlife = Wildlife.new()
+	wildlife.name = "Wildlife"
+	add_child(wildlife)
+	wildlife.setup(self)
 	colossus = RegionColossus.new()
 	colossus.name = "Colossus"
 	add_child(colossus)
@@ -96,7 +112,9 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 		eye = at
 	land.look_from(eye, true)
 	land.firm(at, 9)
+	interiors.tend(at, true)
 	places.tend(eye, at, true)
+	interiors.tend(at, true)
 	growth.tend(eye, true)
 	growth.firm(at)
 	people.gather(eye, true)
@@ -106,6 +124,65 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 
 func height(x: float, z: float) -> float:
 	return land.height(x, z)
+
+
+## Ground lower than this is too deep to walk on here; far below everything where
+## there is no water.
+func wade_line(at: Vector3) -> float:
+	return water_over(Vector3(at.x, 0.0, at.z)) - 0.5
+
+
+## What a place offers the things that live there. Distances are metres: `fresh`
+## to the edge of a stream, river or pool and `shore` to the lake's (negative in
+## the water), `road` and `building` to the nearest one (99 is far). `slope` is
+## metres risen per metre, `forest` 0 to 1, `depth` how deep the water stands.
+func habitat(x: float, z: float) -> Dictionary:
+	var y := height(x, z)
+	var fresh := _living("fresh", x, z)
+	var shore := _living("shore", x, z)
+	var over := water_over(Vector3(x, y, z))
+	return {
+		height = y,
+		slope = Vector2(height(x + 1.0, z) - height(x - 1.0, z), height(x, z + 1.0) - height(x, z - 1.0)).length() * 0.5,
+		fresh = fresh, shore = shore, forest = _living("forest", x, z),
+		road = _living("road", x, z), building = _living("building", x, z),
+		water = over > 0.0, depth = maxf(over, 0.0),
+	}
+
+
+## Metres of water over a point, 0 or less when it is dry.
+func water_over(at: Vector3) -> float:
+	var over := -INF
+	if at.z < float(bank.plan.lake_end) and _living("shore", at.x, at.z) < 4.0:
+		over = float(bank.plan.water) - at.y
+	if _living("fresh", at.x, at.z) < 1.0:
+		over = maxf(over, _living("level", at.x, at.z, false) - at.y)
+	return over
+
+
+## The nearest dry, gentle ground to a place, for whatever drinks or comes ashore there.
+func bank_near(x: float, z: float, reach := 40.0) -> Vector2:
+	var r := 0.0
+	while r <= reach:
+		var n := maxi(1, int(r * 3.0))
+		for i in n:
+			var at := Vector2(x, z) + Vector2.from_angle(i * TAU / n) * r
+			var here := habitat(at.x, at.y)
+			if not here.water and here.slope < 0.7:
+				return at
+		r += 1.0
+	return Vector2.INF
+
+
+func _living(key: String, x: float, z: float, smooth := true) -> float:
+	var map: Image = bank.habitat[key]
+	var u := clampf((x - bank.area.position.x) / 4.0, 0.0, map.get_width() - 1.001)
+	var v := clampf((z - bank.area.position.y) / 4.0, 0.0, map.get_height() - 1.001)
+	if not smooth:
+		return map.get_pixel(roundi(u), roundi(v)).r
+	var i := int(u)
+	var j := int(v)
+	return lerpf(lerpf(map.get_pixel(i, j).r, map.get_pixel(i + 1, j).r, u - i), lerpf(map.get_pixel(i, j + 1).r, map.get_pixel(i + 1, j + 1).r, u - i), v - j)
 
 
 ## True when everything in view has loaded.
@@ -143,6 +220,17 @@ func _join_village() -> void:
 	_open_wall(collision, collision.get_node("BoundSouthCol"), SOUTH_GATE)
 	var bounds := level.get_node("Outskirts/Bounds")
 	_open_wall(bounds, bounds.get_node("North"), NORTH_GATE)
+	# Up the hill behind the village, through the gap in the stone wall, and on to
+	# the hall. The graybox terraces under the painted slope would be in the way.
+	_open_wall(collision, collision.get_node("BoundWestCol"), HILL_GATE, true)
+	for part: CollisionShape3D in [collision.get_node("BoundWestColWest"), collision.get_node("BoundWestColEast")]:
+		(part.shape as BoxShape3D).size.x = 0.4  # as thin as the stones, for the front doors behind them
+		part.position.x = -15.9
+	_open_wall(bounds, bounds.get_node("Seam"), HALL_GATE)
+	for i in 4:
+		(collision.get_node("Terrace%dCol" % i) as CollisionShape3D).disabled = true
+	# From the quay onto the warehouse landing.
+	_open_wall(collision, collision.get_node("BoundShorePlazaBCol"), QUAY_GATE, true)
 
 
 ## The older village set its trees and stones by one point each; on a slope that
@@ -180,18 +268,51 @@ func _clear_path(it: MultiMeshInstance3D) -> void:
 				break
 
 
-## Splits a wall box along x, leaving a gap.
-func _open_wall(body: Node, wall: CollisionShape3D, gap: Vector2) -> void:
+## Grass and flowers grew through the old village's houses while nobody could look
+## inside. None on a floor now, nor on a doorstep.
+func _clear_rooms() -> void:
+	var houses := interiors.homes.filter(func(h: RegionInteriors.Home) -> bool: return h.info.has("place"))
+	for older: Node in get_tree().get_nodes_in_group(Flora.GROUP):
+		if older is MultiMeshInstance3D and not is_ancestor_of(older):
+			var it := older as MultiMeshInstance3D
+			var items := it.multimesh
+			if items == null or items.transform_format != MultiMesh.TRANSFORM_3D:
+				continue
+			var place := it.global_transform
+			var reach := (place * it.get_aabb()).grow(0.5)
+			var here := houses.filter(func(h: RegionInteriors.Home) -> bool: return reach.has_point(h.middle) or reach.intersects(AABB(h.middle - Vector3.ONE * 6.0, Vector3.ONE * 12.0)))
+			if here.is_empty():
+				continue
+			for i in items.instance_count:
+				var t := items.get_instance_transform(i)
+				var at := place * t.origin
+				for h: RegionInteriors.Home in here:
+					if h.middle.distance_squared_to(at) > 64.0:
+						continue
+					var q := h.at.affine_inverse() * at
+					var b: Array = h.info.bounds
+					var s := h.doors[0].at.affine_inverse() * at
+					if absf(q.x - b[0]) < b[3] + 0.4 and absf(q.z - b[2]) < b[4] + 0.4 or absf(s.x) < 0.9 and s.z > -1.5 and s.z < 1.6:
+						items.set_instance_transform(i, Transform3D(t.basis.scaled(Vector3.ONE * 0.001), t.origin - Vector3(0, 3, 0)))
+						break
+
+
+## Splits a wall box along x, or along z, leaving a gap.
+func _open_wall(body: Node, wall: CollisionShape3D, gap: Vector2, along_z := false) -> void:
 	var box: BoxShape3D = wall.shape
-	var west := wall.position.x - box.size.x * 0.5
-	var east := wall.position.x + box.size.x * 0.5
-	for side: Vector2 in [Vector2(west, gap.x), Vector2(gap.y, east)]:
+	var axis := Vector3.AXIS_Z if along_z else Vector3.AXIS_X
+	var from := wall.position[axis] - box.size[axis] * 0.5
+	var to := wall.position[axis] + box.size[axis] * 0.5
+	for side: Vector2 in [Vector2(from, gap.x), Vector2(gap.y, to)]:
 		var part := CollisionShape3D.new()
-		part.name = String(wall.name) + ("West" if side.x == west else "East")
+		part.name = String(wall.name) + ("West" if side.x == from else "East")
 		var shape := BoxShape3D.new()
-		shape.size = Vector3(side.y - side.x, box.size.y, box.size.z)
+		var size := box.size
+		size[axis] = side.y - side.x
+		shape.size = size
 		part.shape = shape
-		part.position = Vector3((side.x + side.y) * 0.5, wall.position.y, wall.position.z)
+		part.position = wall.position
+		part.position[axis] = (side.x + side.y) * 0.5
 		body.add_child(part)
 	wall.disabled = true
 
@@ -258,11 +379,12 @@ func _physics_process(_delta: float) -> void:
 		return
 	land.firm(at)
 	growth.firm(at)
-	# The lake has no wall: wade too deep and you are back where you stood dry.
-	if at.y > WADE and player.is_on_floor():
-		if at.y > float(bank.plan.water) - 0.25:
+	# Water has no wall: wade too deep and you are back where you stood dry.
+	var over := water_over(at)
+	if over < 0.25:
+		if player.is_on_floor():
 			_dry = at
-	elif at.y < WADE and _dry != Vector3.INF and not Rect2(bank.core).has_point(Vector2(at.x, at.z)):
+	elif over > (WADE if _living("fresh", at.x, at.z) > 1.0 else FORD) and _dry != Vector3.INF and not Rect2(bank.core).has_point(Vector2(at.x, at.z)):
 		player.global_position = _dry
 		player.velocity = Vector3.ZERO
 		Game.say("The water is too deep here. You step back to the bank.", 3.0)

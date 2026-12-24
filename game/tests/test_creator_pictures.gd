@@ -16,7 +16,7 @@ func _ready() -> void:
 		for p: Dictionary in presets:
 			if p.id in wanted:
 				await picture(args, id, p)
-	get_tree().quit()
+	get_tree().leave()
 
 
 func picture(args: PackedStringArray, id: String, p: Dictionary) -> void:

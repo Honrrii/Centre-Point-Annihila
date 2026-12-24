@@ -68,7 +68,7 @@ func _ready() -> void:
 		await frames(30)
 
 	print("PASS scenes" if failures == 0 else "FAILED %d check(s)" % failures)
-	get_tree().quit(1 if failures else 0)
+	get_tree().leave(1 if failures else 0)
 
 static func _files(dir: String, suffix: String) -> PackedStringArray:
 	var out := PackedStringArray()

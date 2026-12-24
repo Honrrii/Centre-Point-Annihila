@@ -49,7 +49,7 @@ func _ready() -> void:
 		print("| %s | %.1f | %.1f |" % [c.name, times[12], times[-1]])
 	var settled: bool = memory.size() < 3 or absf(memory[-1][0] - memory[1][0]) < 12.0 and memory[-1][1] <= memory[1][1] + 20
 	print("ok" if settled else "FAIL memory grows")
-	get_tree().quit(0 if settled else 1)
+	get_tree().leave(0 if settled else 1)
 
 
 func dressed(species: String) -> CharacterLook:

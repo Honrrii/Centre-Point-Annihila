@@ -91,4 +91,4 @@ func _ready() -> void:
 				await shoot("bout_warning")
 		await wait(0.33)
 		await shoot("bout_guard")
-	get_tree().quit()
+	get_tree().leave()

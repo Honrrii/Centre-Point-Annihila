@@ -116,7 +116,7 @@ func _ready() -> void:
 	if what == "village":
 		add_child(camera)
 		await village(extra)
-		get_tree().quit()
+		get_tree().leave()
 		return
 	studio()
 	match what:
@@ -221,6 +221,29 @@ func _ready() -> void:
 						await shot("hand_%s_%d" % [t, i])
 					continue
 				await shot(what + "_" + t)
+		"fallen":  # species,...: beaten, on their backs and on their faces, in long clothes
+			var who := extra.split(",")
+			get_window().size = Vector2i(1600, 900)
+			for clip: String in ["fall_b", "fall_f"]:
+				for i in who.size():
+					var r := VillagerCasting.varied(30 + i, "traveller", who[i])
+					if r.outfit.has("shirt"):
+						r.outfit = PackedStringArray([["shirt", "jerkin", "skirt_short", "trousers", "boots", "belt", "cloak", "arms"], ["shirt", "coat", "coat_tail", "trousers", "boots", "shawl", "arms"], ["robe_top", "skirt_long", "sash", "arms", "shoes", "scarf"]][i % 3])
+					if r.hair != "":
+						r.hair = "long"
+					var v := place(r, Vector3((i - who.size() * 0.5 + 0.5) * 1.9, 0, 0), 0)
+					v.animation.add_animation_library("fight", load(PeopleKit.PATH + "combat/%s.res" % v._build.family))
+					var id := "fight/" + Moves.clip_name("fists", clip, false)
+					v.feet.grip = 0.0
+					v.animation.play(id)
+					v.animation.seek(v.animation.get_animation(id).length - 0.01, true)
+					v.animation.pause()
+					v._small_motions(0.0)
+				look(Vector3(0, 4.2, -6.5), Vector3(0, 0.1, 0.2), 7.0 * who.size())
+				await shot(clip)
+				for c in get_children():
+					if c is Villager:
+						c.queue_free()
 		"recipes":  # saved people, front and three-quarter: orren,nell,...
 			var i := 0
 			var names := extra.split(",")
@@ -501,7 +524,7 @@ func _ready() -> void:
 				look(Vector3(-0.78, top + 0.10, y * 6.0 - 4.4), Vector3(-0.78, top + 0.06, y * 6.0), 17)
 				await shot("head_" + id)
 				y += 1
-	get_tree().quit()
+	get_tree().leave()
 
 ## Somebody who could have this head, in plain clothes. HAIR=bun shows ears and nape.
 func wearer(head_id: String) -> VillagerRecipe:

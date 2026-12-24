@@ -14,6 +14,7 @@ func _ready() -> void:
 	_update_objective()
 	if GreaterBellhaven.wanted():
 		add_child(TrainingYard.new())
+		add_child(Frontier.new())
 	# Whoever finished the lake's story before experience existed gets theirs now.
 	var song := get_node_or_null("LakeSong")
 	if song and song.seen("letter"):

@@ -185,7 +185,7 @@ void fragment() {
 	if (bare_face || bare_limb) {
 		// what the marks did to the value they do to the painted colour too
 		share = bare_face ? share * skin_ramp(tex.r) / skin_ramp(value) : skin_ramp(tex.r);
-		col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 1.10) * on_skin(share, main_color);
+		col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 0.86) * on_skin(share, main_color);
 	} else {
 		col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 0.78);
 		// Shade leans to plum, light to warm: one value ramp for every colour.

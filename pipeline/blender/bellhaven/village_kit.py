@@ -47,7 +47,7 @@ def cottage(name, seed, w=4.4, d=5.0, stone_h=1.0, wall_h=2.75, rise=2.5, plaste
     gaps = {"f": [(dx, 1.35), (wx, 1.0)], "r": [(-d * .24, .9), (d * .22, .9)], "l": [(-d * .2, .9), (d * .24, .9)], "b": [(0, .9)]}
     framing(p, w, d, stone_h, wall_h, gaps=gaps, wood=wood, studs=2)
     with p.at(0, 0, d / 2):
-        door(p, dx, w=.95, h=1.95, stone=door_stone, tint=PLANK if seed % 2 else (.36, .5, .5))
+        doorway(p, dx, h=min(2.2, wall_h - .35), stone=door_stone, tint=PLANK if seed % 2 else (.36, .5, .5), wood=wood)
         window(p, wx, 1.2, .85, .95, shutters, box=True, wood=wood)
         vine(p, w / 2 - .1, .3, w / 2 - .25, 2.6, n=16)
     for sx, yaw in ((w / 2, 90), (-w / 2, -90)):
@@ -64,9 +64,9 @@ def cottage(name, seed, w=4.4, d=5.0, stone_h=1.0, wall_h=2.75, rise=2.5, plaste
     chimney(p, chim[0] * w * .2, chim[1] * d * .28, wall_h + rise * .25, wall_h + rise + .75, brick=brick)
     if porch:
         for s in (-1, 1):
-            p.box((dx + s * .75, 1.1, d / 2 + .85), (.13, 2.2, .13), TIMBER, wood, along=1, grime=.4)
+            p.box((dx + s * .85, 1.32, d / 2 + .85), (.13, 2.64, .13), TIMBER, wood, along=1, grime=.4)
         with p.at(dx, 0, d / 2 + .45):
-            roof(p, 1.5, 1.0, 2.2, .62, eave=.16, verge=.12, sag=.02, cols=3, rows=2, tails=False, tint=roof_tint, layer=layer)
+            roof(p, 1.7, 1.0, 2.62, .62, eave=.16, verge=.12, sag=.02, cols=3, rows=2, tails=False, tint=roof_tint, layer=layer)
     return p
 
 
@@ -101,10 +101,10 @@ def tavern():
     gaps = {"f": [(-1.35, 1.1), (1.35, 1.1), (0, 1.0)], "r": [(-1.7, .9), (0, .9), (1.7, .9)], "l": [(-1.7, .9), (0, .9), (1.7, .9)], "b": [(0, 1)]}
     framing(p, W, D, 2.55, 4.85, gaps=gaps, studs=4)
     with p.at(0, 0, d / 2):
-        door(p, 0, w=1.15, h=2.0, stone=True, lamp=False)
+        doorway(p, 0, w=1.3, h=2.1, stone=True, lamp=False, tint=TEAL)
         for s in (-1, 1):
             window(p, s * 1.45, .95, .95, 1.1, box=True)
-            lantern(p, s * .85, 1.95, .05)
+            lantern(p, s * .95, 1.95, .05)
     with p.at(0, 0, D / 2):
         for x in (-1.35, 1.35):
             window(p, x, 3.35, .8, 1.0, TEAL)
@@ -150,7 +150,7 @@ def smithy():
     roof(p, w, d, 3.3, 2.1, tint=(.7, .7, .74), trim=TEAL)
     with p.at(-w / 2, 0, 0, -90):
         window(p, 0, 1.0, .8, .8)
-        door(p, 1.5, lamp=False)
+        doorway(p, 1.4, h=2.1, lamp=False)
     with p.at(w / 2, 0, 0, 90):
         window(p, 0, 2.15, .7, .7)
     # Lean-to: in front of the +Z wall, over the working floor.
@@ -225,13 +225,7 @@ def boathouse():
     framing(p, w, d, .5, wall_h, wood=WHITEWASH, studs=2, gaps={"f": [(0, 2.0)]}, brace=False)
     gable(p, w, d, wall_h, rise, BOARDS, bands=[OCHRE, TEAL], wood=WHITEWASH)
     with p.at(0, 0, d / 2):
-        p.box((0, 1.15, .02), (1.9, 2.3, .05), BOARDS, (.3, .26, .22), along=1)
-        for s in (-1, 1):
-            p.box((s * .48, 1.15, .08), (.92, 2.2, .07), BOARDS, PLANK, along=1)
-            for y in (.35, 1.1, 1.95):
-                p.box((s * .48, y, .13), (.86, .1, .04), TIMBER, OLD_OAK)
-            p.beam((s * .1, .4, .13), (s * .86, 1.9, .13), .09, .035, up=(0, 0, 1))
-        p.box((0, 2.42, .08), (2.4, .2, .2), TIMBER, WHITEWASH)
+        doorway(p, 0, w=1.8, h=2.2, lamp=False, double=True, wood=WHITEWASH)
         lantern(p, 1.35, 1.9, .05)
         lantern(p, -1.35, 1.9, .05)
         bell(p, 0, wall_h + rise - .75, .36, 1.3)
@@ -276,15 +270,7 @@ def warehouse():
         framing(p, w, d, 0, H, wood=WHITEWASH, studs=4, gaps={"f": [(0, 2.2)], "r": [(-3, .8), (-1, .8), (1, .8), (3, .8)], "l": [(-3, .8), (0, 1.0), (3, .8)]}, brace=True)
         gable(p, w, d, H, 2.3, BOARDS, bands=[OCHRE], wood=WHITEWASH)
         with p.at(0, 0, d / 2):
-            p.flat([(-1, 0, .04), (1, 0, .04), (1, 2.3, .04), (-1, 2.3, .04)], BOARDS, (.18, .15, .13), (0, 0, 1))
-            for i in range(3):
-                crate(p, -.6 + i * .6, .1, .5, y=.02)
-            for s in (-1, 1):
-                with p.at(s * 1.05, 0, .08, s * 38):
-                    p.box((s * .5, 1.12, 0), (1.0, 2.2, .07), BOARDS, PLANK, along=1)
-                    for y in (.4, 1.8):
-                        p.box((s * .5, y, .05), (.92, .1, .04), TIMBER, OLD_OAK)
-            p.box((0, 2.42, .08), (2.6, .22, .2), TIMBER, WHITEWASH)
+            doorway(p, 0, w=2.0, h=2.2, lamp=False, double=True, wood=WHITEWASH)
             p.box((0, 3.5, .05), (.9, .9, .05), BOARDS, (.18, .15, .13), along=1)
             lantern(p, 1.6, 2.0, .05)
             lantern(p, -1.6, 2.0, .05)
@@ -311,7 +297,7 @@ def warehouse():
             hip_roof(p, .42, 1.12, .55, 4, METAL, BRONZE, .15, finial=False, seg=3)
             p.lathe([(.03, 1.6), (.0, 2.1)], METAL, BRONZE, 5)
     y = deck + .05
-    for q in ([(4.1, 6.9), (4.1, -6.5)], [(-4.1, 6.9), (-4.1, 1.5)]):
+    for q in ([(4.1, 6.9), (4.1, -6.5)], [(-4.1, 6.9), (-4.1, 3.4)]):
         with p.at(0, y, 0):
             fence(p, q, .95, 2, 1.9)
     with p.at(0, y, 0):
@@ -319,15 +305,21 @@ def warehouse():
             crate(p, x, z, .62, yaw=i * 23, fill=["fish", "potato", None, "apple"][i])
         barrel(p, 3.35, .2)
         barrel(p, 3.4, -4.6)
-        barrel(p, -3.3, 5.3)
+        barrel(p, -3.3, 6.3)
         for i in range(3):
-            lobster_pot(p, -3.4, 2.4 + i * .72, yaw=90)
-        lobster_pot(p, -3.4, 2.8, y=.36, yaw=90)
+            lobster_pot(p, -3.4, 3.8 + i * .72, yaw=90)
+        lobster_pot(p, -3.4, 4.2, y=.36, yaw=90)
         rope(p, 2.6, 5.7)
         rope(p, -2.2, 6.0)
     for x, z in ((4.1, 6.9), (-4.1, 6.9)):
         with p.at(0, deck, 0):
             post_lamp(p, x, z, 2.7)
+    # The gangway from the quay.
+    for i in range(10):
+        t = (i + .5) / 10
+        p.box((-7.7 + 3.6 * t, .07 + .32 * t, 2.2), (.35, .07, 1.5), TIMBER, OLD_OAK, along=2, vary=.16, grime=.25)
+    for s in (-1, 1):
+        p.beam((-7.75, 0, 2.2 + s * .6), (-4.1, .32, 2.2 + s * .6), .12, .14)
     # Ladder to the water.
     for s in (-1, 1):
         p.beam((4.3, 1.0, 4 + s * .22), (4.3, -2.4, 4 + s * .22), .07)
@@ -347,9 +339,9 @@ def watermill():
     roof(p, W, D, 5.2, 2.7, eave=.55, verge=.5, cols=9, rows=6, sag=.18, moss=.6)
     chimney(p, 1.2, -1.6, 6.2, 8.9, .7)
     with p.at(0, 0, d / 2):
-        door(p, -.8, w=1.5, h=2.2, stone=True)
+        doorway(p, -.8, w=1.5, h=2.3, stone=True, step=False)
         window(p, 1.5, 1.2, .7, .8)
-        steps(p, -.8, .5, 2.2, 3)
+        p.box((-.8, .06, .3), (2.2, .12, .6), ROCK, PLAIN, jitter=.012, grime=.8)
         sack(p, 1.2, .5)
         sack(p, 1.65, .7, yaw=30)
         barrel(p, 2.3, .6)
@@ -404,8 +396,7 @@ def windmill():
         p.beam((2.42 * math.cos(a), 6.35, 2.42 * math.sin(a)), (2.42 * math.cos(a), 7.35, 2.42 * math.sin(a)), .14, tint=TEAL)
     hip_roof(p, 2.35, 7.35, 2.5, 12, over=.5)
     with p.at(0, 0, 2.82):
-        door(p, 0, 0, 1.1, 2.0, stone=True)
-        steps(p, 0, .3, 1.8, 3)
+        doorway(p, 0, w=1.25, h=2.1, stone=True, depth=1.17)
     with p.at(0, 0, 2.35, 0):
         window(p, 0, 4.3, .7, .9, TEAL)
     for i, x in enumerate((-1.9, -1.4, -2.3, 1.9)):
@@ -436,7 +427,7 @@ def farmhouse():
     walls(p, w, d, 0, 2.5, STONE)
     quoins(p, w, d, 0, 2.5)
     with p.at(0, 0, d / 2):
-        door(p, 0, h=2.0)
+        doorway(p, 0, w=1.3, h=2.1, tint=TEAL)
         for x in (-3, -1.6, 1.7):
             window(p, x, 1.0, .75, .85, TEAL)
     with p.at(0, 0, 0, 90):
@@ -451,12 +442,10 @@ def farmhouse():
             with p.at(x, 0, z, yaw):
                 for i in range(5):
                     p.flat([(-W / 2, .9 + i * .46, 0), (W / 2, .9 + i * .46, 0), (W / 2, 1.36 + i * .46, 0), (-W / 2, 1.36 + i * .46, 0)], BOARDS, [OCHRE, TEAL][i % 2], (0, 0, 1))
-        framing(p, 4.4, 6.4, .9, 3.2, studs=2, gaps={"f": [(0, 2.2)]})
+        framing(p, 4.4, 6.4, .9, 3.2, studs=2, gaps={"f": [(.66, 1.8)]})
         with p.at(0, 0, 3.2):
-            for s in (-1, 1):
-                p.box((s * .55, 1.25, .07), (1.06, 2.4, .08), BOARDS, PLANK, along=1)
-                p.beam((s * .1, .3, .13), (s * 1.0, 2.2, .13), .1, .04, up=(0, 0, 1))
-            bell(p, 1.7, 1.7, .3, 1.2)
+            doorway(p, .66, w=1.8, h=2.4, lamp=False, double=True, tint=OCHRE)
+            bell(p, -1.5, 1.7, .3, 1.2)
         gable(p, 4.4, 6.4, 3.2, 2.9, BOARDS, bands=[OCHRE])
         roof(p, 4.4, 6.4, 3.2, 2.9, eave=.5, verge=.5, layer=THATCH, thick=.36, cols=8, rows=5, sag=.16, moss=.2)
     logs(p, -3.9, d / 2 + .5, 1.2, 3)
@@ -484,7 +473,7 @@ def monastery():
         gable(p, 5.2, 6.6, 4.4, 2.1, PLASTER, PALE, frame=False)
         roof(p, 5.2, 6.6, 4.4, 2.1, tint=warm, cols=8, rows=5, trim=PALE_OAK)
         with p.at(0, 0, 3.3):
-            door(p, 0, w=1.3, h=2.2, stone=True)
+            doorway(p, 0, w=1.5, h=2.5, stone=True, tint=(.4, .3, .24))
             window(p, 0, 3.4, .9, 1.2)
         for s, yaw in ((1, 90), (-1, -90)):
             with p.at(s * 2.6, 0, 0, yaw):
