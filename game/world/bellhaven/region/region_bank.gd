@@ -30,6 +30,8 @@ extends Resource
 @export var props: Dictionary = {}
 ## kind -> MultiMesh buffers, one per 32 m cell.
 @export var flora: Dictionary = {}
+## Rock piece (assets/bellhaven/region/rocks) -> transforms, twelve numbers each.
+@export var rocks: Dictionary = {}
 ## Roads, stream, rivers, tarns, quay, boats, crops, falls, pond: plain numbers from the plan.
 @export var plan: Dictionary = {}
 ## A land's own look: values for the ground shader by name, and `haze`, `sun`, `shade`

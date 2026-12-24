@@ -83,6 +83,13 @@ func _ground(far: bool) -> ShaderMaterial:
 	return m
 
 
+## The ground's own paint on rock pieces, which stand in it.
+func look_of_rock() -> ShaderMaterial:
+	var m := _ground(false)
+	m.shader = preload("res://world/bellhaven/region/rock.gdshader")
+	return m
+
+
 ## Whether the bank's normals are the older kind, packed in bytes.
 func packed() -> bool:
 	return bank.normals.get_format() != Image.FORMAT_RGBAH

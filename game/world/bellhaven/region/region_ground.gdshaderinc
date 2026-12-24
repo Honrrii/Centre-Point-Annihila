@@ -197,9 +197,9 @@ void fragment() {
 	// Open shores: sand from the low-water mark to where the first plants hold.
 	lay(colour, relief, layer_sand, p * .3, vec3(.96) * sand, (smoothstep(beach.y, beach.x, world.y + (n1 - .5) * 1.6) - .02) * smoothstep(.34, .16, steep) + (n3 - .5) * .1, .2);
 	// Fresh water: sand by it, shingle where it is rougher.
-	float beach = map.a * smoothstep(2.1, .7, world.y + (n1 - .5) * 1.4);
+	float bar = map.a * smoothstep(2.1, .7, world.y + (n1 - .5) * 1.4);
 	lay(colour, relief, SCREE, p * .52, vec3(1.02, .97, .9) * tint_scree, map.a * 1.1 + (n3 - .5) * .3, .16);
-	lay(colour, relief, layer_sand, p * .3, vec3(.96) * sand, beach * smoothstep(.7, .35, n1 * .6 + n2 * .4) * 1.4 + (n3 - .5) * .2, .2);
+	lay(colour, relief, layer_sand, p * .3, vec3(.96) * sand, bar * smoothstep(.7, .35, n1 * .6 + n2 * .4) * 1.4 + (n3 - .5) * .2, .2);
 	plough(colour, relief, p, more, n2, n3, close);
 	lay(colour, relief, FLAG, p * .3, mix(vec3(.98, .92, .82), vec3(1.12, 1.08, 1.), n2), more.r + (n3 - .5) * .1, .07);
 	lay(colour, relief, COBBLE, p * .47, mix(vec3(.62, .57, .52), vec3(.86, .78, .66), n2) * (.9 + .2 * n1), map.r + (n3 - .5) * .12, .08);

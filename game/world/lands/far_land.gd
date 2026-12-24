@@ -37,6 +37,10 @@ func _ready() -> void:
 	growth.name = "Growth"
 	add_child(growth)
 	growth.setup(bank, land)
+	rocks = RegionRocks.new()
+	rocks.name = "Rocks"
+	add_child(rocks)
+	rocks.setup(bank, land)
 	sea = LandSea.new()
 	sea.name = "Sea"
 	add_child(sea)
@@ -102,6 +106,7 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 	places.tend(eye, at, true)
 	growth.tend(eye, true)
 	growth.firm(at)
+	rocks.tend(at, true)
 	_light(eye)
 
 
@@ -166,6 +171,7 @@ func _physics_process(_delta: float) -> void:
 	var at := player.global_position
 	land.firm(at)
 	growth.firm(at)
+	rocks.tend(at)
 	_keep_from_drowning(player)
 	_keep_to_the_chart(player)
 

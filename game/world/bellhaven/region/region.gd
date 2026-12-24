@@ -52,6 +52,10 @@ func _ready() -> void:
 	growth.name = "Growth"
 	add_child(growth)
 	growth.setup(bank, land)
+	rocks = RegionRocks.new()
+	rocks.name = "Rocks"
+	add_child(rocks)
+	rocks.setup(bank, land)
 	_boats()
 	_join_village()
 	weather = RegionWeather.new()
@@ -112,6 +116,7 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 	interiors.tend(at, true)
 	growth.tend(eye, true)
 	growth.firm(at)
+	rocks.tend(at, true)
 	people.gather(eye, true)
 	hours.roofed = 0.0 if places.inside_of.is_empty() else 1.0
 	_light(eye)
@@ -307,4 +312,5 @@ func _physics_process(_delta: float) -> void:
 		return
 	land.firm(at)
 	growth.firm(at)
+	rocks.tend(at)
 	_keep_from_drowning(player)

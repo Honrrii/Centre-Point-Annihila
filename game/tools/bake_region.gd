@@ -94,6 +94,8 @@ func _land() -> void:
 				cells[key] = PackedFloat32Array()
 			cells[key].append_array(all.slice(i, i + 16))
 		bank.flora[kind] = cells
+	for kind: String in places.get("rocks", {}):
+		bank.rocks[kind] = FileAccess.get_file_as_bytes(work + "/rocks_%s.bin" % kind).to_float32_array()
 	for key in ["roads", "stream", "pond", "quay", "boats", "crops", "falls", "water", "rivers", "tarns", "beyond", "ford", "lake_end"]:
 		bank.plan[key] = places[key]
 	for key in ["fresh", "shore", "level", "forest", "road", "building"]:
