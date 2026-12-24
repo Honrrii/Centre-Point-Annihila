@@ -124,7 +124,7 @@ func rules() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	Progress.save_path = ""
 	Progress.forget()
-	check(Arsenal.next_asked(&"bow", 0) == 1 and Arsenal.next_asked(&"hammer", 4) == 7 and Arsenal.next_asked(&"hammer", 7) == 0, "what is asked for next is known")
+	check(Arsenal.next_asked(&"bow", 0) == 1 and Arsenal.next_asked(&"hammer", 5) == 7 and Arsenal.next_asked(&"hammer", 7) == 0, "what is asked for next is known")
 
 
 func stand(at: Vector3, towards: Vector3) -> void:
