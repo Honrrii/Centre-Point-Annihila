@@ -45,11 +45,14 @@ func _ready() -> void:
 	combat.changed.connect(_refresh)
 	Progress.changed.connect(_refresh)
 	Progress.gained.connect(func(title: String, amount: int) -> void: _queue.append("%s  +%d XP" % [title, amount]))
+	Progress.practised.connect(_on_practice)
 	Belongings.got.connect(func(text: String) -> void: _queue.append(text))
 	Belongings.broke.connect(func(id: StringName) -> void: _queue.append("%s is broken" % Arsenal.title(id)))
 	Progress.levelled.connect(_on_level)
 	add_child(_banner)
 	_refresh()
+	if Progress.refunded > 0:
+		Game.say.call_deferred("Weapons are now learned by using them. %d skill points are yours to spend again (K)." % Progress.refunded, 9.0)
 
 
 ## Rising a level is worth a moment: a banner, a chime, light round the feet,
@@ -62,6 +65,13 @@ func _on_level(level: int, points: int) -> void:
 	combat.effects.burst(combat.player.global_position + Vector3.UP * 0.2, GOLD, 1.2, 0.9)
 
 var _banner := LevelBanner.new()
+
+
+func _on_practice(discipline: StringName, amount: int, level: int) -> void:
+	_queue.append("%s practice  +%d" % [Progress.title_of(discipline), amount])
+	if level > 0:
+		_queue.append("%s: mastery %d" % [Progress.title_of(discipline), level])
+		combat.effects.sound("level", combat.player.global_position + Vector3.UP, 1.25)
 
 
 func _hud() -> Hud:
@@ -141,6 +151,8 @@ func _refresh() -> void:
 
 ## What is in the hand, how it holds up, and what is left to shoot.
 func _in_hand() -> String:
+	if combat.lent:
+		return "Practice " + (Moves.LABELS[combat.weapon] as String).to_lower() + (" and shield" if combat.shield() else "")
 	var id := Belongings.id_of(combat.holding)
 	if id == &"":
 		return Moves.LABELS[combat.weapon]

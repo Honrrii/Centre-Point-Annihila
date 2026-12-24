@@ -202,7 +202,10 @@ func fall(by: Node3D, _spared := false) -> void:
 	if den:
 		den.lost(self)
 	if slot:
-		Foes.defeat(kind_id, slot, global_position, by)
+		var harm := fighter.harm_done()
+		if harm and by is PlayerController:
+			harm.shield = (by as PlayerController).combat.held_off(self)
+		Foes.defeat(kind_id, slot, global_position, by, harm)
 
 
 ## No fight left: kneels, and will be gone when the traveler lets them.

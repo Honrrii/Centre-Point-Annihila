@@ -75,6 +75,8 @@ func learned() -> void:
 	Progress.xp = 200000
 	for id: StringName in Progress.SKILLS:
 		Progress.spent[id] = 10
+	for id: StringName in Progress.DISCIPLINES:
+		Progress.mastery[id] = 100000
 
 
 ## The journey as it would be after quitting and starting again.
@@ -104,7 +106,7 @@ func records() -> void:
 		var gone := fields.filter(func(f: String) -> bool: return not r.has(f))
 		var mesh := WeaponArt.mesh(r.id)
 		var family_known: bool = r.family == "shield" or Moves.WEAPONS.has(r.family)
-		if gone or mesh == null or not family_known or not Arsenal.RARITIES.has(r.rarity) or not r.needs.keys().all(func(s: String) -> bool: return Progress.SKILLS.has(StringName(s)) and int(r.needs[s]) <= Progress.MOST):
+		if gone or mesh == null or not family_known or not Arsenal.RARITIES.has(r.rarity) or not r.needs.keys().all(func(s: String) -> bool: return (Progress.SKILLS.has(StringName(s)) or Progress.DISCIPLINES.has(StringName(s))) and int(r.needs[s]) <= Progress.MOST):
 			check(false, "%s is whole: %s" % [r.id, gone])
 		var alike := "%s %s %s" % [r.family, r.arm, r.get("kind", "")]
 		if seen.has(alike):
