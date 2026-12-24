@@ -140,7 +140,9 @@ void fragment() {
 		AO_LIGHT_AFFECT = .3;
 		// Light in the engraving, and through the cracks when it is hurt.
 		float beat = .82 + .18 * sin(TIME * 1.7 + rest.y * 1.1);
-		EMISSION = ember * shine * shine * power * beat * 3.2;
+		// Wide openings show what burns behind them: brighter and darker, and moving.
+		float burn = mix(1., .25 + 1.5 * field(rest * 2.1 + vec3(0., -TIME * .22, TIME * .1)) * (.55 + .9 * field(rest * 6.5 + TIME * .13)), smoothstep(.45, .6, shine) * step(shine, .97));
+		EMISSION = ember * shine * shine * power * beat * burn * 3.2;
 		float crack = smoothstep(.40, .16, height) * smoothstep(1. - broken * .8, 1.05 - broken * .5, field(rest * .9 + 5.) + broken * .25);
 		EMISSION += ember * crack * broken * 2.6 * beat * (1. - m);
 		EMISSION += ember * struck * smoothstep(.45, .2, height) * 1.6;

@@ -11,6 +11,7 @@ const EDGE := 12.0  # metres short of the last ground where the traveler turns b
 @export var land_id := &"aster_quay"
 
 var sound: LandSound
+var colossus: RegionColossus
 var sea: LandSea
 var harbor: Harbor
 var build_ms := 0.0
@@ -63,6 +64,10 @@ func _ready() -> void:
 	wildlife.name = "Wildlife"
 	add_child(wildlife)
 	wildlife.setup(self)
+	colossus = RegionColossus.new()
+	colossus.name = "Colossus"
+	add_child(colossus)
+	colossus.setup(self)
 	sound = LandSound.new()
 	sound.name = "Sound"
 	add_child(sound)

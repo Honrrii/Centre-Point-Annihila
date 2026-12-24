@@ -10,6 +10,8 @@ var row: Dictionary
 var region: Land
 var foes: Array[Foe] = []
 var awake := false
+var camp: Camp
+var _at_post := {}  # Foe -> number of the post they keep
 var _striking := {}  # Foe -> seconds until another may
 
 
@@ -58,45 +60,52 @@ func add(id: StringName, i: int, at: Vector3) -> Foe:
 	add_child(foe)
 	foe.figure.rotation.y = fposmod(hash([row.id, i, "yaw"]) * 0.001, TAU)
 	foe.yaw = foe.figure.rotation.y
+	if camp and i < camp.posts.size():
+		foe.figure.rotation.y = camp.posts[i].yaw
+		foe.yaw = foe.figure.rotation.y
+		foe.mind.settle_at(camp.posts[i])
+		_at_post[foe] = i
 	foes.append(foe)
 	return foe
 
 
-## What they have made of the place: [piece of the region's kit, x and z from the
-## middle, way it faces in degrees, size]. Stays once put there.
+## What they have made of the place, if anything. Stays once put there.
 func _furnish() -> void:
-	if _furnished or region == null:
-		return
-	_furnished = true
-	for p: Array in row.get("props", []):
-		var it := MeshInstance3D.new()
-		it.mesh = load(RegionPlaces.KIT % p[0])
-		it.material_override = Looks.painted()
-		it.visibility_range_end = 150.0
-		var at := Vector3(row.x + p[1], 0, row.z + p[2])
-		at.y = region.height(at.x, at.z)
-		it.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])).scaled(Vector3.ONE * float(p[4])), to_local(at))
-		add_child(it)
-		var solid := StaticBody3D.new()
-		solid.transform = Transform3D(it.basis.orthonormalized(), it.position)
-		for b: Array in region.bank.kit[p[0]].get("solids", []):
-			var shape := CollisionShape3D.new()
-			var form := BoxShape3D.new()
-			form.size = Vector3(b[3], b[4], b[5]) * float(p[4])
-			shape.shape = form
-			shape.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(b[6])) * Basis(Vector3.RIGHT, deg_to_rad(b[7])), Vector3(b[0], b[1], b[2]) * float(p[4]))
-			solid.add_child(shape)
-		add_child(solid)
-		if p[0] == "ranger_camp":  # its hearth stones are part of it; this lights them
-			var fire := CampFire.new()
-			fire.transform = Transform3D(solid.basis, it.transform * Vector3(0, 0, 1.8))
-			add_child(fire)
+	while prepare():
+		pass
 
-var _furnished := false
+
+## One more piece of it. False when there is nothing left to put up.
+func prepare() -> bool:
+	if region == null or not row.has("camp") or (camp and camp.done):
+		return false
+	if camp == null:
+		camp = Camp.new(row.camp, region)
+		add_child(camp)
+	camp.step()
+	return true
+
+
+## Where this one belongs when nothing is happening: their own post most of the
+## time, or one that nobody has. Null in a den without a camp.
+func post_for(f: Foe, dice: RandomNumberGenerator) -> Variant:
+	if camp == null or camp.posts.is_empty():
+		return null
+	var mine := int(f.slot.get_slice("/", 1)) if f.slot else foes.find(f)
+	var pick := mine if dice.randf() < 0.55 else dice.randi() % camp.posts.size()
+	for o: Foe in _at_post:
+		if is_instance_valid(o) and not o.down and o != f and _at_post[o] == pick:
+			pick = mine
+	if pick < 0 or pick >= camp.posts.size():
+		return null
+	_at_post[f] = pick
+	return camp.posts[pick]
 
 
 ## Spread over the place, on free ground.
 func _place_for(i: int) -> Vector3:
+	if camp and i < camp.posts.size():
+		return camp.posts[i].at
 	var n: int = maxi(1, (row.who as Array).size())
 	for k in 12:
 		var a := TAU * (i + 0.37 * k) / n + hash(row.id) * 0.01
@@ -126,6 +135,7 @@ func sleep() -> bool:
 			f.queue_free()
 	foes.clear()
 	_striking.clear()
+	_at_post.clear()
 	awake = false
 	set_physics_process(false)
 	return true

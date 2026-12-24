@@ -1,0 +1,25 @@
+{
+	"herds": [
+		{"id": "quay_gulls", "who": {"quay_gull": 7}, "x": -20, "z": 28, "roam": 20, "need": "dry", "sleeps": [21, 5]},
+		{"id": "light_gulls", "who": {"quay_gull": 5}, "x": -96, "z": 84, "roam": 12, "need": "dry", "sleeps": [21, 5]},
+		{"id": "cove_gulls", "who": {"quay_gull": 6}, "x": 196, "z": 34, "roam": 16, "need": "dry", "sleeps": [21, 5]},
+		{"id": "north_goats", "who": {"cliff_goat": 5}, "x": -176, "z": -100, "roam": 26, "need": "dry", "steep": 1.0, "sleeps": [22, 4.5]},
+		{"id": "pine_goats", "who": {"cliff_goat": 4}, "x": 196, "z": -66, "roam": 24, "need": "dry", "steep": 1.0, "sleeps": [22, 4.5]},
+		{"id": "cove_seals", "who": {"cove_seal": 5}, "x": 206, "z": 50, "roam": 18, "need": "bank"},
+		{"id": "strand_seals", "who": {"cove_seal": 3}, "x": 100, "z": 96, "roam": 14, "need": "bank"},
+		{"id": "cove_skimmers", "who": {"skimmer": 4}, "x": 182, "z": 54, "roam": 22, "need": "bank", "sleeps": [21, 5]},
+		{"id": "terrace_hares", "who": {"hare": 3}, "x": -172, "z": 44, "roam": 16, "need": "dry"},
+		{"id": "terrace_hedgehogs", "who": {"hedgehog": 2}, "x": -150, "z": 50, "roam": 10, "need": "dry", "hours": [19.5, 5.5]},
+		{"id": "arcade_skinks", "who": {"emberskink": 4}, "x": -232, "z": -40, "roam": 7, "need": "dry", "hours": [8.0, 19.0]},
+		{"id": "pine_owl", "who": {"duskowl": 1}, "x": 160, "z": -56, "roam": 20, "need": "dry", "hours": [19.8, 5.2]}
+	],
+	"swarms": [
+		{"kind": "dragonfly", "count": 5, "x": 206, "z": 40, "roam": 12},
+		{"kind": "firefly", "count": 20, "x": -160, "z": 54, "roam": 16},
+		{"kind": "firefly", "count": 18, "x": 150, "z": -70, "roam": 16},
+		{"kind": "glow_moth", "count": 7, "x": -200, "z": 60, "roam": 10}
+	],
+	"giants": [
+		{"id": "quay_porter", "kind": "quay_porter", "x": 20, "z": 27, "habit": "walks", "round": [3.4, 2.2], "open": 8, "leg": 0.35, "weight": 0.3, "does": "hoist", "talk": {"title": "The Quay Porter", "prompt": "Speak with the porter", "near": 2.4, "first": ["It sets down what it was carrying, squares it to the edge of the stones, and lifts its lid to you.", "Good day. Anything to declare? No? Then anything to carry?", "Forty years on this quay. I have dropped one crate. It was pears. People still bring it up."], "again": [["Good day. Mind the big shell at the end of the beach. It is not a boat. I offered it a berth, and it took offense."], ["The gulls are not staff. They will tell you otherwise."], ["When the fog comes I hum the harbor's note, and the boats find me by it. I am told I am a little flat."]]}, "about": "Loads and unloads a stack that never gets smaller, and is polite to everybody."}
+	]
+}

@@ -82,6 +82,9 @@ func _ready() -> void:
 	wildlife.name = "Wildlife"
 	add_child(wildlife)
 	wildlife.setup(self)
+	var view := PlacementView.new(self)  # Ctrl+F6: what stands badly
+	view.name = "PlacementView"
+	add_child(view)
 	colossus = RegionColossus.new()
 	colossus.name = "Colossus"
 	add_child(colossus)

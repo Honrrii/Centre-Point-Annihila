@@ -1,0 +1,17 @@
+{
+	"herds": [
+		{"id": "kiln_pips", "who": {"cinder_pip": 5}, "x": 20, "z": 150, "roam": 13, "need": "dry", "about": "They follow the Walking Kiln about, for the warmth."},
+		{"id": "gate_pips", "who": {"cinder_pip": 3}, "x": -96, "z": 24, "roam": 9, "need": "dry", "about": "These have found that travelers are also warm."},
+		{"id": "ash_skinks", "who": {"emberskink": 4}, "x": 44, "z": 166, "roam": 10, "need": "dry", "hours": [7.0, 20.0]},
+		{"id": "colossus_skinks", "who": {"emberskink": 4}, "x": 50, "z": -206, "roam": 8, "need": "dry", "hours": [7.0, 20.0]},
+		{"id": "landing_gulls", "who": {"quay_gull": 5}, "x": -232, "z": 130, "roam": 14, "need": "dry", "sleeps": [21, 5]},
+		{"id": "cliff_goats", "who": {"cliff_goat": 4}, "x": -172, "z": -150, "roam": 24, "need": "dry", "steep": 1.0, "sleeps": [22, 4.5]}
+	],
+	"swarms": [
+		{"kind": "firefly", "count": 14, "x": 20, "z": 150, "roam": 18},
+		{"kind": "skyveil", "count": 6, "x": -60, "z": -240, "roam": 130, "over": 70}
+	],
+	"giants": [
+		
+	]
+}

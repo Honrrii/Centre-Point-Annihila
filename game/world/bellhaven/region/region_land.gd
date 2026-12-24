@@ -247,6 +247,7 @@ func _solid(key: Vector2i) -> StaticBody3D:
 	body.name = "Solid_%d_%d" % [key.x, key.y]
 	body.position = Vector3(corner.x + TILE * 0.5, 0, corner.y + TILE * 0.5)
 	body.add_child(holder)
+	body.add_to_group(Placement.GROUND)
 	add_child(body)
 	return body
 

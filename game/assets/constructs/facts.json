@@ -145,6 +145,315 @@
 			"speed": 2.6364764267990073
 		}
 	},
+	"castellan": {
+		"clips": {
+			"backhand": 2.6,
+			"cast": 3.0,
+			"charge": 2.6,
+			"die": 6.0,
+			"erupt": 5.0,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"hail": 3.6,
+			"hammer": 4.2,
+			"idle": 6.0,
+			"look": 7.0,
+			"settle": 8.8,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"stomp": 2.4,
+			"sweep": 3.4,
+			"turn_l": 2.88,
+			"turn_r": 2.88,
+			"unbank": 5.0,
+			"wake": 8.0,
+			"walk": 3.6
+		},
+		"ember": [
+			1.0,
+			0.26,
+			0.035
+		],
+		"falls": [
+			0.0,
+			0.5
+		],
+		"height": 11.3,
+		"legs": [
+			[
+				"shin_l",
+				"foot_l"
+			],
+			[
+				"shin_r",
+				"foot_r"
+			]
+		],
+		"strikes": {
+			"backhand": {
+				"end": 1.45,
+				"next": 2.15,
+				"start": 1.0,
+				"time": 2.6
+			},
+			"cast": {
+				"end": 1.65,
+				"next": 2.6,
+				"start": 1.25,
+				"time": 3.0
+			},
+			"erupt": {
+				"end": 2.75,
+				"next": 4.4,
+				"start": 2.5,
+				"time": 5.0
+			},
+			"hail": {
+				"end": 1.8,
+				"next": 3.0,
+				"start": 1.6,
+				"time": 3.6
+			},
+			"hammer": {
+				"end": 1.95,
+				"next": 3.5,
+				"start": 1.72,
+				"time": 4.2
+			},
+			"stomp": {
+				"end": 1.18,
+				"next": 2.0,
+				"start": 1.0,
+				"time": 2.4
+			},
+			"sweep": {
+				"end": 1.95,
+				"next": 2.8,
+				"start": 1.35,
+				"time": 3.4
+			},
+			"unbank": {
+				"end": 3.1,
+				"next": 4.8,
+				"start": 2.9,
+				"time": 5.0
+			}
+		},
+		"triangles": 56316,
+		"turn": {
+			"degrees_a_second": 12.626262626262625,
+			"seconds": 2.8800000000000003
+		},
+		"walk": {
+			"seconds": 3.6,
+			"speed": 1.2205387205387204
+		}
+	},
+	"dolmen": {
+		"clips": {
+			"charge": 2.6,
+			"die": 3.6,
+			"drop": 3.4,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"idle": 6.0,
+			"look": 7.0,
+			"settle": 4.84,
+			"sit": 3.6,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"swat": 2.6,
+			"turn_l": 2.72,
+			"turn_r": 2.72,
+			"wake": 4.4,
+			"walk": 3.4
+		},
+		"ember": [
+			0.62,
+			0.92,
+			0.7
+		],
+		"falls": [
+			0.0,
+			0.75,
+			0.5,
+			0.25
+		],
+		"height": 5.29,
+		"legs": [
+			[
+				"low_fl",
+				"foot_fl"
+			],
+			[
+				"low_hr",
+				"foot_hr"
+			],
+			[
+				"low_fr",
+				"foot_fr"
+			],
+			[
+				"low_hl",
+				"foot_hl"
+			]
+		],
+		"strikes": {
+			"drop": {
+				"end": 1.62,
+				"next": 2.9,
+				"start": 1.45,
+				"time": 3.4
+			},
+			"sit": {
+				"end": 1.72,
+				"next": 3.1,
+				"start": 1.55,
+				"time": 3.6
+			},
+			"swat": {
+				"end": 1.4,
+				"next": 2.1,
+				"start": 1.0,
+				"time": 2.6
+			}
+		},
+		"triangles": 32696,
+		"turn": {
+			"degrees_a_second": 12.917329093799683,
+			"seconds": 2.72
+		},
+		"walk": {
+			"seconds": 3.4,
+			"speed": 0.6756756756756757
+		}
+	},
+	"glass_lancer": {
+		"clips": {
+			"charge": 2.6,
+			"die": 2.6,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"idle": 6.0,
+			"look": 7.0,
+			"pin": 1.5,
+			"pinwheel": 2.3,
+			"settle": 2.42,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"thrust": 1.7,
+			"turn_l": 0.672,
+			"turn_r": 0.672,
+			"wake": 2.2,
+			"walk": 0.84
+		},
+		"ember": [
+			1.0,
+			0.3,
+			0.1
+		],
+		"falls": [
+			0.0,
+			0.66,
+			0.33
+		],
+		"height": 2.91,
+		"legs": [
+			[
+				"low_a",
+				"tip_a"
+			],
+			[
+				"low_b",
+				"tip_b"
+			],
+			[
+				"low_c",
+				"tip_c"
+			]
+		],
+		"strikes": {
+			"pin": {
+				"end": 0.84,
+				"next": 1.25,
+				"start": 0.72,
+				"time": 1.5
+			},
+			"pinwheel": {
+				"end": 1.65,
+				"next": 2.0,
+				"start": 0.8,
+				"time": 2.3
+			},
+			"thrust": {
+				"end": 1.12,
+				"next": 1.45,
+				"start": 0.78,
+				"time": 1.7
+			}
+		},
+		"triangles": 4624,
+		"turn": {
+			"degrees_a_second": 108.22510822510822,
+			"seconds": 0.672
+		},
+		"walk": {
+			"seconds": 0.84,
+			"speed": 3.3549783549783547
+		}
+	},
+	"hedge_shepherd": {
+		"clips": {
+			"charge": 2.6,
+			"die": 5.0,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"idle": 6.0,
+			"kneel": 4.2,
+			"listen": 5.0,
+			"look": 7.0,
+			"point": 5.0,
+			"rise": 4.2,
+			"settle": 7.7,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"tend": 9.0,
+			"turn_l": 3.84,
+			"turn_r": 3.84,
+			"wake": 7.0,
+			"walk": 4.8
+		},
+		"ember": [
+			1.0,
+			0.66,
+			0.22
+		],
+		"falls": [
+			0.0,
+			0.5
+		],
+		"height": 8.4,
+		"legs": [
+			[
+				"shin_l",
+				"foot_l"
+			],
+			[
+				"shin_r",
+				"foot_r"
+			]
+		],
+		"strikes": {},
+		"triangles": 80384,
+		"turn": {
+			"degrees_a_second": 8.928571428571429,
+			"seconds": 3.84
+		},
+		"walk": {
+			"seconds": 4.8,
+			"speed": 0.8035714285714286
+		}
+	},
 	"hollow_grove": {
 		"clips": {
 			"charge": 2.6,
@@ -217,6 +526,68 @@
 		"walk": {
 			"seconds": 6.0,
 			"speed": 0.8571428571428573
+		}
+	},
+	"quay_porter": {
+		"clips": {
+			"charge": 2.6,
+			"die": 2.4,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"hoist": 8.0,
+			"idle": 6.0,
+			"kneel": 1.6,
+			"listen": 4.0,
+			"look": 7.0,
+			"point": 4.0,
+			"rise": 1.6,
+			"settle": 2.64,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"turn_l": 1.36,
+			"turn_r": 1.36,
+			"wake": 2.4,
+			"walk": 1.7
+		},
+		"ember": [
+			1.0,
+			0.72,
+			0.34
+		],
+		"falls": [
+			0.0,
+			0.94,
+			0.5,
+			0.44
+		],
+		"height": 3.48,
+		"legs": [
+			[
+				"shin_fl",
+				"foot_fl"
+			],
+			[
+				"shin_hr",
+				"foot_hr"
+			],
+			[
+				"shin_fr",
+				"foot_fr"
+			],
+			[
+				"shin_hl",
+				"foot_hl"
+			]
+		],
+		"strikes": {},
+		"triangles": 18192,
+		"turn": {
+			"degrees_a_second": 39.0625,
+			"seconds": 1.36
+		},
+		"walk": {
+			"seconds": 1.7,
+			"speed": 0.6617647058823529
 		}
 	},
 	"ruin_walker": {
