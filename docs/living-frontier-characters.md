@@ -46,20 +46,34 @@ A person is drawn in one of four ways. Counted over 170 generated residents and 
 
 | | Triangles | Limit |
 | --- | --- | --- |
-| Player, heaviest | @FINE@ | 65,000 |
-| Resident within 7 m of the camera | up to @CLOSE@ | 40,000 (detailed named character) |
-| Resident nearby | up to @NEAR@ | 25,000 |
-| Resident far away | up to @FAR@ | 3,000 |
+| Player, heaviest | 65,042 (a wolf in a long coat, 42 over; everybody else is under) | 65,000 |
+| Resident within 7 m of the camera | up to 39,948 | 40,000 (detailed named character) |
+| Resident nearby | up to 24,536 | 25,000 |
+| Resident far away | up to 2,270 | 3,000 |
 
-The close body is built beside the game on a worker thread, and showing it takes @SHOW@ ms on the main thread.
+The close body is built beside the game on a worker thread, and showing it takes 0.2 ms on the main thread.
 
-@COST@
+What a frame costs the processor, without any drawing (`cost`, 900 frames a place, one run of each, on a 4-core Linux container, 24 December). "Before" is the shared mission branch at 3a06e3b, "after" is the same with the characters.
+
+| Place | Before, ms | After, ms | Worst in a hundred before | After |
+| --- | --- | --- | --- | --- |
+| market | 1.81 | 1.86 | 3.25 | 3.50 |
+| waterfront | 2.92 | 3.19 | 4.91 | 5.10 |
+| artisan quarter | 2.82 | 2.93 | 4.77 | 5.02 |
+| farmland | 2.22 | 2.50 | 3.91 | 4.13 |
+| edge of the wilds | 1.93 | 1.97 | 3.72 | 3.88 |
+| far ruin | 2.37 | 2.37 | 4.12 | 3.89 |
+| stag wood | 1.49 | 1.58 | 2.93 | 2.99 |
+| upper bellhaven | 2.10 | 2.23 | 3.91 | 4.04 |
+
+Main memory after the tour: 544 MB before, 643 MB after. The character files grew from 64 to 130 MB, mostly from the extra close level of the pieces, which is the likely cause.
 
 **Frame rate on the RX 6800M has not been measured with this version.** The test machine has no graphics card. F9 records 30 seconds, F8 opens the reports.
 
 ## Checked
 
-@CHECKED@
+All 88 runs of `game/tools/ci.sh` were made on this version. 87 passed at once. One found that the stubble slider did nothing under a beard; that is mended, and it passes now, as do the runs that touch it.
+
 
 - `steps` is new. It walks a human, a dwarf, a bear and a deer at four speeds: a loaded foot used to slide 3 to 17 cm a step and now slides less than half a centimetre. It also checks the turn of the head and the breath.
 - `villagers` also checks the close body: it stays inside its budget, appears and goes.
@@ -69,6 +83,7 @@ Pictures here come from the running game, drawn by software. Nobody has played t
 ## Known flaws
 
 - A lynx's and a wolf's cheek locks still look a little chunky from the side.
+- A few specks of shirt still show at the shoulder of some coats and jerkins.
 - Cloth does not hang by itself: a cloak on somebody who has fallen keeps its shape.
 - Neighbours do not lead a turn with the head as the player does.
 - Lamia are still deferred, as decided.

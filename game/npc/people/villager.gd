@@ -240,7 +240,7 @@ func show_marks() -> void:
 	for i: int in known[2].size():
 		var amount: float = recipe.marks.get(known[2][i], 0.0)
 		if beard and known[2][i] == "stubble":  # a beard grows out of the skin, not on it
-			amount = maxf(amount, 0.95)
+			amount = lerpf(0.7, 1.0, amount)
 		amounts[i / 3][i % 3] = amount
 	var ink := recipe.ink
 	if not any and line <= 0.0:  # what the shader takes when nothing was ever said
