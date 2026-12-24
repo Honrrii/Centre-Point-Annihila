@@ -9,7 +9,7 @@ const PATH := "res://assets/characters/people/"
 ## The same number stands in people.gdshaderinc.
 const LAYERS := 128.0
 ## Faces painted on the human head.
-const PEOPLE := ["human", "elf", "dwarf", "orc", "goblin", "lamia"]
+const PEOPLE := ["human", "elf", "dwarf", "orc", "goblin", "lamia", "ember"]
 ## Heads named for women and men are both human.
 const KIN := {"f": "human", "m": "human"}
 
@@ -53,6 +53,7 @@ static func dress(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("limbs_layer", layers.find("limbs"))
 	m.set_shader_parameter("hair_layer", layers.find("hair"))
 	m.set_shader_parameter("wet", Vector4(layers.find("head_frog"), layers.find("limbs_wet"), layers.find("folk"), 0.7))
+	m.set_shader_parameter("flame", Vector4(layers.find("plume"), layers.find("hair_flame"), 0.5, 0.22))
 
 ## The shape data of a build or head: {.., pieces: {name: [[positions, normals]]}}
 static func shape(kind: String, id: String) -> Dictionary:
@@ -81,7 +82,7 @@ static func marks(head: String) -> Array:
 	if not shared().pieces.has("human_head") or not kin in PEOPLE:
 		return []
 	var scaled := kin == "lamia"  # scales on the brow and cheeks in place of a dwarf's minerals
-	return [shared().layers.find("marks_spots"), 6 if scaled else 5, ["freckles", "moles", "birthmark", "scar_brow", "scar_cheek", "scar_lip",
+	return [shared().layers.find("marks_spots"), 6 if scaled else 5.25 if kin == "ember" else 5, ["freckles", "moles", "birthmark", "scar_brow", "scar_cheek", "scar_lip",
 		"tattoo_lines", "tattoo_brow", "tattoo_cheek", "age", "eye_paint", "stubble", "constellation", "face_scales" if scaled else "minerals"]]
 
 static func mark_ids(head: String) -> PackedStringArray:

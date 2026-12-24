@@ -151,6 +151,9 @@ func animate(delta: float, speed: float, airborne: bool) -> void:
 	if villager.serpent:
 		villager.serpent.wary = motion.fighting()
 		villager.serpent.advance(delta, speed, airborne)
+	if villager.wings:
+		villager.wings.wary = motion.fighting()
+		villager.wings.advance(delta, speed, airborne, villager._lying())
 	villager._clock += delta
 	villager._speed = speed
 	villager._small_motions(delta)

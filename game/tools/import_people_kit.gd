@@ -55,6 +55,8 @@ func _init() -> void:
 			family = b.family, height = b.height, head_scale = b.head_scale, size = b.size}
 		if b.has("serpent"):
 			figure.serpent = {bones = int(b.serpent.bones), step = b.serpent.step, root = _vec(b.serpent.root), girth = PackedFloat32Array(b.serpent.girth)}
+		if b.has("wings"):
+			figure.wings = _vec(b.wings)
 		_save_shape("builds", id, b, figure)
 	for id: String in src.heads:
 		var h: Dictionary = src.heads[id]

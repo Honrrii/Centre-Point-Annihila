@@ -40,6 +40,7 @@ import props
 import shapes as face_shapes
 import serpent
 import skins
+import wings
 from bodies import BUILDS, K, ORDER, RIG
 from heads import G as MH, canonical, corner_uv, huv, joint, ss
 from rast import raster, tris, vnormals
@@ -651,6 +652,14 @@ def write_heads():
     Ft = tk[0][1] + [[a + len(tk[0][0]) for a in q] for q in tk[1][1]]
     add_piece("tusks", Pt, Ft, tk[0][2] + tk[1][2], one(len(Pt), jaw=1), "head", layer("bone"), full, 6, (1,))
     # black as a pupil: the middle of the first eye on its layer
+    layer("plume", wings.paint(S))
+    layer("hair_flame", wings.flaming(LAYERS[H][1]))
+    global EAR_PLUMES
+    EAR_PLUMES, Fp, up_, left = wings.ears()
+    Wp = np.zeros((len(left), len(BONES)), "f4")
+    Wp[:, BI["ear_l"]], Wp[:, BI["ear_r"]] = left, ~left
+    add_piece("ear_plumes", EAR_PLUMES, Fp, up_, Wp, "head", layer("plume"), full, 12, (1, 0.25), organic=0.85)
+    lobe = {s: (N[:, 0] * k > 0.80) & (N[:, 1] > 6.85) & (N[:, 1] < 7.45) & (np.abs(N[:, 2]) < 0.35) for s, k in (("l", 1), ("r", -1))}
     side = np.repeat(lashes.roots()[2], 5) > 0
     Wl = np.zeros((len(side), len(BONES)), "f4")
     Wl[:, BI["lid_l"]], Wl[:, BI["lid_r"]] = side, ~side
@@ -678,6 +687,9 @@ def write_heads():
             lip = U[np.argmin(np.linalg.norm(N - [0.19, 6.52, 1.2], axis=1))]
             Pq = Pt + [0, lip[1] - 0.02, lip[2] - 0.02] - c
             pcs["tusks"] = shapes(PIECES["tusks"], Pq, vnormals(Pt, tris(Ft)))
+        if kin == "ember":  # a fan of feathers goes where the ear goes
+            Pq = EAR_PLUMES + np.where(left[:, None], *((U - N)[lobe[s]].mean(0) for s in "lr")) - c
+            pcs["ear_plumes"] = shapes(PIECES["ear_plumes"], Pq, vnormals(Pq, tris(Fp)))
         eye = {}
         for s in "lr":
             pe = U[np.unique(np.concatenate([np.array(k) for k in MH[f"helper-{s}-eye"]]))]
@@ -693,6 +705,8 @@ def write_heads():
                 "hair_01": game(np.array([0, 6.5, -0.4]) - c).tolist(), "hair_02": game(np.array([0, 5.6, -0.5]) - c).tolist(),
             },
         )
+        if kin == "ember":
+            out[n].update(wings=True, locks="hair_flame")
     return out, er
 
 
@@ -771,6 +785,7 @@ def main(out):
     coats.write(sys.modules[__name__], heads, builds, built)
     stone.write(sys.modules[__name__], builds, built)
     serpent.write(sys.modules[__name__], builds, built)
+    wings.write(sys.modules[__name__], builds, built)
     props.write(sys.modules[__name__])
     print("beasts", time.time() - T0, flush=True)
     moves = face_shapes.to_game({**moves, **face_shapes.write(sys.modules[__name__])}, sys.modules[__name__])

@@ -11,14 +11,15 @@ from mathutils.bvhtree import BVHTree
 
 import folk
 import hairs
+import wings
 from form import around
 from heads import G
 from rast import tris, vnormals
 
 FUR, EAR, HORN = 9, 11, 12
-BUILDS = {"shaggy": ("lithe", "lean", "bear", "ox"), "short": ("sleek", "graceful"), "wool": ("graceful", "ox"), "feather": ("plumed",), "scale": ("scaled",), "fin": ("finned",), "shingle": ("shingled", "shingled_man"), "wet": ("leaper", "leaper_man")}
-COAT = {"lynx": "shaggy", "wolf": "shaggy", "bear": "shaggy", "highland": "shaggy", "otter": "short", "deer": "short", "ram": "wool", "strixis": "feather", "dragonborn": "scale", "aquatic": "fin", "pangolin": "shingle", "frog": "wet"}
-CLAWED = ("lynx", "wolf", "bear", "otter", "strixis", "dragonborn", "aquatic")
+BUILDS = {"shaggy": ("lithe", "lean", "bear", "ox"), "short": ("sleek", "graceful"), "wool": ("graceful", "ox"), "feather": ("plumed",), "scale": ("scaled",), "fin": ("finned",), "shingle": ("shingled", "shingled_man"), "wet": ("leaper", "leaper_man"), "sock": ("lithe", "lean"), "plume": wings.WHO}
+COAT = {"lynx": "shaggy", "wolf": "shaggy", "bear": "shaggy", "highland": "shaggy", "otter": "short", "deer": "short", "ram": "wool", "strixis": "feather", "dragonborn": "scale", "aquatic": "fin", "pangolin": "shingle", "frog": "wet", "fox": "sock", "ember": "plume"}
+CLAWED = ("lynx", "wolf", "bear", "otter", "strixis", "dragonborn", "aquatic", "fox")
 
 
 class Limb:
@@ -135,6 +136,13 @@ MAKE = {
     "shaggy_cuff": ("shaggy", "cuff", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.90,), 7, (-160, 160), 0.050, 0.0110, 0.010, 24)),
     "shaggy_hock": ("shaggy", "hock", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.84,), 9, (-180, 180), 0.075, 0.0135, 0.016, 25)),
     "shaggy_foot": ("shaggy", "always", FUR, 0.85, (0.6,), lambda f: locks(f, "calf", (0.86, 0.95), 7, (-180, 128), 0.070, 0.0170, 0.010, 35, stop=1.0)),
+    # the coat ends in tufts that fall over black stockings; those of the stockings take the colour of the claws
+    "sock_arm": ("sock", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.0, 0.13), 7, (-180, 128), 0.085, 0.0155, 0.012, 51) + locks(f, "upperarm", (0.62, 0.84), 5, (-160, -20), 0.100, 0.0150, 0.014, 52)),
+    "sock_arm_dark": ("sock", "arm", "black", 0.85, (1,), lambda f: locks(f, "lowerarm", (0.34, 0.52, 0.70), 4, (-160, 0), 0.070, 0.0125, 0.008, 53)),
+    "sock_leg": ("sock", "leg", "black", 0.85, (1,), lambda f: locks(f, "calf", (0.54, 0.68), 5, (-180, 0), 0.085, 0.0150, 0.009, 54)),
+    "sock_cuff": ("sock", "cuff", "black", 0.85, (1,), lambda f: locks(f, "lowerarm", (0.90,), 7, (-160, 160), 0.045, 0.0105, 0.008, 55)),
+    "sock_hock": ("sock", "hock", "black", 0.85, (1,), lambda f: locks(f, "calf", (0.84,), 9, (-180, 180), 0.065, 0.0130, 0.012, 56)),
+    "sock_foot": ("sock", "always", "black", 0.85, (0.6,), lambda f: locks(f, "calf", (0.88, 0.95), 7, (-180, 128), 0.055, 0.0150, 0.007, 57, stop=1.0)),
     "short_arm": ("short", "arm", FUR, 0.85, (1,), lambda f: locks(f, "lowerarm", (0.02, 0.24, 0.46), 4, (-150, -10), 0.050, 0.0095, 0.006, 26) + locks(f, "upperarm", (0.86,), 4, (-140, -40), 0.055, 0.010, 0.008, 27)),
     "short_leg": ("short", "leg", FUR, 0.85, (1,), lambda f: locks(f, "calf", (0.54, 0.70), 4, (-160, -20), 0.060, 0.0105, 0.007, 28)),
     "short_foot": ("short", "always", FUR, 0.85, (0.6,), lambda f: locks(f, "calf", (0.93,), 8, (-180, 135), 0.050, 0.0135, 0.007, 36, stop=1.0)),
@@ -152,6 +160,8 @@ MAKE = {
     "shingle_foot": ("shingle", "always", "scale", 0.85, (1,), lambda f: folk.shingles(f, "calf", (0.88,), 8, (-180, 180), 0.070, 0.008, 46)),
     "shingle_claws": ("shingle", "always", HORN, 0.0, (1,), lambda f: claws(f, 0.046, 0.0078, 0.62)),
     "wet_pads": ("wet", "always", "pad", 0.95, (1,), folk.pads),
+    "plume_arm": ("plume", "arm", "plume", 0.85, (1, 0.3), lambda f: wings.sleeve(f, "lowerarm", (0.02, 0.15, 0.28, 0.41, 0.54, 0.67, 0.78), 7, (-175, 65), 0.105, 0.0155, 0.007, 61)),
+    "plume_cuff": ("plume", "cuff", "plume", 0.85, (1,), lambda f: wings.sleeve(f, "lowerarm", (0.86,), 8, (-160, 60), 0.055, 0.0110, 0.005, 62)),
     "fin_leg": ("fin", "leg", EAR, 0.95, (1,), lambda f: fins(f, "calf", ((0.54, 1.1), (0.70, 0.9)), -88, 0.058, 0.030, point=0.6)),
 }
 
@@ -163,9 +173,12 @@ def write(pk, heads, builds, built):
     cell = {EAR: (H + 3, 3, H - 6), HORN: (3, H + 3, H - 6)}
 
     def add(name, slot, organic, lods, make, names):
+        furry = slot in (FUR, "black")
+        slot = HORN if slot == "black" else slot
+
         def both(fig):
             """Every part on one body; fur once more as bundles, on points of its own."""
-            return make(fig), hairs.fine(lambda: make(fig)) if slot == FUR else []
+            return make(fig), hairs.fine(lambda: make(fig)) if furry else []
 
         first = both(built[names[0]][0])
         F, uv, n = ([], []), ([], []), 0
@@ -178,10 +191,12 @@ def write(pk, heads, builds, built):
         W = np.concatenate([pk.one(len(P), **{b: 1}) for P, _, _, b in first[0] + first[1]])
         base = np.concatenate([p[0] for p in first[0] + first[1]])
         ao = None
-        if slot == FUR:
+        if furry:
             lay, rect = hair, (0, 0, S)
             half = sum(len(p[0]) for p in first[0])
             ao = np.concatenate([hairs.openness(base, F[k], 0.1)[on] for k, on in ((0, slice(half)), (1, slice(half, None)))])
+        elif slot == "plume":
+            lay, rect, slot = pk.layer("plume"), (0, 0, S), FUR
         elif slot in folk.CELLS:  # what folk.py paints, in the colours of a coat
             lay, rect, slot = own, folk.cell(S, slot), FUR
         else:

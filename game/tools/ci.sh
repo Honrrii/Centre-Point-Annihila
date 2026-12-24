@@ -57,6 +57,8 @@ run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd --
 run steps 300 --headless --fixed-fps 60 --script tests/run.gd -- steps
 # A people without legs, on the flat, on stairs, beside a wall, and in every garment.
 run serpent 300 --headless --fixed-fps 60 --script tests/run.gd -- serpent
+# Wings on a back: folded, open, clear of the ground and of walls, and only looks.
+run wings 300 --headless --fixed-fps 60 --script tests/run.gd -- wings
 # Greater Bellhaven in parts, because all of it walks a long way.
 for part in residents talk shops weather saving doors south north city water rivers land giant grounded steady; do
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
@@ -66,7 +68,7 @@ done
 for part in ground rocks woods air settings; do
 	run "landscape_$part" 400 --headless --fixed-fps 60 --script tests/run.gd -- landscape "$part"
 done
-for body in dwarf strixis lamia pangolin frog bear; do
+for body in dwarf strixis lamia pangolin frog fox ember bear; do
 	TRAVELER=$body run "landscape_paths_$body" 400 --headless --fixed-fps 60 --script tests/run.gd -- landscape paths
 done
 # Every door and room: the rules, what is remembered, and a walk through each.
@@ -78,7 +80,7 @@ for part in record controls screen haste bodies journey; do
 	run "creator_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- creator "$part"
 done
 run creator_speed 120 --headless --script tests/run.gd -- creator_speed 4
-for who in dwarf strixis lamia pangolin frog; do
+for who in dwarf strixis lamia pangolin frog fox ember; do
 	export TRAVELER=$who
 	run "market_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- market
 	run "outskirts_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- outskirts

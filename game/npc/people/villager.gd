@@ -95,6 +95,8 @@ var _next: VillagerRecipe
 ## In place of legs, for peoples who have none; null for everybody else.
 var _heavy: HeavyTail
 var serpent: Serpent
+## Only on somebody whose head says so, see Wings.
+var wings: Wings
 ## Arms held off a wide body, and how the back is carried.
 var carriage := Carriage.new()
 
@@ -109,6 +111,8 @@ func _ready() -> void:
 	_make_animation()
 	if serpent:
 		serpent.settle()
+	if wings:
+		wings.settle()
 	body = _mesh_node("Body")
 	_far = _mesh_node("BodyFar")
 	_far.visible = false
@@ -184,6 +188,7 @@ func set_physique(values: Dictionary) -> void:
 	_figure = Physique.solve(PeopleKit.shared().bones, PeopleKit.shared().parents, _plain, values)
 	_pose_rests()
 	_measure_serpent()
+	_seat_wings()
 	for m in [body, _far]:
 		if m.mesh:
 			m.skin = _skin()
@@ -452,6 +457,8 @@ func animate(delta: float, speed := 0.0) -> void:
 	animation.advance(delta)
 	if serpent:
 		serpent.advance(delta, speed)
+	if wings:
+		wings.advance(delta, speed, false, _lying())
 	if detail <= 0:
 		_small_motions(delta)
 	if _tool.visible:
@@ -631,6 +638,8 @@ func _mesh_node(id: String) -> MeshInstance3D:
 		m.custom_aabb = m.custom_aabb.grow(0.6)
 	if serpent:  # all of it, wherever it lies
 		m.custom_aabb = m.custom_aabb.grow(2.6)
+	if wings:
+		m.custom_aabb = m.custom_aabb.grow(0.5)
 	skeleton.add_child(m)
 	m.skeleton = NodePath("..")
 	return m
@@ -659,6 +668,8 @@ func _make_skeleton() -> void:
 	if _build.has("serpent"):  # their places in the skins' weights come right after the kit's own bones
 		for i in int(_build.serpent.bones):
 			tail_bones.append(skeleton.add_bone("serpent_%02d" % i))
+	if _head.get("wings", false) and _build.has("wings"):
+		wings = Wings.new(skeleton, _bones.spine_03)
 	# The hips' travel has a bone of its own, so clips need not know the build.
 	_bones.hips_travel = skeleton.add_bone("hips_travel")
 	for i in kit.bones.size():
@@ -666,6 +677,7 @@ func _make_skeleton() -> void:
 	_pose_rests()
 	for i in tail_bones.size():
 		skeleton.set_bone_rest(tail_bones[i], Transform3D(Basis.IDENTITY, _build.serpent.root - Vector3(0, i * _build.serpent.step, 0)))
+	_seat_wings()
 	skeleton.reset_bone_poses()
 	if tail_bones:
 		serpent = Serpent.new(skeleton, tail_bones[0], _build)
@@ -703,6 +715,14 @@ func _measure_serpent() -> void:
 		serpent.measure(1.0 + 0.25 * clampf(v.get("tail_length", 0.0), -1.0, 1.0),
 			1.0 + 0.16 * clampf(v.get("tail_size", 0.0), -1.0, 1.0) + 0.07 * clampf(v.get("fat", 0.0), -1.0, 1.0))
 
+func _seat_wings() -> void:
+	if wings == null:
+		return
+	var v := recipe.physique
+	var back: int = _bones.spine_03
+	wings.habit = 0.6 * clampf(v.get("wing_open", 0.0), 0.0, 1.0)
+	wings.seat((_figure.stretch[back] as Basis) * (_build.wings - _plain[back]), _build.size, 1.0 + 0.2 * clampf(v.get("wing_size", 0.0), -1.0, 1.0))
+
 func _skin() -> Skin:
 	var skin := Skin.new()
 	for i in PeopleKit.shared().bones.size():
@@ -710,6 +730,9 @@ func _skin() -> Skin:
 	if serpent:
 		for i in int(_build.serpent.bones):
 			skin.add_bind(PeopleKit.shared().bones.size() + i, serpent.bind(i, _figure, _build.serpent.root))
+	if wings:
+		for i in wings.count():
+			skin.add_bind(PeopleKit.shared().bones.size() + i, wings.bind(i))
 	skin.add_bind(_bones.hips_travel, Transform3D.IDENTITY)
 	return skin
 
@@ -758,6 +781,9 @@ func _bones_inside(on_head: Transform3D) -> Array:
 	if serpent:
 		for b: Array in UndeadBones.serpent(_build.serpent, _build.size):
 			out.append([b[0], kit.pieces[b[0]].shape, b[2], kit.bones.size() + int(b[1])])
+	if wings:
+		for b: Array in UndeadBones.wings(kit.pieces.wings.frame, _build.size):
+			out.append([b[0], kit.pieces[b[0]].shape, b[2], kit.bones.size() + int(b[1])])
 	for side in ["l", "r"]:
 		var e := _eye(side)
 		var at := Vector3(e[0], e[1], e[2])
@@ -801,6 +827,8 @@ func _parts() -> Array:
 	var tail: Dictionary = _head.get("tail_pieces", {})
 	for id: String in tail:
 		out.append([id, tail[id], Transform3D(Basis.from_scale(Vector3.ONE * float(_build.size)), _build.tail)])
+	if wings:
+		out.append(["wings", kit.pieces.wings.shape, Transform3D(Basis.from_scale(Vector3.ONE * float(_build.size)), Vector3.ZERO)])
 	_has_bones = decay > 0.0 and _head.kin not in BONELESS
 	if _has_bones:
 		out.append_array(_bones_inside(on_head))
@@ -883,6 +911,8 @@ func _coat() -> PackedStringArray:
 func _paint_for(id: String, piece: Dictionary) -> String:
 	if id == "human_head":
 		return recipe.face
+	if piece.kind == "hair" and _head.has("locks") and id != "hair_" + recipe.beard:
+		return _head.locks
 	if PeopleKit.shared().layers[piece.layer] == "limbs" and _head.get("limbs", "skin") != "skin":
 		return "limbs_" + str(_head.limbs)
 	return ""

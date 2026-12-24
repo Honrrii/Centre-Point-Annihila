@@ -1,7 +1,7 @@
 """Heads, tails, horns and feet of Bellhaven's beastfolk, after the Species Codex.
 
 Each head is animal through and through: its own skull, muzzle or beak, eyes
-set where the animal has them. No fox, no celestial, no other new species.
+set where the animal has them.
 """
 import numpy as np
 from scipy.ndimage import map_coordinates
@@ -13,6 +13,7 @@ from numba import njit, prange
 import bones as skulls
 import coats
 import folk
+import fox as fox_
 import hairs
 import form
 import cloth
@@ -763,6 +764,11 @@ def frog():
     return folk.frog(Head)
 
 
+@species
+def fox():
+    return fox_.fox(Head)
+
+
 def foot_clay(kind):
     """One foot. x across, z from heel (0) to toe (1), y up from the ground."""
     c = Clay()
@@ -770,7 +776,7 @@ def foot_clay(kind):
     L = lambda a, b, ra, rb, k=0.05, **q: c.limb(a, b, ra, rb, k, both=False, **q)
     if kind == "splay":
         folk.splay(c)
-    elif kind in ("paw", "claw", "web"):
+    elif kind in ("paw", "claw", "web", "sock"):
         B((0, 0.17, 0.45), (0.20, 0.16, 0.42), 0.1)
         L((0, 0.22, 0.30), (0, 0.62, 0.12), 0.19, 0.17, 0.12)
         for i, x in enumerate((-0.19, -0.065, 0.065, 0.19)):
@@ -778,7 +784,7 @@ def foot_clay(kind):
             r = 0.082 if kind != "web" else 0.066
             x *= 1.0 if kind != "web" else 1.25
             B((x, r * 1.1, z), (r, r * 1.05, r * 1.5), 0.04)
-            n = {"paw": 0.09, "claw": 0.16, "web": 0.07}[kind]
+            n = {"paw": 0.09, "claw": 0.16, "web": 0.07, "sock": 0.10}[kind]
             L((x, r * 1.05, z + 0.10), (x * 1.04, 0.020, z + 0.10 + n), 0.030, 0.007, 0.012)
         if kind == "web":
             B((0, 0.045, 0.74), (0.24, 0.035, 0.18), 0.04)
@@ -814,7 +820,14 @@ FEET = {  # colour mask for claws, hooves and scales: (value, second, dark)
     "talon": lambda b: _foot(b, np.maximum(ss(0.90, 0.92, np.hypot(b["pos"][..., 0], b["pos"][..., 2])), ss(0.10, 0.08, b["pos"][..., 2])), True, 0.8),
     "stub": lambda b: _foot(b, 0 * b["u"]),
     "splay": folk.foot_paint,
+    "sock": lambda b: _black(_foot(b, ss(0.93, 0.96, b["pos"][..., 2]))),
 }
+
+
+def _black(foot):
+    """A paw in the colour of the coat's markings, its claws blacker still."""
+    val, light, claw = foot
+    return val * (1 - 0.35 * claw), light, 0 * claw + 1
 
 
 def _foot(b, claw, scaly=False, second=0.0):
@@ -849,11 +862,11 @@ def write(pk, heads, builds, built, moves):
     img[H:, H:] = np.array([0.38, 0, 0.45]) * (1 - line) + np.array([0.10, 0, 1.0]) * line
     cell = {"ear": (3, 3, H - 6), "fin": (H + 3, 3, H - 6), "horn": (3, H + 3, H - 6)}
     # ---------------- bare limbs in fur, scales, feathers and stone
-    for kind in ("fur", "scale", "feather", "stone", "shingle", "wet"):
+    for kind in ("fur", "scale", "feather", "stone", "shingle", "wet", "sock"):
         L = pk.layer("limbs_" + kind)
         for name, b in pk.BAKES.items():
             raised, knuckle, _, _ = form.tone(b["pos"], built["woman"][0].J, built["woman"][0].size)
-            locks = coats.pelt(b["pos"], built["woman"][0], kind) if kind in ("fur", "feather") else None
+            locks = coats.pelt(b["pos"], built["woman"][0], "feather" if kind == "feather" else "fur") if kind in ("fur", "feather", "sock") else None
             b = dict(b, pos=b["pos"] * 10.0, open=0.80 + np.clip(b["cav"] * 60, -0.35, 0.25))
             fig = built["woman"][0]
             tips = np.concatenate([[fig.J[f"{f}_03_{s}"][1] for f in ("index", "middle", "ring", "pinky", "thumb")] for s in "lr"]) * 10
@@ -862,6 +875,8 @@ def write(pk, heads, builds, built, moves):
             to_hand = np.abs(b["pos"][..., 0]) - abs(hand[0])
             if kind in ("shingle", "wet"):
                 val, light, dark = folk.limbs(kind, b, fig, d)
+            elif kind == "sock":
+                val, light, dark = fox_.limbs(b, fig, to_hand, locks)
             elif kind in ("fur", "feather"):
                 val, st = fur(b, (0, 40, 0), 1.6 if kind == "fur" else 0.8)
                 hold = ss(0.9, -0.1, to_hand)  # locks shorten into plain fur over the hand
@@ -877,7 +892,7 @@ def write(pk, heads, builds, built, moves):
             val = val + np.clip(1.3 * (raised - 0.045), -0.11, 0.14) - 0.06 * knuckle
             claw = ss(0.20, 0.13, d) * (kind not in ("stone", "wet"))
             val = val * (1 - 0.35 * claw)
-            pk.LAYERS[L][1][b["cell"]] = np.clip(np.stack([val, light if kind in ("shingle", "wet") else 0 * val, np.maximum(dark, claw)], -1), 0, 1)[b["cell"]]
+            pk.LAYERS[L][1][b["cell"]] = np.clip(np.stack([val, light if kind in ("shingle", "wet", "sock") else 0 * val, np.maximum(dark, claw)], -1), 0, 1)[b["cell"]]
     # ---------------- feet
     beastly = pk.layer("feet_beast")
     own = pk.layer("folk")
@@ -1115,10 +1130,12 @@ def write(pk, heads, builds, built, moves):
 
             if style != "fan":
                 tail_piece("tail", P, Fq, u_, tl, rc, 4, (1, 0.25), organic=1.0)
-            if style in ("bushy", "tassel"):
-                d, bundles = hairs.twice(tuft_)
-                tail_piece("tail_fur", d["P"], d["F"], d["uv"], hair, (0, 0, S), FUR, (1, 0.05), organic=0.85, fine=(*bundles, pk.most(bundles[0], 5000)), ao=d["ao"])
-                tp[name + "_tail_fur"] = pk.shapes(pk.PIECES[name + "_tail_fur"], d["P"], vnormals(d["P"], tris(d["all"])))
+            tufts = {"bushy": [("tail_fur", FUR, tuft_)], "tassel": [("tail_fur", FUR, tuft_)],
+                     "brush": [(n_, slot_, lambda tip=tip: fox_.brush(base, r_at, Hair, tip)) for n_, slot_, tip in (("tail_fur", FUR, False), ("tail_tip", LIGHT, True))]}
+            for id_, slot, make_ in tufts.get(style, ()):
+                d, bundles = hairs.twice(make_)
+                tail_piece(id_, d["P"], d["F"], d["uv"], hair, (0, 0, S), slot, (1, 0.05), organic=0.85, fine=(*bundles, pk.most(bundles[0], 5000)), ao=d["ao"])
+                tp[f"{name}_{id_}"] = pk.shapes(pk.PIECES[f"{name}_{id_}"], d["P"], vnormals(d["P"], tris(d["all"])))
             if extra:
                 n, P_, F_, uv_ = 0, [], [], []
                 for q in extra:
@@ -1171,9 +1188,9 @@ def write(pk, heads, builds, built, moves):
 
 
 # How big a head sits on its build, against a human's
-SIZES = {"mushroom": 1.16, "construct": 1.48, "bear": 1.46, "highland": 1.36, "deer": 1.28, "ram": 1.30, "strixis": 1.36, "wolf": 1.36, "pangolin": 1.46, "frog": 1.50}
+SIZES = {"mushroom": 1.16, "construct": 1.48, "bear": 1.46, "highland": 1.36, "deer": 1.28, "ram": 1.30, "strixis": 1.36, "wolf": 1.36, "pangolin": 1.46, "frog": 1.50, "fox": 1.36}
 # Whose bodies carry each head: collars fit the neck on those (alike in one string)
-WEARERS = dict(lynx=["lithe lean"], wolf=["lithe lean"], otter=["sleek"], bear=["bear"], deer=["graceful"], highland=["ox"], ram=["graceful", "ox"], strixis=["plumed"], dragonborn=["scaled"], aquatic=["finned"], pangolin=["shingled shingled_man"], frog=["leaper leaper_man"])
+WEARERS = dict(lynx=["lithe lean"], wolf=["lithe lean"], otter=["sleek"], bear=["bear"], deer=["graceful"], highland=["ox"], ram=["graceful", "ox"], strixis=["plumed"], dragonborn=["scaled"], aquatic=["finned"], pangolin=["shingled shingled_man"], frog=["leaper leaper_man"], fox=["lithe lean"])
 # Members of one species do not share a face: (width, height, muzzle, ears and horns)
 KIN = {"": (1, 1, 1, 1), "_b": (0.93, 1.02, 1.13, 0.86), "_c": (1.07, 0.97, 0.88, 1.14)}
 
@@ -1354,6 +1371,8 @@ def _tail(w, name, style):
         dark = np.maximum(ss(0.62, 0.70, v + 0.1 * g), 0.8 * ss(0.5, 0.8, np.sin(v * 20)) * (v < 0.6))
     elif style == "plain" and name == "otter":
         dark = 0.6 * ss(0.4, 1.0, v)
+    elif style == "brush":  # white at its end
+        light = np.maximum(0.5 * under, ss(0.60, 0.68, v + 0.12 * g))
     elif style in ("fin", "spines"):
         c = np.abs(((u * 10 + 0.5 * (np.floor(v * 30) % 2)) % 1) - 0.5)
         val = 0.46 + 0.12 * g + 0.22 * (0.5 - np.abs((v * 30) % 1 - 0.5)) - 0.15 * ss(0.40, 0.5, c)

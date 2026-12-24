@@ -13,6 +13,7 @@ uniform float skin_first = -10.0; // layer of the first of those faces
 uniform float limbs_layer = -10.0; // bare arms and legs of the same people
 uniform float hair_layer = -10.0;
 uniform vec4 wet = vec4(-10.0); // three layers of wet skin and polished horn, and how they shine
+uniform vec4 flame = vec4(-10.0); // layers of burning feathers and hair, and how much light each gives at its ends
 uniform vec3 shade_tint = vec3(0.42, 0.27, 0.40);
 uniform vec3 turn_color : source_color = vec3(0.52, 0.12, 0.10);
 // What a face carries over its own paint. marks_on: layer of this head, first
@@ -103,7 +104,12 @@ vec3 marked(vec3 col, inout vec3 tex, vec2 uv, vec3 dark_color) {
 		tex.r = mix(tex.r, f.g * 0.9 + 0.35 * (tex.r - 0.5), on * (0.4 + 0.6 * marks_e.g));
 	} else {
 		float pale_skin = smoothstep(0.20, 0.42, dot(col, vec3(0.30, 0.55, 0.15)));
-		col = mix(col, mix(vec3(0.52, 0.50, 0.44), vec3(0.17, 0.21, 0.25), pale_skin), e.g * 0.8);
+		vec3 fleck = mix(vec3(0.52, 0.50, 0.44), vec3(0.17, 0.21, 0.25), pale_skin);
+		if (marks_on.z > 5.1) { // fire-winged: gold
+			fleck = vec3(1.00, 0.60, 0.16);
+			e.g = min(e.g * 1.5, 1.2);
+		}
+		col = mix(col, fleck, e.g * 0.8);
 		tex.r = mix(tex.r, 0.66, e.g * 0.7);
 	}
 	col = mix(col, marks_ink.rgb, d.g * 0.75);
@@ -254,8 +260,16 @@ void fragment() {
 			col = mix(col, vec3(grey) * vec3(0.92, 0.90, 0.84), worn);
 		}
 	}
+	float dying = 1.0 - smoothstep(0.05, 0.45, decay);
 	EMISSION = glow;
+#else
+	const float dying = 1.0;
 #endif
+	float feather = 1.0 - step(0.5, abs(layer - flame.x));
+	float burning = 1.0 - step(0.5, abs(layer - flame.y));
+	if (feather + burning > 0.5) {
+		EMISSION += trim_color * tex.g * tex.g * tex.r * (feather * flame.z + burning * flame.w) * dying;
+	}
 	brush = value_noise(UV * vec2(60.0, 40.0)) * 0.7 + value_noise(UV * vec2(160.0, 110.0)) * 0.3;
 	metal = COLOR.g;
 	even = organic > 0.975 || organic < 0.6 ? organic * (bare_face ? 0.16 : 0.45) : 0.10;  // faces are lit evenly, bodies are not
@@ -268,7 +282,7 @@ void fragment() {
 	vec3 px = dFdx(VERTEX);
 	vec3 py = dFdy(VERTEX);
 	// Strands run up the painted strip: which way that is on the surface.
-	strands = abs(layer - hair_layer) < 0.5 ? 1.0 : 0.0;
+	strands = min(abs(layer - hair_layer), abs(layer - flame.y)) < 0.5 ? 1.0 : 0.0;
 	vec3 grain = (py * du.x - px * dv.x) * sign(du.x * dv.y - dv.x * du.y);
 	along = dot(grain, grain) > 1e-16 ? normalize(grain) : vec3(0.0, 1.0, 0.0);
 	vec3 r1 = cross(py, NORMAL);

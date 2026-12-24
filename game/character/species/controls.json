@@ -158,6 +158,15 @@
 			"horn_tip",
 			"face_scales"
 		],
+		"wings": [
+			"wing_size",
+			"wing_open",
+			"coat_color",
+			"coat_light",
+			"coat_mark",
+			"horn_color",
+			"horn_tip"
+		],
 		"clothing": [
 			"wear_top",
 			"wear_over",
@@ -428,6 +437,29 @@
 			"view": "back",
 			"low": "Slim",
 			"high": "Thick"
+		},
+		"wing_size": {
+			"name": "Wing size",
+			"category": "body",
+			"group": "Wings",
+			"kind": "slider",
+			"drives": "physique:wing_size",
+			"view": "back",
+			"low": "Small",
+			"high": "Large"
+		},
+		"wing_open": {
+			"name": "Held open",
+			"category": "body",
+			"group": "Wings",
+			"kind": "slider",
+			"drives": "physique:wing_open",
+			"view": "back",
+			"low": "Folded",
+			"high": "Spread",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
 		},
 		"face": {
 			"name": "Face",

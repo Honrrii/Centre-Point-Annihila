@@ -62,6 +62,26 @@ static func serpent(body: Dictionary, size: float) -> Array:
 				_bone(out, str(i), wide, spine + Vector3(side * r * 0.42, -0.035 * size, -r * 0.98), r * 0.045)
 	return out
 
+## The arms within a pair of wings, spread and with the shoulder at the origin, as
+## [piece, how many bones in, transform].
+static func wings(frame: Array, size: float) -> Array:
+	var out := []
+	for side in 2:
+		var x := -1.0 if side == 0 else 1.0
+		for i in frame.size():
+			var b: Dictionary = frame[i]
+			if int(b.parent) < 0:
+				continue
+			var quill: bool = (b.name as String).begins_with("quill")
+			var a := deg_to_rad(b.open)
+			var from := Vector3(x * b.at[0], b.at[1], b.at[2]) * size
+			var to := from + Vector3(x * cos(a), sin(a), 0) * float(b.long) * size * (0.13 if quill else 1.0)
+			var carrier := str(side * frame.size() + i)
+			if b.name == "fore":
+				_bone(out, carrier, from + Vector3(0, 0.013, 0) * size, to + Vector3(0, 0.010, 0) * size, 0.0070 * size)
+			_bone(out, carrier, from, to, (0.0035 if quill else 0.0125 if b.name == "arm" else 0.0100) * size)
+	return out
+
 static func _bone(out: Array, carrier: String, from: Vector3, to: Vector3, radius: float) -> void:
 	var y := to - from
 	var x := y.cross(Vector3.BACK if absf(y.normalized().z) < 0.9 else Vector3.RIGHT).normalized()

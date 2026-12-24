@@ -14,7 +14,9 @@
 		"aquatic",
 		"lamia",
 		"pangolin",
-		"frog"
+		"frog",
+		"fox",
+		"ember"
 	],
 	"rules": {
 		"undead": true,

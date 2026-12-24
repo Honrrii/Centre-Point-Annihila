@@ -60,6 +60,9 @@ for id, name, group, view, low, high in [
 ]:
     C[id] = slider(name, "body", group, "physique:" + id, view, low, high)
 
+C["wing_size"] = slider("Wing size", "body", "Wings", "physique:wing_size", "back", "Small", "Large")
+C["wing_open"] = slider("Held open", "body", "Wings", "physique:wing_open", "back", "Folded", "Spread", min=0.0, max=1.0, percent=True)
+
 # --- Face. A shape shows only when the model has it: see SpeciesDefinition._shapes ----
 C["face"] = choice("Face", "face", "Face", "face", "portrait")
 C["complexion"] = choice("Skin", "face", "Face", "paint", "portrait", [o("face_woman", "Smooth"), o("face_man", "Rugged"), o("face_elder", "Weathered")])
@@ -151,11 +154,12 @@ SETS = {
     "scales": ["ink"] + [m[0] for m in MARKS["scales"]],
     "horns": ["horn_color", "horn_tip"],
     "serpent": ["tail_length", "tail_size", "tail_end", "coat_color", "coat_light", "coat_mark", "horn_color", "horn_tip", "face_scales"],
+    "wings": ["wing_size", "wing_open", "coat_color", "coat_light", "coat_mark", "horn_color", "horn_tip"],
     "clothing": CLOTHES,
     "undead": ["decay", "socket_light", "dead_flesh", "bone_color"],
 }
 
-HAIR = {"cropped": "Cropped", "side_part": "Side part", "swept_back": "Swept back", "long_loose": "Long and loose", "bob": "Bob", "bun": "Bun", "braid": "Braid", "twin_braids": "Twin braids", "curls": "Curls", "thin": "Thinning", "topknot": "Topknot", "crest": "Crest"}
+HAIR = {"cropped": "Cropped", "side_part": "Side part", "swept_back": "Swept back", "long_loose": "Long and loose", "bob": "Bob", "bun": "Bun", "braid": "Braid", "twin_braids": "Twin braids", "curls": "Curls", "thin": "Thinning", "topknot": "Topknot", "crest": "Crest", "windswept": "Windswept", "feathers": "Feathered"}
 ALL_HAIR = [o("", "Shaved")] + [o(k, v) for k, v in HAIR.items()]
 
 
@@ -358,6 +362,38 @@ S["frog"] = animal("Frog folk", "At ease on wet stone and in long silences, with
     [o("leaper", "Slim"), o("leaper_man", "Stout")], [o("frog", "Even"), o("frog_b", "Broad"), o("frog_c", "Fine")], bright, "#7a5a48", H("d8a82a", "d0702a", "b8c04a", "c04a2a", "8fb0a8"),
     looks("frog_c", "frog_b", "frog", ("leaper", "leaper_man", "leaper"), [bright[0], bright[1], bright[2]], (dict(waist=-0.15), dict(chest=0.25), dict(hips=-0.3, shoulders=0.15, chest=-0.4))),
     [])
+russet = coats(("b4481a", "efe0c6", "221a1a"), ("c07c34", "f2e4c8", "4a2a1a"), ("6c6c78", "e4ded2", "26242c"), ("54403c", "cdb89c", "1a1618"), ("d6cec2", "f2eee6", "8c857c"))
+S["fox"] = animal("Fox folk", "Light on their feet, long in the ear, and rarely the last to hear anything.", ["A narrow wedge of a muzzle and tall black-backed ears", "A white throat and cheeks", "Black stockings to the elbow and the knee", "A brush of a tail with a pale tip"],
+    [o("lithe", "Lithe"), o("lean", "Rangy")], [o("fox", "Even"), o("fox_b", "Long"), o("fox_c", "Neat")], russet, "#c8aca0", H("7fa03a", "d08a2a", "8f78b8", "8fb0a8", "6a4424"),
+    looks("fox_c", "fox_b", "fox", ("lithe", "lean", "lithe"), [russet[0], russet[1], russet[2]], (dict(F, eye_color="#7fa03a"), dict(M, eye_color="#d08a2a"), dict(eye_color="#8f78b8", shoulders=0.15, hips=-0.3))),
+    [], sets=["tail", "ears"])
+S["fox"]["controls"]["tail_size"] = dict(name="Fullness of the tail")
+# Fire-winged people. Wings are how they look: nobody flies, and nothing falls slower.
+plumes = coats(("a81e14", "f0962c", "4a0e10"), ("2e2c34", "dc9430", "141218"), ("d6cab8", "2fb8c4", "7c6c5c"), ("7a2a5a", "f0a860", "321028"), ("b8641c", "f4d070", "4a2410"), ("33506e", "a8d8dc", "16222e"))
+S["ember"] = person(
+    "Fire-winged folk", "Wings the colours of a banked fire, folded with care in doorways. They are worn, not flown.",
+    ["A pair of feathered wings that fold along the back", "Feathers behind the ears and down the forearms", "Hair that ends in another colour", "Flecks of gold in the skin"],
+    [o("woman", "Curved, light"), o("woman_full", "Curved, full"), o("man", "Straight, lean"), o("man_broad", "Straight, broad"), o("slender", "Long, curved"), o("slender_man", "Long, straight")],
+    [o("ember_f", "Bold"), o("ember_f2", "Fine"), o("ember_m", "Square"), o("ember_m2", "Keen")],
+    H("9a5c38", "8a5234", "74442a", "b87a4e", "56301f", "c99468", "3f2519"), H("9a2016", "2b2428", "d8ccbc", "5a1c3a", "7a3a16", "2a3a4e"), H("e09a28", "d8702a", "3fb8c0", "b8b03a", "8a5a30"),
+    [
+        dict(id="feminine", name="Feminine", values=dict(frame="woman", face="ember_f", hair="feathers", skin_color="#8a5234", hair_color="#9a2016", hair_light="#f0962c", brow_color="#3a1814", muscle=0.55, shoulders=0.1, eye_color="#e09a28", coat_color=plumes[0][0], coat_light=plumes[0][1], coat_mark=plumes[0][2])),
+        dict(id="masculine", name="Masculine", values=dict(frame="man_broad", face="ember_m", complexion="face_man", hair="windswept", stubble=1.0, skin_color="#9a5c38", hair_color="#2b2428", hair_light="#dc9430", brow_color="#2b1d1c", muscle=0.45, eye_color="#d8702a", coat_color=plumes[1][0], coat_light=plumes[1][1], coat_mark=plumes[1][2])),
+        dict(id="androgynous", name="Androgynous", values=dict(frame="woman", face="ember_f2", hair="bob", skin_color="#b87a4e", hair_color="#d8ccbc", hair_light="#2fb8c4", brow_color="#8a7a68", hips=-0.35, shoulders=0.15, chest=-0.5, muscle=0.25, eye_color="#3fb8c0", coat_color=plumes[2][0], coat_light=plumes[2][1], coat_mark=plumes[2][2], horn_color="#e4dccc", horn_tip="#2fb8c4")),
+    ],
+    [],
+    defaults=dict(minerals=0.8),
+)
+S["ember"]["models"]["kit"]["sets"].append("wings")
+S["ember"]["controls"].update(
+    coat_color=dict(name="Feathers", swatches=[c[0] for c in plumes]), coat_light=dict(name="Tips of the feathers", swatches=[c[1] for c in plumes]), coat_mark=dict(name="Roots of the feathers", swatches=[c[2] for c in plumes]),
+    horn_color=dict(name="Feathers at the ears", group="Colour", swatches=H("d8892a", "a81e14", "e4dccc", "2e2c34", "2fb8c4", "7a2a5a")), horn_tip=dict(name="Their tips", group="Colour", swatches=H("f4cc70", "f0962c", "2fb8c4", "dc9430", "a8d8dc")),
+    hair_light=dict(name="Ends of the hair", auto=False, swatches=H("f0962c", "dc9430", "2fb8c4", "f4d070", "c8402a", "a8d8dc")),
+    minerals=dict(name="Flecks of gold"),
+    # The wings need the back: a cloak, a shawl or the pack would hang through them. What a pack holds is no matter of its looks.
+    wear_drape=dict(options=[o("", "Nothing", pieces=[]), o("scarf", "Scarf", pieces=["scarf"]), o("collar", "Collar", pieces=["collar"])]),
+    wear_bag=dict(options=[o("satchel", "Satchel", pieces=["strap", "satchel"]), o("", "None", pieces=[])]),
+)
 for k, names in dict(pangolin=("Scales", "Face and belly", "Roots of the scales"), frog=("Skin", "Throat and belly", "Blotches")).items():
     for id, name in zip(("coat_color", "coat_light", "coat_mark"), names):
         S[k]["controls"][id]["name"] = name
@@ -390,6 +426,11 @@ for p, legs in zip(S["lamia"]["presets"], ["plates", "plates", "tabard"]):
 for k, over in dict(pangolin=["vest", "jerkin", "vest"], frog=["vest", "vest", "jerkin"]).items():
     for p, o_, c in zip(S[k]["presets"], over, ["c08a34", "3f4a52", "7a2f34"] if k == "pangolin" else ["8a5a2c", "7a2f34", "3f5238"]):
         p["values"].update(wear_top="rolled", wear_over=o_, wear_legs="breeches", wear_drape="", wear_waist="buckle" if p["id"] == "androgynous" else "sash", wear_wrists="", cloth_top="#d9cdb4", cloth_over="#" + c, cloth_legs="#2f6a70" if k == "pangolin" else "#33506e")
+
+for p, o_, c, l in zip(S["fox"]["presets"], ["vest", "jerkin", "vest"], ["#2f6a70", "#5a4a48", "#33506e"], ["#5a3f5e", "#46424e", "#3f4a52"]):
+    p["values"].update(wear_top="rolled", wear_over=o_, wear_legs="breeches", wear_drape="", wear_waist="sash" if o_ == "vest" else "buckle", wear_wrists="", cloth_top="#d9cdb4", cloth_over=c, cloth_legs=l, cloth_wrap="#2f6a70")
+for p, o_, c in zip(S["ember"]["presets"], ["vest", "jerkin", "vest"], ["#33506e", "#46424e", "#5a4a48"]):
+    p["values"].update(wear_top="rolled", wear_over=o_, wear_drape="", wear_waist="sash", wear_wrists="", wear_bag="", cloth_top="#d9cdb4", cloth_over=c, cloth_legs="#3f4a52", cloth_wrap="#7a2f34", cloth_trim="#c9a45a")
 
 # How much of a build's own height the slider is worth, where 0.12 would pass
 # under a doorway badly or leave nobody to talk to.
