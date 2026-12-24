@@ -26,6 +26,8 @@ float field(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1)), f.x), f.y);
 }
 
+#include "sky_shade.gdshaderinc"
+
 #ifdef MEADOW
 #include "../region/meadow.gdshaderinc"
 #endif
@@ -55,7 +57,7 @@ void vertex() {
 		plant_tint = COLOR.rgb;
 	}
 	float age = field(origin.xz * .21) - .5;
-	plant_tint *= 1. + vec3(.3, .02, -.2) * age;
+	plant_tint *= (1. + vec3(.3, .02, -.2) * age) * cloud_shade(world.xz);
 }
 
 void fragment() {

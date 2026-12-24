@@ -1,7 +1,7 @@
 // Coats, feathers, scales and eyes of the wild animals. Brushwork follows the
 // resting body, as on the constructs (pipeline/creatures/flesh.py):
 //   UV + UV2.x resting place, UV2.y what it is + glow, COLOR paint + softness.
-// 0 fur, 1 horn, 2 eye, 3 feather, 4 bare or scaled skin, 5 light, 6 membrane
+// 0 fur, 1 horn, 2 eye, 3 feather, 4 bare or scaled skin, 5 light, 6 membrane, 7 a bee, holding its place among others
 shader_type spatial;
 render_mode cull_disabled;
 
@@ -38,6 +38,11 @@ void vertex() {
 	part = int(UV2.y + .02);
 	shine = clamp((UV2.y - float(part)) / .9, 0., 1.);
 	rest = vec3(UV, UV2.x) / size;
+	if (part == 7) {
+		// Every bee keeps near its place, and no two of them agree on how.
+		float own_time = TIME * (5. + 6. * COLOR.a) + 400. * COLOR.a;
+		VERTEX += vec3(sin(own_time), sin(own_time * 1.31 + 1.), cos(own_time * .87)) * .016 * size;
+	}
 }
 
 void fragment() {
@@ -55,6 +60,10 @@ void fragment() {
 		ROUGHNESS = .06;
 		SPECULAR = .8;
 		EMISSION = lantern * shine * (.25 + .9 * dark) + paint * pow(facing, 6.) * dark * .4;
+	} else if (part == 7) {
+		ALBEDO = paint * own;
+		ROUGHNESS = .6;
+		EMISSION = lantern * paint * (.10 + .55 * dark);
 	} else if (part == 1) {
 		float ring = field(rest * vec3(10., 46., 10.));
 		ALBEDO = paint * (.72 + .5 * ring);

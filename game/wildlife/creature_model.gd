@@ -112,6 +112,8 @@ static func make(of: String) -> CreatureModel:
 		m.meshes.append(it)
 	if m.player:
 		m.player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		# A clip leaves out the bones it does not move: those go back to rest.
+		m.player.deterministic = true
 		for name_ in m.player.get_animation_list():
 			var a := m.player.get_animation(name_)
 			a.loop_mode = Animation.LOOP_LINEAR if name_ in LOOPS or (name_ == "look" and not k.stone) else Animation.LOOP_NONE
@@ -175,7 +177,7 @@ func bone(name_: String) -> Vector3:
 
 ## Leans with the ground: `along` and `across` are how far apart the feet are.
 ## Returns the turn to give a body that faces `yaw` there.
-static func lean(region: GreaterBellhaven, at_: Vector3, yaw: float, along: float, across: float, most := 0.5) -> Basis:
+static func lean(region: Land, at_: Vector3, yaw: float, along: float, across: float, most := 0.5) -> Basis:
 	var turn := Basis(Vector3.UP, yaw)
 	var f := turn.z * along * 0.5
 	var r := turn.x * across * 0.5

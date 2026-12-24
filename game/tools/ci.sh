@@ -85,7 +85,7 @@ run horizon 300 --headless --fixed-fps 60 --script tests/run.gd -- horizon
 for part in rules keys bouts; do
 	run "combat_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat "$part"
 done
-for part in rows senses fight_people fight_dead fight_rest record world defeat; do
+for part in rows senses fight_people fight_dead fight_rest boss neutral record world defeat; do
 	run "foes_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- foes "$part"
 done
 for part in ground life; do
@@ -94,8 +94,12 @@ done
 for part in records pack loot trade wield shots panels finds loop; do
 	run "armory_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- armory "$part"
 done
-for part in homes herds alarm swarms giants count hunt cost; do
+for part in homes herds alarm swarms giants talk ways count hunt cost; do
 	run "wild_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- wild "$part"
+done
+# What lives in the lands across the sea has ground that suits it.
+for land in aster_quay sylvaris varkhul; do
+	run "land_life_$land" 300 --headless --fixed-fps 60 --script tests/run.gd -- land_life "$land"
 done
 run assets 600 --headless --script tests/run.gd -- assets
 run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd

@@ -21,6 +21,11 @@ const RULE := {
 	"stakes": Placement.POST, "torch": Placement.POST, "hide_frame": Placement.POST,
 }
 
+## Metres kept free of bushes round a piece, where it is not one and a half.
+const CLEARS := {"fire_ring": 2.6, "tent": 2.6, "tent_captain": 3.2, "lean_to": 2.4, "table": 2.0}
+## Metres of grass pressed flat under a piece.
+const FLATTENS := {"tent": 1.3, "tent_captain": 1.8, "lean_to": 1.2, "bedroll": 1.0, "bedroll_b": 1.0}
+
 const PLANS := {
 	## Four thieves and a road to watch: nothing here they could not leave behind.
 	&"lookout": {
@@ -235,5 +240,15 @@ static func tread(id: StringName, x: float, z: float, on: Node3D) -> void:
 			var v := Vector3(e[0], 0, e[1]).rotated(Vector3.UP, turn)
 			ends.append(Vector2(x + v.x, z + v.z))
 		rows.append([ends[0], ends[1], p[2]])
+	# Grass is pressed flat under beds and canvas, and no bush grows through them.
+	var rounds := []
+	for p: Array in plan_.pieces:
+		var v := Vector3(p[1], 0, p[2]).rotated(Vector3.UP, turn)
+		var at := Vector2(x + v.x, z + v.z)
+		rounds.append([at, CLEARS.get(p[0], 1.5)])
+		if p[0] in FLATTENS:
+			rows.append([at, at, FLATTENS[p[0]]])
 	if on.get("land") and on.land.has_method("tread"):
 		on.land.tread(rows)
+	if on.get("growth") and on.growth.has_method("clear"):
+		on.growth.clear(rounds)

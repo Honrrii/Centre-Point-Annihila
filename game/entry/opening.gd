@@ -184,22 +184,38 @@ func confirm(look: CharacterLook) -> void:
 	if trouble != OK:
 		creator.say("This journey could not be saved (%s), so it has not begun. Nothing was lost." % error_string(trouble), 9.0)
 		return
-	var ok := await Realms.enter(plan["continue"] if mending else plan.next, _settle if mending else Callable(), plan.words)
+	var ok := await Realms.enter(_way_back() if mending else plan.next, _settle if mending else Callable(), plan.words)
 	if not ok:
 		creator.say("The way ahead could not be opened. Your traveler is saved: choose Continue from the title.", 9.0)
 
 
 func go_on() -> void:
 	title.busy = true
-	var ok := await Realms.enter(plan["continue"], _settle, plan.continue_words)
+	var to := _way_back()
+	var ok := await Realms.enter(to, _settle, plan.continue_words if to == plan["continue"] else "Back to your journey…")
 	if not ok:
 		title.busy = false
-		title.say("Bellhaven could not be opened. Your journey is safe.")
+		title.say("The way back could not be opened. Your journey is safe.")
+
+
+static func _moment_path() -> String:
+	return Traveler.folder + RegionMemory.PATH.get_file()
+
+
+## The scene the saved moment was kept in; entry.json's when there is none.
+func _way_back() -> String:
+	if Traveler.folder and FileAccess.file_exists(_moment_path()):
+		var reader := JSON.new()
+		if reader.parse(FileAccess.get_file_as_string(_moment_path())) == OK and reader.data is Dictionary:
+			var land := World.land_of(reader.data)
+			if land != World.HOME:
+				return World.scene_of(land)
+	return plan["continue"]
 
 
 ## Takes up the saved moment, if this journey has one.
 static func _settle(scene: Node) -> void:
-	var moment := Traveler.folder + RegionMemory.PATH.get_file()
-	if Traveler.folder and FileAccess.file_exists(moment):
-		for r in scene.find_children("*", "GreaterBellhaven", true, false):
-			(r as GreaterBellhaven).memory.restore(moment)
+	if Traveler.folder and FileAccess.file_exists(_moment_path()):
+		for r in scene.find_children("*", "Node3D", true, false):
+			if r is Land:
+				(r as Land).memory.restore(_moment_path())

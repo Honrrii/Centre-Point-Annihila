@@ -2,6 +2,10 @@
 ## to see who has come, one rings the hours. None of them would harm anybody:
 ## they stop for whoever stands in their way.
 ##
+## A row may say `does` (a clip it plays at its stops instead of standing about)
+## and `talk`: {title, prompt, first: [lines], again: [[lines], ...], toward:
+## [x, z]}. Then it can be spoken with: it kneels to listen, and may point the way.
+##
 ## It has a body only while someone is near enough to see it. A walker's place
 ## follows the clock, so it is never caught starting over.
 class_name WildGiant
@@ -13,9 +17,10 @@ const REST_SHARE := 0.28  # of each round, spent standing
 const GREETS := 15.0
 
 enum { ASLEEP, WAKING, UP, SETTLING }
+enum { SILENT, KNEELING, LISTENING, RISING, POINTING }
 
 var row: Dictionary
-var region: GreaterBellhaven
+var region: Land
 var model: CreatureModel
 var legs: Array[GiantLeg] = []
 var state := UP
@@ -28,9 +33,12 @@ var _alone := 0.0
 var _power := 1.0
 var _hour := -1
 var _solid := false
+var _said := SILENT
+var _ear: Interactable
+var _guest_at := Vector3.ZERO
 
 
-func setup(of: Dictionary, in_region: GreaterBellhaven) -> void:
+func setup(of: Dictionary, in_region: Land) -> void:
 	row = of
 	region = in_region
 	name = String(row.id).to_pascal_case()
@@ -77,19 +85,32 @@ func tend(camera: Camera3D, delta: float, at_once := false) -> void:
 	if guest and now[2] and _in_the_way(guest, now[1]):
 		late += delta  # it can wait; it has nowhere to be
 		now[2] = false
+	if _said != SILENT:
+		late += delta
+		now[2] = false
+		now[1] = _facing_to(_toward() if _said == POINTING else _guest_at)
 	_yaw = lerp_angle(_yaw, now[1], 1.0 if at_once else clampf(delta * 0.9, 0.0, 1.0))
-	match String(row.habit):
-		"sleeps": _sleeper(delta, guest)
-		"keeps hours": _keeper(now[2], guest)
-		_: _walker(now[2], guest)
+	if _said != SILENT:
+		_converse()
+	else:
+		_go_on(delta, now, guest)
 	basis = CreatureModel.lean(region, global_position, _yaw, 5.0, 4.0, 0.3)
 	model.advance(delta, [0.0, 0.05, 0.1][level])
 	_set_solid(far < NEAR)
+	if _ear:
+		_ear.enabled = _solid and state == UP and _said == SILENT
 	_weigh(level)
 	var want: float = [0.0, 0.8, 1.0, 0.25][state]
 	if absf(_power - want) > 0.005:
 		_power = move_toward(_power, want, delta * 0.3)
 		model.tell(&"power", _power)
+
+
+func _go_on(delta: float, now: Array, guest: Node3D) -> void:
+	match String(row.habit):
+		"sleeps": _sleeper(delta, guest)
+		"keeps hours": _keeper(now[2], guest)
+		_: _walker(now[2], guest)
 
 
 func _guest() -> Node3D:
@@ -107,12 +128,87 @@ func _in_the_way(who: Node3D, yaw: float) -> bool:
 func _walker(walking: bool, guest: Node3D) -> void:
 	if walking:
 		model.show_clip("walk", 0.9)
+	elif row.has("does") and model.clip == "idle" and fmod(late + Game.minutes, 1.0) > 0.03:
+		pass  # looks at what it has done before it goes on
 	elif model.clip != "look" or model.finished():
-		var watching := guest != null and global_position.distance_to(guest.global_position) < 24.0
+		var watching: bool = not row.has("does") and guest != null and global_position.distance_to(guest.global_position) < 24.0
 		if watching:
 			model.show_clip("look", 0.8, 1.0, 0.0)
-		else:
+		elif row.has("does") and model.clip != row.does:
+			model.show_clip(row.does, 0.9, 1.0, 0.0)
+		elif not row.has("does") or model.finished():
 			model.show_clip("idle", 0.9)
+
+
+# --- Talking ----------------------------------------------------------------------------------
+
+func _listen_for_people() -> void:
+	_ear = Interactable.new()
+	_ear.prompt = row.talk.get("prompt", "Speak with it")
+	var shape := CollisionShape3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = float(row.leg) + float(row.talk.get("near", 3.2))
+	shape.shape = ball
+	shape.position.y = 1.0
+	_ear.add_child(shape)
+	_ear.interacted.connect(_spoken_to)
+	add_child(_ear)
+
+
+func _spoken_to(by: Node3D) -> void:
+	var level := region.level
+	if level.hud.in_dialogue() or _said != SILENT or Foes.hunted():
+		return
+	_guest_at = by.global_position
+	_said = KNEELING
+	model.show_clip("kneel", 0.7, 1.0, 0.0)
+	Tremor.land(self, global_position, 0.3 * float(row.weight), "grind")
+	level.player.input_enabled = false
+	level.player.face_towards(global_position)
+
+
+## [title, lines]: who it is the first time, and after that something else each time.
+func words() -> PackedStringArray:
+	var times := int(_met().get("giant/" + String(row.id), 0))
+	var again: Array = row.talk.get("again", [])
+	return PackedStringArray(row.talk.first if times == 0 or again.is_empty() else again[(times - 1) % again.size()])
+
+
+func _met() -> Dictionary:
+	var memory: Variant = region.get("memory")
+	return memory.met if memory else {}
+
+
+func _converse() -> void:
+	var hud := region.level.hud
+	match _said:
+		KNEELING:
+			if model.finished():
+				_said = LISTENING
+				model.show_clip("listen", 0.3)
+				hud.start_dialogue(row.talk.title, words())
+				_met()["giant/" + String(row.id)] = int(_met().get("giant/" + String(row.id), 0)) + 1
+		LISTENING:
+			if not hud.in_dialogue():
+				region.level.player.input_enabled = true
+				_said = RISING
+				model.show_clip("rise", 0.3, 1.0, 0.0)
+		RISING:
+			if model.finished():
+				_said = POINTING if row.talk.has("toward") else SILENT
+				if _said == POINTING:
+					model.show_clip("point", 0.7, 1.0, 0.0)
+		POINTING:
+			if model.finished():
+				_said = SILENT
+
+
+func _toward() -> Vector3:
+	return Vector3(row.talk.toward[0], 0, row.talk.toward[1])
+
+
+func _facing_to(at: Vector3) -> float:
+	return atan2(global_position.x - at.x, global_position.z - at.z)
 
 
 func _keeper(walking: bool, guest: Node3D) -> void:
@@ -172,6 +268,8 @@ func _make(now: Array) -> void:
 	for leg in legs:
 		add_child(leg)
 	_solid = true
+	if row.has("talk"):
+		_listen_for_people()
 
 
 func _unmake() -> void:
@@ -179,6 +277,10 @@ func _unmake() -> void:
 		it.queue_free()
 	legs.clear()
 	model = null
+	_ear = null
+	if _said in [KNEELING, LISTENING]:
+		region.level.player.input_enabled = true
+	_said = SILENT
 
 
 func _set_solid(on: bool) -> void:

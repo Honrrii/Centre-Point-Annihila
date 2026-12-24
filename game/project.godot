@@ -22,6 +22,7 @@ Perf="*res://debug/perf_monitor.gd"
 Realms="*res://core/realms.gd"
 Progress="*res://progress/progress.gd"
 Traveler="*res://core/traveler.gd"
+World="*res://world/lands/world_state.gd"
 Foes="*res://foes/foes.gd"
 Belongings="*res://items/belongings.gd"
 
@@ -982,6 +983,10 @@ anti_aliasing/quality/screen_space_aa=1
 [shader_globals]
 
 wet={
+"type": "float",
+"value": 0.0
+}
+cloud_dark={
 "type": "float",
 "value": 0.0
 }

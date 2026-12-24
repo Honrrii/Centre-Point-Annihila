@@ -21,6 +21,7 @@ from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import waterways  # noqa: E402
+import landforms  # noqa: E402
 from erosion import rivers  # noqa: E402
 from plan import *  # noqa: E402,F403
 
@@ -97,67 +98,106 @@ def at(field, x, z):
     return float(map_coordinates(field, [[z - Z0], [x - X0]], order=1, mode="nearest")[0])
 
 
-# --- 1. Base land ---------------------------------------------------------------
+# --- 1. The lay of the land ------------------------------------------------------
 print("land")
-roll, lump, fine = noise(.006, 4, 3), noise(.025, 3, 5), noise(.11, 2, 7)
-ridge = noise(.0045, 5, 11, ridged=True, gain=.45)
+G = landforms.Grid(X0, X1, Z0, Z1)
+FS, FN = 16, 352  # the land to the horizon: metres per step, steps per side
+WORLD = landforms.Grid(-160 - FS * FN // 2, -160 + FS * FN // 2, -160 - FS * FN // 2, -160 + FS * FN // 2, 8)
+lump, fine = noise(.025, 3, 5), noise(.11, 2, 7)
 crag = noise(.03, 4, 13, ridged=True)
 cx0, cx1, cz0, cz1 = CORE
-core_d = np.hypot(np.maximum(np.maximum(cx0 - X, X - cx1), 0), np.maximum(np.maximum(cz0 - Z, Z - cz1), 0))
-free = s(0, 70, core_d)
 
-# Lake: a rounded box whose west side is the village shore, bays where it is free.
-q = np.stack([np.abs(X - 170) - (162 - 80), np.abs(Z + 195) - (405 - 80)])
-lake = np.hypot(np.maximum(q[0], 0), np.maximum(q[1], 0)) + np.minimum(np.maximum(q[0], q[1]), 0) - 80
-bay = 15 * np.exp(-((Z - 118) / 46) ** 2)  # the harbor bay of the Golden Waterfront
-lake = lake - bay * s(20, -40, X - 20) + free * (roll * 26 * s(205, 260, Z) + roll * 16 * s(-170, -240, Z) * s(-330, -290, Z))
-lake = lake + 66 * s(-318, -372, Z) * s(190, 90, X) + free * (lump * 5 + 13 * roll * s(120, 200, X) + 16 * noise(.013, 3, 17) * s(150, 260, X + np.abs(Z + 195) * .3))
-lake = lake + free * 18 * noise(.017, 3, 19) * s(-560, -600, Z)
-inland = lake
 
-south_w = s(120, 210, Z)
-h = -.55 + np.minimum(np.maximum(inland, 0), 9) * .16
-h += 9 * s(10, 90, inland) * (1 + .8 * roll) + 13 * s(80, 260, inland) * (.8 + roll)
-# Woods in the west climb to foothills; farmland in the south-west stays gentle.
-wild = s(-70, -190, X) * s(150, 40, Z)
-h += wild * (9 + 15 * roll + 5 * lump)
-farm = s(-60, -140, X) * s(150, 230, Z)
-h = lerp(h, 9 + 6.5 * roll + 1.6 * lump, farm * s(20, 90, inland))
-# High moor before the gorge, and the mountains behind everything.
-north = s(-128, -262, Z)
-h = lerp(h, 33 + 4 * roll + 2 * lump, north * s(6, 46, inland) * s(-420, -250, X))
-# The mountains' edge wanders, and its sides flow into each other without a crease.
-wx, wz = X + free * 58 * noise(.0042, 3, 31), Z + free * 58 * noise(.0042, 3, 32)
-sides = [s(-440, -712, wx) * s(330, 40, wz), s(-640, -840, wz), s(-215, -520, wx) * s(-232, -500, wz), s(-560, -704, wx) * .55, s(400, 512, wz) * .32 * s(24, 90, np.abs(X + 108))]
-edge = np.minimum(sum(e ** 3 for e in sides) ** (1 / 3), 1.1) ** 1.25
-peaks_ = noise(.0052, 2, 11, ridged=True)
-mountain = edge * (105 + 150 * np.clip(peaks_ * .5 + .5, 0, 1) ** 1.3 + 16 * noise(.02, 2, 45))
-h += mountain * s(8, 90, inland)
+def bar(g, ax, az, bx, bz):
+    """Distance to a straight line between two points."""
+    vx, vz = bx - ax, bz - az
+    t = np.clip(((g.X - ax) * vx + (g.Z - az) * vz) / max(vx * vx + vz * vz, 1e-6), 0, 1)
+    return np.hypot(g.X - ax - vx * t, g.Z - az - vz * t)
 
-# Rain and rivers wear all the open land: valleys that join, spurs between them.
-CELL = 4
-coarse = gaussian_filter(h, 3)[::CELL, ::CELL]
-sea = (inland < -2)[::CELL, ::CELL]
-hard = (1 + .6 * noise(.009, 3, 43))[::CELL, ::CELL]
-hold = (1.0 + .35 * noise(.008, 2, 41))[::CELL, ::CELL]
-start = coarse + 1.5 * np.random.default_rng(47).uniform(-1, 1, coarse.shape)  # chance decides between equal ways down
-worn, drains = rivers(start, sea, hard, CELL, .075, 30, hold)
-worn = gaussian_filter(worn, .8)
-worn = np.pad(worn[3:-3, 3:-3], 3, mode="reflect", reflect_type="odd")  # no rim left standing where the wearing stopped
-zoom = [(Z - Z0) / CELL, (X - X0) / CELL]
-high = s(.01, .2, gaussian_filter(edge, 12))  # full strength in the mountains, a touch where people live
-h += map_coordinates(worn - coarse, zoom, order=3, mode="nearest") * lerp(.28, 1, high) * s(0, 40, inland) * free
-# Broken faces where rock stands steep, in patches, with benches some way up.
-steep_rock = s(.75, 1.25, gaussian_filter(np.hypot(*np.gradient(h)), 3))
-bed = h + 16 * roll + 9 * noise(.013, 3, 54)
-bench = np.abs((bed / (13 + 3 * roll)) % 1 - .5) * 2
-h += steep_rock * s(8, 30, inland) * (2.2 * crag + .7 * fine + 2.2 * (s(.15, .85, bench) - bench) * s(.1, .5, noise(.014, 2, 53)) * s(150, 90, h) + 1.3 * noise(.045, 3, 55, ridged=True) * high)
+
+def lake_at(g):
+    """Metres inland of the lake's edge, negative on the water. The west side is the
+    village shore; everywhere else it runs in coves and headlands (plan.py)."""
+    X, Z = g.X, g.Z
+    core_d = np.hypot(np.maximum(np.maximum(cx0 - X, X - cx1), 0), np.maximum(np.maximum(cz0 - Z, Z - cz1), 0))
+    free = s(0, 70, core_d)
+    q = np.stack([np.abs(X - 170) - (162 - 80), np.abs(Z + 195) - (405 - 80)])
+    lake = np.hypot(np.maximum(q[0], 0), np.maximum(q[1], 0)) + np.minimum(np.maximum(q[0], q[1]), 0) - 80
+    lake = lake - 15 * np.exp(-((Z - 118) / 46) ** 2) * s(20, -40, X - 20)  # the harbor bay of the Golden Waterfront
+    lake = lake + 66 * s(-318, -372, Z) * s(190, 90, X)
+    far_side = np.maximum(s(96, 190, X), s(-560, -620, Z) * s(40, 90, X))
+    small = g.noise(38, 3, 17)
+    lake = lake + free * 4 * small * s(-560, -600, Z) + far_side * (30 * g.noise(300, 2, 19) + 14 * g.noise(95, 2, 20) + 4 * small)
+    for (ax, az), (bx, bz), r in HEADLANDS:
+        out = r - bar(g, ax, az, bx, bz) + 9 * g.noise(60, 2, 21) + 3 * small
+        k = np.clip(.5 + (out - lake) / 60, 0, 1)  # joined with a curve, not a crease
+        lake = lerp(lake, out, k) + 30 * k * (1 - k) * (lake > -30)
+    return lake, free, core_d
+
+
+def low_ground(g, inland):
+    """The country people live in, before anything is raised or worn."""
+    roll = landforms.swells(g, 165, 3)
+    h = -.55 + np.minimum(np.maximum(inland, 0), 9) * .16
+    h += 9 * s(10, 90, inland) * (1 + .8 * roll) + 13 * s(80, 260, inland) * (.8 + 1.1 * roll)
+    wild = s(-70, -190, g.X) * s(150, 40, g.Z)  # woods in the west, climbing to foothills
+    h += wild * (11 + 15 * np.maximum(roll, -.5 + .2 * roll))
+    farm = s(-60, -140, g.X) * s(150, 230, g.Z)
+    h = lerp(h, 10 + 10.5 * roll, farm * s(20, 90, inland))
+    north = s(-128, -262, g.Z)  # high moor before the gorge
+    h = lerp(h, 33 + 5 * roll, north * s(6, 46, inland) * s(-470, -330, g.X))
+    beyond = np.hypot(np.maximum(np.maximum(X0 - g.X, g.X - X1), 0), np.maximum(np.maximum(Z0 - g.Z, g.Z - Z1), 0))
+    broad = landforms.swells(g, 560, 9)
+    h = lerp(h, 24 + 17 * broad + 8 * roll, s(0, 420, beyond))
+    return h, roll, beyond
+
+
+# The whole country at eight metres: what is raised, and what the rain makes of it.
+lake8, _, _ = lake_at(WORLD)
+low8, _, beyond8 = low_ground(WORLD, lake8)
+wx, wz = WORLD.X + 150 * WORLD.noise(430, 3, 31), WORLD.Z + 150 * WORLD.noise(430, 3, 32)
+massif = .5 + .5 * WORLD.noise(760, 2, 33)
+sides = [s(-400, -800, wx) * s(620, 60, wz), 1.05 * s(-410, -680, wx) * s(-225, -460, wz), .95 * s(-655, -920, wz), .5 * s(-500, -760, wx) * s(-250, 250, wz),
+         .3 * s(400, 760, wz) * s(40, 200, np.abs(WORLD.X - 224)), .42 * s(430, 1100, wx) * s(900, 200, wz)]
+lift = np.minimum(sum(np.maximum(e, 0) ** 2.5 for e in sides) ** .4, 1.05)
+lift = lift * (.45 + .75 * massif) + .05 * s(500, 1100, beyond8) * massif
+lift *= s(20, 130, lake8)
+hard = 1 + .45 * WORLD.noise(330, 3, 43)
+# Rivers already have their valleys and heights; the hills drain into them.
+low = lift < .012
+base8 = low8.copy()
+for name in ("snow_river", "tarn_brook"):
+    pts = polyline(RIVERS[name]["way"], 4)
+    here = [(pts[:, 1] - WORLD.z0) / 8, (pts[:, 0] - WORLD.x0) / 8]
+    climb = np.cumsum(np.minimum(map_coordinates(lift, here, order=1) * 2.4, .62)[::-1])[::-1] * 4
+    y = np.maximum.accumulate((map_coordinates(low8, here, order=1) + climb)[::-1])[::-1]
+    d, i = cKDTree(pts).query(np.stack([WORLD.X.ravel(), WORLD.Z.ravel()], 1), distance_upper_bound=9)
+    on = np.isfinite(d).reshape(WORLD.X.shape) & ~low
+    base8[on] = y[np.minimum(i, len(pts) - 1)].reshape(on.shape)[on]
+    low |= on
+high8, drains = landforms.ranges(WORLD, base8, lift.astype(np.float32), hard, fixed=low, passes=70, height=RANGE_HEIGHT)
+high8 = lerp(gaussian_filter(high8, 1.6), high8, s(.02, .16, lift))  # hills too low to have carved anything stay round
+
+# The region again at two metres: the same mountains with their smaller gullies.
+FINE = landforms.Grid(X0 - 64, X1 + 64, Z0 - 64, Z1 + 64, 4)
+start = FINE.take(high8, WORLD)
+lift4 = np.clip(FINE.take(lift, WORLD), 0, 2)
+worn, _ = rivers(start + 1.2 * FINE.noise(26, 2, 47) * s(.02, .2, lift4), lift4 < .02, np.ones_like(start), 4, .07, 5, np.full_like(start, 1.0))
+worn = gaussian_filter(worn, .9)
+inland, free, core_d = lake_at(G)
+lake = inland
+h, roll, _ = low_ground(G, inland)
+up = G.take(lift, WORLD)
+h = lerp(h, G.take(worn, FINE), s(.004, .03, up)) + .16 * fine * s(6, 30, inland) * free
+high = s(.05, .45, up)
+steep_rock = s(.62, 1.02, gaussian_filter(np.hypot(*np.gradient(h)), 3)) * s(8, 30, inland)
+h += landforms.outcrops(G, h, steep_rock, rough=.5 + .5 * high)
 
 # --- 2. The gorge and its river -------------------------------------------------
 river = polyline(RIVER)
 rd, _ = near(river, 90)
 rd = np.where(np.isfinite(rd), rd, 90) + 5 * lump + 2.5 * crag
-upper = np.maximum(h, 33 * s(4, 40, inland))
+upper = lerp(h, np.maximum(h, 33 * s(4, 40, inland)), s(-270, -150, X))
 wall_lo, wall_hi = 15 + 2 * roll, 33 + 5 * lump
 in_gorge = s(-385, -375, X + 7 * lump * s(3, 14, rd) + 2 * crag)  # a sheer head, where the snow river comes over
 cut = lerp(-3.2, upper, np.clip(s(wall_lo, wall_hi, rd) * .82 + .18 * s(wall_hi, wall_hi + 16, rd), 0, 1))
@@ -198,8 +238,8 @@ floor_ = .9 + 3.6 * s(-37, -44, X) + 3.0 * s(-56, -72, X)
 town = np.where(X < qx, floor_, -2.6)
 h = lerp(h, town, flat * s(-96, -72, X) * (X < 40))
 # Shore homes south of the quay stand over a shallow bank.
-qpad = rect(-152, 72, 62, 58)
-h = lerp(h, 9.0, s(22, 0, qpad))
+qpad = rect(-152, 72, 50, 46) - 12  # rounded corners
+h = landforms.grade(h, 9.0, qpad + 3 * lump * s(2, 14, qpad), 22, .34, 14)
 
 
 def carve_stream(h):
@@ -323,6 +363,9 @@ def settle(h, x, z, r, level=None):
 
 for place in CLEARINGS:
     h = settle(h, *place)
+# What isn't rock is rounded off, so hills are hills and not folded paper.
+kept = np.maximum.reduce([s(5, 1, fresh_d), s(40, 25, rd), s(6, 0, city_d), (core_d <= 0) * 1., s(8, 3, inland)])
+h = landforms.ease(h, s(.8, 1.2, gaussian_filter(np.hypot(*np.gradient(h)), 2)), 3.0, kept)
 
 # The landing where North Road meets the bridge.
 h = lerp(h, 32.0, s(16, 0, rect(-40, -283, 13, 8)) * s(12, 18, rd))
@@ -349,6 +392,8 @@ for name, half, kind, pts in ROADS:
     fixed = np.array([(cx0 <= p[0] <= cx1 and cz0 <= p[1] <= cz1) for p in line])
     lim = .165
     ys = gaussian_filter(y, 9, mode="nearest")
+    if y.min() < -.3 and name not in ('south_gate', 'promenade'):
+        ys = np.maximum(ys, .4)
     ends = np.minimum(np.arange(len(y)), np.arange(len(y))[::-1])
     ys = lerp(y, ys, s(0, 14, ends))
     if name == "north_road":  # one steady climb to the bridge
@@ -362,21 +407,27 @@ for name, half, kind, pts in ROADS:
                 if not fixed[j]:
                     ys[j] = np.clip(ys[j], ys[n] - lim, ys[n] + lim)
     ys = np.where(fixed, y, ys)
-    d, i = near(line, 26)
-    on = np.isfinite(d) & (d < 25)
+    d, i = near(line, 62)
+    on = np.isfinite(d) & (d < 60)
     road_d[kind] = np.minimum(road_d[kind], np.where(on, d - half, 1e3))
     grade = kind != "flag" and name not in ("promenade",)
     if grade:
-        blend = s(half + (17 if name == 'north_road' else 9), half + .9, d)
-        target = ys[i]
+        target = gaussian_filter(ys, 3, mode="nearest")[i] - (.1 * s(half, half - .8, d) if kind == "soil" else 0)  # feet wear a trail down
+        cut = landforms.grade(np.where(on, h, 0), target, np.where(on, d - half - .7, 1e3), 17 if name == "north_road" else 7, .5, most=30 if name != "north_road" else 20)
         ok = on & ~core_mask & ~FLAT_CITY
-        h = np.where(ok, lerp(h, target, blend * s(-.2, 1.2, fresh_d)), h)  # a stream keeps its bed under the bridge
+        h = np.where(ok, lerp(h, cut, s(-.2, 1.2, fresh_d) * s(60, 44, d) * np.maximum(s(1, 9, inland), s(half + 6, half + 1, d)) * (s(1, 14, core_d) if name != "north_road" and name != "south_gate" else 1)), h)  # a stream keeps its bed under the bridge
     roads[name] = [[round(float(a), 2), round(at(h, a, b), 2), round(float(b), 2)] for a, b in line[::3]]
     grades = np.abs(np.diff(ys))
     print(f"  {name:16s} {len(line):4d} m, steepest {math.degrees(math.atan(grades.max())):.0f} deg, y {ys.min():.1f}..{ys.max():.1f}")
 
 for place in CLEARINGS[:5]:  # paths cross these without a cutting
     h = lerp(h, settle(h, *place[:3]), .8)
+
+# Level floors for camps, falling away gently: x, z, radius.
+for x, z, r in CAMPS:
+    d = np.hypot(X - x, Z - z)
+    y = float(np.median(h[d < r]))
+    h = lerp(h, landforms.grade(h, y + .12 * lump + .05 * fine, d - r + 1.5 * lump * s(r, r + 6, d), 10, .4), s(0, 5, fresh_d))
 
 # City ramps: broad stairs on the axis and cart ramps at the sides join the terraces.
 RAMPS = [  # x, z of the foot, x, z of the head, half width, stairs?
@@ -444,9 +495,9 @@ for district, rows in all_rows:
         else:
             y = at(gaussian_filter(h[int(z) - Z0 - 12:int(z) - Z0 + 13, int(x) - X0 - 12:int(x) - X0 + 13], 2), X0 + 12, Z0 + 12) if district in ("farm", "wilds") else at(h, x, z)
             if district != "upper" and piece not in ("market_hall_o",):
-                reach = {"farm": 7, "wilds": 15}.get(district, 3.5)
-                m = (d < reach) & ~core_mask & (h > WATER)
-                h = np.where(m, lerp(y, h, np.maximum(s(.5, reach, d), s(3, .5, fresh_d) * s(.5, 2, d))), h)  # never filling a stream
+                m = (d < 40) & ~core_mask & (h > WATER)
+                level = landforms.grade(h, y, d - .5, {"farm": 9, "wilds": 13}.get(district, 3.5), .5 if district in ("farm", "wilds") else 1.2)
+                h = np.where(m, lerp(level, h, np.maximum(s(30, 40, d), s(3, .5, fresh_d) * s(.5, 2, d))), h)  # never filling a stream
                 pads.append((d, y))
             pad_d = np.minimum(pad_d, d)
         buildings.append({"piece": piece, "at": [x, round(float(y), 3), z], "yaw": yaw, "district": district})
@@ -519,57 +570,56 @@ sunk = np.where(inner, h - 4, h)  # the older land meshes are drawn there
 sunk.astype("<f4").tofile(os.path.join(WORK, "heights.bin"))
 gz, gx = np.gradient(h)
 nl = np.sqrt(gx * gx + gz * gz + 1)
-shade = np.clip(.5 + (gaussian_filter(h, 6) - gaussian_filter(h, 1)) * -.16, 0, 1)
-Image.fromarray((np.stack([-gx / nl * .5 + .5, -gz / nl * .5 + .5, shade], -1) * 255 + .5).astype(np.uint8)).save(os.path.join(WORK, "normals.png"))
+shade = np.clip(.5 + ((gaussian_filter(h, 7) - gaussian_filter(h, 1)) * .10 + (gaussian_filter(h, 22) - gaussian_filter(h, 7)) * .035) * s(2, 14, core_d), 0, 1)
+np.stack([-gx / nl, -gz / nl, shade, np.ones_like(shade)], -1).astype("<f2").tofile(os.path.join(WORK, "normals.bin"))
 
-# --- 9. Far land: a coarse grid out to the horizon ---------------------------------------------
+# What the ground is made of beyond turf: where water lingers, stones come to rest, wind dries it and feet churn it.
+away_from_core = s(3, 24, core_d) * (~FLAT_CITY)
+hollow = gaussian_filter(h, 14) - gaussian_filter(h, 2)
+wetland = np.maximum(s(26, 2, fresh_d) * .85, s(24, 6, inland) * .5)
+moisture = np.clip(wetland + s(.2, 2.6, hollow) * .6 + .25 * forest - s(60, 100, h) + .12 * lump, 0, 1) * s(.9, .4, slope)
+cliffy = s(.85, 1.2, gaussian_filter(slope, 1.5))
+rubble = s(.08, .5, gaussian_filter(cliffy, 4.5)) * s(1.0, .7, slope) * s(.05, .25, slope) * (.75 + .5 * lump)
+bars = s(4.5, 1.0, np.abs(fresh_d - .5)) * s(-.1, .45, noise(.03, 2, 87))  # shingle where a river has shifted
+dryness = np.clip(s(38, 78, h + 14 * noise(.012, 2, 88)) + s(.6, -2.2, hollow) * .4 * s(18, 40, h) - moisture * .6, 0, 1) * (1 - .6 * forest)
+churned = np.clip(np.maximum(soil_m * s(14, 3, fresh_d) * .9, s(3.5, .8, np.abs(fresh_d - 1.6)) * s(.15, .5, noise(.045, 2, 89)) * .8)
+                  + soil_m * s(.2, 1.4, hollow) * .5 * s(.0, .5, noise(.06, 2, 90)), 0, 1)
+map_c = np.stack([moisture, np.maximum(rubble, bars), dryness, churned], -1) * away_from_core[..., None]
+Image.fromarray((np.clip(map_c, 0, 1) * 255 + .5).astype(np.uint8), "RGBA").save(os.path.join(WORK, "cover_c.png"))
+
+# --- 9. Far land: the same country on to the horizon ---------------------------------------------
 print("far land")
-FS, FN = 32, 176  # metres per step, steps per side
-fx0, fz0 = -160 - FS * FN // 2, -160 - FS * FN // 2
-fz, fx = np.mgrid[0:FN + 1, 0:FN + 1].astype(np.float32)
-fx, fz = fx0 + fx * FS, fz0 + fz * FS
-
-
-def fnoise(freq, octv, seed, ridged=True, gain=.5):
-    out, amp, tot = np.zeros_like(fx), 1., 0.
-    for o in range(octv):
-        f = freq * 2 ** o
-        g = np.random.default_rng(seed + o).uniform(-1, 1, (int(6000 * f) + 8, int(6000 * f) + 8))
-        n = map_coordinates(g, [(fz - fz0) * f + 1.5, (fx - fx0) * f + 1.5], order=3, mode="nearest", prefilter=False) * 1.7
-        out += (1 - 2 * np.abs(n) if ridged else n) * amp
-        tot += amp
-        amp *= gain
-    return np.clip(out / tot * 1.4, -1, 1)
-
-
-far_d = np.hypot(np.maximum(np.maximum(X0 - fx, fx - X1), 0), np.maximum(np.maximum(Z0 - fz, fz - Z1), 0))
-rise = s(0, 900, far_d)
-angle = np.arctan2(fz + 160, fx + 160)
-wall = .55 + .45 * np.cos(angle + math.pi / 2)  # highest in the north
-peaks = np.clip(fnoise(.00085, 5, 71) * .5 + .5, 0, 1) ** 1.7
-fh = 14 + 26 * fnoise(.0021, 3, 81, False) + rise * (90 + 760 * peaks * (.25 + .95 * wall))
-east = s(300, 800, fx) * s(-1400, -300, fz) * s(1100, 300, fz)
-fh = lerp(fh, 26 + 60 * peaks * rise + 22 * fnoise(.0021, 3, 91, False), east * .75)
+fx, fz = WORLD.X, WORLD.Z
+far_d = beyond8
+fh = np.maximum(high8, -3)
+steep8 = np.hypot(*np.gradient(fh, 8))
+fh = fh + landforms.outcrops(WORLD, fh, s(.55, .9, steep8), rough=2.2)
 ex, ez = np.clip(fx, X0, X1), np.clip(fz, Z0, Z1)
-seam_h = map_coordinates(h, [ez - Z0, ex - X0], order=1)
-fh = lerp(seam_h, fh, s(0, 240, far_d))
+seam_h = map_coordinates(gaussian_filter(h, 2), [ez - Z0, ex - X0], order=1)
+fh = lerp(seam_h, fh, s(0, 110, far_d))
 inside = (fx > X0 + 1) & (fx < X1 - 1) & (fz > Z0 + 1) & (fz < Z1 - 1)
-fh = np.where(inside, -40, fh)
 # The outflow goes on through a valley of its own until the hills hide it.
 run_z = np.arange(Z1, Z1 + 1100, 16.0)
 run = np.stack([224 + 90 * np.sin((run_z - Z1) / 260) * s(0, 200, run_z - Z1), run_z], 1)
 run_y = water_courses["outflow"]["y"][-1] - (run_z - Z1) * .004
-gone = np.hypot(fx[..., None] - run[:, 0], fz[..., None] - run[:, 1])
-by = gone.argmin(-1)
-gone = gone.min(-1)
-fh = np.where(inside | (far_d < 1), fh, np.where(gone < 420, lerp(run_y[by] - 1.6 + .085 * gone, fh, s(30, 420, gone)), fh))
+gone, by = cKDTree(run).query(np.stack([fx.ravel(), fz.ravel()], 1), distance_upper_bound=430)
+gone, by = np.minimum(gone, 430).reshape(fx.shape), np.minimum(by, len(run) - 1).reshape(fx.shape)
+fh = np.where(inside, fh, lerp(run_y[by] - 1.6 + .085 * gone, fh, np.maximum(s(30, 420, gone), s(30, 0, far_d))))
 towns = []
 for x, z, k in FAR_TOWNS:
     d = np.hypot(fx - x, fz - z)
     y = float(max(fh[d < 70].mean(), 6))
-    fh = np.where(inside | (far_d < 1), fh, lerp(y, fh, s(75, 230, d)))
+    fh = np.where(inside, fh, lerp(y, fh, np.maximum(s(75, 260, d), s(30, 0, far_d))))
     towns.append([x, round(y, 1), z, k])
-fh.astype("<f4").tofile(os.path.join(WORK, "far.bin"))
+edge = far_d <= 0
+fh = np.where(edge, map_coordinates(h, [ez - Z0, ex - X0], order=1), fh)
+gz8, gx8 = np.gradient(fh, 8)
+nl8 = np.sqrt(gx8 * gx8 + gz8 * gz8 + 1)
+lee = np.clip(.5 + (gaussian_filter(fh, 4) - fh) * -.02, 0, 1)  # hollows darker, ridges lighter
+Image.fromarray((np.stack([-gx8 / nl8 * .5 + .5, -gz8 / nl8 * .5 + .5, lee], -1) * 255 + .5).astype(np.uint8)).save(os.path.join(WORK, "far_normals.png"))
+fh = np.where(inside, -40, fh)
+fx0, fz0 = int(WORLD.x0), int(WORLD.z0)
+fh[::2, ::2].astype("<f4").tofile(os.path.join(WORK, "far.bin"))
 beyond = [[round(float(v), 2) for v in (a, y, b)] + [0.0] for (a, b), y in zip(run, run_y)]
 
 # What lives here asks this: one number every 4 m.
@@ -579,7 +629,7 @@ for name, grid in {"fresh": fresh_d, "shore": inland, "level": level_w, "forest"
 Image.fromarray((np.clip((fresh_d + 3) / 8, 0, 1) * 255).astype(np.uint8)).save(os.path.join(WORK, "shore.png"))
 
 np.savez(os.path.join(WORK, "fields.npz"), h=h, forest=forest, slope=slope, open_=open_, inland=inland, pad_d=pad_d, field_m=field_m, sd=sd, pd=pd, rd=rd, fresh_d=fresh_d,
-         city=city, orchard_d=orchard_d, flag_m=flag_m, cobble_m=cobble_m, soil_m=soil_m, lump=lump, fine=fine, woods=woods, core_d=core_d, road=np.minimum.reduce([soil, cob, flagm]))
+         city=city, orchard_d=orchard_d, flag_m=flag_m, cobble_m=cobble_m, soil_m=soil_m, lump=lump, fine=fine, woods=woods, core_d=core_d, moist=moisture, dry=dryness, scree=rubble, rocky=steep_rock, high=high, road=np.minimum.reduce([soil, cob, flagm]))
 st = [[round(float(a), 2), round(float(y), 2), round(float(b), 2)] for (a, b), y in zip(stream[::2], stream_y[::2])]
 json.dump({"region": [X0, X1, Z0, Z1], "core": CORE, "water": WATER, "buildings": buildings, "roads": roads, "stream": st, "rivers": {k: {"half": v["half"], "points": waterways.surface(v["pts"], v["y"], v["falls"])} for k, v in water_courses.items()},
            "tarns": tarns, "beyond": beyond, "far_towns": towns, "ford": RIVERS["outflow"]["ford"], "lake_end": RIVERS["outflow"]["level"][0], "pond": [PX, round(pond_y, 2), PZ, PR], "quay": quay_line.tolist(), "far": [fx0, fz0, FS, FN]},

@@ -11,6 +11,10 @@
 ##   HOME     lost it, or followed too far: back, and mend
 ##   GIVEN_UP on its knees, then gone
 ##
+## Temper `neutral`: looks at whoever passes and goes on with its day; only a
+## blow, or a friend's call, makes it fight, and once it is home again it has
+## let it go. A row with `phases` changes as it is worn down: see _next_phase().
+##
 ## Every blow is announced by a glint and a note before it starts.
 class_name FoeMind
 extends RefCounted
@@ -56,6 +60,12 @@ var _steer_in := 0.0
 var _clock := 0.0
 var _was := Vector3.INF
 var _stuck := 0.0
+## How many of the row's `phases` it has gone through.
+var phase := 0
+var attacks: Array = []
+var _provoked := false
+var _hard_left := 0.0
+var _nosy := 2.0  # seconds until it next cares who goes by
 
 
 func _init(of: Foe, dice: int) -> void:
@@ -63,9 +73,16 @@ func _init(of: Foe, dice: int) -> void:
 	rng.seed = hash([dice, "mind"])
 	temper = foe.kind.temper
 	senses = foe.kind.senses
+	attacks = foe.kind.get("attacks", [])
+	_gap = temper.gap
 	_look_in = rng.randf() * EYES
 	_linger = rng.randf_range(0.5, 5.0)
 	_bias = 1.0 if rng.randf() < 0.5 else -1.0
+
+
+## True for one that is neutral and has not been given a reason.
+func minding() -> bool:
+	return temper.get("neutral", false) and not _provoked
 
 
 func fighting() -> bool:
@@ -126,6 +143,10 @@ func think(delta: float) -> void:
 	if mode == GIVEN_UP:
 		_leave(delta)
 		return
+	if _hard_left > 0.0:
+		_hard_left -= delta
+		if _hard_left <= 0.0:
+			_settle_phase()
 	if _look_in <= 0.0:
 		_look_in = EYES
 		_look_round(EYES)
@@ -157,7 +178,7 @@ func _look_round(step: float) -> void:
 	var best: Node3D = null
 	var clearest := 0.0
 	for t: Node3D in foe.get_tree().get_nodes_in_group(Fighter.GROUP):
-		if t == foe or not Sides.hunts(foe.kind.side, t.blow_side()) or not _standing(t):
+		if t == foe or not Sides.hunts(foe.kind.side, t.blow_side()) or (t is Animal and not temper.get("hunts", true)) or not _standing(t):
 			continue
 		var how := sees(t)
 		if t == target:
@@ -165,6 +186,17 @@ func _look_round(step: float) -> void:
 		if how > clearest:
 			clearest = how
 			best = t
+	if best is Animal:
+		best = _agreed(best)
+		if target is Animal and mode == FIGHT:
+			target = best
+	if best and minding():
+		# It has noticed. That is all.
+		last_seen = best.global_position
+		if mode == REST and _since > _nosy and _far(best) < float(temper.get("curious", 14.0)):
+			_nosy = rng.randf_range(16.0, 40.0)
+			_turn_to(LOOK)
+		return
 	if best:
 		alarm = minf(1.0, alarm + step * (0.35 + 2.6 * clearest))
 		last_seen = best.global_position
@@ -222,7 +254,7 @@ static func daylight() -> float:
 
 ## A noise, or a shout from one of its own.
 func hear(at: Vector3, carries: float) -> void:
-	if mode not in [REST, LOOK, HOME] or foe.down or (mode == HOME and _since < 2.5):
+	if minding() or mode not in [REST, LOOK, HOME] or foe.down or (mode == HOME and _since < 2.5):
 		return
 	if foe.global_position.distance_to(at) > carries * float(senses.get("hearing", 1.0)):
 		return
@@ -234,6 +266,7 @@ func hear(at: Vector3, carries: float) -> void:
 func told(of: Node3D) -> void:
 	if mode in [FIGHT, RUN, GIVEN_UP] or foe.down:
 		return
+	_provoked = true
 	target = of
 	alarm = 1.0
 	last_seen = of.global_position
@@ -243,6 +276,7 @@ func told(of: Node3D) -> void:
 # --- Quiet hours -----------------------------------------------------------------------------------------
 
 func _rest(delta: float) -> void:
+	_mend(delta)
 	var roam: float = foe.den.row.roam if foe.den else 5.0
 	if _goal == Vector3.INF:
 		_linger -= delta
@@ -279,6 +313,10 @@ func settle_at(post: Dictionary) -> void:
 
 func _look() -> void:
 	foe.yaw = _yaw_to(last_seen)
+	if minding():
+		if _since > float(temper.get("looks", 4.0)):
+			_turn_to(REST)
+		return
 	if _since > 2.2:
 		_turn_to(SEEK if alarm > 0.5 else REST)
 
@@ -325,13 +363,19 @@ func _run(delta: float) -> void:
 
 
 func _home(delta: float) -> void:
-	foe.fighter.health = minf(foe.fighter.health_most, foe.fighter.health + foe.fighter.health_most * 0.10 * delta)
+	_mend(delta)
 	if _go(foe.home, lerpf(foe.kind.walk, foe.kind.run, 0.4), delta) or _since > 40.0:
 		target = null
 		alarm = 0.0
 		_broke = false
+		_provoked = false
+		_first_phase()
 		_linger = rng.randf_range(2.0, 6.0)
 		_turn_to(REST)
+
+
+func _mend(delta: float) -> void:
+	foe.fighter.health = minf(foe.fighter.health_most, foe.fighter.health + foe.fighter.health_most * 0.10 * delta)
 
 
 func _leave(delta: float) -> void:
@@ -349,7 +393,25 @@ func _leave(delta: float) -> void:
 
 
 func _too_far() -> bool:
-	return foe.global_position.distance_to(foe.home) > float(temper.leash)
+	return foe.global_position.distance_to(foe.home) > float(temper.leash) * (FOLLOWS if _chases() else 1.0)
+
+## A hunt may run this much farther from home than a fight.
+const FOLLOWS := 1.8
+
+
+## A pack hunts one animal: the one that whoever of them is nearest its prey is after.
+func _agreed(prey: Node3D) -> Node3D:
+	if temper.get("plan", "") != "pack":
+		return prey
+	var out := prey
+	var least := foe.global_position.distance_to(prey.global_position)
+	for f: Node in foe.get_tree().get_nodes_in_group(Fighter.GROUP):
+		if f is Foe and f != foe and f.kind == foe.kind and f.mind.fighting() and _standing(f.mind.target) and f.mind.target is Animal and foe.global_position.distance_to(f.global_position) < float(temper.get("calls", 16.0)):
+			var far: float = f.global_position.distance_to(f.mind.target.global_position)
+			if far < least:
+				least = far
+				out = f.mind.target
+	return out
 
 
 # --- Fighting ---------------------------------------------------------------------------------------------
@@ -371,7 +433,7 @@ func _reach(m := {}) -> float:
 
 func _fight(delta: float) -> void:
 	var f := foe.fighter
-	if _too_far() or target.global_position.distance_to(foe.home) > float(temper.leash) * 1.25 or _unseen > FORGET:
+	if _too_far() or target.global_position.distance_to(foe.home) > float(temper.leash) * 1.25 * (FOLLOWS if _chases() else 1.0) or _unseen > FORGET:
 		_turn_to(HOME)
 		return
 	var left := f.health / f.health_most
@@ -387,6 +449,7 @@ func _fight(delta: float) -> void:
 	var far := to.length()
 	var ahead := to / maxf(far, 0.01)
 	var skin: float = far - target.blow_radius()
+	var chases := _chases()
 	foe.yaw = _yaw_to(target.global_position)
 	foe.figure.look_toward(target.global_position + Vector3.UP * 1.4)
 	_wait -= delta
@@ -408,6 +471,8 @@ func _fight(delta: float) -> void:
 	_answer(skin)
 	f.guard(_guard_left > 0.0 and _warned < 0.0, _sharp)
 	if f.state == Fighter.STRIKE:
+		if _chases() and f.since < float(f.move.from) * 0.45:
+			way = _steer(ahead) * foe.kind.run  # until the step of the blow itself takes over
 		if _follow > 0 and f.since > float(f.move.to) + 0.02 and skin < _reach() + 0.5:
 			_follow -= 1
 			f.attack(false)
@@ -415,10 +480,12 @@ func _fight(delta: float) -> void:
 	if f.busy():
 		_warned = -1.0
 		return
+	if _next_phase(left):
+		return
 	if _warned >= 0.0:
 		_warned -= delta
 		if skin > _suits(_picked) * 0.9:
-			way = _steer(ahead) * minf(foe.kind.run, 1.6)
+			way = _steer(ahead) * (foe.kind.run if chases else minf(foe.kind.run, 1.6))
 		if _warned < 0.0:
 			_strike()
 		return
@@ -430,9 +497,17 @@ func _fight(delta: float) -> void:
 			_warned = _picked.warn
 			foe.effects.warn(foe.figure.warn_point(_picked.move), Fighter.is_big(_picked.move))
 		else:
-			way = _steer(ahead) * (foe.kind.run if skin > 5.0 else lerpf(foe.kind.walk, foe.kind.run, 0.55))
+			way = _steer(ahead) * (foe.kind.run if skin > 5.0 or chases else lerpf(foe.kind.walk, foe.kind.run, 0.55))
+		return
+	if chases and skin > float(temper.keep):
+		way = _steer(ahead) * foe.kind.run
 		return
 	_place(ahead, skin, delta)
+
+
+## Prey that runs is run down, not sized up.
+func _chases() -> bool:
+	return target is Animal and (target as Animal).state == Animal.FLEE
 
 
 ## Between attacks: just outside its reach, circling. A band and a pack spread
@@ -486,7 +561,7 @@ func _choose(skin: float) -> Dictionary:
 		return out if skin < _suits(out) else {}
 	var total := 0.0
 	var fits: Array[Dictionary] = []
-	for m: Dictionary in foe.kind.attacks:
+	for m: Dictionary in attacks:
 		if skin >= float(m.get("near", 0.0)) and skin <= _suits({move = m}) and _cools.get(m.clip, 0.0) <= 0.0:
 			fits.append(m)
 			total += float(m.get("weight", 1.0))
@@ -498,8 +573,55 @@ func _choose(skin: float) -> Dictionary:
 	return {}
 
 
+## Worn down far enough, a great one fights another way. Each entry of `phases`:
+##   below    share of health at which it begins
+##   move     what it does then, like any attack; nothing gets through meanwhile
+##   attacks, resist, pace, gap   used from here on; what is left out stays
+func _next_phase(left: float) -> bool:
+	var pages: Array = foe.kind.get("phases", [])
+	if phase >= pages.size() or left > float(pages[phase].below):
+		return false
+	var page: Dictionary = pages[phase]
+	phase += 1
+	_warned = -1.0
+	_cools.clear()
+	var f := foe.fighter
+	f.poise = f.poise_most
+	f.resist = {cut = HARD, blunt = HARD, pierce = HARD, spark = HARD, fire = HARD, frost = HARD}
+	_hard_left = float(page.move.time) * 0.8
+	f.pace = 1.0
+	f.use(page.move)
+	attacks = page.get("attacks", attacks)
+	_wait = float(page.move.time) + 0.6
+	Foes.turned.emit(foe, phase)
+	return true
+
+const HARD := 0.08
+
+
+func _settle_phase() -> void:
+	var pages: Array = foe.kind.get("phases", [])
+	foe.fighter.resist = foe.kind.get("resist", {})
+	foe.fighter.pace = foe.kind.get("pace", 1.0)
+	_gap = temper.gap
+	for i in phase:
+		foe.fighter.resist = pages[i].get("resist", foe.fighter.resist)
+		foe.fighter.pace = pages[i].get("pace", foe.fighter.pace)
+		_gap = pages[i].get("gap", _gap)
+
+var _gap := Vector2.ONE
+
+
+## Left alone and whole again, it begins from the beginning.
+func _first_phase() -> void:
+	if phase > 0:
+		phase = 0
+		attacks = foe.kind.get("attacks", [])
+		_settle_phase()
+
+
 func _strike() -> void:
-	var gap: Vector2 = temper.gap
+	var gap := _gap
 	var ok: bool
 	if foe.kind.has("weapon"):
 		_follow = 0 if _picked.heavy or _shoots() else (int(rng.randf() < temper.get("follow", 0.0)) + int(rng.randf() < temper.get("follow", 0.0) * 0.6))
@@ -508,7 +630,12 @@ func _strike() -> void:
 	else:
 		_follow = 0
 		_cools[_picked.move.clip] = _picked.move.get("cool", 0.0)
-		ok = foe.fighter.use(_picked.move)
+		var move: Dictionary = _picked.move
+		if _chases():
+			# Taken at a run, or what flees is never there when it lands.
+			move = move.duplicate()
+			move.step = maxf(float(move.get("step", 0.0)), float(foe.kind.run) * (float(move.to) - float(move.from) * 0.45))
+		ok = foe.fighter.use(move)
 	if ok:
 		_wait = rng.randf_range(gap.x, gap.y) + float(_picked.move.time)
 	if foe.den:

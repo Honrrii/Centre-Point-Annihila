@@ -27,6 +27,9 @@ var rain := 0.0
 var murk := 0.0
 ## 1 while the player stands in one of the region's open buildings.
 var roofed := 0.0
+## Another land's own light, laid over the hour: `sun`, `shade` and `air` are colours
+## to lean towards, their alpha how far; `strength` and `fill` multiply. Empty here.
+var mood := {}
 ## What a window shows from inside, for whoever paints rooms.
 var outside := Color.WHITE
 @onready var surroundings: Surroundings = $"../Surroundings"
@@ -71,10 +74,11 @@ func _ready():
 	label.position = Vector2(30,118)
 	label.add_theme_constant_override("outline_size",5)
 	label.add_theme_color_override("font_outline_color",Color("242031"))
-	for at in Surroundings.LAMPS:
+	for at in surroundings.lamp_posts():
 		light(at+Vector3(.42 if at.x<0 else -.42,2.0,0))
-	light(Vector3(-8,2,-22))
-	for hearth in Surroundings.HEARTHS:
+	if not surroundings.lamp_posts().is_empty():
+		light(Vector3(-8,2,-22))
+	for hearth in surroundings.hearths():
 		var lamp := light(hearth[0])
 		lamp.set_meta("strength",hearth[1])
 		lamp.omni_range=hearth[2]
@@ -165,6 +169,10 @@ func apply_time():
 		label.text+="   F6 • Lake mist"
 		sun.light_energy*=.68
 	heavens.set_shader_parameter("overcast",cloud)
+	if not mood.is_empty():
+		_mood(day)
+	# Fair-weather clouds draw their shadows over the land (sky_shade.gdshaderinc).
+	RenderingServer.global_shader_parameter_set("cloud_dark",0. if indoors else .42*day*(1.-cloud)*(1.-murk))
 	if cloud+rain+murk>.001:
 		_weather(day,gold)
 	if roofed>.001:
@@ -173,6 +181,17 @@ func apply_time():
 	var blooms := get_node_or_null("../Countryside/Chimecup") as MultiMeshInstance3D
 	if blooms:
 		blooms.material_override.set_shader_parameter("bloom",warmth*(.41+.16*cos(phase)))
+
+func _mood(day:float):
+	var by:=lerpf(.35,1.,day)
+	for part in [["sun",sun,"light_color"],["shade",env,"ambient_light_color"],["air",env,"fog_light_color"]]:
+		if mood.has(part[0]):
+			var c:Color=mood[part[0]]
+			var was:Color=part[1].get(part[2])
+			# The hour keeps its brightness, the land gives the colour.
+			part[1].set(part[2],was.lerp(Color(c,1.)*(was.get_luminance()/maxf(c.get_luminance(),.05)),c.a*by))
+	sun.light_energy*=mood.get("strength",1.)
+	env.ambient_light_energy*=mood.get("fill",1.)
 
 ## Cloud takes the sun's edge and colour and gives some of it back as even sky
 ## light; rain and fog close the distance.

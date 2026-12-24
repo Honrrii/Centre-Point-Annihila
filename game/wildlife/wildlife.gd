@@ -1,17 +1,17 @@
-## All the wild animals of the region (homes.json). Herds near the traveler are
+## All the wild animals of one land (homes/<land>.json). Herds near the traveler are
 ## made and moved; the rest exist only as a count. What is killed stays killed
 ## for some days, by the traveler or by hunters, and the count goes with the
-## journey. Part of GreaterBellhaven.
+## journey. Part of every Land.
 class_name Wildlife
 extends Node3D
 
-const HOMES := "res://wildlife/homes.json"
+const HOMES := "res://wildlife/homes/%s.json"
 const FILE := "wildlife.json"
 const VERSION := 1
 const RETURNS := 2.0   # game days until one lost is replaced
 const MOST := 40       # animals with bones at one time
 
-var region: GreaterBellhaven
+var region: Land
 var herds: Array[Herd] = []
 var swarms: Array[Swarm] = []
 ## Beasts that are about, for the animals to fear.
@@ -24,10 +24,12 @@ var _slow := 0.0
 var _unseen_day := -1
 
 
-func setup(of: GreaterBellhaven) -> void:
+func setup(of: Land) -> void:
 	region = of
 	add_to_group(&"journey")
-	var homes: Dictionary = (load(HOMES) as JSON).data
+	var homes := homes_of(region)
+	if homes.is_empty():
+		return
 	for row: Dictionary in homes.herds:
 		var h := Herd.new()
 		h.setup(row, region, self)
@@ -39,6 +41,13 @@ func setup(of: GreaterBellhaven) -> void:
 		add_child(s, true)
 		swarms.append(s)
 	restore()
+
+
+## Everything that lives in a land and is not in the bestiary: herds, swarms and
+## peaceful giants. Empty for a land nobody has written a file for.
+static func homes_of(land: Land) -> Dictionary:
+	var path := HOMES % land.id
+	return (load(path) as JSON).data if ResourceLoader.exists(path) else {}
 
 
 func _exit_tree() -> void:
@@ -70,6 +79,8 @@ func tend(eye: Vector3, delta: float, all := false) -> void:
 	var hour := fmod(Game.minutes / 60.0, 24.0)
 	if eye.y < -10.0:
 		return
+	if herds.is_empty():
+		return
 	for i in (herds.size() if all else 1):
 		_next = (_next + 1) % herds.size()
 		_wake_or_not(herds[_next], eye, hour, all)
@@ -88,7 +99,7 @@ func tend(eye: Vector3, delta: float, all := false) -> void:
 		var much := 1.0 - FoeMind.daylight()
 		CreatureModel.set_dark(much)
 		Swarm.set_dark(much)
-		hunters.assign(get_tree().get_nodes_in_group(Fighter.GROUP).filter(func(f: Node) -> bool: return f is Foe and Sides.hunts(f.kind.side, Sides.PREY)))
+		hunters.assign(get_tree().get_nodes_in_group(Fighter.GROUP).filter(func(f: Node) -> bool: return f is Foe and preys(f.kind)))
 		_pass_time()
 
 
@@ -144,9 +155,13 @@ func _pass_time() -> void:
 			lost(h.row.id, left[-1])
 
 
+static func preys(kind: Dictionary) -> bool:
+	return Sides.hunts(kind.side, Sides.PREY) and kind.temper.get("hunts", true)
+
+
 func _hunted_ground(h: Herd) -> bool:
-	for d: Dictionary in Bestiary.dens():
-		if d.who.any(func(k: StringName) -> bool: return Sides.hunts(Bestiary.kind(k).side, Sides.PREY)):
+	for d: Dictionary in Bestiary.dens(region.id):
+		if d.who.any(func(k: StringName) -> bool: return preys(Bestiary.kind(k))):
 			if Vector2(d.x - h.row.x, d.z - h.row.z).length() < float(d.roam) + float(h.row.roam) + 45.0:
 				return true
 	return false

@@ -50,6 +50,7 @@ func _ready() -> void:
 	Belongings.broke.connect(func(id: StringName) -> void: _queue.append("%s is broken" % Arsenal.title(id)))
 	Progress.levelled.connect(_on_level)
 	add_child(_banner)
+	add_child(_boss)
 	_refresh()
 	if Progress.refunded > 0:
 		Game.say.call_deferred("Weapons are now learned by using them. %d skill points are yours to spend again (K)." % Progress.refunded, 9.0)
@@ -65,6 +66,7 @@ func _on_level(level: int, points: int) -> void:
 	combat.effects.burst(combat.player.global_position + Vector3.UP * 0.2, GOLD, 1.2, 0.9)
 
 var _banner := LevelBanner.new()
+var _boss := BossBar.new()
 
 
 func _on_practice(discipline: StringName, amount: int, level: int) -> void:
@@ -191,6 +193,9 @@ func _process(delta: float) -> void:
 	if own:
 		_fill(_own, combat.fighter, delta)
 	var who := _facing(delta)
+	_boss.tend(delta, quiet)
+	if _boss.shows(who):
+		who = null
 	_show_bars(_theirs, who != null and not quiet)
 	if who and not quiet:
 		(_theirs.title as Label).text = who.label if who is SparringPartner else who.kind.title
