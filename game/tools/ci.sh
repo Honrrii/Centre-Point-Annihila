@@ -70,7 +70,7 @@ for part in record controls screen haste bodies journey; do
 	run "creator_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- creator "$part"
 done
 run creator_speed 120 --headless --script tests/run.gd -- creator_speed 4
-for who in dwarf strixis lamia; do
+for who in dwarf strixis lamia pangolin frog; do
 	export TRAVELER=$who
 	run "market_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- market
 	run "outskirts_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- outskirts
