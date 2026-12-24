@@ -13,7 +13,7 @@ import importlib  # noqa: E402
 
 import glb  # noqa: E402
 
-KINDS = {"tor_warden": "TorWarden", "hollow_grove": "HollowGrove", "shard_sentinel": "ShardSentinel", "bell_keeper": "BellKeeper", "ruin_walker": "RuinWalker", "cairnling": "Cairnling", "castellan": "Castellan"}
+KINDS = {"tor_warden": "TorWarden", "hollow_grove": "HollowGrove", "shard_sentinel": "ShardSentinel", "bell_keeper": "BellKeeper", "ruin_walker": "RuinWalker", "cairnling": "Cairnling", "castellan": "Castellan", "hedge_shepherd": "HedgeShepherd", "dolmen": "Dolmen", "glass_lancer": "GlassLancer", "quay_porter": "QuayPorter"}
 OUT = os.path.join(HERE, "..", "..", "game", "assets", "constructs")
 
 if __name__ != "__main__":
