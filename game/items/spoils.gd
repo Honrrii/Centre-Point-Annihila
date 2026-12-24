@@ -24,7 +24,7 @@ const FINDS := [
 ]
 
 var level: Level
-var region: GreaterBellhaven
+var region: Land
 var here := {}  # key -> Node3D
 var _clock := 0.0
 
@@ -64,7 +64,7 @@ func tend() -> void:
 			_put(key, LootPile.new(key), at, hash(key) * 0.01)
 	if region == null or region.land == null:
 		return
-	for f: Array in FINDS:
+	for f: Array in region.treasures():
 		var key := "find:" + String(f[0])
 		if here.has(key) or Vector2(f[3] - eye.x, f[4] - eye.z).length() > NEAR or eye.y < -10.0:
 			continue

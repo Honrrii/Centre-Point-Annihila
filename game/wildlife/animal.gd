@@ -11,7 +11,7 @@ const LIES := 70.0  # seconds a body stays
 var id := ""
 var kind: Dictionary
 var herd: Herd
-var region: GreaterBellhaven
+var region: Land
 var model: CreatureModel
 var state := QUIET
 var health := 1.0

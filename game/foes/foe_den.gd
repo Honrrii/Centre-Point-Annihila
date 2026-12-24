@@ -7,13 +7,13 @@ extends Node3D
 const AT_ONCE := 2
 
 var row: Dictionary
-var region: GreaterBellhaven
+var region: Land
 var foes: Array[Foe] = []
 var awake := false
 var _striking := {}  # Foe -> seconds until another may
 
 
-func _init(of: Dictionary, in_region: GreaterBellhaven) -> void:
+func _init(of: Dictionary, in_region: Land) -> void:
 	row = of
 	region = in_region
 	name = String(row.id).to_pascal_case()
