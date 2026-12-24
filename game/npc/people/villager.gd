@@ -733,7 +733,12 @@ func _bones_inside(on_head: Transform3D) -> Array:
 		if i < _build.joints.size():
 			joints[kit.bones[i]] = _build.joints[i]
 	for b: Array in UndeadBones.thread(joints, _build.size):
+		if serpent and (b[1].begins_with("thigh") or b[1].begins_with("calf")):
+			continue
 		out.append([b[0], kit.pieces[b[0]].shape, b[2], _bones[b[1]]])
+	if serpent:
+		for b: Array in UndeadBones.serpent(_build.serpent, _build.size):
+			out.append([b[0], kit.pieces[b[0]].shape, b[2], kit.bones.size() + int(b[1])])
 	for side in ["l", "r"]:
 		var e := _eye(side)
 		var at := Vector3(e[0], e[1], e[2])
