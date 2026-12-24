@@ -17,7 +17,7 @@ const NORTH_GATE := Vector2(-17.0, -9.0)
 const NORTH_PATH: Array[Vector2] = [Vector2(-15.5, -95), Vector2(-15.8, -106), Vector2(-13.5, -117), Vector2(-12, -126), Vector2(-12, -135)]
 const HAZE := 0.0006
 ## The ferry post on the quay, by the northern pier: x, z, turn in degrees.
-const HARBOR := Vector3(4.6, 102.6, 90.0)
+const HARBOR := Vector3(1.6, 102.4, 90.0)
 
 var people: RegionPeople
 var interiors: RegionInteriors
@@ -104,6 +104,7 @@ func _ready() -> void:
 	hours.haze = HAZE
 	World.arrive(id)
 	add_child(Harbor.new(self, HARBOR))
+	level.hud.add_child(WorldMap.new(self))
 	settle(level.player.global_position)
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	Perf.record_load("Greater Bellhaven built", build_ms)

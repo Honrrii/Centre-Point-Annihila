@@ -53,7 +53,9 @@ func setup(from: RegionBank, on: RegionLand) -> void:
 			_far.get_or_add(key, []).append(_batch(piece, _sectors(kind)[key]))
 	_beyond()
 	for kind: String in LANDMARKS:
-		Flora.plant_buffers(self, kind, _sectors(kind).values())
+		for it in Flora.plant_buffers(self, kind, _sectors(kind).values()):
+			if kind in ROCKS:
+				_stain(it)
 	for kind: String in MEADOW:
 		var rule: Array = MEADOW[kind]
 		_layouts[kind] = _scatter(rule[1], PATCH, rule[2], rule[3], rule[4], hash(kind))
@@ -143,10 +145,8 @@ func tend(eye: Vector3, all := false) -> void:
 			continue
 		while budget > 0 and not sector.todo.is_empty():
 			var job: Array = sector.todo.pop_back()
-			var had: int = sector.holder.get_child_count()
-			Flora.plant_buffers(sector.holder, job[0], [job[1]])
-			if job[0] in ROCKS:
-				for it: Node in sector.holder.get_children().slice(had):
+			for it in Flora.plant_buffers(sector.holder, job[0], [job[1]]):
+				if job[0] in ROCKS:
 					_stain(it)
 			budget -= 1
 			if sector.todo.is_empty():

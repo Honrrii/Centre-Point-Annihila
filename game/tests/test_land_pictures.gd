@@ -12,7 +12,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	RenderingServer.render_loop_enabled = false  # draw only the frames that are kept
-	get_window().size = Vector2i(1152, 648)
+	get_viewport().disable_3d = true  # the window system still asks for some
+	get_window().size = Vector2i(int(OS.get_environment("WIDE")), int(OS.get_environment("WIDE")) * 9 / 16) if OS.has_environment("WIDE") else Vector2i(1152, 648)
 	Game.clock_running = false
 	level = load("res://world/lands/%s/%s.tscn" % [args[1], args[1]]).instantiate()
 	get_tree().root.add_child(level)
@@ -30,6 +31,21 @@ func _ready() -> void:
 			(level.camera_rig.find_children("*", "Camera3D", true, false)[0] as Camera3D).make_current()
 			level.hud.show()
 			region.step_ashore()
+		elif p[1] in ["map", "chart"]:
+			level.hud.show()
+			for cell in ([Vector2.ZERO] if p.size() < 3 else [Vector2.ZERO, Vector2(60, -40), Vector2(-90, -30), Vector2(-60, 40), Vector2(120, -60)]):
+				World.walk(region.id, level.player.global_position + Vector3(cell.x, 0, cell.y))
+			for d: Array in region.memory.districts() + region.memory.finds():
+				if p.size() > 2:
+					World.walk(region.id, Vector3(d[1], 0, d[2]))
+					World.find(region.id, d[0])
+			var map: WorldMap = level.hud.get_node("WorldMap")
+			map.open()
+			if p[1] == "chart":
+				map.show_chart()
+			if p.size() > 3:
+				map.by = float(p[2])
+				map._hold()
 		else:
 			level.hud.hide()
 			var eye := _at(p[1])
@@ -42,12 +58,16 @@ func _ready() -> void:
 			if i > 11 and region.settled():
 				break
 		get_tree().paused = true
+		get_viewport().disable_3d = false
 		RenderingServer.render_loop_enabled = true
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(args[2].path_join(p[0] + ".png"))
+		get_viewport().disable_3d = true
 		RenderingServer.render_loop_enabled = false
 		get_tree().paused = false
+		if level.hud.get_node("WorldMap").visible:
+			level.hud.get_node("WorldMap").close()
 		print("%s: %d draws, %dk triangles" % [p[0], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	get_tree().leave()
 

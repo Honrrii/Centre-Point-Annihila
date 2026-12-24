@@ -216,7 +216,7 @@ g.plan.update({
                ["rumble", 150, ringy, -90, -10, 120, 0, 24], ["rumble", 300, 60, -260, -6, 260, 0, 24], ["lapping", -214, 0, 20, -9, 44, 0, 24], ["forge", -166, 3, -4, -13, 40, 7, 19], ["bells", -228, 18, 192, -18, 60, 0, 24]],
 })
 LOOK = {
-    "ground": {"turf": "#3c373cff", "earth": [.27, .31, .40], "sand": [.19, .24, .34], "stone_tint": [.27, .29, .36], "beach": [.9, 3.2], "bare_from": -50.0, "snow_from": 900.0, "paved": 1.0, "paving": [.27, .27, .34], "mossy": 0.0},
+    "ground": {"turf": "#3c373cff", "earth": [.16, .185, .24], "sand": [.13, .15, .19], "tint_grass": [.5, .5, .56], "tint_heath": [.30, .33, .42], "tint_scree": [.30, .30, .35], "tint_moss": [.4, .38, .4], "stone_tint": [.22, .235, .29], "beach": [.9, 3.2], "bare_from": -50.0, "snow_from": 900.0, "paved": 1.0, "paving": [.27, .27, .34], "mossy": 0.0},
     "rocks": [.2, .2, .24],
     "meadow": {"wash": [.6, .4, .3], "tide": 900.0},
     "sea": {"shallow": "#3a6a70", "deep": "#0b1c2a", "wave_height": .16},
