@@ -25,6 +25,12 @@
 ##              (metres from home), threat (seconds of warning before a fight),
 ##              shoots (nearest and farthest it likes to shoot from, for bows),
 ##              miss (metres it may miss by, for each metre away)
+##              neutral (true: fights only once it is struck; curious: metres at
+##              which it looks at who goes by; looks: for how many seconds)
+##   phases     how a great one changes as it is worn down (FoeMind._next_phase)
+##   land       id of the land whose book it is in; only a note for readers
+##   An attack may also have: ground (GroundBlast), open [from, to] (seconds in
+##   which blows go deeper: Foe.open)
 ##   leads      true for one of a kind: never returns, and the others lose heart
 ##   turn       radians a second it can turn (9 if left out)
 ##

@@ -11,6 +11,8 @@ signal fell(kind_id: StringName, source: String, at: Vector3, by: Node3D)
 ## A foe began or stopped coming after somebody.
 signal roused(foe: Node3D, target: Node3D)
 signal calmed(foe: Node3D)
+## A great one began to fight another way: `phase` counts from 1.
+signal turned(foe: Node3D, phase: int)
 ## Something loud enough to be looked into: metres it carries.
 signal noise(at: Vector3, carries: float, by: Node3D)
 

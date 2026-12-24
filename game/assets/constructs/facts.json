@@ -145,6 +145,110 @@
 			"speed": 2.6364764267990073
 		}
 	},
+	"castellan": {
+		"clips": {
+			"backhand": 2.6,
+			"cast": 3.0,
+			"charge": 2.6,
+			"die": 6.0,
+			"erupt": 5.0,
+			"flinch": 1.1,
+			"guard": 3.0,
+			"hail": 3.6,
+			"hammer": 4.2,
+			"idle": 6.0,
+			"look": 7.0,
+			"settle": 8.8,
+			"sleep": 2.0,
+			"stagger": 3.0,
+			"stomp": 2.4,
+			"sweep": 3.4,
+			"turn_l": 2.88,
+			"turn_r": 2.88,
+			"unbank": 5.0,
+			"wake": 8.0,
+			"walk": 3.6
+		},
+		"ember": [
+			1.0,
+			0.26,
+			0.035
+		],
+		"falls": [
+			0.0,
+			0.5
+		],
+		"height": 11.3,
+		"legs": [
+			[
+				"shin_l",
+				"foot_l"
+			],
+			[
+				"shin_r",
+				"foot_r"
+			]
+		],
+		"strikes": {
+			"backhand": {
+				"end": 1.45,
+				"next": 2.15,
+				"start": 1.0,
+				"time": 2.6
+			},
+			"cast": {
+				"end": 1.65,
+				"next": 2.6,
+				"start": 1.25,
+				"time": 3.0
+			},
+			"erupt": {
+				"end": 2.75,
+				"next": 4.4,
+				"start": 2.5,
+				"time": 5.0
+			},
+			"hail": {
+				"end": 1.8,
+				"next": 3.0,
+				"start": 1.6,
+				"time": 3.6
+			},
+			"hammer": {
+				"end": 1.95,
+				"next": 3.5,
+				"start": 1.72,
+				"time": 4.2
+			},
+			"stomp": {
+				"end": 1.18,
+				"next": 2.0,
+				"start": 1.0,
+				"time": 2.4
+			},
+			"sweep": {
+				"end": 1.95,
+				"next": 2.8,
+				"start": 1.35,
+				"time": 3.4
+			},
+			"unbank": {
+				"end": 3.1,
+				"next": 4.8,
+				"start": 2.9,
+				"time": 5.0
+			}
+		},
+		"triangles": 56316,
+		"turn": {
+			"degrees_a_second": 12.626262626262625,
+			"seconds": 2.8800000000000003
+		},
+		"walk": {
+			"seconds": 3.6,
+			"speed": 1.2205387205387204
+		}
+	},
 	"hollow_grove": {
 		"clips": {
 			"charge": 2.6,
