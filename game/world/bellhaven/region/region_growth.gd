@@ -15,14 +15,14 @@ const LANDMARKS := ["crag", "boulder_c", "bell_tree"]
 const PATCH := 24.0
 ## kind -> [habit, plants per patch, smallest, largest, tint, metres seen]
 const MEADOW := {
-	"sward": [9, 1500, 0.8, 1.3, Vector3(.5, .5, .5), 30.0], "sward_wide": [9, 900, 0.8, 1.3, Vector3(.5, .5, .5), 78.0],
+	"sward": [9, 1500, 0.8, 1.3, Vector3(.5, .5, .5), 30.0], "sward_wide": [9, 800, 0.8, 1.3, Vector3(.5, .5, .5), 62.0],
 	"grass_tuft": [0, 200, 0.8, 1.35, Vector3(.5, .5, .5), 34.0], "grass_tall": [1, 260, 0.8, 1.3, Vector3(.52, .5, .46), 44.0],
 	"clover": [2, 90, 0.8, 1.3, Vector3(.5, .5, .5), 26.0], "herb_white": [3, 60, 0.8, 1.2, Vector3(.5, .5, .5), 46.0],
 	"herb_violet": [4, 60, 0.8, 1.3, Vector3(.5, .5, .5), 46.0], "herb_gold": [5, 60, 0.8, 1.3, Vector3(.5, .5, .5), 46.0],
 	"fern": [6, 60, 0.8, 1.4, Vector3(.5, .5, .5), 52.0], "fallen_leaves": [7, 160, 0.8, 1.4, Vector3(.52, .5, .46), 30.0],
 }
 ## The turf's own blades: [blades, tuft radius, height, width] near, then far.
-const BLADES := {"sward": [15, 0.36, 0.23, 0.03], "sward_wide": [12, 0.8, 0.3, 0.075]}
+const BLADES := {"sward": [15, 0.36, 0.23, 0.03, 5], "sward_wide": [10, 0.8, 0.3, 0.085, 0]}
 ## crop -> [plant piece, metres between rows, metres between plants, scale, tint]
 const CROPS := {
 	"wheat": ["grass_tall", 0.62, 0.34, 1.5, Vector3(.98, .62, .22)], "sunflower": ["herb_gold", 1.15, 0.8, 2.7, Vector3(.62, .5, .3)],
@@ -269,7 +269,8 @@ func _look(habit: int, end: float) -> ShaderMaterial:
 	return m
 
 
-## One tuft of the sward: tapered blades that lean outwards, three triangles each.
+## One tuft of the sward: tapered blades that lean outwards. The first few bend, with three
+## triangles; the rest are one each, which nobody can tell among so many.
 static func _tuft(kind: String) -> ArrayMesh:
 	var rule: Array = BLADES[kind]
 	var rng := RandomNumberGenerator.new()
@@ -289,11 +290,16 @@ static func _tuft(kind: String) -> ArrayMesh:
 		var first := points.size()
 		points.append_array([foot - side - Vector3.UP * 0.04, foot + side - Vector3.UP * 0.04, foot - side * 0.75 + lean * 0.35 + Vector3.UP * tall * 0.55,
 			foot + side * 0.75 + lean * 0.35 + Vector3.UP * tall * 0.55, foot + lean + Vector3.UP * tall])
+		if i >= int(rule[4]):
+			for k in [3, 2]:
+				points.remove_at(first + k)
 		var facing: Vector3 = side.cross(Vector3.UP).normalized() * 0.6 + Vector3.UP
-		for up: float in [0.0, 0.0, 0.55, 0.55, 1.0]:
+		for up: float in [0.0, 0.0, 0.55, 0.55, 1.0] if i < int(rule[4]) else [0.0, 0.0, 1.0]:
 			normals.append(facing.normalized())
 			lights.append(Vector2(up, own))
-		ids.append_array([first, first + 1, first + 2, first + 1, first + 3, first + 2, first + 2, first + 3, first + 4])
+		ids.append_array([first, first + 1, first + 2])
+		if i < int(rule[4]):
+			ids.append_array([first + 1, first + 3, first + 2, first + 2, first + 3, first + 4])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points

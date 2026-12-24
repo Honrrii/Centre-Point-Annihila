@@ -40,7 +40,7 @@ void fragment() {
 	float t = TIME * .012;
 	float cloud = field(p * 1.4 + t) * .5 + field(p * 3.1 - t * 1.7) * .3 + field(p * 7. + t * 2.6) * .2;
 	vec2 c = UV * 2. - 1.;
-	float edge = smoothstep(1., .15, abs(c.x)) * smoothstep(1., .1, abs(c.y + .15));
+	float edge = (1. - smoothstep(.15, 1., abs(c.x))) * (1. - smoothstep(.1, 1., abs(c.y + .15)));
 	ALBEDO = hue;
 	ALPHA = clamp(edge * smoothstep(.22, .75, cloud + edge * .15) * thick * near * room, 0., .85);
 }

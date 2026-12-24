@@ -26,6 +26,9 @@ void vertex() {
 	float d = distance(origin, CAMERA_POSITION_WORLD), h = hash(origin.xz);
 	float grown = 1. - smoothstep(fade_end * .6, fade_end * (.86 + .14 * h), d);
 	if (fade_start > 0.) grown *= smoothstep(fade_start * (.6 + .2 * h), fade_start * (.85 + .2 * h), d);
+	if (grown < .02) {
+		VERTEX = vec3(0.);
+	} else {
 	float n1 = field(origin.xz * .09), n2 = field(origin.xz * .43 + 9.);
 	vec4 live = textureLod(cover_c, land_uv(origin.xz), 0.);
 	VERTEX *= grown;
@@ -34,12 +37,14 @@ void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	// Every blade stands on the ground right under it, not on its tuft's level.
 	float under = land_height(world.xz) - origin.y;
-	VERTEX.y += under / max(length(MODEL_MATRIX[1].xyz), .01) * step(.001, grown);
+	VERTEX.y += under / max(length(MODEL_MATRIX[1].xyz), .01);
 	up = UV2.x;
 	float gust = field(world.xz * .07 - vec2(TIME * .55, TIME * .2));
 	float lean = (gust * gust * 1.5 + .15) * wind * breeze;
 	float flutter = sin(TIME * (2.6 + UV2.y * 2.) + UV2.y * 40. + world.x * 1.3) * (.3 + gust) * breeze;
-	VERTEX += inverse(mat3(MODEL_MATRIX)) * (vec3(lean * .16 + flutter * .03, -lean * .04, lean * .07 + flutter * .02) * up * up);
+	// Tufts are only turned and scaled evenly, so this undoes the turn cheaply.
+	mat3 back = transpose(mat3(MODEL_MATRIX)) / dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz);
+	VERTEX += back * (vec3(lean * .16 + flutter * .03, -lean * .04, lean * .07 + flutter * .02) * up * up);
 	// The ground's own colour here, lighter towards the tips.
 	vec3 base = textureLod(surface_colour, vec3(world.xz * .42, layer_grass), 4.).rgb;
 	vec3 mood = turf_mood(n1, n2, field(origin.xz * .0135 + 2.), live.r + live.b) * tint_grass;
@@ -51,7 +56,8 @@ void vertex() {
 	vec2 n = textureLod(normals, land_uv(origin.xz), 0.).rg;
 	if (packed_normals) n = n * 2. - 1.;
 	vec3 hill = vec3(n.x, sqrt(max(1. - dot(n, n), .02)), n.y);
-	NORMAL = normalize(inverse(mat3(MODEL_MATRIX)) * normalize(hill + mat3(MODEL_MATRIX) * NORMAL * .25));
+	NORMAL = normalize(back * normalize(hill + mat3(MODEL_MATRIX) * NORMAL * .25));
+	}
 }
 
 void fragment() {
