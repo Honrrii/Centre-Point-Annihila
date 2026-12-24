@@ -356,7 +356,7 @@ for road in ("wilds_ruins", "wilds_cave", "wilds_east"):
         a, b = line[max(i - 2, 0)], line[min(i + 2, len(line) - 1)]
         yaw = math.degrees(math.atan2(b[0] - a[0], b[2] - a[2]))
         t = math.radians(yaw)
-        y = max(ground(line[i, 0] + s * 4.4 * math.sin(t), line[i, 2] + s * 4.4 * math.cos(t)) for s in (-1, 1))
+        y = min(ground(line[i, 0] + s * 4.4 * math.sin(t), line[i, 2] + s * 4.4 * math.cos(t)) for s in (-1, 1))  # no step up at either end
         prop("footbridge", line[i, 0], line[i, 2], yaw, y - .18)
         print("footbridge on", road)
 
