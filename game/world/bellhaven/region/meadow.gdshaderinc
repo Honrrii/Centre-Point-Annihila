@@ -25,7 +25,7 @@ float thrives(vec2 p, float y) {
 	if (habit == 8) return step(bare, .45) * step(.4, b.g);
 	vec2 c = p - core.xy;
 	if (c.x > .4 && c.y > .4 && c.x < core.z - .4 && c.y < core.w - .4) return 0.;
-	vec2 n = textureLod(normals, at, 0.).rg * 2. - 1.;
+	vec2 n = textureLod(normals, at, 0.).rg;
 	float steep = 1. - sqrt(max(1. - dot(n, n), 0.));
 	float room = (1. - smoothstep(.22, .5, max(max(bare, b.g), a.a))) * (1. - smoothstep(.16, .28, steep)) * step(-.35, y) * (1. - smoothstep(70., 105., y));
 	float woods = a.b;

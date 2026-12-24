@@ -985,3 +985,7 @@ wet={
 "type": "float",
 "value": 0.0
 }
+cloud_dark={
+"type": "float",
+"value": 0.0
+}

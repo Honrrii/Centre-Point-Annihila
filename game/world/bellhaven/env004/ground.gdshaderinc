@@ -25,12 +25,7 @@ float field(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1)), f.x), f.y);
 }
 
-#ifndef REGION
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
-	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
-}
-#endif
+#include "sky_shade.gdshaderinc"
 
 // Lays one surface over what is there; w is coverage, sharpened by relief.
 void lay(inout vec3 colour, inout vec3 relief, float layer, vec2 uv, vec3 tint, float w, float sharp) {
@@ -45,7 +40,11 @@ void lay(inout vec3 colour, inout vec3 relief, float layer, vec2 uv, vec3 tint, 
 
 #ifdef REGION
 #include "../region/region_ground.gdshaderinc"
-#endif
+#else
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
 
 void fragment() {
 	vec2 p = world.xz;
@@ -55,16 +54,6 @@ void fragment() {
 	vec2 at = (p - map_area.xy) / map_area.zw;
 	float inside = step(0., at.x) * step(at.x, 1.) * step(0., at.y) * step(at.y, 1.);
 	vec4 map = texture(ground_map, clamp(at, 0., 1.)) * inside;
-#ifdef REGION
-	vec4 more = texture(cover_b, clamp(at, 0., 1.)) * inside;
-	facing = region_normal(at, inside, world_normal);
-	// A sheer drop spans one metre of the map: there the face itself says how
-	// steep it is, or turf and snow would hang down it in teeth.
-	vec3 face = normalize(cross(dFdy(world), dFdx(world)));
-	face *= face.y < 0. ? -1. : 1.;
-	float sheer = far_land ? 0. : smoothstep(.46, .66, 1. - face.y) * (1. - smoothstep(150., 270., away));
-	facing = normalize(mix(facing, face, sheer * .8));
-#endif
 	float n1 = field(p * .09), n2 = field(p * .43 + 9.), n3 = field(p * 1.9 + 3.);
 	float steep = 1. - facing.y;
 
@@ -86,10 +75,6 @@ void fragment() {
 	lay(colour, relief, LITTER, p * .5, vec3(1.05), map.b * .85 + (n2 - .5) * .5, .22);
 	lay(colour, relief, SOIL, p * .36, vec3(1.18, 1.05, .9), map.g + (n3 - .5) * .28, .16);
 	lay(colour, relief, SOIL, p * .7 + 3., pale * 1.15, map.a + (n3 - .5) * .25, .14);
-#ifdef REGION
-	plough(colour, relief, p, more, n2, n3, close);
-	lay(colour, relief, FLAG, p * .3, mix(vec3(.98, .92, .82), vec3(1.12, 1.08, 1.), n2), more.r + (n3 - .5) * .1, .07);
-#endif
 	lay(colour, relief, COBBLE, p * .47, mix(vec3(.62, .57, .52), vec3(.86, .78, .66), n2) * (.9 + .2 * n1), map.r + (n3 - .5) * .12, .08);
 
 	// Bare rock where it is steep or high; planar on its own face.
@@ -101,37 +86,12 @@ void fragment() {
 		side /= side.x + side.y + side.z;
 		vec3 stone = vec3(0.), bump = vec3(0.);
 		vec2 planes[3] = {world.zy, world.xz, world.xy};
-#ifdef REGION
-		// The same faces twice over: whole buttresses, and the breaks on them near by.
-		float near_ = 1. - smoothstep(90., 210., away);
-		planes[0] *= vec2(.72, 1.);  // rock lies in long beds
-		planes[2] *= vec2(.72, 1.);
-		tile = .17;
-#endif
 		for (int i = 0; i < 3; i++) {
 			if (side[i] < .04) continue;
 			vec2 ruv = planes[i] * tile;
-#ifdef REGION
-			vec2 far_uv = planes[i] * .031 + .37;
-			vec3 broad = textureGrad(surface_colour, vec3(far_uv, ROCK), dFdx(far_uv), dFdy(far_uv)).rgb;
-			vec3 broad_bump = textureGrad(surface_relief, vec3(far_uv, ROCK), dFdx(far_uv), dFdy(far_uv)).rgb;
-			if (near_ < .01) {
-				stone += side[i] * broad;
-				bump += side[i] * broad_bump;
-				continue;
-			}
-			vec3 fine = textureGrad(surface_colour, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
-			vec3 fine_bump = textureGrad(surface_relief, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
-			stone += side[i] * mix(broad, fine * (.45 + broad * 2.2), near_);
-			bump += side[i] * mix(broad_bump, vec3((fine_bump.rg + broad_bump.rg) * .5, fine_bump.b), near_);
-			continue;
-#endif
 			stone += side[i] * textureGrad(surface_colour, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
 			bump += side[i] * textureGrad(surface_relief, vec3(ruv, ROCK), dFdx(ruv), dFdy(ruv)).rgb;
 		}
-#ifdef REGION
-		stone = strata(stone, world, n2);
-#endif
 		float k = smoothstep(.3, .7, min(bare, 1.) + (bump.b - relief.b) * .3);
 		colour = mix(colour, stone * vec3(1.05, 1.04, 1.02), k);
 		relief = mix(relief, bump, k);
@@ -143,12 +103,6 @@ void fragment() {
 	float trod = smoothstep(.45, .8, map.r);
 	colour *= 1. - .22 * trod * smoothstep(.52, .8, n1 * .5 + n2 * .5);
 	float moist = 1. - smoothstep(-.5, -.12, world.y);
-#ifdef REGION
-	// The same beside streams and tarns: wet stones, then moss a little higher.
-	float dry = mix(5., texture(shore, clamp(at, 0., 1.)).r * 8. - 3., inside) + (n3 - .5) * .7;
-	colour = mix(colour, colour * vec3(.62, .82, .44) + vec3(.0, .012, .0), smoothstep(3.4, .9, dry) * smoothstep(-.2, .5, dry) * (.35 + .5 * n2) * (1. - snow));
-	moist = max(moist, 1. - smoothstep(.1, .75, dry));
-#endif
 	colour *= mix(1., .55, moist * inside);
 	// Below the surface the bed goes green and quiet.
 	colour = mix(colour, vec3(.05, .13, .11), smoothstep(-.6, -2.6, world.y) * .8);
@@ -164,9 +118,6 @@ void fragment() {
 	if (wet > .001) {
 		// Puddles gather in the joints and hollows of hard ground first.
 		float hard = map.r + map.g * .6;
-#ifdef REGION
-		hard += more.r;
-#endif
 		hard = clamp(hard, 0., 1.);
 		float pool = smoothstep(.5, .72, n1 * .45 + n2 * .35 + (1. - relief.b) * .3) * hard * smoothstep(.35, 1., wet) * smoothstep(.2, .04, steep);
 		ALBEDO *= 1. - wet * (.2 + .16 * hard) - pool * .18;
@@ -174,6 +125,8 @@ void fragment() {
 		SPECULAR = mix(.3, .6, pool);
 		NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(facing, 0.)).xyz), pool * .9));
 	}
+	ALBEDO *= cloud_shade(p);
 	AO = mix(1., .5 + .5 * relief.b, .6 * close);
 	AO_LIGHT_AFFECT = .3;
 }
+#endif

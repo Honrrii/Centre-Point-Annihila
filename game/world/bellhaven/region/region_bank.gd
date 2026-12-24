@@ -6,11 +6,14 @@ extends Resource
 @export var area := Rect2i(-704, -832, 1088, 1344)
 @export var core := Rect2i(-72, -134, 92, 174)
 @export var heights := PackedFloat32Array()
+## Half floats: x and z of the land's direction, then 0 exposed to 1 sheltered.
 @export var normals: Image
 ## r cobbles, g trodden soil, b leaf litter, a pebbles.
 @export var cover_a: Image
 ## r pale paving, g ploughed field, b furrow direction (half turns), a crop.
 @export var cover_b: Image
+## r moisture, g loose stone, b dry upland turf, a mud.
+@export var cover_c: Image
 ## Metres from the edge of fresh water, 0 to 1 from 3 m inside it to 5 m outside.
 @export var shore: Image
 ## fresh, shore, level, forest, road, building: images of one number every 4 m,
@@ -29,6 +32,8 @@ extends Resource
 @export var flora: Dictionary = {}
 ## Roads, stream, rivers, tarns, quay, boats, crops, falls, pond: plain numbers from the plan.
 @export var plan: Dictionary = {}
+## Values for the ground shader's "look" uniforms, for a land that isn't Bellhaven.
+@export var look: Dictionary = {}
 ## What each kit piece carries: solids, spots, lights, smoke (region_kit.json).
 @export var kit: Dictionary = {}
 

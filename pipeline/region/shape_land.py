@@ -570,8 +570,22 @@ sunk = np.where(inner, h - 4, h)  # the older land meshes are drawn there
 sunk.astype("<f4").tofile(os.path.join(WORK, "heights.bin"))
 gz, gx = np.gradient(h)
 nl = np.sqrt(gx * gx + gz * gz + 1)
-shade = np.clip(.5 + (gaussian_filter(h, 6) - gaussian_filter(h, 1)) * -.16, 0, 1)
-Image.fromarray((np.stack([-gx / nl * .5 + .5, -gz / nl * .5 + .5, shade], -1) * 255 + .5).astype(np.uint8)).save(os.path.join(WORK, "normals.png"))
+shade = np.clip(.5 + ((gaussian_filter(h, 7) - gaussian_filter(h, 1)) * .10 + (gaussian_filter(h, 22) - gaussian_filter(h, 7)) * .035) * s(2, 14, core_d), 0, 1)
+np.stack([-gx / nl, -gz / nl, shade, np.ones_like(shade)], -1).astype("<f2").tofile(os.path.join(WORK, "normals.bin"))
+
+# What the ground is made of beyond turf: where water lingers, stones come to rest, wind dries it and feet churn it.
+away_from_core = s(3, 24, core_d) * (~FLAT_CITY)
+hollow = gaussian_filter(h, 14) - gaussian_filter(h, 2)
+wetland = np.maximum(s(26, 2, fresh_d) * .85, s(24, 6, inland) * .5)
+moisture = np.clip(wetland + s(.2, 2.6, hollow) * .6 + .25 * forest - s(60, 100, h) + .12 * lump, 0, 1) * s(.9, .4, slope)
+cliffy = s(.85, 1.2, gaussian_filter(slope, 1.5))
+rubble = s(.08, .5, gaussian_filter(cliffy, 4.5)) * s(1.0, .7, slope) * s(.05, .25, slope) * (.75 + .5 * lump)
+bars = s(4.5, 1.0, np.abs(fresh_d - .5)) * s(-.1, .45, noise(.03, 2, 87))  # shingle where a river has shifted
+dryness = np.clip(s(38, 78, h + 14 * noise(.012, 2, 88)) + s(.6, -2.2, hollow) * .4 * s(18, 40, h) - moisture * .6, 0, 1) * (1 - .6 * forest)
+churned = np.clip(np.maximum(soil_m * s(14, 3, fresh_d) * .9, s(3.5, .8, np.abs(fresh_d - 1.6)) * s(.15, .5, noise(.045, 2, 89)) * .8)
+                  + soil_m * s(.2, 1.4, hollow) * .5 * s(.0, .5, noise(.06, 2, 90)), 0, 1)
+map_c = np.stack([moisture, np.maximum(rubble, bars), dryness, churned], -1) * away_from_core[..., None]
+Image.fromarray((np.clip(map_c, 0, 1) * 255 + .5).astype(np.uint8), "RGBA").save(os.path.join(WORK, "cover_c.png"))
 
 # --- 9. Far land: the same country on to the horizon ---------------------------------------------
 print("far land")
@@ -615,7 +629,7 @@ for name, grid in {"fresh": fresh_d, "shore": inland, "level": level_w, "forest"
 Image.fromarray((np.clip((fresh_d + 3) / 8, 0, 1) * 255).astype(np.uint8)).save(os.path.join(WORK, "shore.png"))
 
 np.savez(os.path.join(WORK, "fields.npz"), h=h, forest=forest, slope=slope, open_=open_, inland=inland, pad_d=pad_d, field_m=field_m, sd=sd, pd=pd, rd=rd, fresh_d=fresh_d,
-         city=city, orchard_d=orchard_d, flag_m=flag_m, cobble_m=cobble_m, soil_m=soil_m, lump=lump, fine=fine, woods=woods, core_d=core_d, rocky=steep_rock, high=high, road=np.minimum.reduce([soil, cob, flagm]))
+         city=city, orchard_d=orchard_d, flag_m=flag_m, cobble_m=cobble_m, soil_m=soil_m, lump=lump, fine=fine, woods=woods, core_d=core_d, moist=moisture, dry=dryness, scree=rubble, rocky=steep_rock, high=high, road=np.minimum.reduce([soil, cob, flagm]))
 st = [[round(float(a), 2), round(float(y), 2), round(float(b), 2)] for (a, b), y in zip(stream[::2], stream_y[::2])]
 json.dump({"region": [X0, X1, Z0, Z1], "core": CORE, "water": WATER, "buildings": buildings, "roads": roads, "stream": st, "rivers": {k: {"half": v["half"], "points": waterways.surface(v["pts"], v["y"], v["falls"])} for k, v in water_courses.items()},
            "tarns": tarns, "beyond": beyond, "far_towns": towns, "ford": RIVERS["outflow"]["ford"], "lake_end": RIVERS["outflow"]["level"][0], "pond": [PX, round(pond_y, 2), PZ, PR], "quay": quay_line.tolist(), "far": [fx0, fz0, FS, FN]},
