@@ -3,7 +3,7 @@
 //
 // The texture array holds (value, trim, accent), and the colours come with the
 // mesh: CUSTOM0 main, CUSTOM1 trim, CUSTOM2 accent. COLOR = living tissue,
-// metal, baked occlusion, layer / 64.
+// metal, baked occlusion, layer / 128.
 uniform sampler2DArray paint : filter_linear_mipmap, repeat_enable;
 // Bare faces, painted in full colour at twice the size: for each of three faces its
 // colour as a share of the skin's own, then masks for lips, hair and gloss. See
@@ -95,9 +95,16 @@ vec3 marked(vec3 col, inout vec3 tex, vec2 uv, vec3 dark_color) {
 	col = mix(col, ink, clamp(c.r + c.g + c.b, 0.0, 1.0) * 0.82);
 	vec3 e = texture(paint, vec3(uv, marks_on.y + 4.0)).rgb * marks_e;
 	col = mix(col, mix(col * vec3(0.34, 0.27, 0.34), col * 1.5 + vec3(0.16, 0.17, 0.22), smoothstep(0.42, 0.20, dot(col, vec3(0.30, 0.55, 0.15)))), e.r * 0.85);
-	float pale_skin = smoothstep(0.20, 0.42, dot(col, vec3(0.30, 0.55, 0.15)));
-	col = mix(col, mix(vec3(0.52, 0.50, 0.44), vec3(0.17, 0.21, 0.25), pale_skin), e.g * 0.8);
-	tex.r = mix(tex.r, 0.66, e.g * 0.7);
+	if (marks_on.z > 5.5) { // lamia: scales over brow, temples and jaw, in the colour of those below
+		vec3 f = texture(paint, vec3(uv, marks_on.y + 5.0)).rgb;
+		float on = f.r * smoothstep(0.0, 0.35, marks_e.g);
+		col = mix(col, mix(col, marks_ink.rgb, 0.35 + 0.65 * marks_e.g), on);
+		tex.r = mix(tex.r, f.g * 0.9 + 0.35 * (tex.r - 0.5), on * (0.4 + 0.6 * marks_e.g));
+	} else {
+		float pale_skin = smoothstep(0.20, 0.42, dot(col, vec3(0.30, 0.55, 0.15)));
+		col = mix(col, mix(vec3(0.52, 0.50, 0.44), vec3(0.17, 0.21, 0.25), pale_skin), e.g * 0.8);
+		tex.r = mix(tex.r, 0.66, e.g * 0.7);
+	}
 	col = mix(col, marks_ink.rgb, d.g * 0.75);
 	col = mix(col, dark_color * 0.8, d.b * 0.55);
 	tex.r -= d.r * 0.20;
@@ -142,7 +149,7 @@ void vertex() {
 	if (COLOR.r > 0.4 && COLOR.r < 0.6 && min(CUSTOM0.a, min(CUSTOM1.a, CUSTOM2.a)) < 0.99) {
 		ring_color = vec4(to_linear(vec3(CUSTOM0.a, CUSTOM1.a, CUSTOM2.a)), 1.0);
 	}
-	layer = floor(COLOR.a * 64.0);
+	layer = floor(COLOR.a * 128.0);
 #ifdef UNDEAD
 	// COLOR.r says what a piece is made of.
 	// 1 flesh, 5 fur and feathers, 4 feet, 2 eyes, 3 the light in a socket, 6 bone, 0 the rest.

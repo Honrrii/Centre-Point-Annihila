@@ -72,6 +72,19 @@ func ground() -> void:
 			var hit := Placement.hits(level.get_world_3d(), seat_of, own)
 			if hit:
 				inside.append("%s in %s" % [n.name, hit.get_parent().name + "/" + hit.name])
+		var through := []
+		for kind: String in region.bank.flora:
+			if RegionGrowth.TREES.has(kind) or kind in RegionGrowth.ROCKS or kind in RegionGrowth.LANDMARKS:
+				continue
+			var cell := Vector2i(floori(at.x / 32.0), floori(at.z / 32.0))
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					var b: PackedFloat32Array = region.bank.flora[kind].get(cell + Vector2i(dx, dz), PackedFloat32Array())
+					for i in range(0, b.size(), 16):
+						for n: Node3D in near:
+							if Vector2(b[i + 3] - n.global_position.x, b[i + 11] - n.global_position.z).length() < 1.0:
+								through.append("%s through %s" % [kind, n.name])
+		check(through.is_empty(), "no bush grows through it %s" % [through])
 		check(inside.is_empty(), "and nothing of it is in what stood there before %s" % [inside])
 		check(den.camp.posts.size() >= (den.row.who as Array).size(), "%d places for %d people" % [den.camp.posts.size(), den.row.who.size()])
 		for p in den.camp.posts:

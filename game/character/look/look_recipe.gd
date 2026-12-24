@@ -32,7 +32,7 @@ static func from(look: CharacterLook) -> VillagerRecipe:
 			"shape": r.shapes[drives[1]] = v
 			"mark": r.marks[drives[1]] = v
 			"decay": r.decay = v
-			"ink": r.ink = Color(v as String)
+			"ink": r.ink = _pick({ink = v}, "ink", Color(paint.get("coat", "#2a3a48") as String).darkened(0.12))
 			"piece": r.set(drives[1], v)
 			"color": paint[drives[1]] = v
 			"cloth": cloth[drives[1]] = Color(v as String)
@@ -45,6 +45,8 @@ static func from(look: CharacterLook) -> VillagerRecipe:
 	_clothes(r, cloth)
 	if paint.has("skin"):
 		_skin(r, paint)
+		if paint.has("coat"):
+			_scales(r, paint)
 	else:
 		_coat(r, paint)
 	r.undead = _dead(undead)
@@ -99,6 +101,13 @@ static func _coat(r: VillagerRecipe, p: Dictionary) -> void:
 	r.colors[S.EAR] = PackedColorArray([c[0], _pick(p, "ear_inner", c[0].lightened(0.1)), c[2]])
 	r.colors[S.HORN] = PackedColorArray([_pick(p, "horn", Color("5a4a3c")), _pick(p, "horn_tip", Color("c8b894")), Color("2e2628")])
 	_eyes(r, p)
+
+
+## Skin above and scales below: back, belly and pattern, then the fins.
+static func _scales(r: VillagerRecipe, p: Dictionary) -> void:
+	r.colors[S.FUR] = PackedColorArray([Color(p.coat as String), Color(p.coat_light as String), Color(p.coat_mark as String)])
+	var fin := _pick(p, "horn", Color(p.coat as String))
+	r.colors[S.HORN] = PackedColorArray([fin, _pick(p, "horn_tip", Color(p.coat_light as String)), fin.darkened(0.6)])
 
 
 static func _eyes(r: VillagerRecipe, p: Dictionary) -> void:

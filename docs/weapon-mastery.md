@@ -22,6 +22,10 @@ Skill points no longer buy weapon skill. Each of the 13 disciplines grows only b
 | Training again the same day | Full pay three times a day in each discipline, then half each time. Kills never tire |
 | Each level | 5% more harm, 3% less breath, and more weapons can be wielded. 10 levels, 1,480 in all; practice past that is still counted |
 
+A kill is the traveler's when they land the last blow, or when somebody else does
+after the traveler has done at least half the harm (`claim_share`). Then it pays
+XP, spoils and mastery as if the last blow had been theirs.
+
 `attribution` can be set to `most_harm`: then the discipline that did the most harm gets the kill, and the last blow's if two are level.
 
 Each foe pays once, ever: mastery is paid in the same step as its XP, which remembers every foe by name. Air, posts outside a drill, peaceful people and harmless animals teach nothing. No people learns faster than another.

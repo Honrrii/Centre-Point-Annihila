@@ -147,6 +147,17 @@
 			"horn_color",
 			"horn_tip"
 		],
+		"serpent": [
+			"tail_length",
+			"tail_size",
+			"tail_end",
+			"coat_color",
+			"coat_light",
+			"coat_mark",
+			"horn_color",
+			"horn_tip",
+			"face_scales"
+		],
 		"clothing": [
 			"wear_top",
 			"wear_over",
@@ -1563,6 +1574,19 @@
 			"max": 1.0,
 			"percent": true
 		},
+		"face_scales": {
+			"name": "Scales on the face",
+			"category": "surface",
+			"group": "Scales",
+			"kind": "slider",
+			"drives": "mark:face_scales",
+			"view": "portrait",
+			"low": "None",
+			"high": "Strong",
+			"min": 0.0,
+			"max": 1.0,
+			"percent": true
+		},
 		"ink": {
 			"name": "Ink",
 			"category": "surface",
@@ -2060,6 +2084,42 @@
 				"#7a5636",
 				"#3e3234",
 				"#8a6a4a"
+			]
+		},
+		"tail_end": {
+			"name": "End of the tail",
+			"category": "body",
+			"group": "Tail",
+			"kind": "choice",
+			"drives": "wear",
+			"view": "back",
+			"options": [
+				{
+					"id": "",
+					"name": "Plain",
+					"pieces": []
+				},
+				{
+					"id": "leaf",
+					"name": "Frond",
+					"pieces": [
+						"tail_leaf"
+					]
+				},
+				{
+					"id": "fan",
+					"name": "Plumed ring",
+					"pieces": [
+						"tail_fan"
+					]
+				},
+				{
+					"id": "fluke",
+					"name": "Fluke",
+					"pieces": [
+						"tail_fluke"
+					]
+				}
 			]
 		}
 	}

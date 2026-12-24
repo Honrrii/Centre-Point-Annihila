@@ -5,6 +5,11 @@ class_name PeopleKit
 extends Resource
 
 const PATH := "res://assets/characters/people/"
+## A vertex names its painted layer in the alpha of its colour, as (layer + 0.5) / LAYERS.
+## The same number stands in people.gdshaderinc.
+const LAYERS := 128.0
+## Faces painted on the human head.
+const PEOPLE := ["human", "elf", "dwarf", "orc", "goblin", "lamia"]
 ## Heads named for women and men are both human.
 const KIN := {"f": "human", "m": "human"}
 
@@ -72,10 +77,11 @@ static func marks(head: String) -> Array:
 		if shared().layers.has("marks_%s_more" % kin):
 			return [beast, 2, names + ["star_specks", "scale_layers", "scale_edges"]]
 		return [beast, 1, names]
-	if not shared().pieces.has("human_head") or not kin in ["human", "elf", "dwarf", "orc", "goblin"]:
+	if not shared().pieces.has("human_head") or not kin in PEOPLE:
 		return []
-	return [shared().layers.find("marks_spots"), 5, ["freckles", "moles", "birthmark", "scar_brow", "scar_cheek", "scar_lip",
-		"tattoo_lines", "tattoo_brow", "tattoo_cheek", "age", "eye_paint", "stubble", "constellation", "minerals"]]
+	var scaled := kin == "lamia"  # scales on the brow and cheeks in place of a dwarf's minerals
+	return [shared().layers.find("marks_spots"), 6 if scaled else 5, ["freckles", "moles", "birthmark", "scar_brow", "scar_cheek", "scar_lip",
+		"tattoo_lines", "tattoo_brow", "tattoo_cheek", "age", "eye_paint", "stubble", "constellation", "face_scales" if scaled else "minerals"]]
 
 static func mark_ids(head: String) -> PackedStringArray:
 	var m := marks(head)
