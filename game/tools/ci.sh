@@ -55,6 +55,8 @@ run market_fixed_fps 600 --headless --fixed-fps 60 --script tests/run.gd -- mark
 run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd -- interaction
 # Feet stay where they are put down; heads lead a turn.
 run steps 300 --headless --fixed-fps 60 --script tests/run.gd -- steps
+# A people without legs, on the flat, on stairs, beside a wall, and in every garment.
+run serpent 300 --headless --fixed-fps 60 --script tests/run.gd -- serpent
 # Greater Bellhaven in parts, because all of it walks a long way.
 for part in residents talk shops weather saving doors south north city water rivers land giant grounded steady; do
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
@@ -68,7 +70,7 @@ for part in record controls screen haste bodies journey; do
 	run "creator_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- creator "$part"
 done
 run creator_speed 120 --headless --script tests/run.gd -- creator_speed 4
-for who in dwarf strixis; do
+for who in dwarf strixis lamia; do
 	export TRAVELER=$who
 	run "market_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- market
 	run "outskirts_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- outskirts

@@ -53,6 +53,9 @@ BUILDS = {
     "dwarf": (body("male", weight=0.55, muscle=0.6), "compact", 1.36, 1.22, {**SHORT, "spine": (0.95, 1.22), "clavicle": (1.05, 1.1), "belly": 0.45}),
     "dwarf_woman": (body("female", weight=0.5, muscle=0.35), "compact", 1.28, 1.24, {**SHORT, "spine": (0.95, 1.16), "belly": 0.2}),
     "goblin": (body("male", "child", weight=-0.2, muscle=0.3), "compact", 1.14, 1.35, {"hand": (1.3, 1.25), "lowerarm": (1.05, 1.1), "foot": (1.2, 1.2), "thigh": (0.88, 1.05), "calf": (0.85, 1.05)}),
+    # human to the hips, a serpent below them: the legs are only there to hang a skirt on
+    "lamia": (body("female", weight=-0.12, muscle=0.40), "serpent", 1.80, 1.08, {"spine_01": (1.05, 0.97), "clavicle": (1.02, 1.0)}),
+    "lamia_man": (body("male", weight=0.12, muscle=0.65, torso__torso_vshape_incr=0.4), "serpent", 1.92, 1.04, {"spine_01": (1.04, 0.98), "clavicle": (1.03, 1.05), "upperarm": (1, 1.06)}),
     # beastfolk
     "lithe": (body("female", weight=-0.2, muscle=0.25), "paw", 1.72, 1.0, {**PAW, "clavicle": (0.90, 1.0), "spine_01": (1.02, 0.92), "spine_03": (1, 1.10)}),
     "lean": (body("male", weight=-0.05, muscle=0.3), "paw", 1.84, 1.0, {**PAW, "clavicle": (0.92, 1.05), "spine_01": (1.02, 0.86), "spine_03": (1, 1.20), "neck_01": (1, 1.25)}),
@@ -69,7 +72,7 @@ BUILDS = {
 
 # How far muscle and bone show: 0 is smooth, 1 a working body.
 MUSCLE = {
-    "woman": 0.8, "woman_full": 0.4, "man": 1.1, "man_broad": 1.5, "man_stout": 0.6, "elder": 0.75, "elder_woman": 0.35, "youth": 0.25, "slender": 0.65, "slender_man": 0.9,
+    "woman": 0.8, "woman_full": 0.4, "man": 1.1, "man_broad": 1.5, "man_stout": 0.6, "elder": 0.75, "elder_woman": 0.35, "youth": 0.25, "lamia": 0.9, "lamia_man": 1.4, "slender": 0.65, "slender_man": 0.9,
     "dwarf": 1.5, "dwarf_woman": 0.9, "goblin": 1.2, "lithe": 0.9, "lean": 1.3, "sleek": 0.6, "graceful": 0.8, "ox": 1.6, "bear": 1.2, "plumed": 0.3, "scaled": 1.6, "finned": 0.8, "capped": 0.0, "built": 0.3,
 }
 

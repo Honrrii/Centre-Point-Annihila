@@ -114,7 +114,8 @@ MARKS = {
     "animal": [("stripes", "Stripes", "Marks"), ("spots", "Spots", "Marks"), ("scar_face", "Scar", "Marks"), ("age", "Years", "Marks")],
     "scales": [("scale_layers", "Layered scales", "Scales"), ("star_specks", "Star speckles", "Scales"), ("scale_edges", "Tinted edges", "Scales")],
 }
-for id, name, group in MARKS["person"] + MARKS["animal"][:3] + MARKS["scales"]:
+MARKS["lamia"] = [("face_scales", "Scales on the face", "Scales")]
+for id, name, group in MARKS["person"] + MARKS["animal"][:3] + MARKS["scales"] + MARKS["lamia"]:
     C[id] = slider(name, "surface", group, "mark:" + id, "portrait", "None", "Strong", min=0.0, max=1.0, percent=True)
 C["ink"] = color("Ink", "surface", "Ink", "ink", "portrait", ["#2a3a48", "#1c1c20", "#5a2a2a", "#2f5a4a", "#5a3f6a", "#8a6a2a"])
 
@@ -139,6 +140,7 @@ C["cloth_trim"] = color("Trim", "clothing", "Colours", "cloth:trim", "full", ["#
 C["leather"] = color("Leather", "clothing", "Colours", "cloth:leather", "full", ["#6a4630", "#4e362c", "#7a5636", "#3e3234", "#8a6a4a"])
 
 BODY = ["frame", "height", "fat", "muscle", "posture", "shoulders", "chest", "waist", "hips", "torso_length", "neck_length", "neck_size", "head_size", "arm_length", "arm_size", "forearm_size", "hand_size", "leg_length", "thigh_size", "calf_size", "foot_size"]
+C["tail_end"] = choice("End of the tail", "body", "Tail", "wear", "back", [o("", "Plain", pieces=[]), o("leaf", "Frond", pieces=["tail_leaf"]), o("fan", "Plumed ring", pieces=["tail_fan"]), o("fluke", "Fluke", pieces=["tail_fluke"])])
 CLOTHES = [c for c in C if C[c]["category"] == "clothing"]
 SETS = {
     "body": BODY,
@@ -148,6 +150,7 @@ SETS = {
     "ears": ["ear_inner"],
     "scales": ["ink"] + [m[0] for m in MARKS["scales"]],
     "horns": ["horn_color", "horn_tip"],
+    "serpent": ["tail_length", "tail_size", "tail_end", "coat_color", "coat_light", "coat_mark", "horn_color", "horn_tip", "face_scales"],
     "clothing": CLOTHES,
     "undead": ["decay", "socket_light", "dead_flesh", "bone_color"],
 }
@@ -317,8 +320,33 @@ S["aquatic"] = animal("Aquatic people", "Shore-dwellers of Bellhaven's lake. The
     [o("finned", "Finned")], [o("aquatic", "Even"), o("aquatic_b", "Broad"), o("aquatic_c", "Fine")], water, "#3e6a9a", H("d0b84a", "c8783a", "8fb0a8", "3a3a40"),
     looks("aquatic_c", "aquatic_b", "aquatic", rows=[water[0], water[1], water[2]], shape=(F, M, {})),
     [anc("estuary", "Estuary", "Speckled fins. A provisional name, waiting for approval.", status="proposed")], sets=["tail"])
-S["lamia"] = dict(name="Lamia", status="approved", about="Human above, serpent below.", anatomy=["A serpent's body in place of legs"], models={}, controls={}, presets=[], ancestries=[],
-    needs=["Her own serpentine skeleton, model and movement. She will not be given legs instead."])
+snake = coats(("3e7a5a", "d8c48c", "1c3c3e"), ("5a8088", "d0cfb4", "2a4450"), ("3e6a4c", "c8a860", "5a2a2a"), ("b0823c", "e4d4a4", "4e3420"), ("b8b0a0", "ece4d2", "7a6a58"), ("44424e", "b0a088", "1c1a22"), ("7a4a6a", "dcc4b4", "3a2238"))
+S["lamia"] = person(
+    "Lamia", "Human above, serpent below, and never in a hurry to stand up, having never sat down.",
+    ["A serpent's body in place of legs, longer than most rooms are wide", "Glides, coils and climbs stairs on her belly", "Slit pupils, and scales at the brow and cheeks"],
+    [o("lamia", "Curved"), o("lamia_man", "Straight")],
+    [o("lamia_f", "Fine"), o("lamia_f2", "Strong"), o("lamia_f3", "Keen"), o("lamia_m", "Grave"), o("lamia_m2", "Hawkish")],
+    H("d9a583", "c08a64", "9a6644", "e8d0c0", "74482f", "a8b0a0", "563323"), H("2b1d1c", "4a2c20", "7c3322", "2a3a3a", "c79a58", "e8e4dc"), H("d8b03a", "b8c04a", "8fb0a8", "d0702a", "7ab07a"),
+    [
+        dict(id="feminine", name="Feminine", values=dict(frame="lamia", face="lamia_f", hair="braid", skin_color="#c08a64", coat_color=snake[0][0], coat_light=snake[0][1], coat_mark=snake[0][2], tail_end="leaf", horn_color="#2f7a5a", horn_tip="#b8c878")),
+        dict(id="masculine", name="Masculine", values=dict(frame="lamia_man", face="lamia_m", complexion="face_man", hair="swept_back", skin_color="#9a6644", coat_color=snake[2][0], coat_light=snake[2][1], coat_mark=snake[2][2], tail_end="fan", horn_color="#7a2f34", horn_tip="#e0b060")),
+        dict(id="androgynous", name="Androgynous", values=dict(frame="lamia", face="lamia_f3", hair="long_loose", hair_color="#2a3a3a", skin_color="#e8d0c0", hips=-0.3, shoulders=0.2, chest=-0.5, coat_color=snake[1][0], coat_light=snake[1][1], coat_mark=snake[1][2], tail_end="fluke", horn_color="#3a6070", horn_tip="#c0d8d0")),
+    ],
+    [],
+    defaults=dict(face_scales=0.8),
+)
+S["lamia"]["models"]["kit"]["sets"].append("serpent")
+S["lamia"]["models"]["kit"]["remove"] = ["thigh_size", "calf_size", "foot_size", "minerals"]
+S["lamia"]["controls"].update(
+    coat_color=dict(name="Scales", swatches=[c[0] for c in snake]), coat_light=dict(name="Belly plates", swatches=[c[1] for c in snake]), coat_mark=dict(name="Pattern", swatches=[c[2] for c in snake]),
+    horn_color=dict(name="Fins", group="Tail", view="back", swatches=H("2f7a5a", "7a2f34", "3a6070", "8a5a2c", "5a3f6a", "3a3438")), horn_tip=dict(name="Edge of the fins", group="Tail", view="back", swatches=H("b8c878", "e0b060", "c0d8d0", "e8dcc0", "c87868")),
+    ink=dict(name="Ink and face scales", auto=True, auto_name="As the scales"),
+    leg_length=dict(name="How high she stands", group="Tail", low="Low", high="High"), hips=dict(view="full"),
+    # cut for a body without legs: see SERPENT in game/npc/people/villager.gd
+    wear_legs=dict(name="Below the belt", options=[o("tabard", "Tabard", pieces=["tabard"]), o("plates", "Tabard and hip plates", pieces=["tabard", "hip_plates"]), o("short_skirt", "Short skirt", pieces=["skirt_short"]), o("long_skirt", "Long skirt", pieces=["skirt_long"]), o("", "Nothing", pieces=[])]),
+    wear_feet=dict(name="On the tail", view="back", options=[o("rings", "Rings", pieces=["tail_rings"]), o("", "Nothing", pieces=[])]),
+    cloth_legs=dict(name="Tabard or skirt"),
+)
 
 # What a new traveler of each people starts in. Clothing only: any of it can be changed.
 def outfit(top, over, legs, waist, drape, bag, colours, wrists=""):
@@ -340,9 +368,13 @@ for n, d in enumerate(S.values()):
     for i, p in enumerate(kit):
         p["values"].update(OUTFITS[(n * 2 + i) % len(OUTFITS)])
 
+# Nothing of theirs is made for legs or feet.
+for p, legs in zip(S["lamia"]["presets"], ["plates", "plates", "tabard"]):
+    p["values"].update(wear_legs=legs, wear_over="jerkin" if legs == "plates" else "vest", wear_drape="", wear_waist="buckle", wear_wrists="bracers")
+
 # How much of a build's own height the slider is worth, where 0.12 would pass
 # under a doorway badly or leave nobody to talk to.
-for k, amount in [("bear", 0.04), ("highland", 0.05), ("dwarf", 0.08)]:
+for k, amount in [("bear", 0.04), ("highland", 0.05), ("dwarf", 0.08), ("lamia", 0.08)]:
     S[k]["controls"]["height"] = dict(amount=amount)
 
 INDEX = dict(

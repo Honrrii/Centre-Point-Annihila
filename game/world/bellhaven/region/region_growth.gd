@@ -152,6 +152,33 @@ func tend(eye: Vector3, all := false) -> void:
 	_follow_meadow(eye, all)
 
 
+## Bushes, ferns and stumps make way for what people set down: [middle, radius]
+## each. Trees and rocks stay. Asked before anybody is near enough to see it.
+func clear(rounds: Array) -> void:
+	for kind: String in bank.flora:
+		if TREES.has(kind) or kind in ROCKS or kind in LANDMARKS:
+			continue
+		var cells: Dictionary = bank.flora[kind]
+		for round_: Array in rounds:
+			var at: Vector2 = round_[0]
+			var far: float = round_[1]
+			var lo := Vector2i(((at - Vector2.ONE * far) / CELL).floor())
+			var hi := Vector2i(((at + Vector2.ONE * far) / CELL).floor())
+			for z in range(lo.y, hi.y + 1):
+				for x in range(lo.x, hi.x + 1):
+					var had: PackedFloat32Array = cells.get(Vector2i(x, z), PackedFloat32Array())
+					var kept := PackedFloat32Array()
+					for i in range(0, had.size(), 16):
+						if Vector2(had[i + 3], had[i + 11]).distance_to(at) > far:
+							kept.append_array(had.slice(i, i + 16))
+					if kept.size() == had.size():
+						continue
+					if kept.is_empty():
+						cells.erase(Vector2i(x, z))
+					else:
+						cells[Vector2i(x, z)] = kept
+
+
 static func _reach(eye: Vector3, key: Vector2i) -> float:
 	return RegionLand._gap(eye, Vector3(key.x, 0, key.y) * SECTOR, SECTOR)
 
@@ -211,6 +238,7 @@ func _look(habit: int, end: float) -> ShaderMaterial:
 	m.set_shader_parameter("ground_map", land.cover_a)
 	m.set_shader_parameter("cover_b", land.cover_b)
 	m.set_shader_parameter("normals", land.normals_map)
+	m.set_shader_parameter("packed_normals", land.packed())
 	m.set_shader_parameter("map_area", land.area4())
 	var c := bank.core
 	m.set_shader_parameter("core", Vector4(c.position.x, c.position.y, c.size.x, c.size.y))

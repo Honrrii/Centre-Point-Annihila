@@ -2,6 +2,8 @@ uniform sampler2D heights : filter_linear, repeat_disable;
 uniform sampler2D ground_map : filter_linear, repeat_disable;
 uniform sampler2D cover_b : filter_linear, repeat_disable;
 uniform sampler2D normals : filter_linear, repeat_disable;
+/** Banks baked before the land had finer maps pack them in bytes. */
+uniform bool packed_normals = false;
 uniform vec4 map_area = vec4(0., 0., 1., 1.);
 /** Height below which nothing takes root: the reach of the tide. */
 uniform float tide = -.35;
@@ -27,7 +29,8 @@ float thrives(vec2 p, float y) {
 	if (habit == 8) return step(bare, .45) * step(.4, b.g);
 	vec2 c = p - core.xy;
 	if (c.x > .4 && c.y > .4 && c.x < core.z - .4 && c.y < core.w - .4) return 0.;
-	vec2 n = textureLod(normals, at, 0.).rg * 2. - 1.;
+	vec2 n = textureLod(normals, at, 0.).rg;
+	if (packed_normals) n = n * 2. - 1.;
 	float steep = 1. - sqrt(max(1. - dot(n, n), 0.));
 	float room = (1. - smoothstep(.22, .5, max(max(bare, b.g), a.a))) * (1. - smoothstep(.16, .28, steep)) * step(tide, y) * (1. - smoothstep(70., 105., y));
 	float woods = a.b;

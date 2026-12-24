@@ -131,6 +131,7 @@ func _exit_tree() -> void:
 	# The ground material is shared; hand it back as the village had it.
 	Looks.ground().set_shader_parameter("ground_map", preload("res://world/bellhaven/env004/baked/ground_map.png"))
 	RenderingServer.global_shader_parameter_set("wet", 0.0)
+	RenderingServer.global_shader_parameter_set("cloud_dark", 0.0)
 
 
 # --- Joining the older land -------------------------------------------------------------

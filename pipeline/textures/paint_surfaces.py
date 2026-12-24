@@ -1,6 +1,6 @@
 """Paints Bellhaven's shared surface set (ENV-004). Original work, made in code.
 
-Twenty-four tileable painterly surfaces go into two 4x6 sheets that Godot imports
+Thirty-two tileable painterly surfaces go into two 4x8 sheets that Godot imports
 as texture arrays, so every building, prop, cliff and patch of ground can share
 one or two materials:
 
@@ -30,7 +30,9 @@ OUT = os.path.join(ROOT, "game", "assets", "bellhaven", "env004")
 LAYERS = ["stone", "plaster", "timber", "shingle", "boards", "thatch", "metal", "glass",
           "weave", "cloth", "rock", "bark", "grass", "soil", "cobble", "litter",
           # Golden Horizon: Upper Bellhaven's masonry, tiles and metal, brick, fields.
-          "ashlar", "flagstone", "gold", "glazed", "claytile", "carved", "furrow", "brick"]
+          "ashlar", "flagstone", "gold", "glazed", "claytile", "carved", "furrow", "brick",
+          # The Living Landscape: what the ground is made of.
+          "moss", "scree", "mud", "sand", "heath", "clover", "cliff", "needles"]
 ROWS = len(LAYERS) // 4
 Y, X = np.mgrid[0:N, 0:N].astype(np.float32) / N
 RNG = np.random.default_rng(1113)
@@ -520,10 +522,138 @@ def brick():
     return mix(rgb("cbb894"), col, face), face * (.6 + .25 * noise(50, 3, seed=288))
 
 
+def scattered(count, seed, small, large, long=1.0):
+    """Leaves, chips or needles thrown on the ground, later ones on top: for each
+    pixel its owner, how far from its middle (0..1) and along it (-1..1)."""
+    rng = np.random.default_rng(seed)
+    who = np.full((N, N), -1, np.int32)
+    far = np.ones((N, N), np.float32)
+    along = np.zeros((N, N), np.float32)
+    for i in range(count):
+        r = rng.uniform(small, large) * N
+        cx, cy, a = rng.uniform(0, N), rng.uniform(0, N), rng.uniform(0, np.pi * 2)
+        k = int(r * max(long, 1)) + 1
+        gy, gx = np.mgrid[-k:k + 1, -k:k + 1]
+        u, v = gx * np.cos(a) + gy * np.sin(a), -gx * np.sin(a) + gy * np.cos(a)
+        u = u / (r * long)
+        d = np.sqrt(u * u + (v / r) ** 2 * (1 + .9 * np.clip(u, -1, 1)))
+        m = d < 1
+        yy, xx = (gy[m] + int(cy)) % N, (gx[m] + int(cx)) % N
+        who[yy, xx], far[yy, xx], along[yy, xx] = i, d[m], u[m]
+    return who, far, along
+
+
+def moss():
+    """Soft cushions, bright on top and nearly black between them."""
+    _, far, _ = scattered(900, 301, .018, .055)
+    _, near, _ = scattered(5200, 305, .005, .012)
+    h = .6 * np.sqrt(1 - np.clip(far, 0, 1) ** 2) + .22 * np.sqrt(1 - np.clip(near, 0, 1) ** 2) + .18 * noise(90, 2, seed=302)
+    col = mix(rgb("26330f"), rgb("6f8430"), h)
+    col = mix(col, rgb("a7ab4a"), step(.72, 1, h) * noise(5, 3, seed=303) * .7)
+    return strokes(col, .07, 1, 1, 304), h
+
+
+def scree():
+    """Broken stone lying loose: flat chips of every size on grit."""
+    who, far, along = scattered(2600, 311, .008, .034, 1.3)
+    rng = np.random.default_rng(312)
+    lean = rng.uniform(-1, 1, 2601)[who]
+    face = step(1, .72, far)
+    h = np.where(who < 0, .1, .25 + .6 * face * (.75 + .25 * lean * along))
+    pal = np.array([rgb(c) for c in ("8d857a", "a39a8b", "776f69", "b5a78f", "6b6a70", "998c7c")])
+    col = pal[rng.integers(6, size=2601)][who] * (.92 + .2 * lean * along * face + .1 * (1 - far))[..., None]
+    col = mix(rgb("5b5046"), col, step(1, .9, far))
+    return strokes(col, .07, 1, 1, 313), np.clip(h, 0, 1).astype(np.float32)
+
+
+def mud():
+    """Wet clay earth, trodden smooth, with prints and a few half-sunk stones."""
+    n = noise(5, 5, seed=321)
+    dent = step(.45, .75, noise(13, 2, seed=322))
+    h = .5 + .35 * (n - .5) - .3 * dent + .08 * noise(60, 2, seed=323)
+    col = mix(rgb("3d2c1f"), rgb("7a5c40"), np.clip(h * 1.1, 0, 1))
+    stone = step(.86, .93, noise(26, 2, seed=324))
+    col = mix(col, rgb("8f8371"), stone * .7)
+    return strokes(col, .07, .8, 1, 325), np.clip(h + stone * .25, 0, 1)
+
+
+def sand():
+    """Water-laid sand: broken ripples, shell flecks, darker damp in the troughs."""
+    w = Y * 15 + (noise(3, 2, .6, 1, 331) - .5) * 1.3
+    rip = (.5 + .5 * np.sin(2 * np.pi * w)) ** 1.4 * step(.2, .6, noise(3, 3, seed=332))
+    h = .35 + .4 * rip + .16 * noise(90, 2, seed=333)
+    col = mix(rgb("b2946a"), rgb("e4cd9f"), np.clip(h * 1.15, 0, 1))
+    fleck = step(.93, .97, noise(120, 1, seed=334))
+    return strokes(mix(col, rgb("fbf3df"), fleck * .8), .05, .5, 1, 335), np.clip(h, 0, 1)
+
+
+def heath():
+    """Dry upland turf: straw blades combed by the wind over grey-green and rust."""
+    a, b = noise(60, 3, .22, 1.6, 341), noise(34, 3, .3, 1.3, 342)
+    h = np.clip(.55 * a + .45 * b, 0, 1)
+    col = mix(rgb("55502a"), rgb("a89252"), h)
+    col = mix(col, rgb("8b4a30"), step(.62, .9, noise(6, 3, seed=343)) * .38)
+    col = mix(col, rgb("6f7d3c"), step(.55, .85, noise(5, 3, seed=344)) * .5)
+    return strokes(mix(col, rgb("dcc78a"), step(.8, .97, a) * .55), .07, .4, 1.4, 345), h
+
+
+def clover():
+    """Low broad leaves crowding each other, lighter at the rim."""
+    who, far, along = scattered(4200, 351, .009, .021, 1.15)
+    rng = np.random.default_rng(352)
+    pal = np.array([rgb(c) for c in ("3f5a1f", "567528", "6a8a34", "4a6a2c", "7f9a42")])
+    h = np.where(who < 0, .1, .35 + .5 * (1 - far) + .15 * rng.random(4201)[who])
+    vein = 1 - step(0, .16, np.abs(far * np.sign(along)) * (1 - np.abs(along)))
+    col = pal[rng.integers(5, size=4201)][who] * (.72 + .42 * (1 - far) + .06 * vein)[..., None]
+    col = mix(rgb("202a10"), col, step(1, .86, far))
+    return strokes(col, .06, 1, 1, 353), np.clip(h, 0, 1).astype(np.float32)
+
+
+def cliff():
+    """A whole rock face, some thirty metres of it: tall pillars split by upright
+    cracks, broken across in places, pale where stone has lately fallen away."""
+    big, tone = facets(34, 361, 1, .34, 2.2, .3)
+    mid, tone2 = facets(150, 362, 1, .26, 2.2, .12)
+    small, tone3 = facets(620, 363, 1, .45, 2.0, .035)
+    shelf = np.abs(noise(3, 3, .35, 2.2, 364) - .5)  # a ledge now and then, never a course of bricks
+    h = big + mid * .8 + small * .7 - .5 * step(.045, 0, shelf)
+    h = warp(h, .016, 9, 365)
+    lo, hi = np.percentile(h, [1, 99])
+    h = np.clip((h - lo) / (hi - lo), 0, 1)
+    soft = gaussian_filter(h, 2.2, mode="wrap")
+    edge = np.clip((np.roll(soft, 3, 1) - np.roll(soft, -3, 1)) * 5 + (np.roll(soft, -3, 0) - np.roll(soft, 3, 0)) * 3, -1, 1)
+    tone, tone2, tone3 = (warp(t.astype(np.float32), .016, 9, 365) for t in (tone, tone2, tone3))
+    lit = .12 + tone * .3 + tone2 * .26 + tone3 * .16 + .16 * h
+    col = mix(rgb("55545a"), rgb("c2b6a2"), step(.15, .9, lit))
+    col = mix(col, rgb("a98a66"), step(.6, .95, noise(4, 3, 1.5, .5, 366)) * .35)
+    col = mix(col, rgb("e0d5c0"), np.clip(edge - .12, 0, 1) * .7)
+    col = mix(col, rgb("2f2e33"), np.clip(-edge - .08, 0, 1) * .85)
+    under = gaussian_filter(h, 8, mode="wrap") - h
+    col *= (1 - np.clip(under * 2.0, 0, .5))[..., None]
+    streak = step(.62, .95, noise(8, 3, 1.6, .16, 367))  # rain has run down it
+    col = mix(col, rgb("474a3e"), streak * .4)
+    col = mix(col, rgb("5f6d36"), step(.05, 0, shelf) * step(.4, .7, noise(7, 3, seed=368)) * .7)
+    return strokes(col, .09, 1.3, .5, 369), np.clip(h * .9 + noise(40, 2, seed=370) * .1, 0, 1).astype(np.float32)
+
+
+def needles():
+    """The floor of old woods: needles, twigs, bark and a leaf here and there."""
+    who, far, along = scattered(5200, 381, .0025, .0045, 7.0)
+    rng = np.random.default_rng(382)
+    pal = np.array([rgb(c) for c in ("7a5230", "95653a", "5c3d24", "a87b48", "6d5a34")])
+    base_ = mix(rgb("2f2116"), rgb("54402a"), noise(12, 4, seed=383))
+    h = np.where(who < 0, .2, .45 + .4 * (1 - far)) + .15 * (noise(9, 3, seed=384) - .5)
+    col = pal[rng.integers(5, size=5201)][who] * (.7 + .4 * (1 - far))[..., None]
+    col = mix(base_, col, step(1, .7, far))
+    col = mix(col, rgb("55692c"), step(.66, .86, noise(5, 3, seed=385)) * .55)
+    return strokes(col, .07, 1, 1, 386), np.clip(h, 0, 1).astype(np.float32)
+
+
 ## How strongly each layer's height bends the light.
 BUMP = dict(stone=9, plaster=3, timber=5, shingle=10, boards=5, thatch=7, metal=2.5, glass=2.5, weave=5,
             cloth=1.5, rock=16, bark=9, grass=5, soil=6, cobble=8, litter=5,
-            ashlar=5, flagstone=5, gold=3, glazed=8, claytile=10, carved=9, furrow=10, brick=7)
+            ashlar=5, flagstone=5, gold=3, glazed=8, claytile=10, carved=9, furrow=10, brick=7,
+            moss=9, scree=11, mud=4, sand=4, heath=6, clover=8, cliff=18, needles=6)
 
 
 def main():

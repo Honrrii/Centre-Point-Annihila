@@ -43,6 +43,8 @@ float field(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1)), f.x), f.y);
 }
 
+#include "sky_shade.gdshaderinc"
+
 void vertex() {
 	layer = int(UV2.x + .5);
 	kind = int(UV2.y + .5);
@@ -99,7 +101,7 @@ void fragment() {
 	float size = dot(bent, bent);
 	NORMAL = size > 1e-6 && size < 1e6 ? bent * inversesqrt(size) : vec3(0., 0., 1.);
 
-	ALBEDO = colour;
+	ALBEDO = moss > 0. ? colour * cloud_shade(world.xz) : colour;
 	float soaked = wet * step(.01, moss) * (.45 + .55 * max(world_normal.y, 0.));
 	ALBEDO *= 1. - .3 * soaked;
 	ROUGHNESS = mix(ROUGH[layer], .3, soaked * .75);

@@ -1,4 +1,5 @@
 # xvfb-run godot --script tests/run.gd -- camp_pictures <out_dir> [den,den] [hour]
+# With --fixed-fps 4: without a graphics card every frame costs seconds, drawn or not.
 # Pictures of the hostile camps with their people in them. Needs a renderer.
 extends Node
 
@@ -33,9 +34,15 @@ func _ready() -> void:
 	for id: String in (args[2].split(",") if args.size() > 2 else VIEWS.keys()):
 		var den := frontier.den(id)
 		var at := Vector3(den.row.x, region.height(den.row.x, den.row.z), den.row.z)
-		region.settle(at)
-		level.player.global_position = at + Vector3(0, 60, 0)
+		eye.global_position = at + Vector3(0, 3, 12)
+		eye.look_at(at)
 		eye.make_current()
+		level.player.global_position = at + Vector3(0, 0, 30)
+		region.settle(at, eye.global_position)
+		while not region.settled():
+			await get_tree().process_frame
+			region.places._collect(9)
+		region.settle(at, eye.global_position)
 		den.wake()
 		for i in 90:
 			await get_tree().physics_frame

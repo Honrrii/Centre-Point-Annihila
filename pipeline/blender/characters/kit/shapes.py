@@ -59,7 +59,7 @@ PEOPLE = {
     "ear_size": {"ears/l-ear-scale-incr|ears/l-ear-scale-decr": 0.9},
     "ear_turn": {"ears/l-ear-wing-incr|ears/l-ear-wing-decr": 0.9},
 }
-KIN_FACE = {"human": "f_soft", "elf": "elf_f", "dwarf": "dwarf_m", "orc": "orc_m", "goblin": "goblin_m"}
+KIN_FACE = {"human": "f_soft", "elf": "elf_f", "dwarf": "dwarf_m", "orc": "orc_m", "goblin": "goblin_m", "lamia": "lamia_f"}
 SEEN = 0.03  # a slider that moves nothing further than 3 mm is no slider
 LEAST = 0.0012  # smaller offsets are not worth keeping
 

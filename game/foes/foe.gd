@@ -224,6 +224,9 @@ func fall(by: Node3D, _spared := false) -> void:
 		den.lost(self)
 	if slot:
 		var harm := fighter.harm_done()
+		# Someone else's last blow doesn't take a kill the traveler did most of.
+		if by is not PlayerController and fighter.mostly_travelers(float(Progress.rules().claim_share)):
+			by = fighter.traveler
 		if harm and by is PlayerController:
 			harm.shield = (by as PlayerController).combat.held_off(self)
 		Foes.defeat(kind_id, slot, global_position, by, harm)
