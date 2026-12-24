@@ -449,7 +449,7 @@ func _look_for_target() -> void:
 		var off := absf(angle_difference(view, _yaw_to(t.global_position)))
 		if far > (LOOK_FAR if far_look else LOOK) or (far_look and far > LOOK and off > LOOK_FAR_ANGLE):
 			continue
-		var score := far + off * (12.0 if far_look else 1.5) + (9.0 if t.blow_side() == Sides.PREY else 0.0)  # nobody turns to a hare in a fight
+		var score := far + off * (12.0 if far_look else 1.5) + (9.0 if t.blow_side() in [Sides.PREY, Sides.NEUTRAL] else 0.0)  # nobody turns to a hare in a fight
 		if score < best:
 			best = score
 			target = t

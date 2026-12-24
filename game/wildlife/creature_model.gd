@@ -112,6 +112,8 @@ static func make(of: String) -> CreatureModel:
 		m.meshes.append(it)
 	if m.player:
 		m.player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		# A clip leaves out the bones it does not move: those go back to rest.
+		m.player.deterministic = true
 		for name_ in m.player.get_animation_list():
 			var a := m.player.get_animation(name_)
 			a.loop_mode = Animation.LOOP_LINEAR if name_ in LOOPS or (name_ == "look" and not k.stone) else Animation.LOOP_NONE

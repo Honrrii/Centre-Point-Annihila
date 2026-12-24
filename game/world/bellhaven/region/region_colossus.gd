@@ -1,16 +1,14 @@
-## The peaceful giants of the wilds (constructs/homes.json). Constructs in town
+## The peaceful giants of the wilds (`giants` in wildlife/homes/<land>.json). Constructs in town
 ## stay near 2.5 m; Honri asked for huge ones in the open lands (22 Dec 2026).
 ## The hostile ones are in foes/creature_foes.gd.
 class_name RegionColossus
 extends Node3D
 
-const HOMES := "res://constructs/homes.json"
-
 var giants: Array[WildGiant] = []
 
 
 func setup(from: GreaterBellhaven) -> void:
-	for row: Dictionary in (load(HOMES) as JSON).data:
+	for row: Dictionary in Wildlife.homes_of(from).get("giants", []):
 		CreatureModel.warm(row.kind)
 		var g := WildGiant.new()
 		g.setup(row, from)

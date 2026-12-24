@@ -13,6 +13,7 @@ enum {
 	WARDEN,  ## hostile constructs
 	PREY,    ## harmless wildlife: hunted by beasts, never hostile, pays nothing
 	TOWN,    ## peaceful people: nobody's blow lands on them
+	NEUTRAL, ## minds its own business until it is struck; nobody hunts it
 }
 
 ## Who goes looking for whom. The traveler is everyone's business; the rest is

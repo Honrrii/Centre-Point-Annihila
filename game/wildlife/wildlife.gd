@@ -1,11 +1,11 @@
-## All the wild animals of the region (homes.json). Herds near the traveler are
+## All the wild animals of one land (homes/<land>.json). Herds near the traveler are
 ## made and moved; the rest exist only as a count. What is killed stays killed
 ## for some days, by the traveler or by hunters, and the count goes with the
 ## journey. Part of GreaterBellhaven.
 class_name Wildlife
 extends Node3D
 
-const HOMES := "res://wildlife/homes.json"
+const HOMES := "res://wildlife/homes/%s.json"
 const FILE := "wildlife.json"
 const VERSION := 1
 const RETURNS := 2.0   # game days until one lost is replaced
@@ -27,7 +27,9 @@ var _unseen_day := -1
 func setup(of: GreaterBellhaven) -> void:
 	region = of
 	add_to_group(&"journey")
-	var homes: Dictionary = (load(HOMES) as JSON).data
+	var homes := homes_of(region)
+	if homes.is_empty():
+		return
 	for row: Dictionary in homes.herds:
 		var h := Herd.new()
 		h.setup(row, region, self)
@@ -39,6 +41,18 @@ func setup(of: GreaterBellhaven) -> void:
 		add_child(s, true)
 		swarms.append(s)
 	restore()
+
+
+## Everything that lives in a land and is not in the bestiary: herds, swarms and
+## peaceful giants. Empty for a land nobody has written a file for.
+static func homes_of(land: Node) -> Dictionary:
+	var path := HOMES % land_id(land)
+	return (load(path) as JSON).data if ResourceLoader.exists(path) else {}
+
+
+static func land_id(land: Node) -> StringName:
+	var id: Variant = land.get("id")
+	return id if id else &"bellhaven"
 
 
 func _exit_tree() -> void:
@@ -69,6 +83,8 @@ func _process(delta: float) -> void:
 func tend(eye: Vector3, delta: float, all := false) -> void:
 	var hour := fmod(Game.minutes / 60.0, 24.0)
 	if eye.y < -10.0:
+		return
+	if herds.is_empty():
 		return
 	for i in (herds.size() if all else 1):
 		_next = (_next + 1) % herds.size()
@@ -145,7 +161,7 @@ func _pass_time() -> void:
 
 
 func _hunted_ground(h: Herd) -> bool:
-	for d: Dictionary in Bestiary.dens():
+	for d: Dictionary in Bestiary.dens(land_id(region)):
 		if d.who.any(func(k: StringName) -> bool: return Sides.hunts(Bestiary.kind(k).side, Sides.PREY)):
 			if Vector2(d.x - h.row.x, d.z - h.row.z).length() < float(d.roam) + float(h.row.roam) + 45.0:
 				return true

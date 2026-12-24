@@ -1,10 +1,12 @@
 # godot --headless --fixed-fps 60 --script tests/run.gd -- foes [part]
-# parts: rows senses fight_people fight_dead fight_rest record world defeat
+# parts: rows senses fight_people fight_dead fight_rest boss neutral record world defeat
 # Hostile creatures. rows: every row in the bestiary is whole and every den is on
 # dry, level ground away from residents. senses: seeing, hearing, warning, giving
 # up the chase. fight: a scripted traveler beats each kind, and each kind can
 # hurt them. record: a defeat pays once through saving and return. world: dens
 # wake and sleep, sides fight one another, and nothing is left behind. defeat:
+# boss: a great one changes as it is worn down, and begins again if left alone.
+# neutral: those who mind their own business until they are struck.
 # falling to a foe ends in a bed at the inn, with nothing lost but the fee.
 extends Node
 
@@ -43,12 +45,15 @@ func _ready() -> void:
 	await ticks(3)
 	var args := OS.get_cmdline_user_args()
 	var part := args[1] if args.size() > 1 else ""
-	for p in ["rows", "senses", "fight_people", "fight_dead", "fight_rest", "record", "world", "defeat"]:
+	# Whoever lives nearby would join in: only the world part has them about.
+	var lonely := func(p: String) -> void:
+		frontier.set_physics_process(p in ["world", "defeat"])
+		if p not in ["world", "defeat"]:
+			frontier.clear()
+	for p in ["rows", "senses", "fight_people", "fight_dead", "fight_rest", "boss", "neutral", "record", "world", "defeat"]:
 		if part in ["", p]:
 			print(p)
-			# Those who live near the glade stay out of single fights.
-			frontier.clear()
-			frontier.set_physics_process(p in ["world", "defeat"])
+			lonely.call(p)
 			await call(p)
 	Engine.time_scale = 1.0
 	for f in get_tree().get_nodes_in_group(Fighter.GROUP):
@@ -236,7 +241,7 @@ func fight(which: Callable) -> void:
 	for id: StringName in Bestiary.kinds():
 		if only and only != id:
 			continue
-		if not which.call(int(Bestiary.kinds()[id].side)):
+		if not which.call(int(Bestiary.kinds()[id].side)) or Bestiary.kind(id).has("phases"):
 			continue
 		await go(GLADE + Vector2(0, 6), GLADE)
 		var before := Progress.xp
@@ -261,6 +266,111 @@ func fight(which: Callable) -> void:
 		var rate: float = harm[0] / 14.0
 		check(rate > 1.0 and rate < 30.0, "%s: does %.1f harm a second to somebody who only stands there" % [id, rate])
 		combat.calm()
+		f.queue_free()
+		await ticks(5)
+
+
+## Every great one, fought by somebody who keeps getting their breath back.
+func boss() -> void:
+	Game.minutes = 23 * 60.0
+	for id: StringName in Bestiary.kinds():
+		var k := Bestiary.kind(id)
+		if not k.has("phases"):
+			continue
+		await go(GLADE + Vector2(0, 14), GLADE)
+		var f := await bring(id, GLADE, PI, "test_%s/0" % id)
+		await ticks(5)
+		var before := Progress.xp
+		check(f.figure.asleep(), "%s: asleep until somebody comes" % id)
+		f.mind.told(combat)
+		for i in 900:
+			await ticks(1)
+			if f.figure.state == GiantBody.AWAKE:
+				break
+		check(f.figure.state == GiantBody.AWAKE, "%s: gets up" % id)
+		var seen := {}
+		var turns := []
+		f.fighter.moved.connect(func(_c: String, _fade: float) -> void:
+			if f.fighter.state == Fighter.STRIKE:
+				seen["%d %s" % [f.mind.phase, f.fighter.move.clip]] = true)
+		var turning := func(who: Foe, p: int) -> void: turns.append([p, snappedf(who.fighter.health / who.fighter.health_most, 0.01)])
+		Foes.turned.connect(turning)
+		var harm := [0.0, 0, 0]
+		var hurt := func(_r: String, _by: Node3D, amount: float) -> void:
+			harm[0] += amount
+			harm[1] += 1
+		combat.fighter.hurt.connect(hurt)
+		var took := 0.0
+		while took < 420.0 and not f.down:
+			var part := await duel(f, 14.0)
+			took += 14.0 if part < 0.0 else part
+			if not f.down and (int(took) / 14) % 2 == 0:  # and now and then from a distance
+				var at := f.global_position + Vector3(0, 0, 9.0)
+				await go(Vector2(at.x, at.z), Vector2(f.global_position.x, f.global_position.z))
+				await duel(f, 6.0, true)
+				took += 6.0
+			combat.fighter.fill()
+			if combat.fighter.is_down():
+				combat.calm()
+		combat.fighter.hurt.disconnect(hurt)
+		Foes.turned.disconnect(turning)
+		check(f.down, "%s: falls in %.0f s, having done %.0f harm in %d blows" % [id, took, harm[0], harm[1]])
+		check(turns.size() == (k.phases as Array).size(), "%s: changed %s" % [id, turns])
+		var of_all := {}
+		for m: Dictionary in k.attacks + k.phases.reduce(func(a: Array, p: Dictionary) -> Array: return a + p.attacks, []):
+			of_all[m.clip] = true
+		var used := {}
+		for s: String in seen:
+			used[s.split(" ")[1]] = true
+		check(of_all.keys().all(func(c: String) -> bool: return used.has(c)), "%s: used %s of %s" % [id, used.keys(), of_all.keys()])
+		check(Progress.xp - before == int(k.xp), "%s: paid once, %d XP" % [id, Progress.xp - before])
+		f.queue_free()
+		await ticks(300)
+		check(market.find_children("GroundBlast*", "GroundBlast", true, false).is_empty(), "%s: nothing is left burning" % id)
+		# Left alone, it begins again.
+		f = await bring(id, GLADE, PI)
+		f.mind.told(combat)
+		f.fighter.health = f.fighter.health_most * 0.5
+		for i in 600:
+			await ticks(1)
+			combat.fighter.fill()
+			if f.mind.phase == 1 and f.fighter.state == Fighter.READY:
+				break
+		check(f.mind.phase == 1, "%s: worn down at once, it goes one page at a time" % id)
+		var whole := float(f.fighter.resist.get("cut", 1.0))
+		check(whole > 0.5, "%s: and can be hurt again after changing (%.2f)" % [id, whole])
+		await go(GLADE + Vector2(0, 70))
+		for i in 2400:
+			await ticks(1)
+			if f.mind.mode == FoeMind.REST:
+				break
+		check(f.mind.phase == 0 and f.fighter.health >= f.fighter.health_most * 0.99, "%s: left alone, it mends and begins again (%d, %.0f, %.0f m from home)" % [id, f.mind.mode, f.fighter.health, f.global_position.distance_to(f.home)])
+		f.queue_free()
+		await ticks(5)
+
+
+func neutral() -> void:
+	Game.minutes = 12 * 60.0
+	for id: StringName in Bestiary.kinds():
+		var k := Bestiary.kind(id)
+		if not k.temper.get("neutral", false):
+			continue
+		await go(GLADE + Vector2(0, 6), GLADE)
+		var f := await bring(id, GLADE, PI)
+		await ticks(300)
+		check(not f.mind.fighting() and not Foes.hunted(), "%s: lets somebody stand beside it" % id)
+		f.mind.hear(player.global_position, 30.0)
+		check(not f.mind.fighting() and f.blow_side() == Sides.NEUTRAL, "%s: and does not mind noise" % id)
+		var blow := combat.fighter.blow_of({clip = "light_1", damage = 6, poise = 4})
+		blow.by = player
+		f.take_blow(blow)
+		check(f.mind.fighting() and f.blow_side() != Sides.NEUTRAL, "%s: struck, it defends itself" % id)
+		await go(GLADE + Vector2(0, 90))
+		for i in 3000:
+			await ticks(1)
+			if f.mind.mode == FoeMind.REST:
+				break
+		check(f.mind.minding() and f.blow_side() == Sides.NEUTRAL, "%s: left alone, it lets it go" % id)
 		f.queue_free()
 		await ticks(5)
 
