@@ -15,7 +15,7 @@ const LANDMARKS := ["crag", "boulder_c", "bell_tree"]
 const PATCH := 24.0
 ## kind -> [habit, plants per patch, smallest, largest, tint, metres seen]
 const MEADOW := {
-	"sward": [9, 1500, 0.8, 1.3, Vector3(.5, .5, .5), 30.0], "sward_wide": [9, 800, 0.8, 1.3, Vector3(.5, .5, .5), 78.0],
+	"sward": [9, 1500, 0.8, 1.3, Vector3(.5, .5, .5), 30.0], "sward_wide": [9, 800, 0.8, 1.3, Vector3(.5, .5, .5), 62.0],
 	"grass_tuft": [0, 200, 0.8, 1.35, Vector3(.5, .5, .5), 34.0], "grass_tall": [1, 260, 0.8, 1.3, Vector3(.52, .5, .46), 44.0],
 	"clover": [2, 90, 0.8, 1.3, Vector3(.5, .5, .5), 26.0], "herb_white": [3, 60, 0.8, 1.2, Vector3(.5, .5, .5), 46.0],
 	"herb_violet": [4, 60, 0.8, 1.3, Vector3(.5, .5, .5), 46.0], "herb_gold": [5, 60, 0.8, 1.3, Vector3(.5, .5, .5), 46.0],
