@@ -150,7 +150,7 @@ func _physics_process(delta: float) -> void:
 	var turning: float = kind.get("turn", 9.0) * (0.33 if fighter.state == Fighter.STRIKE and fighter.since > float(fighter.move.from) * 0.5 else 1.0)
 	if not down:
 		figure.rotation.y = rotate_toward(figure.rotation.y, lerp_angle(figure.rotation.y, yaw, minf(1.0, delta * 9.0)), turning * delta)
-	var flat := fighter.drive if fighter.busy() else mind.way
+	var flat := fighter.drive + (mind.way if fighter.state == Fighter.STRIKE else Vector3.ZERO) if fighter.busy() else mind.way
 	var gain := 200.0 if fighter.busy() else float(kind.run) * 4.0
 	velocity.x = move_toward(velocity.x, flat.x, gain * delta)
 	velocity.z = move_toward(velocity.z, flat.z, gain * delta)

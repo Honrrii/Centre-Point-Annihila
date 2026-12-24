@@ -7,7 +7,7 @@
 1. Start a journey, or launch with `-- --bellhaven`, then **Esc**, **Go to the edge of the wilds**.
 2. Follow the giants' path west to the clearing at (-430, 46). The **stone warden** walks a ring there. Stand in front of it: it stops, and waits for you.
 3. Go to (-258, -15), in the maples by the old tower. What looks like a ruin is the **old gate**. Stand within 15 m for three seconds. Walk away and it lies down again after about a quarter of a minute.
-4. Be near (-335, -2) when the hour changes. The **bell keeper** rings it.
+4. Be near (-317, -26) when the hour changes. The **bell keeper** rings it.
 5. Walk slowly toward the deer at (-466, 214), then run at them. They notice a standing person at half the distance, a runner at one and a half times.
 6. Wade into the pond at (-346, -124): trout part around you, a heron leaves, frogs go under. Come back after 8 PM for fireflies, and to the glowing caps at (-440, -200) for moths.
 7. To fight: boar at (-398, 112), rakes at (-498, 168), cairns at (-446, -132) by the cave path, the shard sentinel at (-470, -110), the sleeping grove at (-444, 106), Old Thornback at (-500, 292). After dark: gloomcrawlers at (-474, -158) and the hollow stag at (-400, -248).
