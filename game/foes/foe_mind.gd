@@ -186,6 +186,10 @@ func _look_round(step: float) -> void:
 		if how > clearest:
 			clearest = how
 			best = t
+	if best is Animal:
+		best = _agreed(best)
+		if target is Animal and mode == FIGHT:
+			target = best
 	if best and minding():
 		# It has noticed. That is all.
 		last_seen = best.global_position
@@ -389,7 +393,25 @@ func _leave(delta: float) -> void:
 
 
 func _too_far() -> bool:
-	return foe.global_position.distance_to(foe.home) > float(temper.leash)
+	return foe.global_position.distance_to(foe.home) > float(temper.leash) * (FOLLOWS if _chases() else 1.0)
+
+## A hunt may run this much farther from home than a fight.
+const FOLLOWS := 1.8
+
+
+## A pack hunts one animal: the one that whoever of them is nearest its prey is after.
+func _agreed(prey: Node3D) -> Node3D:
+	if temper.get("plan", "") != "pack":
+		return prey
+	var out := prey
+	var least := foe.global_position.distance_to(prey.global_position)
+	for f: Node in foe.get_tree().get_nodes_in_group(Fighter.GROUP):
+		if f is Foe and f != foe and f.kind == foe.kind and f.mind.fighting() and _standing(f.mind.target) and f.mind.target is Animal and foe.global_position.distance_to(f.global_position) < float(temper.get("calls", 16.0)):
+			var far: float = f.global_position.distance_to(f.mind.target.global_position)
+			if far < least:
+				least = far
+				out = f.mind.target
+	return out
 
 
 # --- Fighting ---------------------------------------------------------------------------------------------
@@ -411,7 +433,7 @@ func _reach(m := {}) -> float:
 
 func _fight(delta: float) -> void:
 	var f := foe.fighter
-	if _too_far() or target.global_position.distance_to(foe.home) > float(temper.leash) * 1.25 or _unseen > FORGET:
+	if _too_far() or target.global_position.distance_to(foe.home) > float(temper.leash) * 1.25 * (FOLLOWS if _chases() else 1.0) or _unseen > FORGET:
 		_turn_to(HOME)
 		return
 	var left := f.health / f.health_most
@@ -449,6 +471,8 @@ func _fight(delta: float) -> void:
 	_answer(skin)
 	f.guard(_guard_left > 0.0 and _warned < 0.0, _sharp)
 	if f.state == Fighter.STRIKE:
+		if _chases() and f.since < float(f.move.from) * 0.45:
+			way = _steer(ahead) * foe.kind.run  # until the step of the blow itself takes over
 		if _follow > 0 and f.since > float(f.move.to) + 0.02 and skin < _reach() + 0.5:
 			_follow -= 1
 			f.attack(false)
@@ -610,7 +634,7 @@ func _strike() -> void:
 		if _chases():
 			# Taken at a run, or what flees is never there when it lands.
 			move = move.duplicate()
-			move.step = maxf(float(move.get("step", 0.0)), float(foe.kind.run) * float(move.from))
+			move.step = maxf(float(move.get("step", 0.0)), float(foe.kind.run) * (float(move.to) - float(move.from) * 0.45))
 		ok = foe.fighter.use(move)
 	if ok:
 		_wait = rng.randf_range(gap.x, gap.y) + float(_picked.move.time)
