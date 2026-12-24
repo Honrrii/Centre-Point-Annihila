@@ -35,6 +35,7 @@ def body(sex="female", age="young", weight=0.0, muscle=0.0, **extra):
 SHORT = {"thigh": (0.76, 1.12), "calf": (0.68, 1.14), "upperarm": (0.86, 1.12), "lowerarm": (0.80, 1.16), "hand": (1.12, 1.16), "foot": (1.1, 1.2)}
 PAW = {"thigh": (0.92, 1.12), "calf": (0.86, 0.95), "hand": (1.02, 1.12), "digitigrade": 1.0}
 HOOF = {"thigh": (0.92, 1.12), "calf": (0.88, 0.92), "digitigrade": 0.75}
+FROG = {"thigh": (0.96, 1.10), "calf": (0.90, 0.95), "hand": (1.24, 1.02), "digitigrade": 1.0, **{f"pinky_0{i}_{s}": (0.06, 0.25) for i in (1, 2, 3) for s in "lr"}}
 # name: (weights, family, standing height in metres, head scale, bone rules)
 # A bone rule is (length, girth); "belly" pushes the middle forward, in decimetres.
 BUILDS = {
@@ -66,6 +67,11 @@ BUILDS = {
     "plumed": (body("female", weight=0.25), "humanoid", 1.60, 1.0, {"spine": (1, 1.12), "neck_01": (0.85, 1.5), "belly": 0.25}),
     "scaled": (body("male", weight=0.1, muscle=0.5), "paw", 1.96, 1.0, {**PAW, "clavicle": (0.98, 1.1), "spine": (1, 1.02), "spine_01": (1, 0.94), "spine_03": (1, 1.18), "neck_01": (1.05, 1.35)}),
     "finned": (body("male", weight=0.5), "compact", 1.62, 1.0, {**SHORT, "thigh": (0.85, 1.1), "calf": (0.8, 1.1), "hand": (1.25, 1.1), "neck_01": (0.8, 1.6), "belly": 0.6}),
+    # bodies of the wider world: soles flat and a tail to lean on; long thighs folded like a frog's, and four fingers
+    "shingled": (body("female", weight=-0.05, muscle=0.40), "humanoid", 1.74, 1.0, {"neck_01": (1.10, 1.25), "lowerarm": (1.02, 1.18), "hand": (1.10, 1.18), "thigh": (0.96, 1.08), "calf": (0.94, 1.18), "foot": (1.0, 1.1)}),
+    "shingled_man": (body("male", weight=0.35, muscle=0.75), "humanoid", 1.92, 1.0, {"spine": (1, 1.10), "spine_03": (1, 1.16), "clavicle": (1.03, 1.10), "upperarm": (1, 1.15), "lowerarm": (1.03, 1.30), "hand": (1.15, 1.28), "thigh": (0.92, 1.12), "calf": (0.90, 1.24), "neck_01": (1.08, 1.45)}),
+    "leaper": (body("female", weight=-0.35, muscle=0.30), "paw", 1.66, 1.0, {**FROG, "neck_01": (0.95, 1.45), "spine_01": (1.0, 0.92)}),
+    "leaper_man": (body("male", weight=0.45, muscle=0.65), "paw", 1.64, 1.0, {**FROG, "spine": (0.98, 1.16), "upperarm": (0.98, 1.18), "lowerarm": (1.05, 1.20), "calf": (0.88, 1.10), "neck_01": (0.80, 1.85), "belly": 0.40}),
     "capped": (body("female", "child", weight=0.5), "compact", 1.02, 1.0, {**SHORT, "spine": (0.9, 1.25), "neck_01": (0.7, 1.6), "belly": 0.35}),
     "built": (body("male", weight=0.6, muscle=1.0), "large", 2.55, 1.0, {"spine": (1, 1.4), "clavicle": (1.05, 1.15), "upperarm": (1.02, 1.36), "lowerarm": (1.1, 1.65), "hand": (1.35, 1.6), "thigh": (0.85, 1.4), "calf": (0.85, 1.6), "foot": (1.1, 1.5), "neck_01": (0.6, 1.4)}),
 }
@@ -73,7 +79,7 @@ BUILDS = {
 # How far muscle and bone show: 0 is smooth, 1 a working body.
 MUSCLE = {
     "woman": 0.8, "woman_full": 0.4, "man": 1.1, "man_broad": 1.5, "man_stout": 0.6, "elder": 0.75, "elder_woman": 0.35, "youth": 0.25, "lamia": 0.9, "lamia_man": 1.4, "slender": 0.65, "slender_man": 0.9,
-    "dwarf": 1.5, "dwarf_woman": 0.9, "goblin": 1.2, "lithe": 0.9, "lean": 1.3, "sleek": 0.6, "graceful": 0.8, "ox": 1.6, "bear": 1.2, "plumed": 0.3, "scaled": 1.6, "finned": 0.8, "capped": 0.0, "built": 0.3,
+    "dwarf": 1.5, "dwarf_woman": 0.9, "goblin": 1.2, "lithe": 0.9, "lean": 1.3, "sleek": 0.6, "graceful": 0.8, "ox": 1.6, "bear": 1.2, "plumed": 0.3, "scaled": 1.6, "finned": 0.8, "capped": 0.0, "built": 0.3, "shingled": 0.9, "shingled_man": 1.5, "leaper": 0.9, "leaper_man": 1.3,
 }
 
 RIG = json.load(open(D + "rigs/standard/rig.game_engine.json"))

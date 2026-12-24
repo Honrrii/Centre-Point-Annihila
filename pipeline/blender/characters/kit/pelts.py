@@ -27,6 +27,7 @@ COATS = {
     "ram": ((0, 6.78, 1.60), 0.050, 0.13, 0.22, 0.17, 0.13),
     "dragonborn": ((0, 7.05, 1.85), 0.075, 0.150, 0.20, 0.80, 0.07),
     "aquatic": ((0, 7.02, 1.90), 0.055, 0.115, 0.15, 0.90, 0.03),
+    "pangolin": ((0, 6.95, 2.02), 0.095, 0.180, 0.20, 0.85, 0.03),
     "strixis": ((0, 7.10, 1.00), 0.070, 0.17, 0.26, 0.62, 0.07),
 }
 BLADES = 5200
@@ -54,7 +55,7 @@ def _apart(P, r):
 class Pelt:
     def __init__(o, name, h, V, F):
         nose, short, mid, long, wide, o.lift = COATS[name]
-        o.h, o.kind = h, {"strixis": "feather", "dragonborn": "scale", "aquatic": "scale"}.get(name, "fur")
+        o.h, o.kind = h, {"strixis": "feather", "dragonborn": "scale", "aquatic": "scale", "pangolin": "scale"}.get(name, "fur")
         rng = np.random.default_rng(23)
         T = tris(F)
         a = V[T]

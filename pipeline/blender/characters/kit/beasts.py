@@ -12,6 +12,7 @@ from numba import njit, prange
 
 import bones as skulls
 import coats
+import folk
 import hairs
 import form
 import cloth
@@ -752,12 +753,24 @@ def construct():
 
 
 # ----------------------------------------------------------- feet and claws
+@species
+def pangolin():
+    return folk.pangolin(Head)
+
+
+@species
+def frog():
+    return folk.frog(Head)
+
+
 def foot_clay(kind):
     """One foot. x across, z from heel (0) to toe (1), y up from the ground."""
     c = Clay()
     B = lambda p, r, k=0.05, **q: c.ball(p, r, k, both=False, **q)
     L = lambda a, b, ra, rb, k=0.05, **q: c.limb(a, b, ra, rb, k, both=False, **q)
-    if kind in ("paw", "claw", "web"):
+    if kind == "splay":
+        folk.splay(c)
+    elif kind in ("paw", "claw", "web"):
         B((0, 0.17, 0.45), (0.20, 0.16, 0.42), 0.1)
         L((0, 0.22, 0.30), (0, 0.62, 0.12), 0.19, 0.17, 0.12)
         for i, x in enumerate((-0.19, -0.065, 0.065, 0.19)):
@@ -800,6 +813,7 @@ FEET = {  # colour mask for claws, hooves and scales: (value, second, dark)
     "hoof": lambda b: _foot(b, ss(0.25, 0.22, b["pos"][..., 1])),
     "talon": lambda b: _foot(b, np.maximum(ss(0.90, 0.92, np.hypot(b["pos"][..., 0], b["pos"][..., 2])), ss(0.10, 0.08, b["pos"][..., 2])), True, 0.8),
     "stub": lambda b: _foot(b, 0 * b["u"]),
+    "splay": folk.foot_paint,
 }
 
 
@@ -835,7 +849,7 @@ def write(pk, heads, builds, built, moves):
     img[H:, H:] = np.array([0.38, 0, 0.45]) * (1 - line) + np.array([0.10, 0, 1.0]) * line
     cell = {"ear": (3, 3, H - 6), "fin": (H + 3, 3, H - 6), "horn": (3, H + 3, H - 6)}
     # ---------------- bare limbs in fur, scales, feathers and stone
-    for kind in ("fur", "scale", "feather", "stone"):
+    for kind in ("fur", "scale", "feather", "stone", "shingle", "wet"):
         L = pk.layer("limbs_" + kind)
         for name, b in pk.BAKES.items():
             raised, knuckle, _, _ = form.tone(b["pos"], built["woman"][0].J, built["woman"][0].size)
@@ -846,7 +860,9 @@ def write(pk, heads, builds, built, moves):
             d = np.min([np.linalg.norm(b["pos"] - t, axis=-1) for t in tips], 0)
             hand = fig.J["hand_l"][0] * 10
             to_hand = np.abs(b["pos"][..., 0]) - abs(hand[0])
-            if kind in ("fur", "feather"):
+            if kind in ("shingle", "wet"):
+                val, light, dark = folk.limbs(kind, b, fig, d)
+            elif kind in ("fur", "feather"):
                 val, st = fur(b, (0, 40, 0), 1.6 if kind == "fur" else 0.8)
                 hold = ss(0.9, -0.1, to_hand)  # locks shorten into plain fur over the hand
                 val = val * (1 - 0.8 * hold) + 0.8 * hold * locks
@@ -859,19 +875,22 @@ def write(pk, heads, builds, built, moves):
                 val = 0.48 + 0.5 * g + 0.6 * (b["open"] - 0.8) - 0.2 * ss(0.03, 0, np.abs(noise(b["pos"], 1.6, 4)))
                 dark = 0 * val
             val = val + np.clip(1.3 * (raised - 0.045), -0.11, 0.14) - 0.06 * knuckle
-            claw = ss(0.20, 0.13, d) * (kind != "stone")
+            claw = ss(0.20, 0.13, d) * (kind not in ("stone", "wet"))
             val = val * (1 - 0.35 * claw)
-            pk.LAYERS[L][1][b["cell"]] = np.clip(np.stack([val, 0 * val, np.maximum(dark, claw)], -1), 0, 1)[b["cell"]]
+            pk.LAYERS[L][1][b["cell"]] = np.clip(np.stack([val, light if kind in ("shingle", "wet") else 0 * val, np.maximum(dark, claw)], -1), 0, 1)[b["cell"]]
     # ---------------- feet
-    fl = pk.layer("feet_beast")
+    beastly = pk.layer("feet_beast")
+    own = pk.layer("folk")
+    pk.LAYERS[own][1][:] = folk.paint(S)
     for i, kind in enumerate(FEET):
         c = foot_clay(kind)
-        V, F = c.mesh((-0.5, -0.03, -0.12), (0.5, 0.86, 1.2), 0.030)
-        V, F = pk.simplify(V, F, 620)
+        half = 0.95 if kind == "splay" else 0.5
+        V, F = c.mesh((-half, -0.03, -0.12), (half, 0.86, 1.2 if half < 0.9 else 1.4), 0.030)
+        V, F = pk.simplify(V, F, 620 if half < 0.9 else 1000)
         F = [list(map(int, q)) for q in F]
         uv = pk.unwrap(V, F)
         w = S / 4
-        rect = (i % 4 * w + 3, i // 4 * w + 3, w - 6)
+        fl, rect = (own, folk.cell(S, "foot")) if kind == "splay" else (beastly, (i % 4 * w + 3, i // 4 * w + 3, w - 6))
         b = cloth.bake(V, F, uv, S, rect)
         b["open"] = 0.8 + np.clip(b["cav"] * 9, -0.3, 0.3)
         pk.LAYERS[fl][1][b["cell"]] = np.clip(np.stack(FEET[kind](b), -1), 0, 1)[b["cell"]]
@@ -891,8 +910,8 @@ def write(pk, heads, builds, built, moves):
             for k, s in enumerate("lr"):
                 ball, ank = J["ball_" + s][0], J["foot_" + s][0]
                 heel = ball[2] - 0.070 * sz if up else ank[2] - 0.055 * sz
-                L_ = (0.205 if up else 0.27) * sz * (1.12 if kind in ("claw", "web") else 1)
-                g = V * [0.27 * sz * (-1 if s == "r" else 1), 0.21 * sz, L_] + [ball[0], 0, heel]
+                L_ = (0.205 if up else 0.27) * sz * (1.12 if kind in ("claw", "web") else 1.36 if kind == "splay" else 1)
+                g = V * [(0.31 if kind == "splay" else 0.27) * sz * (-1 if s == "r" else 1), 0.21 * sz, L_] + [ball[0], 0, heel]
                 # the top closes on the leg, wherever this build carries its ankle
                 lean = ss(0.30, 0.70, V[:, 1])[:, None]
                 k = np.clip((0.145 * sz - ball[1]) / max(ank[1] - ball[1], 1e-6), 0, 1)
@@ -994,6 +1013,11 @@ def write(pk, heads, builds, built, moves):
             jaw_ = _jaw(h, d["P"]) * (1 - ss(h.neck + 0.15, h.neck - 0.45, d["P"][:, 1]))
             piece("pelt", d["P"], d["F"], d["uv"], follow(d["P"]), L, rect, 4, (), organic=1.0, fine=(d["F"], d["uv"]), ao=d["ao"], n=d["N"])
             soft = d["N"] - vnormals(d["P"], tris(d["F"]))
+        if hasattr(h, "mane"):
+            P, Fq, u_ = h.mane
+            low_ = ss(5.95, 5.30, P[:, 1])
+            k = ss(h.neck + 0.45, h.neck - 0.25, P[:, 1])
+            piece("mane", P, Fq, u_, pk.one(len(P), neck_01=0.8 * k - 0.45 * low_, spine_03=0.45 * low_, head=1 - 0.8 * k), own, folk.cell(S, "scale"), FUR, (1, 0.4), organic=0.85)
         again = []  # the animal once more, its locks as bundles
         for id_, H_, slot in (("fur", h.fur, FUR), ("light", h.light, LIGHT)):
             if H_.n:
@@ -1032,7 +1056,26 @@ def write(pk, heads, builds, built, moves):
             root = h.ears[0][0][:12].mean(0)
             rec["pivots"]["ear_l"], rec["pivots"]["ear_r"] = pk.game(root - c).tolist(), pk.game(root * [-1, 1, 1] - c).tolist()
         # ------------ tail, in units of a figure of size 1, from the base of the spine
-        if h.tail:
+        if h.tail and h.tail[2] == "shingles":  # heavy enough to lie on the ground, along a line of its own
+            w = S / 4
+            rc = (i % 4 * w + 3, i // 4 * w + 3, w - 6)
+            at_ = slice(int(i // 4 * w), int((i // 4 + 1) * w)), slice(int(i % 4 * w), int((i % 4 + 1) * w))
+            pk.LAYERS[tl][1][at_] = [0.36, 0.25, 0.45]
+            core, over_ = folk.tail()
+            tp = {}
+            for id_, (P, Fq, u_), lay, rect_, slot, lods in (("tail", core, tl, rc, 4, (1, 0.3)), ("tail_scales", over_, own, folk.cell(S, "scale"), FUR, (1, 0.4))):
+                t = np.clip(folk.along_tail(P), 0, 4.999)
+                j, f = t.astype(int), t % 1
+                W_ = np.zeros((len(P), len(pk.BONES)), "f4")
+                half = 0.5 * np.clip(1 - 2 * f, 0, 1)
+                W_[np.arange(len(P)), BI["tail_01"] + j] = 1 - half
+                W_[np.arange(len(P)), np.where(j == 0, BI["pelvis"], BI["tail_01"] + j - 1)] += half
+                rec_ = pk.add_piece(f"{name}_{id_}", P, Fq, u_, W_, "tail", lay, rect_, slot, lods, organic=0.85)
+                tp[f"{name}_{id_}"] = pk.shapes(rec_, P, vnormals(P, tris(Fq)))
+            rec["tail_pieces"] = tp
+            rec["tail_line"] = [pk.game(p).tolist() for p in folk.LINE]
+            rec["tail_thick"] = folk.THICK
+        elif h.tail:
             radii, bones, style = h.tail
             P, Fq, u_ = tube([np.array([0, -0.05, -0.12]) * t for t in np.linspace(-0.35, bones, 7)], np.array([0.75 * radii[0], *radii]) * 0.55, 16, 9, up=(1, 0, 0))
             base = lambda t: np.array([0, -0.05, -0.12]) * t
@@ -1117,7 +1160,7 @@ def write(pk, heads, builds, built, moves):
             for on, wrap, worn in [(on, *w) for on in WEARERS.get(name, ()) for w in (("collar", ("collar",)), ("scarf", ("scarf", "shawl")))]:
                 room = _collar(built, builds, on.split(), rec["scale"], worn)
                 under = mine["under"][on + " " + wrap] = {}
-                for id_ in ("head", "pelt", "fur", "light"):
+                for id_ in ("head", "pelt", "fur", "light", "mane"):
                     if f"{name}_{id_}" in pcs:
                         rec_, P, T_ = pcs[f"{name}_{id_}"]
                         Q = warp(P, id_) - c
@@ -1128,9 +1171,9 @@ def write(pk, heads, builds, built, moves):
 
 
 # How big a head sits on its build, against a human's
-SIZES = {"mushroom": 1.16, "construct": 1.48, "bear": 1.46, "highland": 1.36, "deer": 1.28, "ram": 1.30, "strixis": 1.36, "wolf": 1.36}
+SIZES = {"mushroom": 1.16, "construct": 1.48, "bear": 1.46, "highland": 1.36, "deer": 1.28, "ram": 1.30, "strixis": 1.36, "wolf": 1.36, "pangolin": 1.46, "frog": 1.50}
 # Whose bodies carry each head: collars fit the neck on those (alike in one string)
-WEARERS = dict(lynx=["lithe lean"], wolf=["lithe lean"], otter=["sleek"], bear=["bear"], deer=["graceful"], highland=["ox"], ram=["graceful", "ox"], strixis=["plumed"], dragonborn=["scaled"], aquatic=["finned"])
+WEARERS = dict(lynx=["lithe lean"], wolf=["lithe lean"], otter=["sleek"], bear=["bear"], deer=["graceful"], highland=["ox"], ram=["graceful", "ox"], strixis=["plumed"], dragonborn=["scaled"], aquatic=["finned"], pangolin=["shingled shingled_man"], frog=["leaper leaper_man"])
 # Members of one species do not share a face: (width, height, muzzle, ears and horns)
 KIN = {"": (1, 1, 1, 1), "_b": (0.93, 1.02, 1.13, 0.86), "_c": (1.07, 0.97, 0.88, 1.14)}
 
@@ -1143,7 +1186,7 @@ def face_paint(h, b):
     nose = ss(0.22, 0.50, nose)
     P = b.get("true", b["pos"])
     # the throat takes the colour of the coat where it meets the shoulders
-    base = ss(5.95, 6.45, P[..., 1])
+    base = 1 if getattr(h, "limbs", "") in ("shingle", "wet") else ss(5.95, 6.45, P[..., 1])  # those two are pale to the belly
     light, dark = light * base, dark * base
     # the inside of the mouth and the rims of the eyes go dark
     deep = ss(0.42, 0.22, b["open"])
