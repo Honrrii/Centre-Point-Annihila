@@ -106,12 +106,6 @@ func record() -> void:
 	unmade()
 	var nobody := SpeciesLibrary.species("unmade")
 	check(not nobody.is_playable() and not nobody.missing().is_empty(), "a people without a body is registered, unavailable, and says why")
-	var waiting := Array(SpeciesLibrary.ids()).filter(func(id: String) -> bool: return SpeciesLibrary.species(id).data.status == "provisional")
-	SpeciesLibrary.rules().play_provisional_species = false
-	var off := waiting.all(func(id: String) -> bool: return not SpeciesLibrary.species(id).is_playable() and not SpeciesLibrary.species(id).missing().is_empty())
-	var others := SpeciesLibrary.playable().size() == SpeciesLibrary.ids().size() - waiting.size()
-	SpeciesLibrary.rules().play_provisional_species = true
-	check(off and others and waiting.all(func(id: String) -> bool: return SpeciesLibrary.species(id).is_playable()), "one rule takes the provisional peoples out and leaves the rest %s" % str(waiting))
 	check(Traveler.begin(CharacterLook.of("unmade")) == ERR_UNAVAILABLE and Traveler.look == null, "an unavailable people can't be confirmed")
 	LookShelf.folder = FOLDER + "looks/"
 	check(LookShelf.keep("My: look/1", human) == OK, "an appearance is saved")

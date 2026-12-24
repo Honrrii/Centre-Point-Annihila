@@ -20,7 +20,6 @@
 	],
 	"rules": {
 		"undead": true,
-		"play_provisional_species": true,
 		"show_proposed_ancestries": false,
 		"about_undead": "The living, the dead and every step between. Undeath is how a body looks, not what it can do."
 	}

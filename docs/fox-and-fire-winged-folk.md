@@ -1,22 +1,16 @@
 # Fox folk and Fire-winged folk
 
-Two more peoples to play, made after Honri's pictures. **They are provisional.** They rest on a working assumption that Honri has not confirmed:
+Two more peoples to play, made after Honri's pictures. Honri decided on 24 December 2026 to keep both, on these terms:
 
 - both can be played, and neither lives in Bellhaven;
 - wings are for looks. Nobody flies, glides or falls slower;
-- "Fox folk" and "Fire-winged folk" are plain working names. No history, homeland or belief was written for them.
+- "Fox folk" and "Fire-winged folk" are placeholders until Honri names them. No history, homeland or belief was written for them.
 
 ![In the creator](images/unfolding/fox-and-fire-winged-creator.jpg)
 
 ![In Bellhaven](images/unfolding/fox-and-fire-winged-bellhaven.jpg)
 
 Both pictures come from the running game, drawn by software and cropped.
-
-## To take them out again
-
-Set `play_provisional_species` to `false` in `game/character/species/index.json`, and in `rules` at the end of `pipeline/species/write_species.py`, which writes that file. The creator then shows both as waiting for approval and nobody can be made or played as one. `creator record` checks this switch.
-
-To keep them for good, delete the line that sets their status to "provisional" in `write_species.py` and run it from `game/`.
 
 ## See it
 
@@ -38,7 +32,7 @@ Open `game/project.godot` in Godot 4.8 and play. About ten minutes for both.
 | Fire-winged folk: four faces, six frames, wings, ear and forearm feathers, clothes, undead stages | Finished | Faces are the human ones, reshaped. Undead wings show their bones |
 | Wings in every movement | Finished | `game/character/wings.gd` moves 46 joints of their own. The movement clips are shared and unchanged |
 | Creator, opening, doors, shops, fights, falling | Finished | The same record and code as every other people |
-| Approval, names, place in the world | **Unresolved** | Honri's to decide |
+| Names and place in the world | **Unresolved** | Honri's to decide |
 | Cloak, shawl and travel pack with wings | Not offered | They would pass through the wings. This is a limit of how it looks: no item, armour or carrying is taken away |
 | Fox movement | Partial | The clips of the other people with paws. Nothing that is a fox's alone |
 | Flight | Not made, on purpose | |
@@ -81,7 +75,6 @@ All 133 runs of `game/tools/ci.sh` were made on this branch joined with `claude/
 New or longer checks:
 
 - `wings`: on all six frames and at both ends of the size sliders: folded close at rest, never into the ground, open in the air, narrower beside a wall, no sudden leaps, within the triangle limit.
-- `creator record`: one rule takes the provisional peoples out and leaves the rest.
 - `TRAVELER=fox` and `TRAVELER=ember` play the market, the outskirts, the fights and the wild paths in `tools/ci.sh`.
 
 **Nobody has played this by hand**, and there is no graphics card here: the frame rate on the RX 6800M is not known.

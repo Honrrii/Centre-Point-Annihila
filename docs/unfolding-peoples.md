@@ -39,7 +39,7 @@ Controls are as before and stand at the bottom of the screen.
 | Names and texts of Pangolin folk and Frog folk | **Provisional** | Plain working names. No history, homeland or belief was written for them |
 | Pangolin and frog movement | Partial | They walk and fight with the clips made for human-footed and paw-footed bodies. A frog's own long leap would need new clips |
 | Living in Bellhaven | Not done, on purpose | The approved list of residents does not name pangolins or frogs. Only a traveler can be one |
-| Foxes and people with fiery wings | Provisional | Playable, waiting for Honri's word: [Fox folk and Fire-winged folk](fox-and-fire-winged-folk.md) |
+| Foxes and people with fiery wings | Finished | Playable since Honri's word of 24 December, names provisional: [Fox folk and Fire-winged folk](fox-and-fire-winged-folk.md) |
 | Penguins, horned polar bears, winged pandas, leaf-sprouted animals | Not started | Pictures are there. Penguins need a way to hold weapons with flippers first |
 
 The brief asks for a few complete peoples over many unfinished ones, so it stops at three.

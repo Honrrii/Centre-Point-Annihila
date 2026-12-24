@@ -21,7 +21,7 @@ func _initialize() -> void:
 			var head := LookRecipe.from(CharacterLook.of(id)).head
 			bones = "human skull" if PeopleKit.shape("heads", head).has("fits") else "its own"
 		var shown := Array(kind.ancestries.keys()).filter(func(a: String) -> bool: return not kind.models().is_empty() and kind.shows_ancestry(a, "kit"))
-		out.append("| %s | %s | %s | %s | %s | %s |" % [kind.title, ("yes, provisional" if kind.data.status == "provisional" else "yes") if kind.is_playable() else "no", " | ".join(categories.map(func(c: Dictionary) -> String: return str(counts.get(c.id, 0)))),
+		out.append("| %s | %s | %s | %s | %s | %s |" % [kind.title, "yes" if kind.is_playable() else "no", " | ".join(categories.map(func(c: Dictionary) -> String: return str(counts.get(c.id, 0)))),
 			", ".join(shown.map(func(a: String) -> String: return kind.ancestries[a].name)) if shown else "none", kind.presets().size(), bones])
 	out.append_array(["", "Numbers are working controls. `tests/run.gd -- creator controls` moves every one of them on every people and fails if the body stays the same.", "", "## Not available yet, and why", ""])
 	for id in SpeciesLibrary.ids():

@@ -104,5 +104,3 @@ In the cloud container (4 threads of a Xeon at 2.1 GHz), without a graphics card
 - **journey**: title, creation, Bellhaven, save, title, Continue, second journey, older and damaged saves.
 
 `TRAVELER=dwarf` in front of any test plays it as that people. CI plays the market, the outskirts and the fights as a dwarf, a strixis, a lamia, a pangolin, a frog, a fox and one of the fire-winged folk.
-
-A people whose `status` is "provisional" can be played while `rules.play_provisional_species` in `index.json` is true. Set it to false and they wait, without anything being deleted.
