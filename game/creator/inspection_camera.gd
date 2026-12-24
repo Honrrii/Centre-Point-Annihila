@@ -99,6 +99,8 @@ func _wanted() -> Dictionary:
 			return {middle = lerpf(m.hips, m.top, 0.52), tall = (m.top - m.hips) * 1.35, fov = 27.0}
 		"lower":
 			return {middle = m.hips * 0.52, tall = m.hips * 1.5, fov = 27.0}
+	if avatar.figure() is PlayerBody and avatar.figure().villager.serpent:  # room for the coil beside her
+		return {middle = m.top * 0.47, tall = m.top * 1.48, fov = 30.0}
 	return {middle = m.top * 0.455, tall = m.top * 1.33, fov = 30.0}  # room for the toolbar under the feet
 
 

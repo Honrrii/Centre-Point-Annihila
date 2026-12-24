@@ -434,6 +434,11 @@ func bodies() -> void:
 					a.animate(0.05, speed, false)
 				var s: Skeleton3D = a.figure().villager.skeleton
 				var foot: float = minf(s.get_bone_global_pose(s.find_bone("ball_l")).origin.y, s.get_bone_global_pose(s.find_bone("ball_r")).origin.y) * a.figure().villager.scale.y
+				if a.figure().villager.serpent:  # no feet: the lowest of her belly instead
+					var body: Serpent = a.figure().villager.serpent
+					foot = 9.0
+					for k in body.line.size():
+						foot = minf(foot, body.line[k].y - body._girth[k] * body._thick * a.figure().villager.scale.y)
 				if foot < -0.06 or foot > 0.45:
 					low.append("%s %+d at %.1f: %.2f" % [id, extreme, speed, foot])
 			if a.figure_height() < 1.0 or a.figure_height() > 2.5:
