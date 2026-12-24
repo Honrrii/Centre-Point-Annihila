@@ -71,6 +71,7 @@ func _land() -> void:
 	for map in [bank.normals, bank.cover_a]:
 		map.generate_mipmaps()
 	bank.far_heights = FileAccess.get_file_as_bytes(work + "/far.bin").to_float32_array()
+	bank.far_normals = Image.load_from_file(work + "/far_normals.png")
 	bank.far_grid = Vector4(places.far[0], places.far[1], places.far[2], places.far[3])
 	for b: Dictionary in places.buildings:
 		bank.buildings.append([b.piece, _at(b.at[0], b.at[1], b.at[2], b.yaw, 1.0, 0.0), b.district])

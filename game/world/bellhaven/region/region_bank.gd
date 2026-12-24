@@ -17,6 +17,8 @@ extends Resource
 ## read through GreaterBellhaven.habitat().
 @export var habitat: Dictionary = {}
 @export var far_heights := PackedFloat32Array()
+## Which way the far land faces, twice as fine as its heights; b its hollows and ridges.
+@export var far_normals: Image
 ## x, z of the first corner, metres per step, steps.
 @export var far_grid := Vector4.ZERO
 ## piece, transform, district.
