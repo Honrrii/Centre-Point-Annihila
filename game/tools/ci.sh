@@ -4,7 +4,8 @@
 # On Windows, run it from Git Bash with the console build:
 #   GODOT=".../Godot_v4.8-stable_win64_console.exe" game/tools/ci.sh
 # Exits non-zero if any test fails, any log shows a script error, or any run
-# leaks ObjectDB instances at exit. Logs and the asset report go to report_dir.
+# leaks ObjectDB instances at exit. On Linux half the processor's cores run checks
+# side by side, each with a user folder of its own; JOBS=1 runs them in turn. Logs and the asset report go to report_dir.
 set -uo pipefail
 
 GODOT="${GODOT:-godot}"
@@ -12,9 +13,31 @@ OUT="${1:-ci-report}"
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 cd "$(dirname "$0")/.."   # game/
-failed=()
+RESULTS="$(mktemp -d)"
+trap 'rm -rf "$RESULTS"' EXIT
+if [ "$(uname -s)" = Linux ]; then
+	JOBS="${JOBS:-$(( ($(nproc) + 1) / 2 ))}"
+else
+	JOBS=1  # there every run would share one user folder
+fi
 
-run() {  # run <name> <timeout seconds> <godot args...>
+fail() {  # fail <what>: one line for the list at the end
+	echo "$1" >>"$RESULTS/failed"
+}
+
+# Starts a check as soon as one of the places is free.
+run() {
+	if [ "$JOBS" -le 1 ]; then
+		check "$@"
+		return
+	fi
+	while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do
+		wait -n
+	done
+	XDG_DATA_HOME="$RESULTS/user_$1" check "$@" &
+}
+
+check() {  # check <name> <timeout seconds> <godot args...>
 	local name="$1" limit="$2"
 	shift 2
 	local log="$OUT/$name.log"
@@ -27,9 +50,10 @@ run() {  # run <name> <timeout seconds> <godot args...>
 	grep -q "SCRIPT ERROR" "$log" && problems="${problems:+$problems, }script error"
 	grep -q "ObjectDB instances* w[ae][rs]e* leaked" "$log" && problems="${problems:+$problems, }ObjectDB leak at exit"
 	if [ -n "$problems" ]; then
-		failed+=("$name ($problems)")
-		echo "FAIL  $name: $problems  [$((SECONDS - start)) s]"
-		grep -E "FAIL|ERROR|leaked" "$log" | head -20 | sed 's/^/      /'
+		fail "$name ($problems)"
+		# In one piece, so that checks side by side don't mix their lines.
+		printf '%s\n' "FAIL  $name: $problems  [$((SECONDS - start)) s]
+$(grep -E "FAIL|ERROR|leaked" "$log" | head -20 | sed 's/^/      /')"
 	else
 		echo "ok    $name  [$((SECONDS - start)) s]"
 	fi
@@ -37,9 +61,9 @@ run() {  # run <name> <timeout seconds> <godot args...>
 
 echo "Godot: $("$GODOT" --version)"
 # Import first: every later step needs .godot/imported. Import errors fail CI.
-run import 900 --headless --editor --import
+check import 900 --headless --editor --import
 if grep -E "^ERROR:" "$OUT/import.log" | grep -v "Condition \"status < 0\"" >/dev/null; then
-	failed+=("import (errors in log)")
+	fail "import (errors in log)"
 	echo "FAIL  import: errors in the import log"
 	grep -E "^ERROR:" "$OUT/import.log" | head -20 | sed 's/^/      /'
 fi
@@ -89,7 +113,11 @@ run progress 120 --headless --script tests/run.gd -- progress
 for part in rules kill yard; do
 	run "mastery_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- mastery "$part"
 done
-run horizon 300 --headless --fixed-fps 60 --script tests/run.gd -- horizon
+# By itself: beside other checks, about one run in twenty ends with one empty
+# RefCounted left over. It belongs to the engine's threaded loading, which this
+# check drives faster than any player can; no cause was found in our own code.
+wait
+check horizon 300 --headless --fixed-fps 60 --script tests/run.gd -- horizon
 for part in rules keys bouts; do
 	run "combat_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat "$part"
 done
@@ -120,11 +148,12 @@ run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd
 # Triangle, material, texture and LOD report. Over-budget unapproved art fails.
 run asset_report 600 --headless --script tools/asset_report.gd -- "$OUT/asset_report.md" "$OUT/asset_report.json"
 
+wait
 echo
-if [ ${#failed[@]} -eq 0 ]; then
+if [ ! -s "$RESULTS/failed" ]; then
 	echo "All checks passed."
 	exit 0
 fi
-echo "${#failed[@]} check(s) failed:"
-printf '  %s\n' "${failed[@]}"
+echo "$(wc -l <"$RESULTS/failed") check(s) failed:"
+sed 's/^/  /' "$RESULTS/failed"
 exit 1
