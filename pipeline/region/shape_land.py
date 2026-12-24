@@ -431,7 +431,7 @@ for place in CLEARINGS[:5]:  # paths cross these without a cutting
 # Whatever was graded beside it, the stream keeps banks that hold its water.
 d, i = near(stream, 9)
 d = np.where(np.isfinite(d), d, 99)
-h = np.where((d > 2.1) & (d < 9), np.maximum(h, stream_y[i] + .3 * s(2.1, 3, d) - .1 - .55 * np.maximum(d - 5, 0)), h)
+h = np.where((d > 2.1) & (d < 9) & (fresh_d > .5), np.maximum(h, stream_y[i] + .3 * s(2.1, 3, d) - .1 - .55 * np.maximum(d - 5, 0)), h)
 
 # Level floors for camps, falling away gently: x, z, radius.
 for x, z, r in CAMPS:

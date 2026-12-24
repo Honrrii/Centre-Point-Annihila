@@ -3,7 +3,7 @@
 # can use typed game classes. Test names: market, characters, regions,
 # outskirts, env004, placement, hours, assets, route_plan, interaction, scenes, leaks,
 # villagers, steps, greater [part], interiors [part], wild [part], armory [part], progress, horizon, combat [part],
-# foes [part], creator [part],
+# foes [part], creator [part], landscape [part],
 # serpent, creator_speed; and with a renderer tour, fight_pictures, fight_scene, wild_pictures,
 # horizon_pictures and creator_pictures.
 extends SceneTree
