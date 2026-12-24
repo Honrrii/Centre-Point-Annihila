@@ -82,7 +82,7 @@ A frame's game logic at the eight places of `tests/run.gd -- cost`, without draw
 
 The machine was uneven: the same version differed from itself by 0.4 to 3 ms between runs, so these numbers show no clear change either way, and can't rule out one of a few tenths. They are not comparable with older tables.
 
-Playing the same tour as each people, the average over all eight places, three runs: human 4.2 to 4.6 ms, Lamia 4.0 to 4.5, pangolin 4.2 to 4.7, frog FROG. No people stands out.
+Playing the same tour as each people, the average over all eight places, three runs: human 4.2 to 4.6 ms, Lamia 4.0 to 4.5, pangolin 4.2 to 4.7. The frog was measured later, on 64eacd4 with the fox and fire-winged folk joined: 3.6 to 3.7 ms, beside 3.4 to 3.8 for the human on that version. No people stands out.
 
 ## Checked
 

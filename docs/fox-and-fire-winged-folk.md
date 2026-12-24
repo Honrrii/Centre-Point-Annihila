@@ -51,16 +51,34 @@ Nobody is stronger, faster or longer in reach than anybody else.
 
 | | Starting looks | Heaviest clothes tried |
 | --- | --- | --- |
-| Fox folk | FOXTRI | FOXMAX |
-| Fire-winged folk | EMBERTRI | EMBERMAX |
+| Fox folk | 63,390 | 64,690 |
+| Fire-winged folk | 51,710 | 52,188 |
 
 ## Speed
 
-SPEED
+A frame's game logic at the eight places of `tests/run.gd -- cost`, without drawing, on four slow cores. Three runs of each, taken in turn; the middle one is shown. "Before" is the joined mission branch at 64eacd4, "after" the same with these two peoples, both played as Liora.
+
+| Place | Before, ms | After, ms |
+| --- | --- | --- |
+| Market | 2.79 | 2.92 |
+| Waterfront | 4.57 | 5.37 |
+| Artisan quarter | 4.54 | 5.05 |
+| Farmland | 3.20 | 3.25 |
+| Edge of the wilds | 3.01 | 3.16 |
+| Far ruin | 4.01 | 4.07 |
+| Stag wood | 2.16 | 2.72 |
+| Upper Bellhaven | 3.13 | 3.50 |
+| Main memory | 716 MB | 729 MB |
+
+The middle run is a little higher after in every place: 3.58 ms before and 3.78 after on average. Single runs of the same version lie 0.5 to 0.7 ms apart, and played as a human instead of Liora this version takes 3.52, so a cost of two tenths is possible but not shown. The 13 MB are real: two more peoples' models are held in memory.
+
+The same tour as each people on this version, three runs: human 3.4 to 3.8 ms, frog 3.6 to 3.7, fox 3.7 to 4.0, fire-winged 3.2 to 4.0. No people stands out.
 
 ## Checked
 
-CHECKED
+All 133 runs of `game/tools/ci.sh` were made on this branch joined with `claude/unfolding-world` at 64eacd4, four at a time. **None failed.** One of them, `lands moment`, printed a script error: checks that ran beside it use the same file for a saved moment. Alone it passed four times out of four without one.
+
+New or longer checks:
 
 - `wings`: on all six frames and at both ends of the size sliders: folded close at rest, never into the ground, open in the air, narrower beside a wall, no sudden leaps, within the triangle limit.
 - `creator record`: one rule takes the provisional peoples out and leaves the rest.
