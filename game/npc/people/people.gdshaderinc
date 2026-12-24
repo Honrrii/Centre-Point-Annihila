@@ -12,6 +12,7 @@ uniform sampler2DArray skin : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float skin_first = -10.0; // layer of the first of those faces
 uniform float limbs_layer = -10.0; // bare arms and legs of the same people
 uniform float hair_layer = -10.0;
+uniform vec4 wet = vec4(-10.0); // three layers of wet skin and polished horn, and how they shine
 uniform vec3 shade_tint = vec3(0.42, 0.27, 0.40);
 uniform vec3 turn_color : source_color = vec3(0.52, 0.12, 0.10);
 // What a face carries over its own paint. marks_on: layer of this head, first
@@ -184,6 +185,9 @@ void fragment() {
 		vec3 mask = texture(skin, vec3(UV, face * 2.0 + 1.0)).rgb;
 		col = mix(mix(main_color, trim_color, mask.r), accent_color, mask.g);
 		gloss = mask.b;
+	}
+	if (min(min(abs(layer - wet.x), abs(layer - wet.y)), abs(layer - wet.z)) < 0.5) {
+		gloss = wet.w * (0.4 + tex.r) * (abs(layer - wet.z) < 0.5 ? 0.22 : 1.0);
 	}
 	float value = tex.r;
 	if (marks_on.z > 0.0 && abs(layer - marks_on.x) < 0.5) {

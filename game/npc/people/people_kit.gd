@@ -52,6 +52,7 @@ static func dress(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("skin_first", layers.find("face_woman"))
 	m.set_shader_parameter("limbs_layer", layers.find("limbs"))
 	m.set_shader_parameter("hair_layer", layers.find("hair"))
+	m.set_shader_parameter("wet", Vector4(layers.find("head_frog"), layers.find("limbs_wet"), layers.find("folk"), 0.7))
 
 ## The shape data of a build or head: {.., pieces: {name: [[positions, normals]]}}
 static func shape(kind: String, id: String) -> Dictionary:

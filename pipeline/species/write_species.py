@@ -348,6 +348,20 @@ S["lamia"]["controls"].update(
     cloth_legs=dict(name="Tabard or skirt"),
 )
 
+plates = coats(("b4562a", "e6b48c", "6a2a1a"), ("3e4a70", "b0a49c", "22263c"), ("8aa68c", "e6d8b0", "54705e"), ("8a6a44", "d8c09a", "46321f"), ("5a3a46", "c8a8a0", "2e1c26"), ("9a9486", "dcd4c4", "5a564e"))
+S["pangolin"] = animal("Pangolin folk", "Wrapped in scales like roof tiles, soft-spoken, and thorough with maps and books.", ["A long narrow snout under a hood of lapped scales", "Scales of horn on arms, legs and back", "A great tail that rests on the ground", "Flat soles and long claws"],
+    [o("shingled", "Slim"), o("shingled_man", "Broad")], [o("pangolin", "Even"), o("pangolin_b", "Broad"), o("pangolin_c", "Fine")], plates, "#7a5a48", H("7aa040", "c8862a", "8a6ab0", "5a3a22", "6f98a8"),
+    looks("pangolin_c", "pangolin_b", "pangolin", ("shingled", "shingled_man", "shingled"), [plates[0], plates[1], plates[2]], (dict(waist=-0.15), dict(shoulders=0.3), dict(hips=-0.3, shoulders=0.2, chest=-0.4))),
+    [], sets=["tail"])
+bright = coats(("6a9a34", "e8dcb0", "35561e"), ("8a7a30", "e0cc94", "4c4a1c"), ("2a9a98", "a8dcc4", "27408a"), ("a8702c", "ecd4a0", "5a2c1a"), ("5a7a6a", "d0d4b8", "2a4038"), ("7a4a7a", "dcc4cc", "38204a"))
+S["frog"] = animal("Frog folk", "At ease on wet stone and in long silences, with a smile that is mostly the shape of the mouth.", ["A broad flat head with the eyes on top", "Bare wet skin, spotted or striped", "Four fingers with round pads", "Long webbed feet"],
+    [o("leaper", "Slim"), o("leaper_man", "Stout")], [o("frog", "Even"), o("frog_b", "Broad"), o("frog_c", "Fine")], bright, "#7a5a48", H("d8a82a", "d0702a", "b8c04a", "c04a2a", "8fb0a8"),
+    looks("frog_c", "frog_b", "frog", ("leaper", "leaper_man", "leaper"), [bright[0], bright[1], bright[2]], (dict(waist=-0.15), dict(chest=0.25), dict(hips=-0.3, shoulders=0.15, chest=-0.4))),
+    [])
+for k, names in dict(pangolin=("Scales", "Face and belly", "Roots of the scales"), frog=("Skin", "Throat and belly", "Blotches")).items():
+    for id, name in zip(("coat_color", "coat_light", "coat_mark"), names):
+        S[k]["controls"][id]["name"] = name
+
 # What a new traveler of each people starts in. Clothing only: any of it can be changed.
 def outfit(top, over, legs, waist, drape, bag, colours, wrists=""):
     v = dict(wear_top=top, wear_over=over, wear_legs=legs, wear_waist=waist, wear_drape=drape, wear_bag=bag, wear_wrists=wrists)
@@ -371,6 +385,11 @@ for n, d in enumerate(S.values()):
 # Nothing of theirs is made for legs or feet.
 for p, legs in zip(S["lamia"]["presets"], ["plates", "plates", "tabard"]):
     p["values"].update(wear_legs=legs, wear_over="jerkin" if legs == "plates" else "vest", wear_drape="", wear_waist="buckle", wear_wrists="bracers")
+
+# Scales and wet skin are worth seeing: short sleeves, bare shins, open necks.
+for k, over in dict(pangolin=["vest", "jerkin", "vest"], frog=["vest", "vest", "jerkin"]).items():
+    for p, o_, c in zip(S[k]["presets"], over, ["c08a34", "3f4a52", "7a2f34"] if k == "pangolin" else ["8a5a2c", "7a2f34", "3f5238"]):
+        p["values"].update(wear_top="rolled", wear_over=o_, wear_legs="breeches", wear_drape="", wear_waist="buckle" if p["id"] == "androgynous" else "sash", wear_wrists="", cloth_top="#d9cdb4", cloth_over="#" + c, cloth_legs="#2f6a70" if k == "pangolin" else "#33506e")
 
 # How much of a build's own height the slider is worth, where 0.12 would pass
 # under a doorway badly or leave nobody to talk to.
