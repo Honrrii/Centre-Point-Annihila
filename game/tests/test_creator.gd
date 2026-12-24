@@ -335,8 +335,17 @@ func screen() -> void:
 		if o.room.motion != id:
 			stuck.append(id)
 	check(stuck.is_empty() and o.room.motions().size() >= 10, "%d movements play %s" % [o.room.motions().size(), stuck])
+	c.take_view("full")
+	await frames(90)
 	o.room.move_as("jump")
-	await frames(120)
+	var highest := 1.0
+	var leapt := 0.0
+	for i in 120:
+		await frames(1)
+		var crown: Vector3 = o.stage.stand.global_position + Vector3(0, o.room.avatar.position.y + o.eye.measure().top, 0)
+		highest = minf(highest, o.eye.unproject_position(crown).y / get_viewport().get_visible_rect().size.y)
+		leapt = maxf(leapt, o.room.avatar.position.y)
+	check(leapt > 0.5 and highest > 0.0, "a jump of %.2f m stays in the picture (%.2f from its top)" % [leapt, highest])
 	check(o.room.motion == "stand" and is_zero_approx(o.room.avatar.position.y), "a jump lands and goes back to standing")
 	if not o.stage.landscapes().is_empty():
 		var was: String = o.stage.current_id

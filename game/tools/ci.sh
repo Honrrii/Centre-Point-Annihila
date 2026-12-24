@@ -66,7 +66,7 @@ done
 for part in ground rocks woods air settings; do
 	run "landscape_$part" 400 --headless --fixed-fps 60 --script tests/run.gd -- landscape "$part"
 done
-for body in dwarf strixis lamia bear; do
+for body in dwarf strixis lamia pangolin frog bear; do
 	TRAVELER=$body run "landscape_paths_$body" 400 --headless --fixed-fps 60 --script tests/run.gd -- landscape paths
 done
 # Every door and room: the rules, what is remembered, and a walk through each.

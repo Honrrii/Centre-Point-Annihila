@@ -86,17 +86,16 @@ Playing the same tour as each people, the average over all eight places, three r
 
 ## Checked
 
-All 111 runs of `game/tools/ci.sh` were made on this branch joined with `claude/unfolding-world` at 31f962f. **108 passed.** Three failed, and fail in the same way on that branch without this work. All three are about the land that was just reshaped and none of them were touched here:
+All 111 runs of `game/tools/ci.sh` were made on this branch joined with `claude/unfolding-world` at 31f962f: 108 passed. The other three (`greater residents`, `rivers` and `land`) were about the land that was just being reshaped and failed in the same way on that branch without this work.
 
-- `greater residents`: Bryn walks below the ground at ten past five in the afternoon.
-- `greater rivers`: one stream bank at (-414, -199) does not hold its water.
-- `greater land`: the path to the cave runs under water near (-404, -186), and a fern stands before a ruin wall.
+After joining the newer 0661f5c, where the land was mended, 47 runs were made again: everything about the land, the paths, the lands beyond Bellhaven on foot, the creator, the Lamia's own check, and the market, outskirts and wild paths as the new peoples. **All 47 passed**, the three among them. The other checks were not run again on that version.
 
 New or longer checks:
 
 - `serpent`: the Lamia on the flat, on stairs, beside a wall and in every garment; the pangolin's tail never under the ground, never leaping, lying down again at rest.
 - `creator bodies`: also counts triangles.
-- `TRAVELER=lamia`, `pangolin` and `frog` play the market, the outskirts and the fights in `tools/ci.sh`.
+- `creator screen`: a jump stays in the picture.
+- `TRAVELER=lamia`, `pangolin` and `frog` play the market, the outskirts, the fights and the wild paths in `tools/ci.sh`.
 
 **Nobody has played this by hand**, and there is no graphics card here: the frame rate on the RX 6800M is not known. F9 records 30 seconds, F8 opens the reports.
 
