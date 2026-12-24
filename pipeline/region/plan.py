@@ -85,6 +85,14 @@ RIVERS = {
     "meadow_brook": {"half": 1.3, "way": [(40, 452), (120, 392), (214, 330)], "end": None, "rise": 4, "tallest": 3},
 }
 
+# The lake's far shores: (from, to, half width) of land that reaches out into it. The
+# last few are islets.
+HEADLANDS = [
+    ((400, -30), (282, -62), 24), ((400, -430), (296, -398), 28), ((140, 262), (126, 166), 15), ((120, -660), (158, -560), 20),
+    ((206, -214), (199, -200), 9), ((222, -190), (223, -188), 5), ((181, 44), (190, 38), 7), ((262, -268), (268, -262), 8),
+]
+RANGE_HEIGHT = 620.0  # how high the mountains would stand if nothing wore them down
+
 # --- Level ground: (name, x, z, half width, half depth, height, soft edge)
 TERRACES = [
     # Upper Bellhaven steps up to the bell. Heights are the floors of four terraces.
@@ -111,6 +119,9 @@ GLADE = (-430, 46, 24, 20)
 # where given, a height to settle to. The first five are where large things live;
 # the last lets the ranger's lodge down to the path.
 CLEARINGS = [(-430, 46, 24, 27.0), (-462, 82, 12), (-470, -110, 12), (-330, -40, 12), (-240, 20, 12), (-264, -182, 24, 35.0)]
+
+# Level floors for camps: x, z, radius, flat to about 0.4 m. Those who live there are in game/foes.
+CAMPS = [(-442, -4, 19), (-289, 6, 12), (-414, 70, 11)]
 
 # --- Buildings: (piece, x, z, yaw degrees). Fronts face +z (south) before turning.
 # A piece name ending in _o opens: its door stands open and it has rooms inside.

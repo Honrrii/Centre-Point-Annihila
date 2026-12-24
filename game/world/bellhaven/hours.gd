@@ -171,6 +171,8 @@ func apply_time():
 	heavens.set_shader_parameter("overcast",cloud)
 	if not mood.is_empty():
 		_mood(day)
+	# Fair-weather clouds draw their shadows over the land (sky_shade.gdshaderinc).
+	RenderingServer.global_shader_parameter_set("cloud_dark",0. if indoors else .42*day*(1.-cloud)*(1.-murk))
 	if cloud+rain+murk>.001:
 		_weather(day,gold)
 	if roofed>.001:
