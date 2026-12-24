@@ -83,7 +83,7 @@ Bodies are built by `pipeline/creatures/`. Nothing was downloaded, bought or gen
 
 ## Tests and cost
 
-All on a shared four-core machine with no graphics card, 24 December 2026. 101 checks of `game/tools/ci.sh` were run one by one with this branch joined to `claude/unfolding-world` (c6c6b88) and the first new lands: **100 pass**. The one that fails, `camps ground` (the ruin camp's tent and stakes find the ground too steep), fails the same way without this branch.
+All on a shared four-core machine with no graphics card, 24 December 2026. The 101 checks of `game/tools/ci.sh` were run one by one: 98 passed, and three failed. Two were repaired here (`mastery rules` didn't know the boss's hammer; `wild hunt`, because rakes no longer caught deer). The third, `camps ground`, came from the landscape and passes since the newest shared version was joined. After that join only the checks this branch touches were run again, and they pass; the whole list has not been repeated on it.
 
 - `foes boss`, `foes neutral`, `foes fight_rest`: every kind here is fought and beaten by a scripted fighter, pays once, and the boss goes through its phases, mends when left, and never returns.
 - `wild talk`, `wild ways`, `wild hunt`: giants kneel and speak, the vigil is kept, skimmers keep to the water, a pack brings down a deer.
