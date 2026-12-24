@@ -75,6 +75,7 @@ func _ready() -> void:
 	World.arrive(id)
 	harbor = Harbor.new(self, _v3(bank.plan.harbor))
 	add_child(harbor)
+	level.hud.add_child(WorldMap.new(self))
 	for n: Array in bank.plan.get("notes", []):
 		add_child(LandNote.new(self, n))
 	settle(level.player.global_position)
@@ -96,6 +97,10 @@ func treasures() -> Array:
 
 func landing() -> Array:
 	return bank.plan.landing
+
+
+func harbor_at() -> Vector3:
+	return Vector3(bank.plan.harbor[0], 0.0, bank.plan.harbor[1])
 
 
 func settle(at: Vector3, eye := Vector3.INF) -> void:

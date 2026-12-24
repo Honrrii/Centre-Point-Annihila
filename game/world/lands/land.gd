@@ -48,6 +48,11 @@ func landing() -> Array:
 	return [5.0, 100.6, 90.0]
 
 
+## Where the post stands that calls a ship.
+func harbor_at() -> Vector3:
+	return Vector3(4.6, 0.0, 102.6)
+
+
 ## Puts the traveler where the ship put in.
 func step_ashore() -> void:
 	var l := landing()

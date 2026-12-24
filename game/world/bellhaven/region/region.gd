@@ -93,6 +93,7 @@ func _ready() -> void:
 	hours.haze = HAZE
 	World.arrive(id)
 	add_child(Harbor.new(self, HARBOR))
+	level.hud.add_child(WorldMap.new(self))
 	settle(level.player.global_position)
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	Perf.record_load("Greater Bellhaven built", build_ms)
