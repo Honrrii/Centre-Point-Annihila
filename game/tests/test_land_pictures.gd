@@ -12,6 +12,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	RenderingServer.render_loop_enabled = false  # draw only the frames that are kept
+	get_viewport().disable_3d = true  # the window system still asks for some
 	get_window().size = Vector2i(int(OS.get_environment("WIDE")), int(OS.get_environment("WIDE")) * 9 / 16) if OS.has_environment("WIDE") else Vector2i(1152, 648)
 	Game.clock_running = false
 	level = load("res://world/lands/%s/%s.tscn" % [args[1], args[1]]).instantiate()
@@ -57,10 +58,12 @@ func _ready() -> void:
 			if i > 11 and region.settled():
 				break
 		get_tree().paused = true
+		get_viewport().disable_3d = false
 		RenderingServer.render_loop_enabled = true
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(args[2].path_join(p[0] + ".png"))
+		get_viewport().disable_3d = true
 		RenderingServer.render_loop_enabled = false
 		get_tree().paused = false
 		if level.hud.get_node("WorldMap").visible:
