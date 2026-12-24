@@ -11,7 +11,7 @@ const LIES := 70.0  # seconds a body stays
 var id := ""
 var kind: Dictionary
 var herd: Herd
-var region: GreaterBellhaven
+var region: Land
 var model: CreatureModel
 var state := QUIET
 var health := 1.0
@@ -23,6 +23,7 @@ var _speed := 0.0
 var _from := Vector3.ZERO  # of a flight
 var _along := 0.0
 var _climb := 0.0
+var _round := Vector3.ZERO  # how far a skimmer's way bends out over the water
 var _struck := 0.0
 var _tired := 0.0  # seconds of running in its legs
 var _lean := Basis.IDENTITY
@@ -31,6 +32,8 @@ var _way_in := 0.0
 var _way := Vector3.ZERO
 var _fear := Vector3.ZERO
 var _voice: AudioStreamPlayer3D
+var _solid: AnimatableBody3D
+var _toll_in := 0.0
 
 
 static func make(id_: String, of: Herd, dice: int) -> Animal:
@@ -58,8 +61,36 @@ func _ready() -> void:
 	rotation.y = yaw
 	model.show_clip("idle", 0.0, 1.0, _rng.randf() * 3.0)
 	_left = _rng.randf_range(0.0, 6.0)
+	_toll_in = _rng.randf_range(2.0, 14.0)
+	if kind.has("solid"):
+		_stand_in_the_way()
+	if kind.has("hums"):
+		var hum := AudioStreamPlayer3D.new()
+		hum.stream = CreatureSounds.of(kind.hums)
+		hum.max_distance = 26.0
+		hum.unit_size = 2.5
+		hum.volume_db = -12.0
+		add_child(hum)
+		hum.play()
 	add_to_group(Fighter.GROUP)
 	add_to_group(&"wildlife")
+
+
+## Too big to walk through: a body along its length.
+func _stand_in_the_way() -> void:
+	_solid = AnimatableBody3D.new()
+	_solid.sync_to_physics = false
+	_solid.collision_layer = 2
+	_solid.collision_mask = 0
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = kind.solid
+	capsule.height = maxf(float(kind.solid) * 3.4, float(kind.solid) * 2.0)
+	var shape := CollisionShape3D.new()
+	shape.shape = capsule
+	shape.rotation.x = PI * 0.5
+	shape.position.y = capsule.radius
+	_solid.add_child(shape)
+	add_child(_solid)
 
 
 func _pace(which: String) -> float:
@@ -83,7 +114,20 @@ func tend(delta: float, far: float) -> void:
 		DEAD: _lie(delta)
 	if state != FLY:
 		_stand(delta, far)
+	if kind.has("rings"):
+		_toll(delta)
 	model.advance(delta, 0.0 if far < 28.0 else (0.05 if far < 60.0 else 0.11))
+
+
+## The bell it carries: now and then as it goes, and at dusk, standing, in turn.
+func _toll(delta: float) -> void:
+	_toll_in -= delta
+	if _toll_in > 0.0 or state == DEAD:
+		return
+	var vigil := herd.keeping and state != WALK
+	if vigil or (state == WALK and _rng.randf() < 0.5):
+		say(kind.rings, 1.0 if vigil else 0.35)
+	_toll_in = _rng.randf_range(5.0, 9.0) if vigil else _rng.randf_range(9.0, 26.0)
 
 
 func _stay(delta: float) -> void:
@@ -100,11 +144,15 @@ func _stay(delta: float) -> void:
 		if herd.astray(self) > 7.0:
 			_set_out(herd.spot(_rng))
 		return
+	if herd.keeping and herd.astray(self) <= 1.0:
+		model.show_clip("idle", 1.0)
+		_left = _rng.randf_range(8.0, 20.0)
+		return
 	if herd.astray(self) > 1.0 or _rng.randf() < 0.34:
 		_set_out(herd.spot(_rng))
 		return
 	if kind.has("restless") and _rng.randf() < float(kind.restless) * 4.0:
-		if id == "rook":
+		if kind.get("flock", false):
 			herd.rise(null, _rng.randf_range(0.4, 0.8))
 		else:
 			take_off(herd.spot(_rng))
@@ -216,6 +264,22 @@ func _yaw_to(at: Vector3) -> float:
 
 # --- Alarm ------------------------------------------------------------------------------------
 
+## Something stands quite still over there, and may be interesting, or warm.
+func come_and_see(at: Vector3) -> void:
+	if state != QUIET or herd.resting:
+		return
+	var off := global_position - at
+	off.y = 0.0
+	var to := at + off.normalized().rotated(Vector3.UP, _rng.randf_range(-0.7, 0.7)) * maxf(float(kind.spook) * 0.5 + 0.8, 1.4)
+	to.y = region.height(to.x, to.z)
+	if off.length() < 2.2:
+		yaw = _yaw_to(at)
+		model.show_clip("look" if _rng.randf() < 0.5 else "idle", 0.4)
+		_left = _rng.randf_range(2.0, 5.0)
+	elif herd.suits(to):
+		_set_out(to)
+
+
 func calm() -> bool:
 	return state in [QUIET, WALK]
 
@@ -270,15 +334,16 @@ func flee(at: Vector3) -> void:
 	model.show_clip("run", 0.12)
 
 
-func say(sound: String) -> void:
+## `loud`: 1 carries across a valley when the sound is a bell.
+func say(sound: String, loud := 0.0) -> void:
 	if _voice == null:
 		_voice = AudioStreamPlayer3D.new()
-		_voice.max_distance = 60.0
-		_voice.unit_size = 5.0
 		add_child(_voice)
 	_voice.stream = CreatureSounds.of(sound)
-	_voice.pitch_scale = _rng.randf_range(0.9, 1.12)
-	_voice.volume_db = -6.0
+	_voice.pitch_scale = _rng.randf_range(0.9, 1.12) if loud == 0.0 else 0.92 + 0.16 * fposmod(float(_rng.seed) * 0.618, 1.0)
+	_voice.volume_db = -6.0 if loud == 0.0 else lerpf(-14.0, 0.0, loud)
+	_voice.max_distance = 60.0 if loud == 0.0 else lerpf(60.0, 320.0, loud)
+	_voice.unit_size = 5.0 if loud == 0.0 else lerpf(5.0, 22.0, loud)
 	_voice.play()
 
 
@@ -290,8 +355,10 @@ func take_off(to: Vector3) -> void:
 	state = FLY
 	_from = global_position
 	_goal = to
-	_goal.y = region.height(to.x, to.z)
+	_goal.y = _floor(to.x, to.z)
 	_along = 0.0
+	if kind.get("skims", false):
+		_round = _out_over_water()
 	_climb = float(kind.cruise) * _rng.randf_range(0.8, 1.25)
 	_speed = 0.0
 	model.basis = Basis.IDENTITY.scaled(model.scale)
@@ -300,9 +367,32 @@ func take_off(to: Vector3) -> void:
 		say(kind.call)
 
 
+## From one bit of shore to the next by way of the open water.
+func _out_over_water() -> Vector3:
+	var middle := (_from + _goal) * 0.5
+	var best := Vector3.ZERO
+	var deepest := 0.25
+	for i in 12:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 12.0)
+		for out: float in [10.0, 18.0, 28.0]:
+			var at := middle + way * out
+			at.y = region.height(at.x, at.z)
+			var deep := region.water_over(at)
+			if deep > deepest + 0.05:
+				deepest = deep
+				best = way * out
+	return best
+
+
+## What a flight must clear: the ground, or for one that skims, the water.
+func _floor(x: float, z: float) -> float:
+	var y := region.height(x, z)
+	return y + maxf(0.0, region.water_over(Vector3(x, y, z))) if kind.get("skims", false) else y
+
+
 ## An arc from place to place, clear of the ground all the way.
 func _fly(delta: float) -> void:
-	var span := maxf(4.0, Vector2(_goal.x - _from.x, _goal.z - _from.z).length())
+	var span := maxf(4.0, Vector2(_goal.x - _from.x, _goal.z - _from.z).length() + _round.length() * 1.6)
 	var cruise := _pace("run")
 	_speed = move_toward(_speed, cruise * (0.35 if _along > 0.88 else 1.0), delta * cruise * 1.4)
 	_along = minf(1.0, _along + _speed * delta / span)
@@ -312,9 +402,11 @@ func _fly(delta: float) -> void:
 		# Beats on the way up and to land, and rests its wings between.
 		var glides := _along > 0.35 and _along < 0.85 and sin(_along * span * 0.35 + float(_rng.seed % 7)) > 0.1
 		model.show_clip("glide" if glides and id != "mossgrouse" else "fly", 0.3)
-	var flat := _from.lerp(_goal, _along)
+	var flat := _from.lerp(_goal, _along) + _round * sin(PI * _along)
 	var arc := sin(PI * clampf(pow(_along, 0.75), 0.0, 1.0)) * _climb
-	var ground := region.height(flat.x, flat.z)
+	var ground := _floor(flat.x, flat.z)
+	if kind.get("skims", false):
+		arc = minf(arc + 0.10, 0.22)  # one pair of wings above the water, one in it
 	var y := maxf(lerpf(_from.y, _goal.y, _along) + arc, ground + minf(arc, 2.0))
 	# Over a brink it glides out instead of dropping.
 	y = maxf(ground, move_toward(global_position.y, y, delta * cruise * 0.9))
@@ -335,7 +427,7 @@ func _fly(delta: float) -> void:
 # --- Being hit (see Fighter) --------------------------------------------------------------------
 
 func blow_side() -> int:
-	return Sides.PREY
+	return Sides.NEUTRAL if kind.get("unhunted", false) else Sides.PREY
 
 
 func blow_open() -> bool:
@@ -378,6 +470,8 @@ func _fall() -> void:
 	_left = LIES
 	_speed = 0.0
 	model.show_clip("die", 0.08, 1.0, 0.0)
+	if _solid:
+		_solid.collision_layer = 0
 	herd.lost(self)
 
 

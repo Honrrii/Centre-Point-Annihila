@@ -26,6 +26,7 @@ import beasts
 import bones
 import coats
 import clips as C
+import clips_serpent
 import cloth
 import face
 import faces
@@ -37,7 +38,9 @@ import lashes
 import marks
 import props
 import shapes as face_shapes
+import serpent
 import skins
+import wings
 from bodies import BUILDS, K, ORDER, RIG
 from heads import G as MH, canonical, corner_uv, huv, joint, ss
 from rast import raster, tris, vnormals
@@ -500,7 +503,7 @@ def write_builds(built):
 # Whose head a build carries when its braids are laid.
 WEARER = dict(
     woman="f_soft", woman_full="f_strong", man="m_calm", man_broad="orc_m", man_stout="m_round", elder="m_old", elder_woman="f_old",
-    youth="m_open", slender="elf_f", slender_man="elf_m", dwarf="dwarf_m", dwarf_woman="dwarf_f", goblin="goblin_m",
+    youth="m_open", slender="elf_f", slender_man="elf_m", lamia="lamia_f", lamia_man="lamia_m", dwarf="dwarf_m", dwarf_woman="dwarf_f", goblin="goblin_m",
 )
 
 
@@ -649,6 +652,14 @@ def write_heads():
     Ft = tk[0][1] + [[a + len(tk[0][0]) for a in q] for q in tk[1][1]]
     add_piece("tusks", Pt, Ft, tk[0][2] + tk[1][2], one(len(Pt), jaw=1), "head", layer("bone"), full, 6, (1,))
     # black as a pupil: the middle of the first eye on its layer
+    layer("plume", wings.paint(S))
+    layer("hair_flame", wings.flaming(LAYERS[H][1]))
+    global EAR_PLUMES
+    EAR_PLUMES, Fp, up_, left = wings.ears()
+    Wp = np.zeros((len(left), len(BONES)), "f4")
+    Wp[:, BI["ear_l"]], Wp[:, BI["ear_r"]] = left, ~left
+    add_piece("ear_plumes", EAR_PLUMES, Fp, up_, Wp, "head", layer("plume"), full, 12, (1, 0.25), organic=0.85)
+    lobe = {s: (N[:, 0] * k > 0.80) & (N[:, 1] > 6.85) & (N[:, 1] < 7.45) & (np.abs(N[:, 2]) < 0.35) for s, k in (("l", 1), ("r", -1))}
     side = np.repeat(lashes.roots()[2], 5) > 0
     Wl = np.zeros((len(side), len(BONES)), "f4")
     Wl[:, BI["lid_l"]], Wl[:, BI["lid_r"]] = side, ~side
@@ -676,6 +687,9 @@ def write_heads():
             lip = U[np.argmin(np.linalg.norm(N - [0.19, 6.52, 1.2], axis=1))]
             Pq = Pt + [0, lip[1] - 0.02, lip[2] - 0.02] - c
             pcs["tusks"] = shapes(PIECES["tusks"], Pq, vnormals(Pt, tris(Ft)))
+        if kin == "ember":  # a fan of feathers goes where the ear goes
+            Pq = EAR_PLUMES + np.where(left[:, None], *((U - N)[lobe[s]].mean(0) for s in "lr")) - c
+            pcs["ear_plumes"] = shapes(PIECES["ear_plumes"], Pq, vnormals(Pq, tris(Fp)))
         eye = {}
         for s in "lr":
             pe = U[np.unique(np.concatenate([np.array(k) for k in MH[f"helper-{s}-eye"]]))]
@@ -683,7 +697,7 @@ def write_heads():
             eye[s] = [*game(ce - c).tolist(), float(re), 0.0]
         e = np.array([0.9, 7.10, 0.0])
         out[n] = dict(
-            kin=kin, eye=eye, eye_kind="round", pieces=pcs, fits=fits,
+            kin=kin, eye=eye, eye_kind="slit" if kin == "lamia" else "round", pieces=pcs, fits=fits,
             pivots={
                 "jaw": game(np.array([0, 6.98, 0.22]) - c).tolist(),
                 "lid_l": eye["l"][:3], "lid_r": eye["r"][:3],
@@ -691,11 +705,13 @@ def write_heads():
                 "hair_01": game(np.array([0, 6.5, -0.4]) - c).tolist(), "hair_02": game(np.array([0, 5.6, -0.5]) - c).tolist(),
             },
         )
+        if kin == "ember":
+            out[n].update(wings=True, locks="hair_flame")
     return out, er
 
 
 # --------------------------------------------------------------------- clips
-FAMILY = {"humanoid": "woman", "compact": "dwarf", "paw": "lean", "hoof": "graceful", "large": "bear"}
+FAMILY = {"humanoid": "woman", "serpent": "lamia", "compact": "dwarf", "paw": "lean", "hoof": "graceful", "large": "bear"}
 MOVING = [b for b in ORDER + EXTRA[5:10]]
 
 
@@ -715,7 +731,7 @@ def write_clips(built):
     for fam, n in FAMILY.items():
         fig = built[n][0]
         joints = np.array([fig.J[b] for b in ORDER], "f8")
-        key = "uv/clips_" + hashlib.sha1(open(C.__file__, "rb").read() + open(C.clips_life.__file__, "rb").read() + joints.round(6).tobytes() + b"%.4f" % belly(fam, built)).hexdigest() + ".npz"
+        key = "uv/clips_" + hashlib.sha1(open(C.__file__, "rb").read() + open(C.clips_life.__file__, "rb").read() + (open(clips_serpent.__file__, "rb").read() if fam == "serpent" else b"") + joints.round(6).tobytes() + b"%.4f" % belly(fam, built)).hexdigest() + ".npz"
         if os.path.exists(key):
             z_ = np.load(key, allow_pickle=True)["d"].item()
             out[fam] = {k: dict(c, rot=blob(c["rot"]), pos=blob(c["pos"])) for k, c in z_.items()}
@@ -732,7 +748,7 @@ def write_clips(built):
         rig = C.Rig(H, T, par)
         rig.belly = belly(fam, built) * fig.size
         d = {}
-        for name, (frames, loops, fn) in C.clips(rig).items():
+        for name, (frames, loops, fn) in (clips_serpent.clips(rig, C.clips(rig)) if fam == "serpent" else C.clips(rig)).items():
             step = 2 if frames > 12 else 1
             ts = np.arange(0, frames + 1, step) / frames
             Q, L = np.zeros((len(ts), len(MOVING), 4)), np.zeros((len(ts), 3))
@@ -768,6 +784,8 @@ def main(out):
     beasts.write(sys.modules[__name__], heads, builds, built, moves)
     coats.write(sys.modules[__name__], heads, builds, built)
     stone.write(sys.modules[__name__], builds, built)
+    serpent.write(sys.modules[__name__], builds, built)
+    wings.write(sys.modules[__name__], builds, built)
     props.write(sys.modules[__name__])
     print("beasts", time.time() - T0, flush=True)
     moves = face_shapes.to_game({**moves, **face_shapes.write(sys.modules[__name__])}, sys.modules[__name__])

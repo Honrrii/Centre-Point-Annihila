@@ -12,7 +12,11 @@
 		"strixis",
 		"dragonborn",
 		"aquatic",
-		"lamia"
+		"lamia",
+		"pangolin",
+		"frog",
+		"fox",
+		"ember"
 	],
 	"rules": {
 		"undead": true,

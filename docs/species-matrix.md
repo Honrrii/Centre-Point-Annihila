@@ -16,7 +16,11 @@ Written by `game/tools/species_matrix.gd` from the species files and the models.
 | Strixis | yes | 14 | 7 | 23 | 0 | 7 | 4 | 13 | none | 3 | its own |
 | Dragonborn | yes | 20 | 7 | 23 | 0 | 13 | 4 | 13 | Ancient, Elemental, Celestial | 3 | its own |
 | Aquatic people | yes | 16 | 7 | 23 | 0 | 7 | 4 | 13 | none | 3 | its own |
-| Lamia | no | 0 | 0 | 0 | 0 | 0 | 0 | 0 | none | 0 | no |
+| Lamia | yes | 33 | 12 | 21 | 6 | 22 | 4 | 14 | none | 3 | human skull |
+| Pangolin folk | yes | 14 | 7 | 23 | 0 | 7 | 4 | 13 | none | 3 | its own |
+| Frog folk | yes | 14 | 7 | 21 | 0 | 7 | 4 | 13 | none | 3 | its own |
+| Fox folk | yes | 18 | 7 | 23 | 0 | 8 | 4 | 13 | none | 3 | its own |
+| Fire-winged folk | yes | 33 | 12 | 23 | 6 | 22 | 4 | 14 | none | 3 | human skull |
 
 Numbers are working controls. `tests/run.gd -- creator controls` moves every one of them on every people and fails if the body stays the same.
 
@@ -36,4 +40,3 @@ Numbers are working controls. `tests/run.gd -- creator controls` moves every one
 - **Highland Cattle Beastfolk, Fell ancestry:** a suggestion in the book, hidden until approved.
 - **Dragonborn, Abyssal ancestry:** An iridescent scale material.
 - **Aquatic people, Estuary ancestry:** a suggestion in the book, hidden until approved.
-- **Lamia:** Her own serpentine skeleton, model and movement. She will not be given legs instead.

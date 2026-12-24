@@ -1,15 +1,389 @@
 {
 	"name": "Lamia",
 	"status": "approved",
-	"about": "Human above, serpent below.",
+	"about": "Human above, serpent below, and never in a hurry to stand up, having never sat down.",
 	"anatomy": [
-		"A serpent's body in place of legs"
+		"A serpent's body in place of legs, longer than most rooms are wide",
+		"Glides, coils and climbs stairs on her belly",
+		"Slit pupils, and scales at the brow and cheeks"
 	],
-	"models": {},
-	"controls": {},
-	"presets": [],
-	"ancestries": [],
-	"needs": [
-		"Her own serpentine skeleton, model and movement. She will not be given legs instead."
-	]
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"person",
+				"clothing",
+				"undead",
+				"serpent"
+			],
+			"remove": [
+				"thigh_size",
+				"calf_size",
+				"foot_size",
+				"minerals"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "lamia",
+					"name": "Curved"
+				},
+				{
+					"id": "lamia_man",
+					"name": "Straight"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "lamia_f",
+					"name": "Fine"
+				},
+				{
+					"id": "lamia_f2",
+					"name": "Strong"
+				},
+				{
+					"id": "lamia_f3",
+					"name": "Keen"
+				},
+				{
+					"id": "lamia_m",
+					"name": "Grave"
+				},
+				{
+					"id": "lamia_m2",
+					"name": "Hawkish"
+				}
+			]
+		},
+		"hair": {
+			"options": [
+				{
+					"id": "",
+					"name": "Shaved"
+				},
+				{
+					"id": "cropped",
+					"name": "Cropped"
+				},
+				{
+					"id": "side_part",
+					"name": "Side part"
+				},
+				{
+					"id": "swept_back",
+					"name": "Swept back"
+				},
+				{
+					"id": "long_loose",
+					"name": "Long and loose"
+				},
+				{
+					"id": "bob",
+					"name": "Bob"
+				},
+				{
+					"id": "bun",
+					"name": "Bun"
+				},
+				{
+					"id": "braid",
+					"name": "Braid"
+				},
+				{
+					"id": "twin_braids",
+					"name": "Twin braids"
+				},
+				{
+					"id": "curls",
+					"name": "Curls"
+				},
+				{
+					"id": "thin",
+					"name": "Thinning"
+				},
+				{
+					"id": "topknot",
+					"name": "Topknot"
+				},
+				{
+					"id": "crest",
+					"name": "Crest"
+				},
+				{
+					"id": "windswept",
+					"name": "Windswept"
+				},
+				{
+					"id": "feathers",
+					"name": "Feathered"
+				}
+			]
+		},
+		"skin_color": {
+			"swatches": [
+				"#d9a583",
+				"#c08a64",
+				"#9a6644",
+				"#e8d0c0",
+				"#74482f",
+				"#a8b0a0",
+				"#563323"
+			]
+		},
+		"hair_color": {
+			"swatches": [
+				"#2b1d1c",
+				"#4a2c20",
+				"#7c3322",
+				"#2a3a3a",
+				"#c79a58",
+				"#e8e4dc"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#d8b03a",
+				"#b8c04a",
+				"#8fb0a8",
+				"#d0702a",
+				"#7ab07a"
+			]
+		},
+		"face_scales": {
+			"default": 0.8
+		},
+		"coat_color": {
+			"name": "Scales",
+			"swatches": [
+				"#3e7a5a",
+				"#5a8088",
+				"#3e6a4c",
+				"#b0823c",
+				"#b8b0a0",
+				"#44424e",
+				"#7a4a6a"
+			]
+		},
+		"coat_light": {
+			"name": "Belly plates",
+			"swatches": [
+				"#d8c48c",
+				"#d0cfb4",
+				"#c8a860",
+				"#e4d4a4",
+				"#ece4d2",
+				"#b0a088",
+				"#dcc4b4"
+			]
+		},
+		"coat_mark": {
+			"name": "Pattern",
+			"swatches": [
+				"#1c3c3e",
+				"#2a4450",
+				"#5a2a2a",
+				"#4e3420",
+				"#7a6a58",
+				"#1c1a22",
+				"#3a2238"
+			]
+		},
+		"horn_color": {
+			"name": "Fins",
+			"group": "Tail",
+			"view": "back",
+			"swatches": [
+				"#2f7a5a",
+				"#7a2f34",
+				"#3a6070",
+				"#8a5a2c",
+				"#5a3f6a",
+				"#3a3438"
+			]
+		},
+		"horn_tip": {
+			"name": "Edge of the fins",
+			"group": "Tail",
+			"view": "back",
+			"swatches": [
+				"#b8c878",
+				"#e0b060",
+				"#c0d8d0",
+				"#e8dcc0",
+				"#c87868"
+			]
+		},
+		"ink": {
+			"name": "Ink and face scales",
+			"auto": true,
+			"auto_name": "As the scales"
+		},
+		"leg_length": {
+			"name": "How high she stands",
+			"group": "Tail",
+			"low": "Low",
+			"high": "High"
+		},
+		"hips": {
+			"view": "full"
+		},
+		"wear_legs": {
+			"name": "Below the belt",
+			"options": [
+				{
+					"id": "tabard",
+					"name": "Tabard",
+					"pieces": [
+						"tabard"
+					]
+				},
+				{
+					"id": "plates",
+					"name": "Tabard and hip plates",
+					"pieces": [
+						"tabard",
+						"hip_plates"
+					]
+				},
+				{
+					"id": "short_skirt",
+					"name": "Short skirt",
+					"pieces": [
+						"skirt_short"
+					]
+				},
+				{
+					"id": "long_skirt",
+					"name": "Long skirt",
+					"pieces": [
+						"skirt_long"
+					]
+				},
+				{
+					"id": "",
+					"name": "Nothing",
+					"pieces": []
+				}
+			]
+		},
+		"wear_feet": {
+			"name": "On the tail",
+			"view": "back",
+			"options": [
+				{
+					"id": "rings",
+					"name": "Rings",
+					"pieces": [
+						"tail_rings"
+					]
+				},
+				{
+					"id": "",
+					"name": "Nothing",
+					"pieces": []
+				}
+			]
+		},
+		"cloth_legs": {
+			"name": "Tabard or skirt"
+		},
+		"height": {
+			"amount": 0.08
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"frame": "lamia",
+				"face": "lamia_f",
+				"hair": "braid",
+				"skin_color": "#c08a64",
+				"coat_color": "#3e7a5a",
+				"coat_light": "#d8c48c",
+				"coat_mark": "#1c3c3e",
+				"tail_end": "leaf",
+				"horn_color": "#2f7a5a",
+				"horn_tip": "#b8c878",
+				"wear_top": "shirt",
+				"wear_over": "jerkin",
+				"wear_legs": "plates",
+				"wear_waist": "buckle",
+				"wear_drape": "",
+				"wear_bag": "pack",
+				"wear_wrists": "bracers",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#2f6a70",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#b5532f"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"frame": "lamia_man",
+				"face": "lamia_m",
+				"complexion": "face_man",
+				"hair": "swept_back",
+				"skin_color": "#9a6644",
+				"coat_color": "#3e6a4c",
+				"coat_light": "#c8a860",
+				"coat_mark": "#5a2a2a",
+				"tail_end": "fan",
+				"horn_color": "#7a2f34",
+				"horn_tip": "#e0b060",
+				"wear_top": "rolled",
+				"wear_over": "jerkin",
+				"wear_legs": "plates",
+				"wear_waist": "buckle",
+				"wear_drape": "",
+				"wear_bag": "pack",
+				"wear_wrists": "bracers",
+				"cloth_top": "#b9ab8e",
+				"cloth_over": "#3f5238",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#8a5a2c"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"frame": "lamia",
+				"face": "lamia_f3",
+				"hair": "long_loose",
+				"hair_color": "#2a3a3a",
+				"skin_color": "#e8d0c0",
+				"hips": -0.3,
+				"shoulders": 0.2,
+				"chest": -0.5,
+				"coat_color": "#5a8088",
+				"coat_light": "#d0cfb4",
+				"coat_mark": "#2a4450",
+				"tail_end": "fluke",
+				"horn_color": "#3a6070",
+				"horn_tip": "#c0d8d0",
+				"wear_top": "shirt",
+				"wear_over": "vest",
+				"wear_legs": "tabard",
+				"wear_waist": "buckle",
+				"wear_drape": "",
+				"wear_bag": "satchel",
+				"wear_wrists": "bracers",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#33506e",
+				"cloth_legs": "#5a4a48",
+				"cloth_wrap": "#c08a34"
+			}
+		}
+	],
+	"ancestries": []
 }

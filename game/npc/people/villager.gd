@@ -21,8 +21,10 @@ const CLOSE := 7.0
 const CLOSE_BUDGET := 40000
 ## Worn under a belt, these need the wider one.
 const BULKY := ["vest", "jerkin", "coat", "robe_top", "skirt_short", "skirt_long", "apron"]
+## What wings rest on when it is worn, and how far that stands off the back, in metres.
+const PADDING := {"vest": 0.014, "jerkin": 0.024, "robe_top": 0.012, "coat": 0.028, "scarf": 0.022}
 ## How far a head cocks to one side when something catches its eye, in radians.
-const TILTS := {"strixis": 0.7, "wolf": 0.4, "lynx": 0.3, "otter": 0.35, "deer": 0.25}
+const TILTS := {"strixis": 0.7, "wolf": 0.4, "lynx": 0.3, "otter": 0.35, "deer": 0.25, "pangolin": 0.3, "frog": 0.45}
 const SITTING := ["sit", "sit_talk", "eat", "doze", "sew", "sit_ground"]
 ## Speed each gait was drawn for, and strides per second at that speed.
 const GAITS := {"walk": [1.5, 0.95], "run": [4.2, 1.45], "carry_walk": [1.5, 0.95]}
@@ -31,6 +33,8 @@ const TOOLS := {"work_hammer": "hammer", "sweep": "broom", "farm": "hoe", "fish"
 	"read": "book", "carry": "crate", "eat": "loaf", "write": "book", "chop": "axe", "stack": "crate",
 	"drink": "mug", "stir": "ladle", "water_plants": "watering_can", "play_music": "lute", "sew": "needlework",
 	"wash": "rag", "wipe": "rag"}
+## What a serpent's body wears for what is made for legs and feet, see _worn_on().
+const SERPENT := {"trousers": "tabard", "breeches": "tabard", "shins": "", "boots": "tail_rings", "shoes": "tail_rings", "shanks": ""}
 ## Getting down to the ground, or up from it, takes longer than a change of hands.
 const LOW := ["sit_ground", "pet", "play_ground", "sit", "sit_talk", "eat", "doze", "sew"]
 const LOW_BLEND := 0.75
@@ -90,6 +94,11 @@ var _figure := {}
 ## Where the build puts every joint, before anybody's own proportions.
 var _plain := PackedVector3Array()
 var _next: VillagerRecipe
+## In place of legs, for peoples who have none; null for everybody else.
+var _heavy: HeavyTail
+var serpent: Serpent
+## Only on somebody whose head says so, see Wings.
+var wings: Wings
 ## Arms held off a wide body, and how the back is carried.
 var carriage := Carriage.new()
 
@@ -102,10 +111,15 @@ func _ready() -> void:
 	decay = recipe.decay
 	_make_skeleton()
 	_make_animation()
+	if serpent:
+		serpent.settle()
+	if wings:
+		wings.settle()
 	body = _mesh_node("Body")
 	_far = _mesh_node("BodyFar")
 	_far.visible = false
 	feet.name = "Feet"
+	feet.active = serpent == null
 	skeleton.add_child(feet)
 	carriage.name = "Carriage"
 	skeleton.add_child(carriage)
@@ -175,6 +189,8 @@ func set_physique(values: Dictionary) -> void:
 	recipe.physique = values
 	_figure = Physique.solve(PeopleKit.shared().bones, PeopleKit.shared().parents, _plain, values)
 	_pose_rests()
+	_measure_serpent()
+	_seat_wings()
 	for m in [body, _far]:
 		if m.mesh:
 			m.skin = _skin()
@@ -346,7 +362,7 @@ func set_detail(level: int) -> void:
 		if level < 0:
 			_lean_in()
 	_tool.visible = level < 2 and _tool_id != ""
-	feet.active = level <= 0
+	feet.active = level <= 0 and serpent == null
 	feet.sunk = 0.0
 
 ## A sensible detail level for somebody this many metres from the camera.
@@ -441,6 +457,10 @@ func animate(delta: float, speed := 0.0) -> void:
 		animation.play(clip, LOW_BLEND if low else CLIP_BLEND)
 	animation.speed_scale = rate
 	animation.advance(delta)
+	if serpent:
+		serpent.advance(delta, speed)
+	if wings:
+		wings.advance(delta, speed, false, _lying())
 	if detail <= 0:
 		_small_motions(delta)
 	if _tool.visible:
@@ -572,7 +592,9 @@ func _small_motions(delta: float) -> void:
 	var sway := sin(_clock * 1.7) * 0.02 + _speed * 0.03
 	_turn("hair_01", Quaternion(Vector3.RIGHT, -sway))
 	_turn("hair_02", Quaternion(Vector3.RIGHT, -sway * 1.6 - 0.02 * sin(_clock * 6.0) * minf(_speed, 2.0)))
-	if lying > 0.0 and _head.has("tail_pieces") and not _head.tail_pieces.is_empty():
+	if _heavy:
+		_heavy.advance(delta)
+	elif lying > 0.0 and _head.has("tail_pieces") and not _head.tail_pieces.is_empty():
 		_lay_tail(lying)
 
 ## 1 for somebody flat on the ground, or in bed; 0 for anybody upright or seated.
@@ -614,6 +636,12 @@ func _mesh_node(id: String) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = id
 	m.custom_aabb = AABB(Vector3(-1.2, -0.1, -1.2), Vector3(2.4, 3.2, 2.4))
+	if _head.has("tail_line"):
+		m.custom_aabb = m.custom_aabb.grow(0.6)
+	if serpent:  # all of it, wherever it lies
+		m.custom_aabb = m.custom_aabb.grow(2.6)
+	if wings:
+		m.custom_aabb = m.custom_aabb.grow(0.5)
 	skeleton.add_child(m)
 	m.skeleton = NodePath("..")
 	return m
@@ -631,19 +659,31 @@ func _make_skeleton() -> void:
 		if i >= at.size():
 			var p := Vector3.ZERO
 			if id.begins_with("tail_"):
-				p = _build.tail + Vector3(0, -0.05, 0.12) * size * (id.to_int() - 1)
+				p = _build.tail + (_vec(_head.tail_line[id.to_int() - 1]) if _head.has("tail_line") else Vector3(0, -0.05, 0.12) * (id.to_int() - 1)) * size
 			else:
 				p = head_at + _head.pivots.get(id, Vector3.ZERO) * hs
 			at.append(p)
 		_bones[id] = skeleton.add_bone(id)
 	_plain = at
 	_figure = Physique.solve(kit.bones, kit.parents, at, recipe.physique)
+	var tail_bones := []
+	if _build.has("serpent"):  # their places in the skins' weights come right after the kit's own bones
+		for i in int(_build.serpent.bones):
+			tail_bones.append(skeleton.add_bone("serpent_%02d" % i))
+	if _head.get("wings", false) and _build.has("wings"):
+		wings = Wings.new(skeleton, _bones.spine_03)
 	# The hips' travel has a bone of its own, so clips need not know the build.
 	_bones.hips_travel = skeleton.add_bone("hips_travel")
 	for i in kit.bones.size():
 		skeleton.set_bone_parent(i, kit.parents[i] if kit.parents[i] >= 0 else _bones.hips_travel)
 	_pose_rests()
+	for i in tail_bones.size():
+		skeleton.set_bone_rest(tail_bones[i], Transform3D(Basis.IDENTITY, _build.serpent.root - Vector3(0, i * _build.serpent.step, 0)))
+	_seat_wings()
 	skeleton.reset_bone_poses()
+	if tail_bones:
+		serpent = Serpent.new(skeleton, tail_bones[0], _build)
+		_measure_serpent()
 
 func _pose_rests() -> void:
 	var kit := PeopleKit.shared()
@@ -656,11 +696,53 @@ func _pose_rests() -> void:
 	_leg = at[kit.bones.find("thigh_l")].y / 0.93
 	# The hips travel as far as the legs are long.
 	skeleton.motion_scale = float(_build.size) * at[kit.bones.find("thigh_l")].y / _plain[kit.bones.find("thigh_l")].y
+	if _head.has("tail_line"):
+		_weigh_tail()
+
+func _weigh_tail() -> void:
+	var last := PeopleKit.shared().bones.find("tail_05")
+	var stretch: Basis = _figure.stretch[last]
+	var thick := PackedFloat32Array(_head.tail_thick)
+	var girth := 1.0 + 0.35 * clampf(recipe.physique.get("tail_size", 0.0), -1.0, 1.0)
+	for i in thick.size():
+		thick[i] *= float(_build.size) * girth
+	_heavy = HeavyTail.new(skeleton, last - 4, stretch * (_vec(_head.tail_line[5]) - _vec(_head.tail_line[4])) * float(_build.size), thick)
+
+static func _vec(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+func _measure_serpent() -> void:
+	if serpent:
+		var v := recipe.physique
+		serpent.measure(1.0 + 0.25 * clampf(v.get("tail_length", 0.0), -1.0, 1.0),
+			1.0 + 0.16 * clampf(v.get("tail_size", 0.0), -1.0, 1.0) + 0.07 * clampf(v.get("fat", 0.0), -1.0, 1.0))
+
+func _seat_wings() -> void:
+	if wings == null:
+		return
+	var v := recipe.physique
+	var back: int = _bones.spine_03
+	var held := 0.6 * clampf(v.get("wing_open", 0.0), 0.0, 1.0)
+	# A coat or a wrap is thicker than the back it lies on, and they rest on it.
+	var cloth := 0.0
+	for id in PADDING:
+		if recipe.outfit.has(id):
+			cloth = maxf(cloth, PADDING[id])
+	wings.seat((_figure.stretch[back] as Basis) * (_build.wings - _plain[back]) + Vector3(0, 0, cloth), _build.size, 1.0 + 0.2 * clampf(v.get("wing_size", 0.0), -1.0, 1.0))
+	if held != wings.habit:  # at once, so that the slider answers the hand
+		wings.habit = held
+		wings.settle()
 
 func _skin() -> Skin:
 	var skin := Skin.new()
 	for i in PeopleKit.shared().bones.size():
 		skin.add_bind(i, Physique.bind(_figure, i, _plain[i]))
+	if serpent:
+		for i in int(_build.serpent.bones):
+			skin.add_bind(PeopleKit.shared().bones.size() + i, serpent.bind(i, _figure, _build.serpent.root))
+	if wings:
+		for i in wings.count():
+			skin.add_bind(PeopleKit.shared().bones.size() + i, wings.bind(i))
 	skin.add_bind(_bones.hips_travel, Transform3D.IDENTITY)
 	return skin
 
@@ -703,7 +785,15 @@ func _bones_inside(on_head: Transform3D) -> Array:
 		if i < _build.joints.size():
 			joints[kit.bones[i]] = _build.joints[i]
 	for b: Array in UndeadBones.thread(joints, _build.size):
+		if serpent and (b[1].begins_with("thigh") or b[1].begins_with("calf")):
+			continue
 		out.append([b[0], kit.pieces[b[0]].shape, b[2], _bones[b[1]]])
+	if serpent:
+		for b: Array in UndeadBones.serpent(_build.serpent, _build.size):
+			out.append([b[0], kit.pieces[b[0]].shape, b[2], kit.bones.size() + int(b[1])])
+	if wings:
+		for b: Array in UndeadBones.wings(kit.pieces.wings.frame, _build.size):
+			out.append([b[0], kit.pieces[b[0]].shape, b[2], kit.bones.size() + int(b[1])])
 	for side in ["l", "r"]:
 		var e := _eye(side)
 		var at := Vector3(e[0], e[1], e[2])
@@ -747,6 +837,8 @@ func _parts() -> Array:
 	var tail: Dictionary = _head.get("tail_pieces", {})
 	for id: String in tail:
 		out.append([id, tail[id], Transform3D(Basis.from_scale(Vector3.ONE * float(_build.size)), _build.tail)])
+	if wings:
+		out.append(["wings", kit.pieces.wings.shape, Transform3D(Basis.from_scale(Vector3.ONE * float(_build.size)), Vector3.ZERO)])
 	_has_bones = decay > 0.0 and _head.kin not in BONELESS
 	if _has_bones:
 		out.append_array(_bones_inside(on_head))
@@ -767,6 +859,8 @@ func _parts() -> Array:
 	var hair := "hair_" + recipe.hair
 	if (recipe.outfit.has("shawl") or recipe.outfit.has("scarf")) and kit.pieces.has(hair + "_tucked"):
 		hair += "_tucked"
+	if recipe.hat != "" and kit.pieces.has(hair + "_hatted"):
+		hair += "_hatted"
 	for pair in [[hair, "hair"], ["hair_" + recipe.beard, "beard"], ["hat_" + recipe.hat, "hair"]]:
 		if _head.has("fits") and kit.pieces.has(pair[0]):
 			var f: Array = _head.fits[pair[1]]
@@ -777,6 +871,8 @@ func _parts() -> Array:
 
 ## The outfit on this body: paws, hooves and talons go bare instead of booted.
 func _worn() -> PackedStringArray:
+	if serpent:
+		return _worn_on(SERPENT, ["bust", "serpent"])
 	var stone := recipe.outfit.has("stone_core")  # there is no skin to show
 	var out := PackedStringArray([] if stone else ["bust"])
 	var bulky := false
@@ -793,6 +889,19 @@ func _worn() -> PackedStringArray:
 	if _head.has("feet"):
 		out.append_array(["feet_" + str(_head.feet)] if stone else ["shanks", "feet_" + str(_head.feet)])
 	out.append_array(_coat())
+	return out
+
+## The outfit on a body the kit's garments were not cut for: each piece it cannot wear
+## becomes the piece in `cut`, or nothing. What it does is not a matter of its cut.
+func _worn_on(cut: Dictionary, always: Array) -> PackedStringArray:
+	var out := PackedStringArray(always)
+	var bulky := BULKY.any(func(b: String) -> bool: return recipe.outfit.has(b))
+	for id in recipe.outfit:
+		if bulky and id in ["belt", "sash"]:
+			id += "_over"
+		id = cut.get(id, id)
+		if id and not out.has(id):
+			out.append(id)
 	return out
 
 ## Fur, feathers, fins and claws, where the clothes leave room for them.
@@ -814,6 +923,8 @@ func _coat() -> PackedStringArray:
 func _paint_for(id: String, piece: Dictionary) -> String:
 	if id == "human_head":
 		return recipe.face
+	if piece.kind == "hair" and _head.has("locks") and id != "hair_" + recipe.beard:
+		return _head.locks
 	if PeopleKit.shared().layers[piece.layer] == "limbs" and _head.get("limbs", "skin") != "skin":
 		return "limbs_" + str(_head.limbs)
 	return ""
@@ -902,7 +1013,7 @@ func _merge(parts: Array, level: int, finest := PackedStringArray()) -> Array:
 		var other := _paint_for(part[0], piece)
 		if other:
 			tint = tint.duplicate()
-			var a := (kit.layers.find(other) + 0.5) / 64.0
+			var a := (kit.layers.find(other) + 0.5) / PeopleKit.LAYERS
 			for i in tint.size():
 				tint[i].a = a
 		colors.append_array(tint)

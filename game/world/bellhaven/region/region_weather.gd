@@ -16,6 +16,7 @@ var called := ""  # set with T or by a test; empty follows the day
 var now := Vector3.ZERO
 var wet := 0.0
 var sheltered := false
+var law := {}  # a land's own sky, in place of the calendar: {daily = [hour, minutes of rain]} or {always = [cloud, rain, fog]}
 var hours: Node3D
 var rain := GPUParticles3D.new()
 var roofs := GPUParticlesCollisionHeightField3D.new()
@@ -85,13 +86,28 @@ static func at(minutes: float) -> Vector3:
 
 
 func word() -> String:
-	return called if called != "" else forecast(int(Game.minutes / SPELL))
+	if called != "":
+		return called
+	if law.is_empty():
+		return forecast(int(Game.minutes / SPELL))
+	var sky := due(Game.minutes)
+	return "rain" if sky.y > 0.5 else "overcast" if sky.x > 0.5 else "clear"
+
+
+## The sky the land has at a moment, nobody having called for another.
+func due(minutes: float) -> Vector3:
+	if law.has("daily"):
+		var into := fmod(minutes, 1440.0) - float(law.daily[0]) * 60.0
+		return FEEL.rain if into >= 0.0 and into < float(law.daily[1]) else Vector3(0.1, 0, 0.1)
+	if law.has("always"):
+		return Vector3(law.always[0], law.always[1], law.always[2])
+	return at(minutes)
 
 
 func call_up(kind: String, at_once := false) -> void:
 	called = kind
 	if at_once:
-		now = FEEL[kind] if kind != "" else at(Game.minutes)
+		now = FEEL[kind] if kind != "" else due(Game.minutes)
 		wet = now.y
 		_apply()
 
@@ -115,7 +131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if hours == null:
 		return
-	var want: Vector3 = FEEL[called] if called != "" else at(Game.minutes)
+	var want: Vector3 = FEEL[called] if called != "" else due(Game.minutes)
 	now = now.move_toward(want, delta * 0.35)
 	wet = move_toward(wet, now.y, delta * (0.09 if now.y > wet else 0.012))  # stones dry slowly
 	var camera := get_viewport().get_camera_3d()
@@ -143,3 +159,4 @@ func _apply() -> void:
 	hours.rain = now.y
 	hours.murk = now.z
 	RenderingServer.global_shader_parameter_set("wet", wet)
+	RenderingServer.global_shader_parameter_set("breeze", Quality.motion * (1.0 + 0.8 * now.y + 0.25 * now.x))

@@ -104,8 +104,19 @@ PEOPLE = {
     # goblins: wide cheeks, long nose, tapering chin
     "goblin_m": M(E, triangle=1.0, slim_jaw=0.9, hook=0.7, long_nose=0.9, deep_nose=0.9, drop=0.5, wide_mouth=0.9, bones=0.9, wide_eyes=0.4, chin=0.3, gaunt=0.5),
     "goblin_f": F(MIX, triangle=1.0, slim_jaw=0.8, long_nose=0.6, deep_nose=0.6, wide_mouth=0.6, bones=0.8, up_eyes=0.8, wide_eyes=0.4, snub=0.4),
+    # lamia: high bones, long eyes, a narrow chin
+    "lamia_f": F(MIX, bones=0.6, up_eyes=0.7, slim_jaw=0.45, triangle=0.25, gaunt=0.3, brow_up=0.35, wide_mouth=0.2),
+    "lamia_f2": F(K, oval=0.4, bones=0.7, up_eyes=0.55, jaw=0.2, broad_nose=0.3, heavy=0.2, wide_mouth=0.35),
+    "lamia_f3": F(A, diamond=0.4, bones=0.5, up_eyes=0.8, small_mouth=0.1, greek=0.3, long=0.2, brow_up=0.3),
+    "lamia_m": M(MIX, square=0.35, jaw=0.35, bones=0.6, up_eyes=0.5, heavy=0.35, hollow=0.3),
+    "lamia_m2": M(S, long=0.35, bones=0.7, up_eyes=0.6, slim_jaw=0.3, hook=0.35, hollow=0.4, brow_up=0.3),
+    # fire-winged: strong bones, a level brow, a full mouth
+    "ember_f": F(A, square=0.35, jaw=0.35, bones=0.7, up_eyes=0.45, broad_nose=0.25, wide_mouth=0.3, brow_up=0.2, thick=0.2),
+    "ember_f2": F(MIX, diamond=0.35, jaw=0.25, bones=0.8, up_eyes=0.5, greek=0.35, long=0.2, wide_mouth=0.2),
+    "ember_m": M(S, square=0.55, jaw=0.7, bones=0.55, heavy=0.5, greek=0.35, wide_mouth=0.2, brow_down=0.3, chin=0.3),
+    "ember_m2": M(MIX, long=0.3, jaw=0.45, bones=0.75, hollow=0.45, hook=0.35, heavy=0.35, up_eyes=0.3),
 }
-EYES = dict(elf=1.30, dwarf=1.12, orc=1.05, goblin=1.42)
+EYES = dict(ember=1.16, lamia=1.10, elf=1.30, dwarf=1.12, orc=1.05, goblin=1.42)
 EARS = dict(elf=(1.10, 0.62, -0.42), goblin=(1.45, 0.60, -0.50), orc=(0.20, 0.32, -0.26))
 
 

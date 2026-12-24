@@ -1,0 +1,178 @@
+{
+	"name": "Frog folk",
+	"status": "approved",
+	"about": "At ease on wet stone and in long silences, with a smile that is mostly the shape of the mouth.",
+	"anatomy": [
+		"A broad flat head with the eyes on top",
+		"Bare wet skin, spotted or striped",
+		"Four fingers with round pads",
+		"Long webbed feet"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"animal",
+				"clothing",
+				"undead"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "leaper",
+					"name": "Slim"
+				},
+				{
+					"id": "leaper_man",
+					"name": "Stout"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "frog",
+					"name": "Even"
+				},
+				{
+					"id": "frog_b",
+					"name": "Broad"
+				},
+				{
+					"id": "frog_c",
+					"name": "Fine"
+				}
+			]
+		},
+		"coat_color": {
+			"swatches": [
+				"#6a9a34",
+				"#8a7a30",
+				"#2a9a98",
+				"#a8702c",
+				"#5a7a6a",
+				"#7a4a7a"
+			],
+			"name": "Skin"
+		},
+		"coat_light": {
+			"swatches": [
+				"#e8dcb0",
+				"#e0cc94",
+				"#a8dcc4",
+				"#ecd4a0",
+				"#d0d4b8",
+				"#dcc4cc"
+			],
+			"name": "Throat and belly"
+		},
+		"coat_mark": {
+			"swatches": [
+				"#35561e",
+				"#4c4a1c",
+				"#27408a",
+				"#5a2c1a",
+				"#2a4038",
+				"#38204a"
+			],
+			"name": "Blotches"
+		},
+		"ear_inner": {
+			"swatches": [
+				"#7a5a48",
+				"#c89a88",
+				"#8a5a50",
+				"#5a3a3a"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#d8a82a",
+				"#d0702a",
+				"#b8c04a",
+				"#c04a2a",
+				"#8fb0a8"
+			]
+		},
+		"wear_feet": {
+			"options": []
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"face": "frog_c",
+				"waist": -0.15,
+				"frame": "leaper",
+				"coat_color": "#6a9a34",
+				"coat_light": "#e8dcb0",
+				"coat_mark": "#35561e",
+				"wear_top": "rolled",
+				"wear_over": "vest",
+				"wear_legs": "breeches",
+				"wear_waist": "sash",
+				"wear_drape": "",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#8a5a2c",
+				"cloth_legs": "#33506e",
+				"cloth_wrap": "#7a2f34"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"face": "frog_b",
+				"chest": 0.25,
+				"frame": "leaper_man",
+				"coat_color": "#8a7a30",
+				"coat_light": "#e0cc94",
+				"coat_mark": "#4c4a1c",
+				"wear_top": "rolled",
+				"wear_over": "vest",
+				"wear_legs": "breeches",
+				"wear_waist": "sash",
+				"wear_drape": "",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#7a2f34",
+				"cloth_legs": "#33506e",
+				"cloth_wrap": "#2f6a70"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"face": "frog",
+				"hips": -0.3,
+				"shoulders": 0.15,
+				"chest": -0.4,
+				"frame": "leaper",
+				"coat_color": "#2a9a98",
+				"coat_light": "#a8dcc4",
+				"coat_mark": "#27408a",
+				"wear_top": "rolled",
+				"wear_over": "jerkin",
+				"wear_legs": "breeches",
+				"wear_waist": "buckle",
+				"wear_drape": "",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#3f5238",
+				"cloth_legs": "#33506e",
+				"cloth_wrap": "#b5532f"
+			}
+		}
+	],
+	"ancestries": []
+}

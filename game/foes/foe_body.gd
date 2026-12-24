@@ -25,6 +25,12 @@ func show_motion(_delta: float, _way: Vector3, _mood: String, _guarding: bool, _
 	pass
 
 
+## What to do with quiet hours in one place: a post of a Camp, or {} for nothing
+## in particular.
+func keep_to(_post: Dictionary) -> void:
+	pass
+
+
 func look_toward(_point: Variant) -> void:
 	pass
 

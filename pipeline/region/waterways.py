@@ -55,7 +55,7 @@ def steps(ground, top, end, seed=1, calm=.05, tallest=11.0):
         if rest > 0:
             rest -= 1
         elif y[i] - ahead > size and i < n - 6:
-            drop = min(y[i] - ahead + rng.uniform(0, 1.5), y[i] - end)
+            drop = min(y[i] - ahead + rng.uniform(0, 1.5), y[i] - end, tallest * 1.6)
             if drop > FALL:
                 falls.append((i, float(drop)))
                 y[i] -= drop

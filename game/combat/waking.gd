@@ -41,7 +41,8 @@ func _on_fall() -> void:
 	if not is_inside_tree():
 		return
 	await Realms._fade_to(1.0)
-	var rest := nearest(level.player.global_position)
+	var region := level.get_node_or_null("Region") as Land
+	var rest := nearest(level.player.global_position, region.rests() if region else RESTS)
 	var paid := lie_down(rest)
 	await get_tree().create_timer(0.6).timeout
 	if not is_inside_tree():
@@ -53,9 +54,9 @@ func _on_fall() -> void:
 	woke.emit(rest[0], paid)
 
 
-static func nearest(from: Vector3) -> Array:
-	var best: Array = RESTS[0]
-	for r: Array in RESTS:
+static func nearest(from: Vector3, among: Array = RESTS) -> Array:
+	var best: Array = among[0]
+	for r: Array in among:
 		if Vector2(from.x - r[1], from.z - r[2]).length() < Vector2(from.x - best[1], from.z - best[2]).length():
 			best = r
 	return best
@@ -68,7 +69,7 @@ func lie_down(rest: Array) -> int:
 		f.clear()
 	Game.minutes += HOURS * 60.0
 	var at := Vector3(rest[1], 0.0, rest[2])
-	var region := level.get_node_or_null("Region") as GreaterBellhaven
+	var region := level.get_node_or_null("Region") as Land
 	if region:
 		at.y = region.height(at.x, at.z)
 		region.settle(at)

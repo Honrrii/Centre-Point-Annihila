@@ -34,7 +34,7 @@ Experience is expected minutes × 10 × difficulty (1, 1.5, 2.2, 3.2). The minut
 | First lesson at the yard | 1 | 4 | 40 |
 | First, second, third bout | 1, 2, 3 | 4, 5, 6 | 40, 75, 132 |
 
-Level 2 takes 60 XP and each level after takes 30 more than the last. A level gives 2 skill points. Points go into a weapon (5% more harm, 3% less breath a point) or into vitality, stamina or fortitude, up to 10 each. You plan first and confirm after, because only a monastery will give points back and there isn't one to visit yet. Research will give experience when it exists.
+Level 2 takes 60 XP and each level after takes 30 more than the last. A level gives 2 skill points. Points go into vitality, stamina or fortitude, up to 10 each, and never into weapons: those are learned by use, see [weapon-mastery.md](weapon-mastery.md). You plan first and confirm after, because only a monastery will give points back and there isn't one to visit yet. Research will give experience when it exists.
 
 The record saves by itself to `user://progress.json`. **R** doesn't touch it. To start over, delete that file.
 

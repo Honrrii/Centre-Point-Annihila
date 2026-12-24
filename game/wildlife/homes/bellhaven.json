@@ -28,7 +28,11 @@
 		{"id": "ruin_skinks", "who": {"emberskink": 3}, "x": -423, "z": -21, "roam": 6, "need": "dry", "hours": [8.5, 18.5]},
 		{"id": "gate_skinks", "who": {"emberskink": 3}, "x": -240, "z": 30, "roam": 6, "need": "dry", "hours": [8.5, 18.5]},
 		{"id": "pond_frogs", "who": {"bellfrog": 6}, "x": -346, "z": -124, "roam": 20, "need": "bank"},
-		{"id": "stream_frogs", "who": {"bellfrog": 4}, "x": -420, "z": -206, "roam": 14, "need": "bank"}
+		{"id": "stream_frogs", "who": {"bellfrog": 4}, "x": -420, "z": -206, "roam": 14, "need": "bank"},
+		{"id": "south_campanella", "who": {"campanella": 3, "campanella_calf": 1}, "x": -440, "z": 356, "roam": 34, "need": "dry", "steep": 0.45, "sleeps": [1, 4.5], "vigil": {"at": [-462, 372], "wide": 11, "hours": [17.5, 19.5]},
+			"about": "Three that carry bells, and a small one that carries one. At dusk they stand where there was a town, and ring for it."},
+		{"id": "pond_skimmers", "who": {"skimmer": 3}, "x": -346, "z": -124, "roam": 20, "need": "bank", "sleeps": [21, 5]},
+		{"id": "lake_skimmers", "who": {"skimmer": 4}, "x": 16, "z": 190, "roam": 24, "need": "bank", "sleeps": [21, 5]}
 	],
 	"swarms": [
 		{"kind": "trout", "count": 7, "x": -394, "z": -164, "roam": 16},
@@ -48,5 +52,13 @@
 		{"kind": "glow_moth", "count": 8, "x": -379, "z": -106, "roam": 8},
 		{"kind": "skyveil", "count": 9, "x": -560, "z": 40, "roam": 170, "over": 58},
 		{"kind": "skyveil", "count": 7, "x": -420, "z": -430, "roam": 150, "over": 64}
+	],
+	"giants": [
+		{"id": "stone_warden", "kind": "tor_warden", "x": -430, "z": 46, "habit": "walks", "round": [14, 10], "open": 24, "leg": 0.95, "weight": 1.0,
+			"about": "Walks a ring round the clearing where a stone one lies, and stops for anybody small."},
+		{"id": "old_gate", "kind": "ruin_walker", "x": -258, "z": -15, "habit": "sleeps", "round": [0, 0], "open": 12, "leg": 0.80, "weight": 0.9, "yaw": 200,
+			"about": "A fallen gatehouse that is not fallen. It gets up to see who has come, and lies down again."},
+		{"id": "hour_keeper", "kind": "bell_keeper", "x": -317, "z": -26, "habit": "keeps hours", "round": [5, 4], "open": 12, "leg": 0.35, "weight": 0.35,
+			"about": "Goes round a small clearing among the maples and rings the hour for nobody."}
 	]
 }

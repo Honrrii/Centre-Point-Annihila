@@ -113,6 +113,15 @@ func _ready() -> void:
 	Perf.record_load("Bellhaven surroundings built", build_ms)
 
 
+## What hours.gd lights: lamp posts, and rows as in HEARTHS.
+func lamp_posts() -> Array:
+	return LAMPS
+
+
+func hearths() -> Array:
+	return HEARTHS
+
+
 ## Ground height under the village or North Road.
 func ground(x: float, z: float) -> float:
 	if z >= VillageLand.Z0:
@@ -356,6 +365,8 @@ func _soft_dot() -> GradientTexture2D:
 
 
 func _billboard(size: float, colour: Color, glow := 0.0) -> QuadMesh:
+	if _dot == null:
+		_dot = _soft_dot()
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_texture = _dot
@@ -382,7 +393,6 @@ var _smoke_rule: ParticleProcessMaterial
 
 func _smoke(at: Vector3, weight := 1.0) -> void:
 	if _smoke_look == null:
-		_dot = _soft_dot()
 		_smoke_look = _billboard(1.0, Color(0.80, 0.80, 0.82, 0.34))
 		_smoke_rule = ParticleProcessMaterial.new()
 		_smoke_rule.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE

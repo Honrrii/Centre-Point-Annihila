@@ -75,6 +75,8 @@ func learned() -> void:
 	Progress.xp = 200000
 	for id: StringName in Progress.SKILLS:
 		Progress.spent[id] = 10
+	for id: StringName in Progress.DISCIPLINES:
+		Progress.mastery[id] = 100000
 
 
 ## The journey as it would be after quitting and starting again.
@@ -104,7 +106,7 @@ func records() -> void:
 		var gone := fields.filter(func(f: String) -> bool: return not r.has(f))
 		var mesh := WeaponArt.mesh(r.id)
 		var family_known: bool = r.family == "shield" or Moves.WEAPONS.has(r.family)
-		if gone or mesh == null or not family_known or not Arsenal.RARITIES.has(r.rarity) or not r.needs.keys().all(func(s: String) -> bool: return Progress.SKILLS.has(StringName(s)) and int(r.needs[s]) <= Progress.MOST):
+		if gone or mesh == null or not family_known or not Arsenal.RARITIES.has(r.rarity) or not r.needs.keys().all(func(s: String) -> bool: return (Progress.SKILLS.has(StringName(s)) or Progress.DISCIPLINES.has(StringName(s))) and int(r.needs[s]) <= Progress.MOST):
 			check(false, "%s is whole: %s" % [r.id, gone])
 		var alike := "%s %s %s" % [r.family, r.arm, r.get("kind", "")]
 		if seen.has(alike):
@@ -112,7 +114,7 @@ func records() -> void:
 		seen[alike] = r.id
 		families[r.family] = families.get(r.family, 0) + 1
 	check(seen.size() == all.size(), "no two play alike")
-	check(PeopleKit.shared().layers[floori(WeaponArt._sheet() * 64.0)] == "props", "all are painted from the prop sheet")
+	check(PeopleKit.shared().layers[floori(WeaponArt._sheet() * PeopleKit.LAYERS)] == "props", "all are painted from the prop sheet")
 	check(Array(Moves.WEAPONS).slice(1).all(func(f: String) -> bool: return families.has(f)) and families.has("shield"), "every family has at least one: %s" % families)
 	for f: String in families:
 		check(Arsenal.SKILL.has(f), "%s has a skill" % f) if not Arsenal.SKILL.has(f) else null

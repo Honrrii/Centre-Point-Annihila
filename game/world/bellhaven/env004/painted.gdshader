@@ -10,14 +10,17 @@ uniform sampler2DArray surface_relief : filter_linear_mipmap_anisotropic, repeat
 uniform float glow : hint_range(0.0, 1.0) = 0.0;
 /** What a room's windows look out on (kind 5). hours.gd drives it. */
 uniform vec3 outside = vec3(1.);
+/** A land whose loose rock is another colour. */
+uniform vec3 stain = vec3(1.);
 uniform float moss : hint_range(0.0, 1.0) = 0.8;
 /** 0 dry, 1 soaked: set by the weather. Rooms (moss 0) stay dry. */
 global uniform float wet;
 uniform float relief_depth : hint_range(0.0, 2.0) = 1.0;
 uniform float sway = 0.045;
 
-const float ROUGH[24] = {.92, .95, .82, .9, .85, 1., .42, .18, .95, .97, .93, .97, 1., .98, .86, .98,
-	.84, .8, .34, .5, .8, .86, 1., .92};  // 16-23: ashlar, flagstone, gold, glazed, claytile, carved, furrow, brick
+const float ROUGH[32] = {.92, .95, .82, .9, .85, 1., .42, .18, .95, .97, .93, .97, 1., .98, .86, .98,
+	.84, .8, .34, .5, .8, .86, 1., .92,  // 16-23: ashlar, flagstone, gold, glazed, claytile, carved, furrow, brick
+	1., .96, .8, 1., 1., 1., .94, 1.};  // 24-31: moss, scree, mud, sand, heath, clover, cliff, needles
 /** 1 indoors: boards keep their paint. */
 uniform float kept = 0.;
 /** Colour wash for one building: walls (plaster, boards) and roof (shingle, thatch, tiles). */
@@ -40,6 +43,8 @@ float field(vec2 p) {
 	f = f * f * (3. - 2. * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1)), f.x), f.y);
 }
+
+#include "sky_shade.gdshaderinc"
 
 void vertex() {
 	layer = int(UV2.x + .5);
@@ -65,7 +70,7 @@ void fragment() {
 	// Walls face sideways, so large variation is read on the wall's own plane.
 	vec2 plane = abs(world_normal.y) > .7 ? world.xz : vec2(world.x + world.z, world.y);
 	float broad = field(plane * .55 + 7.) * .65 + field(plane * 1.9) * .35;
-	colour *= tint.rgb * 1.25;
+	colour *= tint.rgb * stain * 1.25;
 	if (layer == 1 || layer == 4) colour *= wall_wash;
 	else if (layer == 3 || layer == 5 || layer == 19 || layer == 20) colour *= roof_wash;
 	colour *= .84 + .32 * broad;
@@ -97,7 +102,7 @@ void fragment() {
 	float size = dot(bent, bent);
 	NORMAL = size > 1e-6 && size < 1e6 ? bent * inversesqrt(size) : vec3(0., 0., 1.);
 
-	ALBEDO = colour;
+	ALBEDO = moss > 0. ? colour * cloud_shade(world.xz) : colour;
 	float soaked = wet * step(.01, moss) * (.45 + .55 * max(world_normal.y, 0.));
 	ALBEDO *= 1. - .3 * soaked;
 	ROUGHNESS = mix(ROUGH[layer], .3, soaked * .75);

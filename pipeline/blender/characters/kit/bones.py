@@ -93,11 +93,11 @@ def human():
 
 # where the nose opens and how wide; how far the cheek is hollowed
 NOSES = {"lynx": ((0, 7.04, 1.22), 0.11), "otter": ((0, 7.10, 1.34), 0.12), "wolf": ((0, 7.09, 1.58), 0.13), "bear": ((0, 7.10, 1.58), 0.13), "deer": ((0, 6.96, 1.58), 0.11),
-         "highland": ((0, 6.92, 1.66), 0.17), "ram": ((0, 6.90, 1.52), 0.13), "strixis": None, "dragonborn": ((0.13, 7.16, 1.78), 0.07), "aquatic": None}
+         "highland": ((0, 6.92, 1.66), 0.17), "ram": ((0, 6.90, 1.52), 0.13), "strixis": None, "dragonborn": ((0.13, 7.16, 1.78), 0.07), "aquatic": None, "fox": ((0, 7.03, 1.64), 0.085), "pangolin": ((0, 6.96, 1.90), 0.075), "frog": None}
 
 
 def beast(name, h):
-    s = Skull(h.clay, {"strixis": 0.10, "lynx": 0.055, "otter": 0.055, "dragonborn": 0.05}.get(name, 0.075))
+    s = Skull(h.clay, {"strixis": 0.10, "lynx": 0.055, "fox": 0.055, "otter": 0.055, "dragonborn": 0.05}.get(name, 0.075))
     k = s.cut
     out = np.array([np.sin(h.turn), 0, np.cos(h.turn)])
     k.ball(h.eye + out * 0.08, h.r * 1.28, 0.05)
@@ -134,7 +134,7 @@ def beast(name, h):
             for t in (np.arange(n) + 0.5) / n:
                 p = a + (b - a) * t
                 p = p - np.array([0.07 * (p[0] > 0.08), 0, 0.07 * (p[0] <= 0.16)])
-                fang = name in ("lynx", "wolf", "bear", "dragonborn", "otter") and 0.08 < p[0] < 0.17 and p[2] > b[2]
+                fang = name in ("lynx", "wolf", "fox", "bear", "dragonborn", "otter") and 0.08 < p[0] < 0.17 and p[2] > b[2]
                 L = 0.13 if fang else (0.075 if not flat else 0.065)
                 if not (flat and p[2] > a[2] - 0.10 and r[4] == 0):  # grazers have no upper front teeth
                     s.add.limb(p + [0, 0.06, 0], p - [0, L * 0.55, 0], 0.036, 0.010 if not flat else 0.030, 0.01)

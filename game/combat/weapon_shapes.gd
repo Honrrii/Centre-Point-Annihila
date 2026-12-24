@@ -414,6 +414,20 @@ func _masons_verdict() -> void:
 	_rod(1.010, 1.045, 0.024, 0.018, "metal", BRONZE_, 1.0)
 
 
+
+## A knuckle of black stone with the fire still in its cracks.
+func _gatekeeper() -> void:
+	_haft(-0.34, 0.96, 0.0175, COAL, LEATHER, IRON)
+	var rock := COAL.lightened(0.05)
+	_plate(_p2([-0.112, 0.880, -0.140, 0.925, -0.128, 0.990, -0.084, 1.026, 0.052, 1.040, 0.118, 1.004, 0.134, 0.930, 0.098, 0.868, -0.020, 0.852]), 0.060, [], 0.0, rock, rock.lightened(0.2), "plain", 0.0)
+	var hot := Color(1.0, 0.46, 0.12)
+	for crack: PackedVector2Array in [_p2([-0.100, 0.950, -0.050, 0.932, -0.012, 0.958, -0.050, 0.946]), _p2([0.004, 0.900, 0.046, 0.944, 0.036, 1.004, 0.030, 0.950]), _p2([0.060, 0.930, 0.110, 0.952, 0.082, 0.950])]:
+		_plate(crack, 0.0625, [], 0.0, hot, hot, "plain", 0.0)
+	for z: float in [-0.060, 0.064]:
+		_plate(_p2([z - 0.010, 0.848, z + 0.010, 0.848, z + 0.010, 1.036, z - 0.010, 1.036]), 0.066, [], 0.0, IRON)
+	_rod(1.020, 1.060, 0.024, 0.016, "metal", IRON, 1.0)
+
+
 # --- Spears --------------------------------------------------------------------------------------------------------------------
 
 func _spear_haft(colour: Color, wrap: Color, foot := IRON) -> void:

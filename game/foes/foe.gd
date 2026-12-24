@@ -8,6 +8,7 @@ extends CharacterBody3D
 
 const SOLID := 24.0  # metres from the traveler within which the world is solid
 const LIES := 40.0  # seconds a body stays where it fell
+const OPEN := 1.6  # how much deeper a blow goes at the right moment
 
 var kind_id: StringName
 var kind: Dictionary
@@ -15,7 +16,7 @@ var kind: Dictionary
 var slot := ""
 var den: Node3D  # FoeDen, or null
 var home := Vector3.ZERO
-var region: GreaterBellhaven
+var region: Land
 var fighter := Fighter.new()
 var effects := BlowEffects.new()
 var figure: FoeBody
@@ -25,6 +26,7 @@ var down := false
 var _side: int
 var _since_down := 0.0
 var _going := false
+var _grounded := false  # this move's blow from the ground has been sent
 var _shape := CollisionShape3D.new()
 
 
@@ -87,8 +89,9 @@ func _ready() -> void:
 
 # --- For blows and for being faced -------------------------------------------------------------
 
+## Those who mind their own business are nobody's enemy until somebody makes them one.
 func blow_side() -> int:
-	return _side
+	return Sides.NEUTRAL if mind.minding() else _side
 
 
 ## False once there is no fight left in them: nobody aims at them any more.
@@ -109,7 +112,21 @@ func blow_material() -> String:
 
 
 func take_blow(blow: Dictionary) -> String:
-	return "" if down else fighter.suffer(blow)
+	if down:
+		return ""
+	if open():
+		blow = blow.duplicate()
+		blow.damage *= OPEN
+	return fighter.suffer(blow)
+
+
+## Is this a moment in which blows go deeper? A move may say when with `open`
+## [from, to], in seconds; the great ones are open while they are staggered.
+func open() -> bool:
+	match fighter.state:
+		Fighter.STRIKE: return fighter.move.has("open") and fighter.since >= float(fighter.move.open[0]) and fighter.since <= float(fighter.move.open[1])
+		Fighter.STAGGER: return kind.has("phases")
+	return false
 
 
 # --- Each tick -----------------------------------------------------------------------------------
@@ -127,10 +144,13 @@ func _physics_process(delta: float) -> void:
 	if not down or mind.mode == FoeMind.GIVEN_UP:
 		mind.think(delta)
 	fighter.tick(delta)
+	if fighter.state == Fighter.STRIKE and fighter.move.has("ground") and not _grounded and fighter.since >= float(fighter.move.from):
+		_grounded = true
+		GroundBlast.make(self, fighter.move, mind.target)
 	var turning: float = kind.get("turn", 9.0) * (0.33 if fighter.state == Fighter.STRIKE and fighter.since > float(fighter.move.from) * 0.5 else 1.0)
 	if not down:
 		figure.rotation.y = rotate_toward(figure.rotation.y, lerp_angle(figure.rotation.y, yaw, minf(1.0, delta * 9.0)), turning * delta)
-	var flat := fighter.drive if fighter.busy() else mind.way
+	var flat := fighter.drive + (mind.way if fighter.state == Fighter.STRIKE else Vector3.ZERO) if fighter.busy() else mind.way
 	var gain := 200.0 if fighter.busy() else float(kind.run) * 4.0
 	velocity.x = move_toward(velocity.x, flat.x, gain * delta)
 	velocity.z = move_toward(velocity.z, flat.z, gain * delta)
@@ -167,6 +187,7 @@ func _show(delta: float, off: float) -> void:
 
 func _on_moved(clip: String, fade: float) -> void:
 	figure.play(clip, fade)
+	_grounded = false
 	if fighter.state == Fighter.STRIKE:
 		effects.sound(fighter.move.get("sound", "swing_heavy" if Fighter.is_big(fighter.move) else "swing"), global_position + Vector3.UP * 1.2, kind.get("voice", 0.92))
 
@@ -202,7 +223,13 @@ func fall(by: Node3D, _spared := false) -> void:
 	if den:
 		den.lost(self)
 	if slot:
-		Foes.defeat(kind_id, slot, global_position, by)
+		var harm := fighter.harm_done()
+		# Someone else's last blow doesn't take a kill the traveler did most of.
+		if by is not PlayerController and fighter.mostly_travelers(float(Progress.rules().claim_share)):
+			by = fighter.traveler
+		if harm and by is PlayerController:
+			harm.shield = (by as PlayerController).combat.held_off(self)
+		Foes.defeat(kind_id, slot, global_position, by, harm)
 
 
 ## No fight left: kneels, and will be gone when the traveler lets them.

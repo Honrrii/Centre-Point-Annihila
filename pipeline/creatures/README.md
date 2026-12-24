@@ -1,6 +1,6 @@
 # Creatures, built in code
 
-Bodies, bones, clips and colours of the six constructs and 24 animals. Nothing here is downloaded or bought.
+Bodies, bones, clips and colours of the constructs, the animals and the beasts, for Bellhaven and the lands across the sea (`far_beasts.py`, `shore_and_grove.py`). Nothing here is downloaded or bought.
 
     python build_constructs.py [name ...]   # writes game/assets/constructs/
     python build_wildlife.py [name ...]     # writes game/assets/wildlife/ and facts/
@@ -16,4 +16,4 @@ Needs `bpy`, `numpy`, `numba`, `scikit-image` and `scipy`. Import the game after
 | `preview.gd` | Pictures of clips from the command line |
 | the rest | One file per construct, or one per family of animals |
 
-The shaders are `game/wildlife/wildlife.gdshader`, `game/wildlife/swarm.gdshader` and `game/constructs/construct.gdshader`. If attack timing changes, change the row in `game/foes/creature_foes.gd` too. The game side and the designs are in [docs/living-frontier-creatures.md](../../docs/living-frontier-creatures.md).
+The shaders are `game/wildlife/wildlife.gdshader`, `game/wildlife/swarm.gdshader` and `game/constructs/construct.gdshader`. If attack timing changes, change the row in `game/foes/creature_foes.gd` or `far_foes.gd` too. The game side and the designs are in [docs/living-frontier-creatures.md](../../docs/living-frontier-creatures.md) and [docs/unfolding-world-creatures.md](../../docs/unfolding-world-creatures.md).

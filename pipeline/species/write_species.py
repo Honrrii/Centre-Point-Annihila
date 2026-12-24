@@ -60,6 +60,9 @@ for id, name, group, view, low, high in [
 ]:
     C[id] = slider(name, "body", group, "physique:" + id, view, low, high)
 
+C["wing_size"] = slider("Wing size", "body", "Wings", "physique:wing_size", "back", "Small", "Large")
+C["wing_open"] = slider("Held open", "body", "Wings", "physique:wing_open", "back", "Folded", "Spread", min=0.0, max=1.0, percent=True)
+
 # --- Face. A shape shows only when the model has it: see SpeciesDefinition._shapes ----
 C["face"] = choice("Face", "face", "Face", "face", "portrait")
 C["complexion"] = choice("Skin", "face", "Face", "paint", "portrait", [o("face_woman", "Smooth"), o("face_man", "Rugged"), o("face_elder", "Weathered")])
@@ -114,7 +117,8 @@ MARKS = {
     "animal": [("stripes", "Stripes", "Marks"), ("spots", "Spots", "Marks"), ("scar_face", "Scar", "Marks"), ("age", "Years", "Marks")],
     "scales": [("scale_layers", "Layered scales", "Scales"), ("star_specks", "Star speckles", "Scales"), ("scale_edges", "Tinted edges", "Scales")],
 }
-for id, name, group in MARKS["person"] + MARKS["animal"][:3] + MARKS["scales"]:
+MARKS["lamia"] = [("face_scales", "Scales on the face", "Scales")]
+for id, name, group in MARKS["person"] + MARKS["animal"][:3] + MARKS["scales"] + MARKS["lamia"]:
     C[id] = slider(name, "surface", group, "mark:" + id, "portrait", "None", "Strong", min=0.0, max=1.0, percent=True)
 C["ink"] = color("Ink", "surface", "Ink", "ink", "portrait", ["#2a3a48", "#1c1c20", "#5a2a2a", "#2f5a4a", "#5a3f6a", "#8a6a2a"])
 
@@ -139,6 +143,7 @@ C["cloth_trim"] = color("Trim", "clothing", "Colours", "cloth:trim", "full", ["#
 C["leather"] = color("Leather", "clothing", "Colours", "cloth:leather", "full", ["#6a4630", "#4e362c", "#7a5636", "#3e3234", "#8a6a4a"])
 
 BODY = ["frame", "height", "fat", "muscle", "posture", "shoulders", "chest", "waist", "hips", "torso_length", "neck_length", "neck_size", "head_size", "arm_length", "arm_size", "forearm_size", "hand_size", "leg_length", "thigh_size", "calf_size", "foot_size"]
+C["tail_end"] = choice("End of the tail", "body", "Tail", "wear", "back", [o("", "Plain", pieces=[]), o("leaf", "Frond", pieces=["tail_leaf"]), o("fan", "Plumed ring", pieces=["tail_fan"]), o("fluke", "Fluke", pieces=["tail_fluke"])])
 CLOTHES = [c for c in C if C[c]["category"] == "clothing"]
 SETS = {
     "body": BODY,
@@ -148,11 +153,13 @@ SETS = {
     "ears": ["ear_inner"],
     "scales": ["ink"] + [m[0] for m in MARKS["scales"]],
     "horns": ["horn_color", "horn_tip"],
+    "serpent": ["tail_length", "tail_size", "tail_end", "coat_color", "coat_light", "coat_mark", "horn_color", "horn_tip", "face_scales"],
+    "wings": ["wing_size", "wing_open", "coat_color", "coat_light", "coat_mark", "horn_color", "horn_tip"],
     "clothing": CLOTHES,
     "undead": ["decay", "socket_light", "dead_flesh", "bone_color"],
 }
 
-HAIR = {"cropped": "Cropped", "side_part": "Side part", "swept_back": "Swept back", "long_loose": "Long and loose", "bob": "Bob", "bun": "Bun", "braid": "Braid", "twin_braids": "Twin braids", "curls": "Curls", "thin": "Thinning", "topknot": "Topknot", "crest": "Crest"}
+HAIR = {"cropped": "Cropped", "side_part": "Side part", "swept_back": "Swept back", "long_loose": "Long and loose", "bob": "Bob", "bun": "Bun", "braid": "Braid", "twin_braids": "Twin braids", "curls": "Curls", "thin": "Thinning", "topknot": "Topknot", "crest": "Crest", "windswept": "Windswept", "feathers": "Feathered"}
 ALL_HAIR = [o("", "Shaved")] + [o(k, v) for k, v in HAIR.items()]
 
 
@@ -317,8 +324,79 @@ S["aquatic"] = animal("Aquatic people", "Shore-dwellers of Bellhaven's lake. The
     [o("finned", "Finned")], [o("aquatic", "Even"), o("aquatic_b", "Broad"), o("aquatic_c", "Fine")], water, "#3e6a9a", H("d0b84a", "c8783a", "8fb0a8", "3a3a40"),
     looks("aquatic_c", "aquatic_b", "aquatic", rows=[water[0], water[1], water[2]], shape=(F, M, {})),
     [anc("estuary", "Estuary", "Speckled fins. A provisional name, waiting for approval.", status="proposed")], sets=["tail"])
-S["lamia"] = dict(name="Lamia", status="approved", about="Human above, serpent below.", anatomy=["A serpent's body in place of legs"], models={}, controls={}, presets=[], ancestries=[],
-    needs=["Her own serpentine skeleton, model and movement. She will not be given legs instead."])
+snake = coats(("3e7a5a", "d8c48c", "1c3c3e"), ("5a8088", "d0cfb4", "2a4450"), ("3e6a4c", "c8a860", "5a2a2a"), ("b0823c", "e4d4a4", "4e3420"), ("b8b0a0", "ece4d2", "7a6a58"), ("44424e", "b0a088", "1c1a22"), ("7a4a6a", "dcc4b4", "3a2238"))
+S["lamia"] = person(
+    "Lamia", "Human above, serpent below, and never in a hurry to stand up, having never sat down.",
+    ["A serpent's body in place of legs, longer than most rooms are wide", "Glides, coils and climbs stairs on her belly", "Slit pupils, and scales at the brow and cheeks"],
+    [o("lamia", "Curved"), o("lamia_man", "Straight")],
+    [o("lamia_f", "Fine"), o("lamia_f2", "Strong"), o("lamia_f3", "Keen"), o("lamia_m", "Grave"), o("lamia_m2", "Hawkish")],
+    H("d9a583", "c08a64", "9a6644", "e8d0c0", "74482f", "a8b0a0", "563323"), H("2b1d1c", "4a2c20", "7c3322", "2a3a3a", "c79a58", "e8e4dc"), H("d8b03a", "b8c04a", "8fb0a8", "d0702a", "7ab07a"),
+    [
+        dict(id="feminine", name="Feminine", values=dict(frame="lamia", face="lamia_f", hair="braid", skin_color="#c08a64", coat_color=snake[0][0], coat_light=snake[0][1], coat_mark=snake[0][2], tail_end="leaf", horn_color="#2f7a5a", horn_tip="#b8c878")),
+        dict(id="masculine", name="Masculine", values=dict(frame="lamia_man", face="lamia_m", complexion="face_man", hair="swept_back", skin_color="#9a6644", coat_color=snake[2][0], coat_light=snake[2][1], coat_mark=snake[2][2], tail_end="fan", horn_color="#7a2f34", horn_tip="#e0b060")),
+        dict(id="androgynous", name="Androgynous", values=dict(frame="lamia", face="lamia_f3", hair="long_loose", hair_color="#2a3a3a", skin_color="#e8d0c0", hips=-0.3, shoulders=0.2, chest=-0.5, coat_color=snake[1][0], coat_light=snake[1][1], coat_mark=snake[1][2], tail_end="fluke", horn_color="#3a6070", horn_tip="#c0d8d0")),
+    ],
+    [],
+    defaults=dict(face_scales=0.8),
+)
+S["lamia"]["models"]["kit"]["sets"].append("serpent")
+S["lamia"]["models"]["kit"]["remove"] = ["thigh_size", "calf_size", "foot_size", "minerals"]
+S["lamia"]["controls"].update(
+    coat_color=dict(name="Scales", swatches=[c[0] for c in snake]), coat_light=dict(name="Belly plates", swatches=[c[1] for c in snake]), coat_mark=dict(name="Pattern", swatches=[c[2] for c in snake]),
+    horn_color=dict(name="Fins", group="Tail", view="back", swatches=H("2f7a5a", "7a2f34", "3a6070", "8a5a2c", "5a3f6a", "3a3438")), horn_tip=dict(name="Edge of the fins", group="Tail", view="back", swatches=H("b8c878", "e0b060", "c0d8d0", "e8dcc0", "c87868")),
+    ink=dict(name="Ink and face scales", auto=True, auto_name="As the scales"),
+    leg_length=dict(name="How high she stands", group="Tail", low="Low", high="High"), hips=dict(view="full"),
+    # cut for a body without legs: see SERPENT in game/npc/people/villager.gd
+    wear_legs=dict(name="Below the belt", options=[o("tabard", "Tabard", pieces=["tabard"]), o("plates", "Tabard and hip plates", pieces=["tabard", "hip_plates"]), o("short_skirt", "Short skirt", pieces=["skirt_short"]), o("long_skirt", "Long skirt", pieces=["skirt_long"]), o("", "Nothing", pieces=[])]),
+    wear_feet=dict(name="On the tail", view="back", options=[o("rings", "Rings", pieces=["tail_rings"]), o("", "Nothing", pieces=[])]),
+    cloth_legs=dict(name="Tabard or skirt"),
+)
+
+plates = coats(("b4562a", "e6b48c", "6a2a1a"), ("3e4a70", "b0a49c", "22263c"), ("8aa68c", "e6d8b0", "54705e"), ("8a6a44", "d8c09a", "46321f"), ("5a3a46", "c8a8a0", "2e1c26"), ("9a9486", "dcd4c4", "5a564e"))
+S["pangolin"] = animal("Pangolin folk", "Wrapped in scales like roof tiles, soft-spoken, and thorough with maps and books.", ["A long narrow snout under a hood of lapped scales", "Scales of horn on arms, legs and back", "A great tail that rests on the ground", "Flat soles and long claws"],
+    [o("shingled", "Slim"), o("shingled_man", "Broad")], [o("pangolin", "Even"), o("pangolin_b", "Broad"), o("pangolin_c", "Fine")], plates, "#7a5a48", H("7aa040", "c8862a", "8a6ab0", "5a3a22", "6f98a8"),
+    looks("pangolin_c", "pangolin_b", "pangolin", ("shingled", "shingled_man", "shingled"), [plates[0], plates[1], plates[2]], (dict(waist=-0.15), dict(shoulders=0.3), dict(hips=-0.3, shoulders=0.2, chest=-0.4))),
+    [], sets=["tail"])
+bright = coats(("6a9a34", "e8dcb0", "35561e"), ("8a7a30", "e0cc94", "4c4a1c"), ("2a9a98", "a8dcc4", "27408a"), ("a8702c", "ecd4a0", "5a2c1a"), ("5a7a6a", "d0d4b8", "2a4038"), ("7a4a7a", "dcc4cc", "38204a"))
+S["frog"] = animal("Frog folk", "At ease on wet stone and in long silences, with a smile that is mostly the shape of the mouth.", ["A broad flat head with the eyes on top", "Bare wet skin, spotted or striped", "Four fingers with round pads", "Long webbed feet"],
+    [o("leaper", "Slim"), o("leaper_man", "Stout")], [o("frog", "Even"), o("frog_b", "Broad"), o("frog_c", "Fine")], bright, "#7a5a48", H("d8a82a", "d0702a", "b8c04a", "c04a2a", "8fb0a8"),
+    looks("frog_c", "frog_b", "frog", ("leaper", "leaper_man", "leaper"), [bright[0], bright[1], bright[2]], (dict(waist=-0.15), dict(chest=0.25), dict(hips=-0.3, shoulders=0.15, chest=-0.4))),
+    [])
+russet = coats(("b4481a", "efe0c6", "221a1a"), ("c07c34", "f2e4c8", "4a2a1a"), ("6c6c78", "e4ded2", "26242c"), ("54403c", "cdb89c", "1a1618"), ("d6cec2", "f2eee6", "8c857c"))
+S["fox"] = animal("Fox folk", "Light on their feet, long in the ear, and rarely the last to hear anything.", ["A narrow wedge of a muzzle and tall black-backed ears", "A white throat and cheeks", "Black stockings to the elbow and the knee", "A brush of a tail with a pale tip"],
+    [o("lithe", "Lithe"), o("lean", "Rangy")], [o("fox", "Even"), o("fox_b", "Long"), o("fox_c", "Neat")], russet, "#c8aca0", H("7fa03a", "d08a2a", "8f78b8", "8fb0a8", "6a4424"),
+    looks("fox_c", "fox_b", "fox", ("lithe", "lean", "lithe"), [russet[0], russet[1], russet[2]], (dict(F, eye_color="#7fa03a"), dict(M, eye_color="#d08a2a"), dict(eye_color="#8f78b8", shoulders=0.15, hips=-0.3))),
+    [], sets=["tail", "ears"])
+S["fox"]["controls"]["tail_size"] = dict(name="Fullness of the tail")
+# Fire-winged people. Wings are how they look: nobody flies, and nothing falls slower.
+plumes = coats(("a81e14", "f0962c", "4a0e10"), ("2e2c34", "dc9430", "141218"), ("d6cab8", "2fb8c4", "7c6c5c"), ("7a2a5a", "f0a860", "321028"), ("b8641c", "f4d070", "4a2410"), ("33506e", "a8d8dc", "16222e"))
+S["ember"] = person(
+    "Fire-winged folk", "Wings the colours of a banked fire, folded with care in doorways. They are worn, not flown.",
+    ["A pair of feathered wings that fold along the back", "Feathers behind the ears and down the forearms", "Hair that ends in another colour", "Flecks of gold in the skin"],
+    [o("woman", "Curved, light"), o("woman_full", "Curved, full"), o("man", "Straight, lean"), o("man_broad", "Straight, broad"), o("slender", "Long, curved"), o("slender_man", "Long, straight")],
+    [o("ember_f", "Bold"), o("ember_f2", "Fine"), o("ember_m", "Square"), o("ember_m2", "Keen")],
+    H("9a5c38", "8a5234", "74442a", "b87a4e", "56301f", "c99468", "3f2519"), H("9a2016", "2b2428", "d8ccbc", "5a1c3a", "7a3a16", "2a3a4e"), H("e09a28", "d8702a", "3fb8c0", "b8b03a", "8a5a30"),
+    [
+        dict(id="feminine", name="Feminine", values=dict(frame="woman", face="ember_f", hair="feathers", skin_color="#8a5234", hair_color="#9a2016", hair_light="#f0962c", brow_color="#3a1814", muscle=0.55, shoulders=0.1, eye_color="#e09a28", coat_color=plumes[0][0], coat_light=plumes[0][1], coat_mark=plumes[0][2])),
+        dict(id="masculine", name="Masculine", values=dict(frame="man_broad", face="ember_m", complexion="face_man", hair="windswept", stubble=1.0, skin_color="#9a5c38", hair_color="#2b2428", hair_light="#dc9430", brow_color="#2b1d1c", muscle=0.45, eye_color="#d8702a", coat_color=plumes[1][0], coat_light=plumes[1][1], coat_mark=plumes[1][2])),
+        dict(id="androgynous", name="Androgynous", values=dict(frame="woman", face="ember_f2", hair="bob", skin_color="#b87a4e", hair_color="#d8ccbc", hair_light="#2fb8c4", brow_color="#8a7a68", hips=-0.35, shoulders=0.15, chest=-0.5, muscle=0.25, eye_color="#3fb8c0", coat_color=plumes[2][0], coat_light=plumes[2][1], coat_mark=plumes[2][2], horn_color="#e4dccc", horn_tip="#2fb8c4")),
+    ],
+    [],
+    defaults=dict(minerals=0.8),
+)
+S["ember"]["models"]["kit"]["sets"].append("wings")
+S["ember"]["controls"].update(
+    coat_color=dict(name="Feathers", swatches=[c[0] for c in plumes]), coat_light=dict(name="Tips of the feathers", swatches=[c[1] for c in plumes]), coat_mark=dict(name="Roots of the feathers", swatches=[c[2] for c in plumes]),
+    horn_color=dict(name="Feathers at the ears", group="Colour", swatches=H("d8892a", "a81e14", "e4dccc", "2e2c34", "2fb8c4", "7a2a5a")), horn_tip=dict(name="Their tips", group="Colour", swatches=H("f4cc70", "f0962c", "2fb8c4", "dc9430", "a8d8dc")),
+    hair_light=dict(name="Ends of the hair", auto=False, swatches=H("f0962c", "dc9430", "2fb8c4", "f4d070", "c8402a", "a8d8dc")),
+    minerals=dict(name="Flecks of gold"),
+    # The wings need the back: a cloak, a shawl or the pack would hang through them. What a pack holds is no matter of its looks.
+    wear_drape=dict(options=[o("", "Nothing", pieces=[]), o("scarf", "Scarf", pieces=["scarf"]), o("collar", "Collar", pieces=["collar"])]),
+    wear_bag=dict(options=[o("satchel", "Satchel", pieces=["strap", "satchel"]), o("", "None", pieces=[])]),
+)
+for k, names in dict(pangolin=("Scales", "Face and belly", "Roots of the scales"), frog=("Skin", "Throat and belly", "Blotches")).items():
+    for id, name in zip(("coat_color", "coat_light", "coat_mark"), names):
+        S[k]["controls"][id]["name"] = name
 
 # What a new traveler of each people starts in. Clothing only: any of it can be changed.
 def outfit(top, over, legs, waist, drape, bag, colours, wrists=""):
@@ -340,9 +418,23 @@ for n, d in enumerate(S.values()):
     for i, p in enumerate(kit):
         p["values"].update(OUTFITS[(n * 2 + i) % len(OUTFITS)])
 
+# Nothing of theirs is made for legs or feet.
+for p, legs in zip(S["lamia"]["presets"], ["plates", "plates", "tabard"]):
+    p["values"].update(wear_legs=legs, wear_over="jerkin" if legs == "plates" else "vest", wear_drape="", wear_waist="buckle", wear_wrists="bracers")
+
+# Scales and wet skin are worth seeing: short sleeves, bare shins, open necks.
+for k, over in dict(pangolin=["vest", "jerkin", "vest"], frog=["vest", "vest", "jerkin"]).items():
+    for p, o_, c in zip(S[k]["presets"], over, ["c08a34", "3f4a52", "7a2f34"] if k == "pangolin" else ["8a5a2c", "7a2f34", "3f5238"]):
+        p["values"].update(wear_top="rolled", wear_over=o_, wear_legs="breeches", wear_drape="", wear_waist="buckle" if p["id"] == "androgynous" else "sash", wear_wrists="", cloth_top="#d9cdb4", cloth_over="#" + c, cloth_legs="#2f6a70" if k == "pangolin" else "#33506e")
+
+for p, o_, c, l in zip(S["fox"]["presets"], ["vest", "jerkin", "vest"], ["#2f6a70", "#5a4a48", "#33506e"], ["#5a3f5e", "#46424e", "#3f4a52"]):
+    p["values"].update(wear_top="rolled", wear_over=o_, wear_legs="breeches", wear_drape="", wear_waist="sash" if o_ == "vest" else "buckle", wear_wrists="", cloth_top="#d9cdb4", cloth_over=c, cloth_legs=l, cloth_wrap="#2f6a70")
+for p, o_, c in zip(S["ember"]["presets"], ["vest", "jerkin", "vest"], ["#33506e", "#46424e", "#5a4a48"]):
+    p["values"].update(wear_top="rolled", wear_over=o_, wear_drape="", wear_waist="sash", wear_wrists="", wear_bag="", cloth_top="#d9cdb4", cloth_over=c, cloth_legs="#3f4a52", cloth_wrap="#7a2f34", cloth_trim="#c9a45a")
+
 # How much of a build's own height the slider is worth, where 0.12 would pass
 # under a doorway badly or leave nobody to talk to.
-for k, amount in [("bear", 0.04), ("highland", 0.05), ("dwarf", 0.08)]:
+for k, amount in [("bear", 0.04), ("highland", 0.05), ("dwarf", 0.08), ("lamia", 0.08)]:
     S[k]["controls"]["height"] = dict(amount=amount)
 
 INDEX = dict(

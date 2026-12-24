@@ -103,6 +103,14 @@
 				{
 					"id": "crest",
 					"name": "Crest"
+				},
+				{
+					"id": "windswept",
+					"name": "Windswept"
+				},
+				{
+					"id": "feathers",
+					"name": "Feathered"
 				}
 			]
 		},

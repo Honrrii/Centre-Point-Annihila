@@ -1,0 +1,378 @@
+{
+	"name": "Fire-winged folk",
+	"status": "approved",
+	"about": "Wings the colours of a banked fire, folded with care in doorways. They are worn, not flown.",
+	"anatomy": [
+		"A pair of feathered wings that fold along the back",
+		"Feathers behind the ears and down the forearms",
+		"Hair that ends in another colour",
+		"Flecks of gold in the skin"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"person",
+				"clothing",
+				"undead",
+				"wings"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "woman",
+					"name": "Curved, light"
+				},
+				{
+					"id": "woman_full",
+					"name": "Curved, full"
+				},
+				{
+					"id": "man",
+					"name": "Straight, lean"
+				},
+				{
+					"id": "man_broad",
+					"name": "Straight, broad"
+				},
+				{
+					"id": "slender",
+					"name": "Long, curved"
+				},
+				{
+					"id": "slender_man",
+					"name": "Long, straight"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "ember_f",
+					"name": "Bold"
+				},
+				{
+					"id": "ember_f2",
+					"name": "Fine"
+				},
+				{
+					"id": "ember_m",
+					"name": "Square"
+				},
+				{
+					"id": "ember_m2",
+					"name": "Keen"
+				}
+			]
+		},
+		"hair": {
+			"options": [
+				{
+					"id": "",
+					"name": "Shaved"
+				},
+				{
+					"id": "cropped",
+					"name": "Cropped"
+				},
+				{
+					"id": "side_part",
+					"name": "Side part"
+				},
+				{
+					"id": "swept_back",
+					"name": "Swept back"
+				},
+				{
+					"id": "long_loose",
+					"name": "Long and loose"
+				},
+				{
+					"id": "bob",
+					"name": "Bob"
+				},
+				{
+					"id": "bun",
+					"name": "Bun"
+				},
+				{
+					"id": "braid",
+					"name": "Braid"
+				},
+				{
+					"id": "twin_braids",
+					"name": "Twin braids"
+				},
+				{
+					"id": "curls",
+					"name": "Curls"
+				},
+				{
+					"id": "thin",
+					"name": "Thinning"
+				},
+				{
+					"id": "topknot",
+					"name": "Topknot"
+				},
+				{
+					"id": "crest",
+					"name": "Crest"
+				},
+				{
+					"id": "windswept",
+					"name": "Windswept"
+				},
+				{
+					"id": "feathers",
+					"name": "Feathered"
+				}
+			]
+		},
+		"skin_color": {
+			"swatches": [
+				"#9a5c38",
+				"#8a5234",
+				"#74442a",
+				"#b87a4e",
+				"#56301f",
+				"#c99468",
+				"#3f2519"
+			]
+		},
+		"hair_color": {
+			"swatches": [
+				"#9a2016",
+				"#2b2428",
+				"#d8ccbc",
+				"#5a1c3a",
+				"#7a3a16",
+				"#2a3a4e"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#e09a28",
+				"#d8702a",
+				"#3fb8c0",
+				"#b8b03a",
+				"#8a5a30"
+			]
+		},
+		"minerals": {
+			"name": "Flecks of gold"
+		},
+		"coat_color": {
+			"name": "Feathers",
+			"swatches": [
+				"#a81e14",
+				"#2e2c34",
+				"#d6cab8",
+				"#7a2a5a",
+				"#b8641c",
+				"#33506e"
+			]
+		},
+		"coat_light": {
+			"name": "Tips of the feathers",
+			"swatches": [
+				"#f0962c",
+				"#dc9430",
+				"#2fb8c4",
+				"#f0a860",
+				"#f4d070",
+				"#a8d8dc"
+			]
+		},
+		"coat_mark": {
+			"name": "Roots of the feathers",
+			"swatches": [
+				"#4a0e10",
+				"#141218",
+				"#7c6c5c",
+				"#321028",
+				"#4a2410",
+				"#16222e"
+			]
+		},
+		"horn_color": {
+			"name": "Feathers at the ears",
+			"group": "Colour",
+			"swatches": [
+				"#d8892a",
+				"#a81e14",
+				"#e4dccc",
+				"#2e2c34",
+				"#2fb8c4",
+				"#7a2a5a"
+			]
+		},
+		"horn_tip": {
+			"name": "Their tips",
+			"group": "Colour",
+			"swatches": [
+				"#f4cc70",
+				"#f0962c",
+				"#2fb8c4",
+				"#dc9430",
+				"#a8d8dc"
+			]
+		},
+		"hair_light": {
+			"name": "Ends of the hair",
+			"auto": false,
+			"swatches": [
+				"#f0962c",
+				"#dc9430",
+				"#2fb8c4",
+				"#f4d070",
+				"#c8402a",
+				"#a8d8dc"
+			]
+		},
+		"wear_drape": {
+			"options": [
+				{
+					"id": "",
+					"name": "Nothing",
+					"pieces": []
+				},
+				{
+					"id": "scarf",
+					"name": "Scarf",
+					"pieces": [
+						"scarf"
+					]
+				},
+				{
+					"id": "collar",
+					"name": "Collar",
+					"pieces": [
+						"collar"
+					]
+				}
+			]
+		},
+		"wear_bag": {
+			"options": [
+				{
+					"id": "satchel",
+					"name": "Satchel",
+					"pieces": [
+						"strap",
+						"satchel"
+					]
+				},
+				{
+					"id": "",
+					"name": "None",
+					"pieces": []
+				}
+			]
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"frame": "woman",
+				"face": "ember_f",
+				"hair": "feathers",
+				"skin_color": "#8a5234",
+				"hair_color": "#9a2016",
+				"hair_light": "#f0962c",
+				"brow_color": "#3a1814",
+				"muscle": 0.55,
+				"shoulders": 0.1,
+				"eye_color": "#e09a28",
+				"coat_color": "#a81e14",
+				"coat_light": "#f0962c",
+				"coat_mark": "#4a0e10",
+				"wear_top": "rolled",
+				"wear_over": "vest",
+				"wear_legs": "breeches",
+				"wear_waist": "sash",
+				"wear_drape": "",
+				"wear_bag": "",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#33506e",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#7a2f34",
+				"cloth_trim": "#c9a45a"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"frame": "man_broad",
+				"face": "ember_m",
+				"complexion": "face_man",
+				"hair": "windswept",
+				"stubble": 1.0,
+				"skin_color": "#9a5c38",
+				"hair_color": "#2b2428",
+				"hair_light": "#dc9430",
+				"brow_color": "#2b1d1c",
+				"muscle": 0.45,
+				"eye_color": "#d8702a",
+				"coat_color": "#2e2c34",
+				"coat_light": "#dc9430",
+				"coat_mark": "#141218",
+				"wear_top": "rolled",
+				"wear_over": "jerkin",
+				"wear_legs": "breeches",
+				"wear_waist": "sash",
+				"wear_drape": "",
+				"wear_bag": "",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#46424e",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#7a2f34",
+				"cloth_trim": "#c9a45a"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"frame": "woman",
+				"face": "ember_f2",
+				"hair": "bob",
+				"skin_color": "#b87a4e",
+				"hair_color": "#d8ccbc",
+				"hair_light": "#2fb8c4",
+				"brow_color": "#8a7a68",
+				"hips": -0.35,
+				"shoulders": 0.15,
+				"chest": -0.5,
+				"muscle": 0.25,
+				"eye_color": "#3fb8c0",
+				"coat_color": "#d6cab8",
+				"coat_light": "#2fb8c4",
+				"coat_mark": "#7c6c5c",
+				"horn_color": "#e4dccc",
+				"horn_tip": "#2fb8c4",
+				"wear_top": "rolled",
+				"wear_over": "vest",
+				"wear_legs": "trousers",
+				"wear_waist": "sash",
+				"wear_drape": "",
+				"wear_bag": "",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#5a4a48",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#7a2f34",
+				"cloth_trim": "#c9a45a"
+			}
+		}
+	],
+	"ancestries": []
+}

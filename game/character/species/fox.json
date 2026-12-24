@@ -1,0 +1,184 @@
+{
+	"name": "Fox folk",
+	"status": "approved",
+	"about": "Light on their feet, long in the ear, and rarely the last to hear anything.",
+	"anatomy": [
+		"A narrow wedge of a muzzle and tall black-backed ears",
+		"A white throat and cheeks",
+		"Black stockings to the elbow and the knee",
+		"A brush of a tail with a pale tip"
+	],
+	"models": {
+		"kit": {
+			"sets": [
+				"body",
+				"animal",
+				"clothing",
+				"undead",
+				"tail",
+				"ears"
+			]
+		}
+	},
+	"controls": {
+		"frame": {
+			"options": [
+				{
+					"id": "lithe",
+					"name": "Lithe"
+				},
+				{
+					"id": "lean",
+					"name": "Rangy"
+				}
+			]
+		},
+		"face": {
+			"options": [
+				{
+					"id": "fox",
+					"name": "Even"
+				},
+				{
+					"id": "fox_b",
+					"name": "Long"
+				},
+				{
+					"id": "fox_c",
+					"name": "Neat"
+				}
+			]
+		},
+		"coat_color": {
+			"swatches": [
+				"#b4481a",
+				"#c07c34",
+				"#6c6c78",
+				"#54403c",
+				"#d6cec2"
+			]
+		},
+		"coat_light": {
+			"swatches": [
+				"#efe0c6",
+				"#f2e4c8",
+				"#e4ded2",
+				"#cdb89c",
+				"#f2eee6"
+			]
+		},
+		"coat_mark": {
+			"swatches": [
+				"#221a1a",
+				"#4a2a1a",
+				"#26242c",
+				"#1a1618",
+				"#8c857c"
+			]
+		},
+		"ear_inner": {
+			"swatches": [
+				"#c8aca0",
+				"#c89a88",
+				"#8a5a50",
+				"#5a3a3a"
+			]
+		},
+		"eye_color": {
+			"swatches": [
+				"#7fa03a",
+				"#d08a2a",
+				"#8f78b8",
+				"#8fb0a8",
+				"#6a4424"
+			]
+		},
+		"wear_feet": {
+			"options": []
+		},
+		"tail_size": {
+			"name": "Fullness of the tail"
+		}
+	},
+	"presets": [
+		{
+			"id": "feminine",
+			"name": "Feminine",
+			"values": {
+				"face": "fox_c",
+				"hips": 0.35,
+				"waist": -0.25,
+				"shoulders": -0.2,
+				"neck_size": -0.2,
+				"eye_color": "#7fa03a",
+				"frame": "lithe",
+				"coat_color": "#b4481a",
+				"coat_light": "#efe0c6",
+				"coat_mark": "#221a1a",
+				"wear_top": "rolled",
+				"wear_over": "vest",
+				"wear_legs": "breeches",
+				"wear_waist": "sash",
+				"wear_drape": "",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#2f6a70",
+				"cloth_legs": "#5a3f5e",
+				"cloth_wrap": "#2f6a70"
+			}
+		},
+		{
+			"id": "masculine",
+			"name": "Masculine",
+			"values": {
+				"face": "fox_b",
+				"shoulders": 0.35,
+				"chest": 0.3,
+				"neck_size": 0.25,
+				"eye_color": "#d08a2a",
+				"frame": "lean",
+				"coat_color": "#c07c34",
+				"coat_light": "#f2e4c8",
+				"coat_mark": "#4a2a1a",
+				"wear_top": "rolled",
+				"wear_over": "jerkin",
+				"wear_legs": "breeches",
+				"wear_waist": "buckle",
+				"wear_drape": "",
+				"wear_bag": "pack",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#5a4a48",
+				"cloth_legs": "#46424e",
+				"cloth_wrap": "#2f6a70"
+			}
+		},
+		{
+			"id": "androgynous",
+			"name": "Androgynous",
+			"values": {
+				"face": "fox",
+				"eye_color": "#8f78b8",
+				"shoulders": 0.15,
+				"hips": -0.3,
+				"frame": "lithe",
+				"coat_color": "#6c6c78",
+				"coat_light": "#e4ded2",
+				"coat_mark": "#26242c",
+				"wear_top": "rolled",
+				"wear_over": "vest",
+				"wear_legs": "breeches",
+				"wear_waist": "sash",
+				"wear_drape": "",
+				"wear_bag": "satchel",
+				"wear_wrists": "",
+				"cloth_top": "#d9cdb4",
+				"cloth_over": "#33506e",
+				"cloth_legs": "#3f4a52",
+				"cloth_wrap": "#2f6a70"
+			}
+		}
+	],
+	"ancestries": []
+}

@@ -17,7 +17,7 @@ The character side of Operation Golden Horizon: a kit that builds townspeople of
 | Aquatic ("Estuary" is a provisional name) | webbed feet | fins. Nothing assumed about living on land or in water |
 | Mushroom Folk | person | original design. Only the idea of a big-capped wanderer comes from the reference, which carries another artist's watermark |
 | Construct | large | about 2.5 m in town |
-| Lamia | none | **deferred**. She needs her own skeleton and slithering clips. The codex says to wait rather than give her legs |
+| Lamia | serpent | playable since [the new peoples](unfolding-peoples.md), on a serpentine body of her own. Never given legs. None lives in Bellhaven yet |
 
 ![Heads](images/people/heads.jpg)
 
@@ -90,7 +90,6 @@ godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> [lineup|crowd <sp
 
 ## Not done yet
 
-- Lamia.
 - A huge construct made for the open wilds, beyond scaling the town one.
 - Expressions other than blinking and talking on townspeople.
 - The wolf's open mouth looks comb-like up close. A few coats are brighter than the village palette.
@@ -108,7 +107,7 @@ godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> [lineup|crowd <sp
 
 **Checked.** 31 headless checks, including three simulated minutes for eight people beside a wall. Nobody has played it by hand yet.
 
-**Known gaps.** The highest swing of the axe is right, its lowest stops just above the log on tall builds. A belt can show as small dots through an apron. Lamia and a purpose-made huge construct are still to come.
+**Known gaps.** The highest swing of the axe is right, its lowest stops just above the log on tall builds. A belt can show as small dots through an apron. A purpose-made huge construct is still to come.
 
 ## Round three: Operation Genesis (23 Dec 2026)
 
@@ -126,7 +125,7 @@ godot --fixed-fps 30 --script tests/run.gd -- people <out_dir> [lineup|crowd <sp
 
 **Standing still.** People shift their weight, breathe, blink and glance around. Animals turn and flick each ear on its own and lay them back at a run. Strixis cock their heads.
 
-**Not there yet.** Lamia. Iridescent scales. Scale patterns and star specks are on the head only. Expressions other than blinking and talking. Frame rate on a graphics card has not been measured.
+**Not there yet.** Iridescent scales. Scale patterns and star specks are on the head only. Expressions other than blinking and talking. Frame rate on a graphics card has not been measured.
 
 ## Round four: The Living Frontier (23 Dec 2026)
 

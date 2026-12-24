@@ -121,6 +121,8 @@ func _process(delta: float) -> void:
 	if avatar == null:
 		return
 	_since += delta
+	if avatar.figure() is PlayerBody and avatar.figure().villager.serpent:
+		avatar.figure().villager.serpent.turntable = motion != "turn"
 	var lasts: float = MOTIONS[motion][1]
 	if lasts > 0.0 and _since > lasts:
 		move_as("stand")

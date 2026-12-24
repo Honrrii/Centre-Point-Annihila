@@ -1,10 +1,12 @@
 # godot --headless --fixed-fps 60 --script tests/run.gd -- wild [part]
-# parts: homes herds alarm hunt swarms giants count cost
+# parts: homes herds alarm hunt swarms giants talk ways count cost
 # The peaceful animals and giants. homes: every home suits its kind and is clear
 # of people. herds: they stay in place, on the ground, and keep the hours.
 # alarm: they leave when pressed, birds land again, hunters scare them.
 # hunt: a pack left alone brings one down, and the loss is counted. swarms:
 # fish stay in water. giants: they walk, wait for people, wake and sleep again.
+# talk: one kneels to be spoken with and lets you go again. ways: a company
+# keeps its hour at dusk, the curious come to see, skimmers keep to the water.
 # count: what is killed stays gone for a while, through saving; no leftovers. cost: processor
 # time a frame of all of them at the busiest places (drawing isn't in it).
 extends Node
@@ -45,7 +47,7 @@ func _ready() -> void:
 	market.get_node("Frontier").set_physics_process(false)
 	var args := OS.get_cmdline_user_args()
 	var part := args[1] if args.size() > 1 else ""
-	for p in ["homes", "herds", "alarm", "hunt", "swarms", "giants", "count", "cost"]:
+	for p in ["homes", "herds", "alarm", "hunt", "swarms", "giants", "talk", "ways", "count", "cost"]:
 		if part in ["", p]:
 			print(p)
 			await call(p)
@@ -284,6 +286,93 @@ func giants() -> void:
 			g._unmake()
 	camera.queue_free()
 	await ticks(2)
+
+
+
+func talk() -> void:
+	var from := region.colossus.giant("hour_keeper").row
+	var g := WildGiant.new()
+	g.setup({id = "test_talker", kind = "hedge_shepherd", x = from.x, z = from.z, habit = "walks", round = [5, 4], leg = 0.9, weight = 1.0, does = "tend",
+		talk = {title = "Somebody", first = ["One.", "Two."], again = [["Three."], ["Four."]], toward = [0, 0]}}, region)
+	market.add_child(g)
+	var camera := Camera3D.new()
+	market.add_child(camera)
+	Game.minutes = 1440.0 + 600.0
+	while g.stance(Game.minutes * Game.seconds_per_minute)[2]:
+		Game.minutes += 0.05
+	var at: Vector3 = g.stance(Game.minutes * Game.seconds_per_minute)[0]
+	_put(Vector2(at.x + 5.0, at.z))
+	camera.global_position = player.global_position + Vector3.UP * 2.0
+	g.tend(camera, 0.1, true)
+	for i in 240:
+		g.tend(camera, 1.0 / 60.0)
+	check(g.model.clip == "tend", "at its stops it does its work (%s)" % g.model.clip)
+	var hud := market.hud
+	for time in 3:
+		await ticks(90)
+		check(g._ear != null and g._ear.enabled, "it can be spoken with")
+		g._ear.interact(player)
+		check(not player.input_enabled and g.model.clip == "kneel", "it kneels first, and you wait")
+		for i in 900:
+			g.tend(camera, 1.0 / 60.0)
+			if hud.in_dialogue():
+				break
+		check(hud.in_dialogue() and hud.line.text == ["One.", "Three.", "Four."][time], "then it says something new: %s" % hud.line.text)
+		while hud.in_dialogue():
+			hud.advance_dialogue()
+		g.tend(camera, 1.0 / 60.0)
+		check(player.input_enabled and g.model.clip == "rise", "lets you go, and gets up")
+		var pointed := false
+		for i in 1500:
+			g.tend(camera, 1.0 / 60.0)
+			pointed = pointed or g.model.clip == "point"
+			if g._said == WildGiant.SILENT:
+				break
+		check(pointed and g._said == WildGiant.SILENT, "shows the way, and goes back to its work")
+	region.memory.met.erase("giant/test_talker")
+	g.queue_free()
+	camera.queue_free()
+	await ticks(2)
+
+
+func ways() -> void:
+	_put(Vector2(0, 3))
+	# The bell herd, at dusk.
+	var h := await _only("south_campanella", 17.7)
+	h._plan()
+	check(h.keeping, "at dusk the bell herd keeps its hour")
+	await _run(h, 50.0)
+	var worst := 0.0
+	for a in h.animals:
+		worst = maxf(worst, h.astray(a))
+	check(worst < 1.0, "all of them stand where the town was (%.1f m off)" % worst)
+	check(h.animals.all(func(a: Animal) -> bool: return a.blow_side() == Sides.NEUTRAL and a._solid != null), "nothing hunts them, and nobody walks through them")
+	h.sleep()
+	# Something small comes to see who is standing there.
+	h = await _only("south_campanella", 10.0)
+	var calf: Animal = h.animals.filter(func(a: Animal) -> bool: return a.id == "campanella_calf")[0]
+	_put(Vector2(calf.global_position.x + 7.0, calf.global_position.z))
+	var closest := [99.0]
+	await _run(h, 45.0, func() -> void:
+		player.velocity = Vector3.ZERO
+		closest[0] = minf(closest[0], calf.global_position.distance_to(player.global_position)))
+	check(closest[0] < 4.0, "the calf comes to look at somebody who stands still (%.1f m)" % closest[0])
+	_put(Vector2(0, 3))
+	# Two skies.
+	h = await _only("lake_skimmers", 10.0)
+	var s := h.animals[0]
+	var over := [0.0, 0]
+	for go in 6:
+		var to := h.spot(h._rng)
+		if to == Vector3.INF:
+			continue
+		s.take_off(to)
+		await _run(h, 9.0, func() -> void:
+			if s.state == Animal.FLY and region.water_over(Vector3(s.global_position.x, region.height(s.global_position.x, s.global_position.z), s.global_position.z)) > 0.3:
+				over[0] = maxf(over[0], s.global_position.y - s._floor(s.global_position.x, s.global_position.z))
+				over[1] += 1)
+	check(over[1] > 30 and over[0] < 0.6, "skimmers fly along the water (%d looks, highest %.2f m)" % [over[1], over[0]])
+	h.sleep()
 
 
 func count() -> void:

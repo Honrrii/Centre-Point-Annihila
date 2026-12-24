@@ -148,6 +148,12 @@ func hold_stance(delta: float, way: Vector2, guarding: bool, running: bool, temp
 
 func animate(delta: float, speed: float, airborne: bool) -> void:
 	motion.advance(delta, speed, airborne)
+	if villager.serpent:
+		villager.serpent.wary = motion.fighting()
+		villager.serpent.advance(delta, speed, airborne)
+	if villager.wings:
+		villager.wings.wary = motion.fighting()
+		villager.wings.advance(delta, speed, airborne, villager._lying())
 	villager._clock += delta
 	villager._speed = speed
 	villager._small_motions(delta)

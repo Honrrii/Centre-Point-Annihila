@@ -13,11 +13,17 @@ const REACH := [70.0, 160.0, 330.0]
 const FAR_STEP := 8
 const SOLID_REACH := 26.0
 
+## The graphics settings for land (quality.gd): how far its finest shape reaches,
+## and how far any but the coarsest does.
+static var detail := 1.0
+static var distance := 1.0
+
 var bank: RegionBank
 var heights_map: ImageTexture
 var normals_map: ImageTexture
 var cover_a: ImageTexture
 var cover_b: ImageTexture
+var cover_c: ImageTexture
 var shore: ImageTexture
 var ground: ShaderMaterial
 var solids := {}  # Vector2i -> StaticBody3D
@@ -26,6 +32,8 @@ var _grids := {}
 var _tiles := {}  # Vector2i -> MeshInstance3D
 var _blocks := {}
 var _eye := Vector3.INF
+var _reach := Vector3.ZERO
+var _beyond: ShaderMaterial
 var _core := PackedFloat32Array()
 
 
@@ -36,6 +44,8 @@ func setup(from: RegionBank) -> void:
 	normals_map = ImageTexture.create_from_image(bank.normals)
 	cover_a = ImageTexture.create_from_image(bank.cover_a)
 	cover_b = ImageTexture.create_from_image(bank.cover_b)
+	if bank.cover_c:  # a land baked before there was one goes without
+		cover_c = ImageTexture.create_from_image(bank.cover_c)
 	shore = ImageTexture.create_from_image(bank.shore)
 	ground = _ground(false)
 	for s: int in STEPS:
@@ -66,7 +76,30 @@ func _ground(far: bool) -> ShaderMaterial:
 	m.set_shader_parameter("normals", normals_map)
 	m.set_shader_parameter("map_area", area4())
 	m.set_shader_parameter("far_land", far)
+	m.set_shader_parameter("cover_c", cover_c)
+	m.set_shader_parameter("melt", Vector3(REACH[0], REACH[1], REACH[2]))
+	m.set_shader_parameter("packed_normals", packed())
+	m.set_shader_parameter("far_mapped", bank.far_normals != null)
+	if far and bank.far_normals:
+		var g := bank.far_grid
+		var half := g.z / float(bank.far_normals.get_width() / int(g.w)) * 0.5
+		m.set_shader_parameter("far_normals", ImageTexture.create_from_image(bank.far_normals))
+		m.set_shader_parameter("far_area", Vector4(g.x - half, g.y - half, g.z * g.w + half * 2.0, g.z * g.w + half * 2.0))
+	for key: String in bank.look.get("ground", {}):
+		m.set_shader_parameter(key, bank.look.ground[key])
 	return m
+
+
+## The ground's own paint on rock pieces, which stand in it.
+func look_of_rock() -> ShaderMaterial:
+	var m := _ground(false)
+	m.shader = preload("res://world/bellhaven/region/rock.gdshader")
+	return m
+
+
+## Whether the bank's normals are the older kind, packed in bytes.
+func packed() -> bool:
+	return bank.normals.get_format() != Image.FORMAT_RGBAH
 
 
 ## Treads the grass off along lines of [from, to, half width], for places added
@@ -116,7 +149,7 @@ func _grid(side: int, step: int, skirt: float) -> ArrayMesh:
 	for z in n + 1:
 		for x in n + 1:
 			points.append(Vector3(x * step, 0, z * step))
-			uvs.append(Vector2.ZERO)
+			uvs.append(Vector2(0, step))
 	for z in n:
 		for x in n:
 			var a := z * (n + 1) + x
@@ -126,9 +159,9 @@ func _grid(side: int, step: int, skirt: float) -> ArrayMesh:
 		for i in n + 1:
 			var at: Vector3 = [Vector3(i, 0, 0), Vector3(n - i, 0, n), Vector3(0, 0, n - i), Vector3(n, 0, i)][edge] * step
 			points.append(at)
-			uvs.append(Vector2.ZERO)
+			uvs.append(Vector2(0, step))
 			points.append(at)
-			uvs.append(Vector2(skirt, 0))
+			uvs.append(Vector2(skirt, step))
 		for i in n:
 			var a := first + i * 2
 			ids.append_array([a, a + 1, a + 2, a + 2, a + 1, a + 3])
@@ -174,16 +207,26 @@ static func _gap(eye: Vector3, corner: Vector3, side: float) -> float:
 	return sqrt(dx * dx + dz * dz)
 
 
+static func reaches() -> Vector3:
+	return Vector3(REACH[0] * detail, REACH[1] * maxf(detail, distance), REACH[2] * maxf(distance, detail))
+
+
 ## Picks each tile's detail for a viewer here. Cheap: runs when the eye has moved.
 func look_from(eye: Vector3, force := false) -> void:
-	if not force and eye.distance_squared_to(_eye) < 36.0:
+	var reach := reaches()
+	if reach != _reach:
+		_reach = reach
+		for m: ShaderMaterial in [ground, _beyond]:
+			if m:
+				m.set_shader_parameter("melt", reach)
+	elif not force and eye.distance_squared_to(_eye) < 36.0:
 		return
 	_eye = eye
 	drawn = 0
 	var coarse := {}
 	for key: Vector2i in _blocks:
 		var block: MeshInstance3D = _blocks[key]
-		block.visible = _gap(eye, block.position, TILE * BLOCK) > REACH[2]
+		block.visible = _gap(eye, block.position, TILE * BLOCK) > reach.z
 		coarse[key] = block.visible
 		drawn += int(block.visible)
 	for key: Vector2i in _tiles:
@@ -193,7 +236,7 @@ func look_from(eye: Vector3, force := false) -> void:
 			continue
 		drawn += 1
 		var gap := _gap(eye, tile.position, TILE)
-		var step: int = STEPS[0] if gap < REACH[0] else (STEPS[1] if gap < REACH[1] else STEPS[2])
+		var step: int = STEPS[0] if gap < reach.x else (STEPS[1] if gap < reach.y else STEPS[2])
 		if tile.get_meta("step") != step:
 			tile.set_meta("step", step)
 			tile.mesh = _grids[step]
@@ -245,45 +288,95 @@ func _solid(key: Vector2i) -> StaticBody3D:
 	body.name = "Solid_%d_%d" % [key.x, key.y]
 	body.position = Vector3(corner.x + TILE * 0.5, 0, corner.y + TILE * 0.5)
 	body.add_child(holder)
+	body.add_to_group(Placement.GROUND)
 	add_child(body)
 	return body
 
 
 # --- Beyond and below --------------------------------------------------------------
 
+## The country beyond, out to the horizon: every step of its grid near by, every
+## other one further off, in sixteen parts so that those behind the eye cost nothing.
+const FAR_FINE := 1000.0
+const FAR_PARTS := 4
+
 func _far() -> void:
 	var g := bank.far_grid
 	var n := int(g.w)
 	var step := g.z
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var ids := PackedInt32Array()
-	var h := bank.far_heights
-	for z in n + 1:
-		for x in n + 1:
-			var i := z * (n + 1) + x
-			points.append(Vector3(g.x + x * step, h[i], g.y + z * step))
-			var dx := h[i + (1 if x < n else 0)] - h[i - (1 if x > 0 else 0)]
-			var dz := h[i + (n + 1 if z < n else 0)] - h[i - (n + 1 if z > 0 else 0)]
-			normals.append(Vector3(-dx, step * 2.0, -dz).normalized())
-			if x < n and z < n and maxf(maxf(h[i], h[i + 1]), maxf(h[i + n + 1], h[i + n + 2])) > -30.0:
-				ids.append_array([i, i + 1, i + n + 1, i + 1, i + n + 2, i + n + 1])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_INDEX] = ids
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, _ground(true))
-	var it := MeshInstance3D.new()
-	it.name = "FarLand"
-	it.mesh = mesh
-	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(it)
+	var h := bank.far_heights.duplicate()
+	var area := Rect2(bank.area)
+	var fine := func(cx: int, cz: int) -> bool:  # one coarse square: two steps a side
+		var x := g.x + (cx * 2 + 1) * step
+		var z := g.y + (cz * 2 + 1) * step
+		return Vector2(maxf(maxf(area.position.x - x, x - area.end.x), 0.0), maxf(maxf(area.position.y - z, z - area.end.y), 0.0)).length() < FAR_FINE
+	# Where a fine square meets a coarse one, its middle corner lies on the coarse edge.
+	for cz in n / 2:
+		for cx in n / 2:
+			if fine.call(cx, cz):
+				continue
+			var a := cz * 2 * (n + 1) + cx * 2
+			var r := (n + 1) * 2
+			h[a + 1] = (h[a] + h[a + 2]) * 0.5
+			h[a + r + 1] = (h[a + r] + h[a + r + 2]) * 0.5
+			h[a + n + 1] = (h[a] + h[a + r]) * 0.5
+			h[a + n + 3] = (h[a + 2] + h[a + r + 2]) * 0.5
+	var look := _ground(true)
+	_beyond = look
+	var part := n / 2 / FAR_PARTS
+	for pz in FAR_PARTS:
+		for px in FAR_PARTS:
+			var points := PackedVector3Array()
+			var normals := PackedVector3Array()
+			var ids := PackedInt32Array()
+			var made := {}
+			var corner := func(x: int, z: int) -> int:
+				var i := z * (n + 1) + x
+				if not made.has(i):
+					made[i] = points.size()
+					points.append(Vector3(g.x + x * step, h[i], g.y + z * step))
+					var e := h[i + int(x < n)] - h[i - int(x > 0)]
+					var f := h[i + (n + 1 if z < n else 0)] - h[i - (n + 1 if z > 0 else 0)]
+					normals.append(Vector3(-e, step * 2.0, -f).normalized())
+				return made[i]
+			for cz in range(pz * part, (pz + 1) * part):
+				for cx in range(px * part, (px + 1) * part):
+					var by := 1 if fine.call(cx, cz) else 2
+					for z in range(cz * 2, cz * 2 + 2, by):
+						for x in range(cx * 2, cx * 2 + 2, by):
+							var i := z * (n + 1) + x
+							if maxf(maxf(h[i], h[i + by]), maxf(h[i + by * (n + 1)], h[i + by * (n + 1) + by])) < -30.0:
+								continue
+							var a: int = corner.call(x, z)
+							var b: int = corner.call(x + by, z)
+							var c: int = corner.call(x, z + by)
+							var d: int = corner.call(x + by, z + by)
+							ids.append_array([a, b, c, b, d, c])
+			if ids.is_empty():
+				continue
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = points
+			arrays[Mesh.ARRAY_NORMAL] = normals
+			arrays[Mesh.ARRAY_INDEX] = ids
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(0, look)
+			var it := MeshInstance3D.new()
+			it.name = "FarLand_%d_%d" % [px, pz]
+			it.mesh = mesh
+			it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(it)
 
 
 func _water() -> void:
+	if not bank.plan.has("lake_end"):  # another land: its sea is LandSea's
+		if not bank.plan.get("rivers", {}).is_empty():
+			var running := RegionWater.new()
+			running.name = "RunningWater"
+			add_child(running)
+			running.setup(bank)
+		return
 	var sheet := PlaneMesh.new()
 	# As far south as the river that drains it.
 	var south := float(bank.plan.lake_end)
