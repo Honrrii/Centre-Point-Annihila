@@ -14,7 +14,7 @@ Names, titles, places and reasons for anything new are **proposals** until Honri
 | Constructs | Six kinds of stone, metal, crystal and root. Three stay peaceful, three guard | [living-frontier-creatures.md](living-frontier-creatures.md) |
 | Wildlife | 22 species: eleven peaceful, six that swarm or shoal, five that hunt or defend their ground | [living-frontier-creatures.md](living-frontier-creatures.md) |
 | Land and water | Mountains worn by simulated rivers; five waters, each with a source and an end | [living-frontier-land-and-water.md](living-frontier-land-and-water.md) |
-| Characters | Still in progress on its own branch, not joined yet | |
+| Characters | Painted skin, uneven faces, lashes, fur that grows, folded cloth, stone bodies for the town constructs, feet that stay planted | [living-frontier-characters.md](living-frontier-characters.md) |
 
 How the parts talk to each other: [living-frontier-contracts.md](living-frontier-contracts.md).
 
@@ -31,7 +31,7 @@ About forty minutes. Each step says what should happen, so anything else is wort
 
 3. Walk to any house and press **E** at the door. *Strangers knock. Shops stand open in their hours, homes are locked at night, and a friend may walk in.* Look for one chest or cupboard inside.
 4. Find Durra's smithy in the Artisan Quarter and press **B** beside Durra. Compare a weapon with yours, sell something, buy something. *Something that asks for skill you lack says so.*
-5. Wait in the street a while. *Residents go in and out of their own doors.*
+5. Wait in the street a while. *Residents go in and out of their own doors. Within about 7 m their fur, hair and lashes turn finer. No feet slide.*
 
 **First fight**
 
@@ -69,10 +69,10 @@ About forty minutes. Each step says what should happen, so anything else is wort
 
 | | Build Honri played (PR 14) | Now |
 | --- | --- | --- |
-| A frame's game logic, average over eight places | 1.5 ms | 2.1 ms |
-| The dearest place (waterfront), average | 2.3 ms | 2.8 ms |
+| A frame's game logic, average over eight places | 1.5 ms | 2.3 ms |
+| The dearest place (waterfront), average | 2.3 ms | 3.0 ms |
 | The dearest place, worst frame in a hundred | 3.3 ms | 4.9 ms |
-| Main memory | 396 MB | 543 MB |
+| Main memory | 396 MB | 648 MB |
 
 Measured on Linux with four slow cores and no graphics card, by `tests/run.gd -- cost`, which leaves out drawing. Only the difference means anything.
 
@@ -82,15 +82,15 @@ What the graphics card is asked to draw, counted at the same spots in both build
 | --- | --- | --- | --- | --- |
 | Market | 1065 | 1117 | 1.13 M | 1.14 M |
 | Waterfront | 387 | 426 | 0.53 M | 0.55 M |
-| Artisan Quarter | 597 | 591 | 0.51 M | 0.54 M |
+| Artisan Quarter | 597 | 589 | 0.51 M | 0.52 M |
 | Far ruin, now a camp | 598 | 958 | 0.40 M | 0.52 M |
-Video memory in the market went from 396 to 410 MB. The dearest new thing is probably cliff rock, read at two sizes: see the land report.
+Video memory in the market went from 396 to 441 MB. The dearest new thing is probably cliff rock, read at two sizes: see the land report.
 
 At 60 frames a second there are 16.7 ms for everything.
 
 ## Checked
 
-All 87 check runs pass on the joined build: every older one, and new ones for foes, weapons, buildings, animals, rivers and land. The slowest parts of the older set also run as a dwarf and as a strixis. CI runs the same list.
+All 88 check runs pass on the joined build: every older one, and new ones for foes, weapons, buildings, animals, rivers and land. The slowest parts of the older set also run as a dwarf and as a strixis. CI runs the same list.
 
 Joining found faults that no single part could see, all mended: a satchel lay inside a wall the new land had put there, frogs hopped too deep into a pond the new land had dug out, detail budgets counted animals as crates, and tests ended while the world was still making sounds.
 
