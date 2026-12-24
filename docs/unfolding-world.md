@@ -18,6 +18,8 @@ Names, places, lines of speech and reasons for anything new are **proposals** un
 
 ## Camps
 
+![The stronghold at dusk](images/unfolding-world/camp-stronghold-dusk.jpg)
+
 A camp is a plan: pieces, lights, worn paths and the posts where its people stand or sit (`game/foes/camps/camp.gd`). The placement rules seat each piece on the ground. A piece that finds no room is left out and named rather than put down floating. Bushes make way and grass is pressed flat under beds and canvas. Camps rise one piece at a time while the traveler is still 170 m away, so nothing stops for them.
 
 To add one, give a den `camp = &"hunters"` (or a new plan) in its row. `tests/run.gd -- camps` checks that every piece has room, stands on the ground, runs into nothing, has no bush through it, and that everyone in it can reach their post without getting stuck.
@@ -50,18 +52,57 @@ No file needs changing. Every place can also be walked to.
 
 12. In the creator choose the Lamia, then walk a stair and turn sharply in town. *Her tail follows the way she came.* Then Pangolin folk and Frog folk; [their page](unfolding-peoples.md) says what to try.
 
+## What was corrected in the land
+
+- The camps no longer float: the stronghold's ground was levelled and every piece is seated by rule.
+- The bell keeper and three giants of Sylvaris stood on slopes or cliff edges; they were moved.
+- A bench on a 45 degree bank, two blocked wild paths, two footbridges with a step, a brook above its own water, a breakwater without a way up and a log bridge people slid off were found by the checks and mended.
+- Bushes grew through a camp fire; plants now make way.
+
+## How it is put together
+
+Bellhaven and every new land are a `Land`: the same ground, plants, water, dens, camps and weather run on each, from that land's own file. Only one land is held at a time. Things that stand on the ground go through `Placement`, so any plan works on any land. A new weapon discipline, camp, den, animal, land or people is a row of data; the reports linked above each say how to add one. Who owns which file and how the parts talk is in [the contracts](unfolding-world-contracts.md).
+
+**Old saves** open in Bellhaven. Points spent on weapons come back, and the old progress file is kept beside the new one.
+
+## Checked
+
+All 132 checks of `tools/ci.sh` after the import passed on the final version (24 December 2026). They include walking every new land with the real player, sailing round all of them twice, all thirteen disciplines, the boss, the camps, four wild paths with four kinds of body, and the town as six different peoples. Automatic play is not a person playing: nobody has judged feel, fairness or sound.
+
 ## What it costs
 
-A frame's game logic at the same eight places, without drawing, by `tests/run.gd -- cost` on four slow cores. Only the difference means anything.
+A frame's game logic at the same eight places, without drawing, by `tests/run.gd -- cost`, both versions one after the other on four slow cores. Single runs differ by up to a third between days, so only this pair may be compared.
 
 | Place | PR 15 (ms) | Now (ms) |
 | --- | --- | --- |
-| Market | 1.86 | 1.78 |
-| Waterfront | 3.19 | 3.22 |
-| Artisan Quarter | 2.93 | 3.26 |
-| Farmland | 2.50 | 2.05 |
-| Edge of the wilds | 1.97 | 1.95 |
-| Far ruin | 2.37 | 2.49 |
-| Stag wood | 1.58 | 1.60 |
-| Upper Bellhaven | 2.23 | 2.09 |
-| Main memory | 643 to 648 MB | 694 MB |
+| Market | 1.99 | 2.10 |
+| Waterfront | 3.88 | 3.89 |
+| Artisan Quarter | 3.33 | 3.76 |
+| Farmland | 2.58 | 2.68 |
+| Edge of the wilds | 2.35 | 2.50 |
+| Far ruin | 2.73 | 2.84 |
+| Stag wood | 1.75 | 2.05 |
+| Upper Bellhaven | 2.40 | 2.42 |
+| Main memory | 642 MB | 716 MB |
+
+What the graphics card is asked to do, on High, counted with a software renderer: the Artisan Quarter costs the same as before, the market 6% more, the edge of the wilds 16% more; video memory rose by 77 MB to about 600 MB. The table is in [living-landscape.md](living-landscape.md), and the new lands' own numbers are in [lands.md](lands.md).
+
+**No frame rate has been measured on a graphics card.** If the wilds fall below 90 FPS, lower **Plants: how many** in the pause menu's Graphics first. **Ctrl+F7** writes the report that would settle it.
+
+## Known limits
+
+- 28 charted lands can be seen on the chart but not visited.
+- Aster Quay's houses are closed, and its people have no names. Nobody lives in Sylvaris or Varkhûl yet.
+- The new lands have dens and animals but no camps of hostile people, because who they would be is a question of lore.
+- Skill points now only buy vitality, stamina and fortitude: 30 in all, spent by level 16.
+- Pangolin and frog folk walk and fight with clips made for other feet.
+- The first arrival in Sylvaris was very slow to draw in software. It may only be shaders being built; watch the first seconds there.
+- Rock, forest pieces and the new lands' buildings are modelled in code and have not been reviewed as final art.
+
+## Next, in the order I would take it
+
+1. Play it, and send a Ctrl+F7 report from the RX 6800M, so High can be tuned to real numbers.
+2. Decide the names and open questions listed in the reports.
+3. Who lives in Sylvaris and on Varkhûl's shore; then doors that open in Aster Quay.
+4. Something for skill points to buy after level 16.
+5. Walking and leaping clips for frogs and pangolins.
