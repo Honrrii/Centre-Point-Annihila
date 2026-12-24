@@ -154,7 +154,7 @@ class Rhoswen(Quad):
         b.eye(tuple(c + f * s * .76 + up * s * .20 + (s * .62, 0, 0)), .0185, (.16, .30, .12), lid=(.40, .33, .30))
         e = o.rig.head[o.rig.at["ear_l"]]
         b.leaf("ear_l", e, e + T((.050, .098, -.02)), .046, .5, (.2, 0, 1), (.72, .66, .60), (.90, .72, .68))
-        coat = b.spots(260, lambda P, N: (P[:, 1] > o.H * .60) & (P[:, 2] < o.L * .5 + .46) & (N[:, 1] > -.5)) + b.spots(170, lambda P, N: (P[:, 1] > o.H * .78) & (P[:, 2] > o.L * .5 - .06) & (P[:, 2] < o.L * .5 + .30))
+        coat = b.spots(190, lambda P, N: (P[:, 1] > o.H * .60) & (P[:, 2] < o.L * .5 + .46) & (N[:, 1] > -.5)) + b.spots(130, lambda P, N: (P[:, 1] > o.H * .78) & (P[:, 2] > o.L * .5 - .06) & (P[:, 2] < o.L * .5 + .30))
         for bone, places in by_bone(coat).items():
             if bone not in ("head", "jaw"):
                 b.tuft(bone, [(a - n * .015, n * .5 + T((0, -.3, -.9))) for a, n in places], .12, .013, (.72, .68, .62), (.95, .92, .87), count=3, spread=.3)

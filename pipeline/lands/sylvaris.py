@@ -149,10 +149,11 @@ wood = smooth(-.55, .1, g.noise(80, 3, 21)) * smooth(0, 9, opens) * (d > 6)
 open_ = (slope < .9) * (d > 5) * np.clip(1 - 1.5 * g.flag, 0, 1)
 g.grove("sylva_elder", wood * (d > 20), 5200, 27, (.8, 1.35), 5.5, 12., 3., .75, 4.2, .35)
 g.grove("sylva_elder_arch", wood * (d > 60), 500, 90, (.85, 1.05), 9., 14., 4., .4, 9., .3)
-MAPLES, OAKS = (.42, .52, .4), (.4, .5, .4)
-g.scatter("oak", wood * open_, 130, (.95, 1.5), OAKS, gap=6.6, road=2.4, build=2.5)
-g.scatter("maple", wood * open_, 60, (.9, 1.4), MAPLES, gap=6.2, road=2.4, build=2.5, seed=1)
+MAPLES, OAKS = (.46, .5, .4), (.3, .56, .4)
+g.scatter("oak", wood * open_, 165, (.95, 1.5), OAKS, gap=6.6, road=2.4, build=2.5)
+g.scatter("maple", wood * open_, 9, (.9, 1.4), MAPLES, gap=6.2, road=2.4, build=2.5, seed=1)
 g.scatter("birch", open_ * smooth(.2, -.2, g.noise(60, 3, 22)) * (opens > 5), 26, (.9, 1.3), (.46, .52, .42), gap=5, road=2, build=2.5)
+g.scatter("pine", wood * open_ * smooth(26, 44, g.h), 60, (1.0, 1.6), (.44, .54, .46), gap=5, road=2, build=2.5)
 g.scatter("willow", open_ * smooth(16, 6, g.fresh_d) * (opens > 5), 200, (.9, 1.25), (.42, .54, .46), gap=9, road=2.6, build=3)
 g.scatter("bell_tree", open_ * smooth(26, 14, np.abs(opens - 4)) * (opens > 2), 9, (.9, 1.2), gap=14, road=2.6, build=3)
 g.forest = np.maximum(g.forest, wood * .62)
@@ -191,8 +192,7 @@ g.plan.update({
         ["gone_road", 62, 3.4, "Look at the end of the road", "A road, asked to leave", ["The paving runs straight up to the tree and stops. Its flags lie lifted on the roots, set down again with some care.", "The tree is a good deal older than the road. It was not always standing here."], 2.8],
         ["landing_sign", -11, 174.6, "Read the landing's sign", "For those who come by ship", ["RAIN FALLS IN THE AFTERNOON FOR TEN MINUTES. IT WILL NOT BE LATE.", "ASK BEFORE CUTTING ANYTHING. ASK THE TREE.", "IF THE ROAD HAS MOVED, SO SHOULD YOU."], 2.2],
         ["oldest", MOOT[0] + 3, MOOT[1] - 5, "Stand under the oldest tree", "The oldest tree", ["There is room for a cart to pass beneath the roots. The air is cool, and very still.", "It is said that the oldest trees of Sylvaris remember the world before its first funeral. This one does not say."], 3.4]],
-    "sounds": [["birds", -60, 20, 0, -9, 110, 5, 20], ["birds", 110, 16, 90, -9, 90, 5, 20], ["birds", -210, 20, 60, -9, 90, 5, 20], ["birds", -60, 44, -150, -10, 100, 5, 20], ["leaves", -52, 14, 6, -11, 70, 0, 24], ["leaves", 104, 12, 96, -13, 60, 0, 24],
-               ["leaves", -200, 16, 60, -13, 70, 0, 24], ["frogs", 52, 0, 150, -13, 44, 19, 5], ["crickets", -52, 8, 6, -13, 80, 19, 5], ["crickets", 104, 8, 96, -14, 70, 19, 5], ["owl", -110, 26, -60, -12, 90, 21, 4], ["owl", 140, 20, 30, -13, 80, 21, 4],
+    "sounds": [["birds", -60, 20, 0, -9, 110, 5, 20], ["birds", 110, 16, 90, -9, 90, 5, 20], ["birds", -210, 20, 60, -9, 90, 5, 20], ["birds", -60, 44, -150, -10, 100, 5, 20], ["frogs", 52, 0, 150, -13, 44, 19, 5], ["crickets", -52, 8, 6, -13, 80, 19, 5], ["crickets", 104, 8, 96, -14, 70, 19, 5], ["owl", -110, 26, -60, -12, 90, 21, 4], ["owl", 140, 20, 30, -13, 80, 21, 4],
                ["lapping", -6, 0, 206, -9, 44, 0, 24], ["gulls", 0, 16, 230, -14, 80, 5, 20]],
 })
 LOOK = {

@@ -109,7 +109,7 @@ const KINDS := {
 			{clip = "slam", time = 2.1, from = 1.10, to = 1.26, next = 1.8, damage = 24, poise = 55, arc = 180, at = Vector3.ZERO, wide = 2.2, far = 1.0, weight = 1.0, cool = 5.5, warn = 0.52, big = true, open = [1.26, 1.95]},
 		],
 		senses = {sight = 13.0, cone = 180.0, near = 4.0, hearing = 0.6, night = 0.8},
-		temper = {plan = "territorial", gap = Vector2(1.2, 2.5), warn = 0.44, enough = 99, keep = 1.6, flee = 0.2, leash = 20.0, threat = 6.0, ground = 10.0, close = 2.6},
+		temper = {plan = "territorial", hunts = false, gap = Vector2(1.2, 2.5), warn = 0.44, enough = 99, keep = 1.6, flee = 0.2, leash = 20.0, threat = 6.0, ground = 10.0, close = 2.6},
 	},
 }
 
@@ -131,6 +131,14 @@ const DENS := [
 		about = "The last keeper of a ring the empire broke, kneeling in the middle of it. Its fire never went out."},
 	{id = "walking_kiln", land = &"varkhul", x = 20.0, z = 150.0, roam = 13.0, who = [&"korrum"], back = 0.0,
 		about = "She goes round and round the warm ash with three eggs on her back. Let her."},
+	{id = "ash_jaws", land = &"varkhul", x = -120.0, z = 170.0, roam = 11.0, who = [&"slagjaw", &"slagjaw"], back = 2.0,
+		about = "Two of them by the beacon road, asleep in warm gravel to the eyes."},
+	{id = "colossus_jaws", land = &"varkhul", x = 22.0, z = -196.0, roam = 11.0, who = [&"slagjaw", &"slagjaw", &"slagjaw"], back = 2.0,
+		about = "They keep to the shade of the broken colossus and quarrel over it."},
+	{id = "road_glass", land = &"varkhul", x = 34.0, z = -72.0, roam = 4.0, who = [&"glass_lancer"], back = 3.0,
+		about = "A splinter of black glass standing beside the road to the ring. It turns its head."},
+	{id = "court_glass", land = &"varkhul", x = 206.0, z = 30.0, roam = 5.0, who = [&"glass_lancer", &"glass_lancer"], back = 3.0,
+		about = "Two that were set to see who comes to the court, and were never told to stop."},
 	{id = "sylvan_table", land = &"sylvaris", x = 182.0, z = -36.0, roam = 7.0, who = [&"dolmen"], back = 6.0,
 		about = "Four stones carrying a fifth about a lawn above the sea, looking for where it goes."},
 	{id = "false_roses", land = &"sylvaris", x = -174.0, z = 117.0, roam = 5.0, who = [&"briar_lurker", &"briar_lurker"], back = 3.0,

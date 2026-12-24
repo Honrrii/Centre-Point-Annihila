@@ -97,6 +97,10 @@ done
 for part in homes herds alarm swarms giants talk ways count hunt cost; do
 	run "wild_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- wild "$part"
 done
+# What lives in the lands across the sea has ground that suits it.
+for land in aster_quay sylvaris varkhul; do
+	run "land_life_$land" 300 --headless --fixed-fps 60 --script tests/run.gd -- land_life "$land"
+done
 run assets 600 --headless --script tests/run.gd -- assets
 run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd
 

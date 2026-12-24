@@ -25,6 +25,11 @@ uniform vec2 beach = vec2(-900., -899.);
 /** Metres up where bare stone begins, and where snow does. */
 uniform float bare_from = 56.;
 uniform float snow_from = 104.;
+/** How far paving keeps bare rock off itself where the whole land is bare. */
+uniform float paved = 0.;
+uniform vec3 paving = vec3(1.);
+/** Moss on the ledges of bare rock. */
+uniform float mossy = 1.;
 
 // What a land is made of. RegionBank.look may give any of these other values.
 group_uniforms look;
@@ -201,11 +206,12 @@ void fragment() {
 	lay(colour, relief, SCREE, p * .52, vec3(1.02, .97, .9) * tint_scree, map.a * 1.1 + (n3 - .5) * .3, .16);
 	lay(colour, relief, layer_sand, p * .3, vec3(.96) * sand, bar * smoothstep(.7, .35, n1 * .6 + n2 * .4) * 1.4 + (n3 - .5) * .2, .2);
 	plough(colour, relief, p, more, n2, n3, close);
-	lay(colour, relief, FLAG, p * .3, mix(vec3(.98, .92, .82), vec3(1.12, 1.08, 1.), n2), more.r + (n3 - .5) * .1, .07);
-	lay(colour, relief, COBBLE, p * .47, mix(vec3(.62, .57, .52), vec3(.86, .78, .66), n2) * (.9 + .2 * n1), map.r + (n3 - .5) * .12, .08);
+	lay(colour, relief, FLAG, p * .3, mix(vec3(.98, .92, .82), vec3(1.12, 1.08, 1.), n2) * paving, more.r + (n3 - .5) * .1, .07);
+	lay(colour, relief, COBBLE, p * .47, mix(vec3(.62, .57, .52), vec3(.86, .78, .66), n2) * (.9 + .2 * n1) * paving, map.r + (n3 - .5) * .12, .08);
 
 	// Bare rock where it is steep or high, with its own rubble round it.
 	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .12) + smoothstep(bare_from, bare_from + 44., world.y + 40. * (n1 - .5) + 30. * (country - .5)) * smoothstep(.02, .14, steep + (n2 - .5) * .06);
+	bare *= 1. - paved * smoothstep(.4, .7, max(max(more.r, map.r), map.g * .8));
 	float loose = max(live.g, smoothstep(.10, .22, steep + (n2 - .5) * .1) * smoothstep(.0, .5, live.g + live.b * .4 + (n1 - .4)) * .8);
 	lay(colour, relief, SCREE, p * .4, mix(vec3(.8, .78, .78), vec3(1.05, .98, .88), n1) * tint_scree, loose * (1. - max(map.r, more.r)) + (n3 - .5) * .35, .2);
 	if (bare > .02) {
@@ -219,7 +225,7 @@ void fragment() {
 		stone = strata(stone, world) * stone_tint;
 		// Moss and turf keep a hold where the face leans back.
 		float hold = smoothstep(.62, .86, facing.y + (bump.b - .5) * .3 + (n2 - .5) * .3) * smoothstep(bare_from + 50., bare_from - 10., world.y);
-		stone = mix(stone, vec3(.17, .20, .07) * (.6 + .8 * n3) * tint_moss, hold * .55);
+		stone = mix(stone, vec3(.17, .20, .07) * (.6 + .8 * n3) * tint_moss, hold * .55 * mossy);
 		float k = smoothstep(.3, .7, min(bare, 1.) + (bump.b - relief.b) * .45);
 		colour = mix(colour, stone * vec3(1.05, 1.04, 1.02), k);
 		relief = mix(relief, bump, k);

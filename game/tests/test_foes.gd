@@ -407,7 +407,7 @@ func world() -> void:
 	frontier.visit()
 	await ticks(30)
 	var there := Vector2(player.global_position.x, player.global_position.z)
-	check(there.distance_to(Frontier.EDGE) < 1.0 and player.is_on_floor(), "the pause menu's short cut lands on the path")
+	check(there.distance_to(Frontier.SHORT_CUTS[&"bellhaven"][1]) < 1.0 and player.is_on_floor(), "the pause menu's short cut lands on the path")
 	check(there.distance_to(Vector2(frontier.den("road_ruin").position.x, frontier.den("road_ruin").position.z)) > 60.0, "well short of the first den")
 	Game.minutes = 12 * 60.0
 	var den := frontier.den("ruin_camp")

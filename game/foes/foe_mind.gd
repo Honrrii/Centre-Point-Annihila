@@ -178,7 +178,7 @@ func _look_round(step: float) -> void:
 	var best: Node3D = null
 	var clearest := 0.0
 	for t: Node3D in foe.get_tree().get_nodes_in_group(Fighter.GROUP):
-		if t == foe or not Sides.hunts(foe.kind.side, t.blow_side()) or not _standing(t):
+		if t == foe or not Sides.hunts(foe.kind.side, t.blow_side()) or (t is Animal and not temper.get("hunts", true)) or not _standing(t):
 			continue
 		var how := sees(t)
 		if t == target:

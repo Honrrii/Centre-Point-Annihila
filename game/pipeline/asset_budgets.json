@@ -102,6 +102,16 @@
       "status": "proposed",
       "notes": "A living animal or a construct up to about two metres, met close up and in small numbers. Automatic LODs carry it from there. wildlife/species.gd says from how far each kind is drawn, so nothing is culled here. Proposed by Claude, 23 December 2026; not measured on a graphics card yet."
     },
+    "great_creature": {
+      "max_triangles": 50000,
+      "max_materials": 2,
+      "max_texture_px": 1024,
+      "visibility_end_m": 0,
+      "visibility_margin_m": 0,
+      "lod_bias": 1.0,
+      "status": "proposed",
+      "notes": "An animal as large as a house, or one of a kind, that is met alone or in a herd of three or four. Automatic LODs carry it from there. Proposed by Claude, 24 December 2026; not measured on a graphics card yet."
+    },
     "foliage_small": {
       "max_triangles": 400,
       "max_materials": 1,
@@ -1395,6 +1405,215 @@
       "apply_ranges": false,
       "groups": {
         "trout": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/constructs/castellan.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "castellan": {
+          "category": "landmark",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/constructs/dolmen.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "dolmen": {
+          "category": "landmark",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/constructs/glass_lancer.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "glass_lancer": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/constructs/hedge_shepherd.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "hedge_shepherd": {
+          "category": "landmark",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/constructs/quay_porter.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "quay_porter": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/briar_lurker.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "briar_lurker": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/campanella.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "campanella": {
+          "category": "great_creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/campanella_calf.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "campanella_calf": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/cinder_pip.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "cinder_pip": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/cliff_goat.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "cliff_goat": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/cove_seal.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "cove_seal": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/crown_elk.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "crown_elk": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/honeymantle.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "honeymantle": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/hullback.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "hullback": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/korrum.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "korrum": {
+          "category": "great_creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/quay_gull.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "quay_gull": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/rhoswen.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "rhoswen": {
+          "category": "great_creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/skimmer.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "skimmer": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/slagjaw.glb": {
+      "kind": "library",
+      "notes": "The Unfolding World, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "slagjaw": {
           "category": "creature",
           "pieces": "*"
         }

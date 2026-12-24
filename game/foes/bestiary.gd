@@ -27,6 +27,7 @@
 ##              miss (metres it may miss by, for each metre away)
 ##              neutral (true: fights only once it is struck; curious: metres at
 ##              which it looks at who goes by; looks: for how many seconds)
+##              hunts (false: leaves wild animals be, and they know it)
 ##   phases     how a great one changes as it is worn down (FoeMind._next_phase)
 ##   An attack may also have: ground (GroundBlast), open [from, to] (seconds in
 ##   which blows go deeper: Foe.open)
