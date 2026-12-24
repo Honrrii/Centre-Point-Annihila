@@ -5,6 +5,8 @@ extends Node3D
 
 const WAKES := 92.0
 const SLEEPS := 124.0
+## Camps go up piece by piece from this far, before anybody can see them well.
+const PREPARES := 170.0
 const FIND := 12
 ## Where the path comes over the rise, short of the first den.
 const EDGE := Vector2(-226, 70)
@@ -25,6 +27,8 @@ func _ready() -> void:
 		var den := FoeDen.new(row, region)
 		add_child(den)
 		dens.append(den)
+		if row.has("camp"):
+			Camp.tread(row.camp, row.x, row.z, region)
 	Foes.noise.connect(_on_noise)
 	Game.reset_requested.connect(clear)
 	region.memory.found.connect(_on_found)
@@ -67,6 +71,8 @@ func tend(d: FoeDen) -> void:
 	var at := level.player.global_position
 	var off := Vector2(at.x - d.position.x, at.z - d.position.z).length()
 	var here := at.y > -12.0 and d.about(Game.minutes)
+	if off < PREPARES and off > WAKES and d.prepare():
+		return
 	if not d.awake and here and off < WAKES and off > minf(28.0, WAKES):
 		d.wake()
 	elif d.awake and (off > SLEEPS or (not here and off > 40.0)):
