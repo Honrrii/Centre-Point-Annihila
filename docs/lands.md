@@ -85,7 +85,7 @@ The pipeline needs the free Python packages numpy, scipy, scikit-image, Pillow a
 
 ## Checks
 
-`tools/ci.sh` runs them all. New here, as `tests/run.gd -- lands <part>`:
+`tools/ci.sh` runs them all; all 120 pass on the joined version (24 December, 06:10 UTC). New here, as `tests/run.gd -- lands <part>`:
 
 - `atlas`, `voyage`, `moment`, `map`, `edge`, `stands`, `folk`: the chart; sailing twice round every land, and what that leaves behind in memory; moments kept abroad and old saves; the map; the edges; nothing hangs in the air; people stand where they can.
 - `walk_aster`, `walk_sylvaris`, `walk_varkhul`: the real player walks from the landing to every named place, find, sign, hidden chest and bed, and back to the ship. It found a breakwater without a way up, a log bridge people slid off, three giants on a cliff's edge and Bellhaven's own bell post standing in the water. All are mended.
