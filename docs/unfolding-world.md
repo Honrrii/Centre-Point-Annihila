@@ -12,7 +12,7 @@ Names, places, lines of speech and reasons for anything new are **proposals** un
 | Creatures and constructs | Five new constructs, one of them the first boss, and the lands' own animals | Complete; fairness of the boss unproven | [unfolding-world-creatures.md](unfolding-world-creatures.md) |
 | Camps | A lookout, a stronghold and a hunters' camp, laid out for whoever lives there | Complete in Bellhaven, none in the new lands | below |
 | Weapon mastery | 13 disciplines, learned from kills and training only | Complete; numbers are first guesses | [weapon-mastery.md](weapon-mastery.md) |
-| New peoples | Lamia, Pangolin folk and Frog folk to play | Complete, but the pangolin and the frog borrow walking clips; names provisional | [unfolding-peoples.md](unfolding-peoples.md) |
+| New peoples | Lamia, Pangolin folk, Frog folk, Fox folk and Fire-winged folk to play. None of them lives in Bellhaven, and wings are only for looks | Complete, but pangolin, frog and fox borrow walking clips; all names but the Lamia's are placeholders | [unfolding-peoples.md](unfolding-peoples.md), [fox-and-fire-winged-folk.md](fox-and-fire-winged-folk.md) |
 | Landscape | Bellhaven's land reshaped: rock set into it, old forests, streams that hold, valley mist | Complete | [living-landscape.md](living-landscape.md) |
 | Placement | One set of rules for seating anything on any ground, and a checker | Complete | [placement.md](placement.md) |
 
@@ -50,7 +50,7 @@ No file needs changing. Every place can also be walked to.
 
 **The new peoples**
 
-12. In the creator choose the Lamia, then walk a stair and turn sharply in town. *Her tail follows the way she came.* Then Pangolin folk and Frog folk; [their page](unfolding-peoples.md) says what to try.
+12. In the creator choose the Lamia, then walk a stair and turn sharply in town. *Her tail follows the way she came.* Then Pangolin folk and Frog folk; [their page](unfolding-peoples.md) says what to try. Last, Fox folk and Fire-winged folk ([page](fox-and-fire-winged-folk.md)): jump, and the wings open. *The jump is as high as everybody's.*
 
 ## What was corrected in the land
 
@@ -67,7 +67,7 @@ Bellhaven and every new land are a `Land`: the same ground, plants, water, dens,
 
 ## Checked
 
-All 132 checks of `tools/ci.sh` after the import passed on the final version (24 December 2026). They include walking every new land with the real player, sailing round all of them twice, all thirteen disciplines, the boss, the camps, four wild paths with four kinds of body, and the town as six different peoples. Automatic play is not a person playing: nobody has judged feel, fairness or sound.
+All checks of `tools/ci.sh` passed on the final version (24 December 2026). They include walking every new land with the real player, sailing round all of them twice, all thirteen disciplines, the boss, the camps, four wild paths with four kinds of body, and the town as six different peoples. Automatic play is not a person playing: nobody has judged feel, fairness or sound.
 
 ## What it costs
 
@@ -95,7 +95,7 @@ What the graphics card is asked to do, on High, counted with a software renderer
 - Aster Quay's houses are closed, and its people have no names. Nobody lives in Sylvaris or Varkhûl yet.
 - The new lands have dens and animals but no camps of hostile people, because who they would be is a question of lore.
 - Skill points now only buy vitality, stamina and fortitude: 30 in all, spent by level 16.
-- Pangolin and frog folk walk and fight with clips made for other feet.
+- Pangolin, frog and fox folk walk and fight with clips made for other feet. Fire-winged folk are not offered cloaks, shawls or travel packs.
 - The first arrival in Sylvaris was very slow to draw in software. It may only be shaders being built; watch the first seconds there.
 - Rock, forest pieces and the new lands' buildings are modelled in code and have not been reviewed as final art.
 
