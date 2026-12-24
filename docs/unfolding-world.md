@@ -13,7 +13,7 @@ Names, places, lines of speech and reasons for anything new are **proposals** un
 | Camps | A lookout, a stronghold and a hunters' camp, laid out for whoever lives there | Complete in Bellhaven, none in the new lands | below |
 | Weapon mastery | 13 disciplines, learned from kills and training only | Complete; numbers are first guesses | [weapon-mastery.md](weapon-mastery.md) |
 | New peoples | Lamia, Pangolin folk and Frog folk to play | Complete, but the pangolin and the frog borrow walking clips; names provisional | [unfolding-peoples.md](unfolding-peoples.md) |
-| Landscape | Bellhaven's land reshaped: rock set into it, old forests, streams that hold, valley mist | Complete; drawing cost being brought down | |
+| Landscape | Bellhaven's land reshaped: rock set into it, old forests, streams that hold, valley mist | Complete | [living-landscape.md](living-landscape.md) |
 | Placement | One set of rules for seating anything on any ground, and a checker | Complete | [placement.md](placement.md) |
 
 ## Camps
