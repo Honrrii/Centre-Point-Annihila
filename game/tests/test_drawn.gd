@@ -1,7 +1,8 @@
 # xvfb-run godot --fixed-fps 4 --disable-vsync --script tests/run.gd -- drawn [place,place] [--quality=high]
 # What a frame asks of the graphics card at the places test_cost.gd looks at:
 # draw calls, triangles, video memory, and how long a software renderer needs for
-# it. APART=1 also takes the land apart, part by part. Only for comparing two versions on one computer; seconds here say nothing
+# it. APART=1 also takes the land
+# apart, part by part; APART=Land,Growth only those parts. Only for comparing two versions on one computer; seconds here say nothing
 # about a frame rate. Needs a renderer. Not a pass/fail test.
 extends Node
 
@@ -78,7 +79,10 @@ func _apart(region: Node3D, whole: float) -> void:
 		parts.get_or_add("Growth/" + kind, []).append(it)
 	for it: Node in get_tree().root.find_children("*", "FogVolume", true, false):
 		parts.get_or_add("mist", []).append(it)
+	var asked := OS.get_environment("APART").split(",")
 	for part: String in parts:
+		if asked[0] != "1" and not part in asked:
+			continue
 		var shown: Array = parts[part].filter(func(n: Node) -> bool: return n.is_visible_in_tree())
 		if shown.is_empty():
 			continue
