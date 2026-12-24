@@ -33,10 +33,21 @@ func _ready() -> void:
 	for id: String in (args[2].split(",") if args.size() > 2 else VIEWS.keys()):
 		var den := frontier.den(id)
 		var at := Vector3(den.row.x, region.height(den.row.x, den.row.z), den.row.z)
-		region.settle(at)
-		level.player.global_position = at + Vector3(0, 60, 0)
+		eye.global_position = at + Vector3(0, 3, 12)
+		eye.look_at(at)
 		eye.make_current()
+		level.player.global_position = at + Vector3(0, 0, 30)
+		region.settle(at, eye.global_position)
+		while not region.settled():
+			await get_tree().process_frame
+			region.places._collect(9)
+		region.settle(at, eye.global_position)
+		print("settled ", Time.get_ticks_msec() / 1000)
 		den.wake()
+		if OS.has_environment("NO_FIRE"):
+			for f in den.find_children("*", "CampFire", true, false):
+				f.free()
+		print("awake ", Time.get_ticks_msec() / 1000)
 		for i in 90:
 			await get_tree().physics_frame
 		var n := 0
@@ -50,6 +61,7 @@ func _ready() -> void:
 			eye.look_at(to)
 			for i in 20:
 				await get_tree().physics_frame
+			print("drawing ", Time.get_ticks_msec() / 1000)
 			get_tree().paused = true
 			RenderingServer.render_loop_enabled = true
 			await get_tree().process_frame
