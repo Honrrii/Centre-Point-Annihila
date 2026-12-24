@@ -17,6 +17,7 @@ float land_height(vec2 p) {
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	if (!(dot(NORMAL, NORMAL) > .01)) NORMAL = vec3(0., 1., 0.);
 	world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 

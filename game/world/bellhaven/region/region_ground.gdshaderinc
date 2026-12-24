@@ -167,7 +167,8 @@ void fragment() {
 	vec3 facing = lie.xyz;
 	// A sheer drop spans one metre of the map: there the face itself says how
 	// steep it is, or turf and snow would hang down it in teeth.
-	vec3 face = normalize(cross(dFdy(world), dFdx(world)));
+	vec3 face = cross(dFdy(world), dFdx(world));
+	face = dot(face, face) > 1e-20 ? normalize(face) : facing;  // a sliver has no face, and one such pixel would bloom
 	face *= face.y < 0. ? -1. : 1.;
 	float sheer = far_land ? 0. : smoothstep(.46, .66, 1. - face.y) * (1. - smoothstep(150., 270., away));
 	facing = normalize(mix(facing, face, sheer * .8));
@@ -207,7 +208,11 @@ void fragment() {
 	lay(colour, relief, NEEDLES, p * .46, vec3(1.02, .96, .9), map.b * .85 * needles + (n2 - .5) * .5, .22);
 	lay(colour, relief, MOSS, p * .5 + 7., mix(vec3(.95, 1., .8), vec3(1.25, 1.12, .75), n3) * tint_moss, map.b * live.r * 1.5 + (n1 - .5) * .8 + (n3 - .5) * .2, .16);
 
-	lay(colour, relief, layer_soil, p * .36, vec3(1.18, 1.05, .9) * earth, map.g + (n3 - .5) * .28 + (n2 - .5) * .2, .16);
+	// Trodden ground: turf wears thin and pale first, then breaks up into crumbs of soil.
+	float worn = map.g + (n2 - .5) * .34 * smoothstep(.0, .2, map.g) * smoothstep(1., .6, map.g);
+	colour *= mix(vec3(1.), vec3(1.2, 1.02, .74) * (.86 + .24 * n3), smoothstep(.04, .3, worn) * .8);
+	lay(colour, relief, layer_soil, p * .36, vec3(1.18, 1.05, .9) * earth * (.86 + .28 * n1), worn + (n3 - .5) * .42, .22);
+	lay(colour, relief, SCREE, p * .8, vec3(.92, .84, .74) * earth * tint_scree, (smoothstep(.2, .45, worn) - smoothstep(.5, .85, worn)) * smoothstep(.5, .75, n1 * .5 + n2 * .5) * .75 + (n3 - .5) * .5, .2);
 	lay(colour, relief, MUD, p * .3, vec3(1.06, .98, .9) * earth, live.a + (n2 - .5) * .5, .14);
 	// Open shores: sand from the low-water mark to where the first plants hold.
 	lay(colour, relief, layer_sand, p * .3, vec3(.96) * sand, (smoothstep(beach.y, beach.x, world.y + (n1 - .5) * 1.6) - .02) * smoothstep(.34, .16, steep) + (n3 - .5) * .1, .2);

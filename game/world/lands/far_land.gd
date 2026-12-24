@@ -58,6 +58,10 @@ func _ready() -> void:
 	add_child(weather)
 	weather.law = look.get("weather", {})
 	weather.setup(hours)
+	mist = RegionMist.new()
+	mist.name = "Air"
+	add_child(mist)
+	mist.setup(self)
 	weather.call_up("", true)  # the sky is as it should be from the first frame
 	memory = LandMemory.new()
 	memory.name = "Memory"

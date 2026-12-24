@@ -62,6 +62,10 @@ func _ready() -> void:
 	weather.name = "Weather"
 	add_child(weather)
 	weather.setup(hours)
+	mist = RegionMist.new()
+	mist.name = "Air"
+	add_child(mist)
+	mist.setup(self)
 	memory = RegionMemory.new()
 	memory.name = "Memory"
 	add_child(memory)

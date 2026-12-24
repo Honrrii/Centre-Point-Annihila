@@ -159,3 +159,4 @@ func _apply() -> void:
 	hours.rain = now.y
 	hours.murk = now.z
 	RenderingServer.global_shader_parameter_set("wet", wet)
+	RenderingServer.global_shader_parameter_set("breeze", Quality.motion * (1.0 + 0.8 * now.y + 0.25 * now.x))

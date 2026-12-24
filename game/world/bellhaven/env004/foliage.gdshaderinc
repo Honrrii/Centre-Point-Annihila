@@ -1,6 +1,8 @@
 // Shared by foliage.gdshader and region/meadow.gdshader.
 uniform sampler2D cards : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float wind = 1.0;
+/** 0 when the graphics setting holds everything still; over 1 in rain. */
+global uniform float breeze;
 /** Chimecup-style night glow is not used here; this warms leaves lit from behind. */
 uniform float translucency : hint_range(0.0, 1.0) = 0.55;
 /** Metres over which plants shrink away before their cell is culled. 0 = never. */
@@ -48,9 +50,10 @@ void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	// Gusts roll across the valley; leaves flutter on top of them.
 	float gust = field(world.xz * .07 - vec2(TIME * .55, TIME * .2));
-	float lean = (gust * gust * 1.5 + .18) * wind;
+	float blow = wind * breeze;
+	float lean = (gust * gust * 1.5 + .18) * blow;
 	float flutter = sin(TIME * (3.1 + UV2.y * 2.) + UV2.y * 40. + world.x * 1.7) * (.35 + gust);
-	vec3 push = vec3(lean * .24 + flutter * .055 * wind, -abs(flutter) * .02, lean * .1 + flutter * .04 * wind) * COLOR.a;
+	vec3 push = vec3(lean * .24 + flutter * .055 * blow, -abs(flutter) * .02, lean * .1 + flutter * .04 * blow) * COLOR.a;
 	VERTEX += (inverse(mat3(MODEL_MATRIX)) * push);
 	exposed = UV2.x;
 	plant_tint = COLOR.rgb * INSTANCE_CUSTOM.rgb * 2.;
