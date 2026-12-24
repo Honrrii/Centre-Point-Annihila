@@ -20,6 +20,8 @@ var _clock := 0.0
 
 func _ready() -> void:
 	super()
+	banked = 0.22  # its fire never went out
+	_power = banked
 	var s := model.skeleton
 	for i in SHARDS:
 		_shards.append(s.find_bone("shard%d" % i))

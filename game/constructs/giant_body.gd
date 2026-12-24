@@ -15,6 +15,7 @@ var legs: Array[GiantLeg] = []
 var state := AWAKE
 var _calm := 0.0
 var _slept_at := 0.0  # the way it lies, in the world
+var banked := 0.0    # the light that stays in it asleep
 var _power := 1.0
 var _shown_power := -1.0
 var _broken := -1.0
@@ -114,7 +115,7 @@ func _level(yaw: float) -> Basis:
 ## Light comes into it as it wakes, gathers before a blow, and leaks from it
 ## where it has been broken.
 func _glow(delta: float, busy: bool) -> void:
-	var want := {ASLEEP: 0.0, WAKING: 0.7, AWAKE: 1.0, SETTLING: 0.2}[state] as float
+	var want := {ASLEEP: banked, WAKING: 0.7, AWAKE: 1.0, SETTLING: 0.2}[state] as float
 	var f := foe()
 	if busy and f and f.fighter.state == Fighter.STRIKE and f.fighter.since < float(f.fighter.move.from):
 		want = 1.8
