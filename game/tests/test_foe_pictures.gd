@@ -1,11 +1,13 @@
 # xvfb-run godot --fixed-fps 12 --disable-vsync --script tests/run.gd -- foe_pictures <out_dir> <shot,..> [hour]
 # Pictures of hostile creatures where they live. shots: a den's id, "line:a,b"
-# is written line:a+b (kinds side by side in the glade), or fight:kind (a blow
-# exchanged). Needs a renderer. Not a pass/fail test.
+# is written line:a+b (kinds side by side in the glade), fight:kind (a blow
+# exchanged), or pose:kind:clip:seconds[:metres[:turn]] (with the traveler for
+# scale). LAND=sylvaris and so on for another land; AT=x,z moves the glade;
+# SIZE=1600 makes them wider. Needs a renderer. Not a pass/fail test.
 extends "res://tests/test_fight_scene.gd"
 
-const GLADE := Vector2(-430, 46)
-var region: GreaterBellhaven
+var GLADE := Vector2(-430, 46)
+var region: Land
 var camera := Camera3D.new()
 
 
@@ -15,8 +17,13 @@ func _ready() -> void:
 	out = args[1]
 	DirAccess.make_dir_recursive_absolute(out)
 	RenderingServer.render_loop_enabled = false
-	get_window().size = Vector2i(960, 540)
-	market = load("res://world/bellhaven/market.tscn").instantiate()
+	var wide := int(OS.get_environment("SIZE")) if OS.has_environment("SIZE") else 960
+	get_window().size = Vector2i(wide, wide * 9 / 16)
+	if OS.has_environment("AT"):
+		var at := OS.get_environment("AT").split_floats(",")
+		GLADE = Vector2(at[0], at[1])
+	var land := OS.get_environment("LAND")
+	market = load("res://world/lands/%s/%s.tscn" % [land, land] if land else "res://world/bellhaven/market.tscn").instantiate()
 	get_tree().root.add_child(market)
 	get_tree().current_scene = market
 	region = market.get_node("Region")
@@ -30,6 +37,7 @@ func _ready() -> void:
 		var parts := shot.split(":")
 		match parts[0]:
 			"line": await line(parts[1].split("+"))
+			"pose": await pose(parts)
 			"fight": await fight(StringName(parts[1]))
 			_: await den(shot)
 	get_tree().leave()
@@ -80,7 +88,7 @@ func line(kinds: PackedStringArray) -> void:
 
 func den(id: String) -> void:
 	market.hud.hide()
-	var row: Dictionary = Bestiary.dens().filter(func(d: Dictionary) -> bool: return d.id == id)[0]
+	var row: Dictionary = Bestiary.dens(region.id).filter(func(d: Dictionary) -> bool: return d.id == id)[0]
 	var c := Vector2(row.x, row.z)
 	var y := region.height(c.x, c.y)
 	var d: FoeDen = (market.get_node("Frontier") as Frontier).den(id)
@@ -130,3 +138,36 @@ func fight(id: StringName) -> void:
 	f.queue_free()
 	combat.calm()
 	await wait(0.2)
+
+
+func pose(parts: PackedStringArray) -> void:
+	market.hud.hide()
+	var id := StringName(parts[1])
+	var y := region.height(GLADE.x, GLADE.y)
+	var far := float(parts[4]) if parts.size() > 4 else 12.0
+	var turn := deg_to_rad(float(parts[5])) if parts.size() > 5 else 0.6
+	var tall: float = Bestiary.kind(id).height
+	var eye := Vector3(GLADE.x + sin(turn) * far, 0, GLADE.y + cos(turn) * far)
+	eye.y = maxf(region.height(eye.x, eye.z) + 1.7, y + tall * 0.25)
+	await stand(GLADE + Vector2(0, 2.5 + float(Bestiary.kind(id).radius) * 2.2), eye)
+	market.player.face_towards(Vector3(GLADE.x, y, GLADE.y))
+	market.player.combat.raise("longsword")
+	var f := Foe.make(id, "", 7)
+	f.region = region
+	f.position = Vector3(GLADE.x, y, GLADE.y)
+	market.add_child(f)
+	f.figure.rotation.y = PI
+	f.yaw = PI
+	f.set_physics_process(false)
+	f.figure.set_detail(0)
+	if f.figure is GiantBody and parts[2] != "sleep":
+		f.figure.state = GiantBody.AWAKE
+	f.figure.play(parts[2], 0.0)
+	look(eye, Vector3(GLADE.x, y + tall * 0.5, GLADE.y))
+	for i in int(float(parts[3]) * 60.0):
+		f.figure.show_motion(1.0 / 60.0, Vector3.ZERO, "fight", false, true, 1.0)
+		if i % 6 == 0:
+			await get_tree().physics_frame
+	await shoot("pose_%s_%s" % [id, parts[2]])
+	f.queue_free()
+	await wait(0.1)

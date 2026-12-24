@@ -99,7 +99,7 @@ func tend(eye: Vector3, delta: float, all := false) -> void:
 		var much := 1.0 - FoeMind.daylight()
 		CreatureModel.set_dark(much)
 		Swarm.set_dark(much)
-		hunters.assign(get_tree().get_nodes_in_group(Fighter.GROUP).filter(func(f: Node) -> bool: return f is Foe and Sides.hunts(f.kind.side, Sides.PREY)))
+		hunters.assign(get_tree().get_nodes_in_group(Fighter.GROUP).filter(func(f: Node) -> bool: return f is Foe and preys(f.kind)))
 		_pass_time()
 
 
@@ -155,9 +155,13 @@ func _pass_time() -> void:
 			lost(h.row.id, left[-1])
 
 
+static func preys(kind: Dictionary) -> bool:
+	return Sides.hunts(kind.side, Sides.PREY) and kind.temper.get("hunts", true)
+
+
 func _hunted_ground(h: Herd) -> bool:
 	for d: Dictionary in Bestiary.dens(region.id):
-		if d.who.any(func(k: StringName) -> bool: return Sides.hunts(Bestiary.kind(k).side, Sides.PREY)):
+		if d.who.any(func(k: StringName) -> bool: return preys(Bestiary.kind(k))):
 			if Vector2(d.x - h.row.x, d.z - h.row.z).length() < float(d.roam) + float(h.row.roam) + 45.0:
 				return true
 	return false

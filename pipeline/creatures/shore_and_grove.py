@@ -475,7 +475,7 @@ class BriarLurker(Sprawl):
     name = "briar_lurker"
     height = 1.5
     code = HORN
-    detail = (.028, 7000)
+    detail = (.028, 6000)
     spine = (("hips", "root", (0, .62, -.22)), ("spine", "hips", (0, .74, .02)), ("chest", "spine", (0, .84, .26)), ("head", "chest", (0, .98, .48)), ("jaw", "head", (0, .88, .52)), ("lure", "head", (0, 1.18, .40)), ("lure2", "lure", (0, 1.56, .62)))
     legs = (("a", "chest", (.24, .80, .32), (.72, 1.12, .60), (.66, .03, 1.02), 0.), ("m", "spine", (.28, .70, .0), (.86, .94, -.04), (1.02, .03, .02), .5), ("h", "hips", (.22, .58, -.26), (.66, .80, -.66), (.74, .03, -.98), 0.))
     walk_speed, run_speed, walk_s, run_s = .95, 4.3, 1.05, .46
@@ -515,22 +515,22 @@ class BriarLurker(Sprawl):
                 a = a0 + k * .62
                 pts.append(T((np.cos(a) * w, y + np.sin(a) * h, z)))
             for k in range(5):
-                b.tube(("hips", "hips", "spine", "chest", "head")[k], [pts[k], (pts[k] + pts[k + 1]) / 2 * (1.04, 1.01, 1), pts[k + 1]], [.034, .036, .032], 6, T(wood) * R.uniform(.8, 1.4), HORN, 0, knots=.12)
+                b.tube(("hips", "hips", "spine", "chest", "head")[k], [pts[k], (pts[k] + pts[k + 1]) / 2 * (1.04, 1.01, 1), pts[k + 1]], [.034, .036, .032], 5, T(wood) * R.uniform(.8, 1.4), HORN, 0, knots=.12)
         for n, _, a, k, f, _ in o.legs:
             for s, l in ((1, "l"), (-1, "r")):
                 q = T([s, 1, 1])
                 A, K, E = T(a) * q, T(k) * q, T(f) * q
                 for j in range(3):
                     d = T((np.cos(j * 2.1), .4 * np.sin(j * 2.1), np.sin(j * 2.1))) * .075
-                    b.tube(n + "_" + l, [A + d, (A + K) / 2 + d[[2, 1, 0]] * .9, K - d * .4], [.034, .030, .022], 6, T(wood) * R.uniform(.8, 1.4), HORN, 0, knots=.14)
-                    b.tube(n + "b_" + l, [K - d * .4, (K + E) / 2 + d * .45, E + d * .5 * (1, 0, 1)], [.026, .022, .006], 6, T(wood) * R.uniform(.7, 1.2), HORN, 0, knots=.14)
+                    b.tube(n + "_" + l, [A + d, (A + K) / 2 + d[[2, 1, 0]] * .9, K - d * .4], [.034, .030, .022], 5, T(wood) * R.uniform(.8, 1.4), HORN, 0, knots=.14)
+                    b.tube(n + "b_" + l, [K - d * .4, (K + E) / 2 + d * .45, E + d * .5 * (1, 0, 1)], [.026, .022, .006], 5, T(wood) * R.uniform(.7, 1.2), HORN, 0, knots=.14)
                     b.tube(n + "b_" + l, [E + d * .3, E + d * 2.2 * (1, 0, 1) - (0, .02, 0)], [.018, .003], 5, T(wood) * .8, HORN, 0, knots=.1)
                 for j in range(6):
                     u = R.random()
                     at = (A * (1 - u) + K * u) if j % 2 else (K * (1 - u * .7) + E * u * .7)
                     b.tube((n + "_" if j % 2 else n + "b_") + l, [at, at + unit(R.normal(size=3) + (s * .5, .5, 0)) * .16], [.022, .001], 5, (.52, .30, .22), HORN, 0, knots=0)
         # The bush on its back.
-        for bone, at, r, count in (("hips", (0, .78, -.36), .42, 96), ("spine", (0, .96, -.04), .50, 130), ("chest", (0, 1.06, .24), .42, 90)):
+        for bone, at, r, count in (("hips", (0, .78, -.36), .42, 60), ("spine", (0, .96, -.04), .50, 82), ("chest", (0, 1.06, .24), .42, 52)):
             for i in range(5):
                 d = unit(R.normal(size=3) * (1, .4, 1) + (0, .8, 0))
                 at0 = T(at) - (0, .16, 0)

@@ -109,7 +109,7 @@ const KINDS := {
 			{clip = "slam", time = 2.1, from = 1.10, to = 1.26, next = 1.8, damage = 24, poise = 55, arc = 180, at = Vector3.ZERO, wide = 2.2, far = 1.0, weight = 1.0, cool = 5.5, warn = 0.52, big = true, open = [1.26, 1.95]},
 		],
 		senses = {sight = 13.0, cone = 180.0, near = 4.0, hearing = 0.6, night = 0.8},
-		temper = {plan = "territorial", gap = Vector2(1.2, 2.5), warn = 0.44, enough = 99, keep = 1.6, flee = 0.2, leash = 20.0, threat = 6.0, ground = 10.0, close = 2.6},
+		temper = {plan = "territorial", hunts = false, gap = Vector2(1.2, 2.5), warn = 0.44, enough = 99, keep = 1.6, flee = 0.2, leash = 20.0, threat = 6.0, ground = 10.0, close = 2.6},
 	},
 }
 
