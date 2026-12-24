@@ -103,8 +103,10 @@ g.prop("signpost", -12, 176, 160)
 # --- The Moot: the ring of old trees that settle where roads may go ------------------------------------------
 for i in range(9):
     a = i * 2 * np.pi / 9 + .5
-    x, z = MOOT[0] + 33 * np.cos(a), MOOT[1] + 33 * np.sin(a)
-    if g.at(x, z, g.road_d) > 3.4:
+    # Each where the ground is most level: a giant doesn't stand on a cliff's edge.
+    steep, x, z = min((np.ptp([float(g.at(MOOT[0] + r * np.cos(b) + 4 * np.cos(t), MOOT[1] + r * np.sin(b) + 4 * np.sin(t))) for t in np.arange(8) * np.pi / 4]),
+                       MOOT[0] + r * np.cos(b), MOOT[1] + r * np.sin(b)) for r in (33, 30, 27, 36) for b in (a, a - .14, a + .14))
+    if g.at(x, z, g.road_d) > 3.4 and steep < 3.:
         g.upright(["sylva_elder", "sylva_elder", "sylva_elder_home"][i % 3], x, z, i * 71, 1.12, 13., .3)
 g.upright("sylva_elder_arch", MOOT[0], MOOT[1], 12, 1.0, 14., .2)
 for i in range(7):

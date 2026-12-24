@@ -99,6 +99,11 @@ done
 for land in aster_quay sylvaris varkhul; do
 	run "land_life_$land" 300 --headless --fixed-fps 60 --script tests/run.gd -- land_life "$land"
 done
+# The lands themselves: the chart, sailing, what is kept, the map, and the player
+# on foot from each landing to every place in it.
+for part in atlas voyage moment map edge stands walk_aster walk_sylvaris walk_varkhul; do
+	run "lands_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- lands "$part"
+done
 run assets 600 --headless --script tests/run.gd -- assets
 run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd
 

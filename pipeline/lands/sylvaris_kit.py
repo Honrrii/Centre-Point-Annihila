@@ -256,6 +256,8 @@ def ways():
                     p.beam((s * .98, -.1, z), (s * .98, .95, z), .1, tint=OLD_OAK)
                 p.tube([(s * .98, .9, -9), (s * .98, .72, -6), (s * .98, .9, -3), (s * .98, .72, 0), (s * .98, .9, 3), (s * .98, .72, 6), (s * .98, .9, 9)], .04, WEAVE, (.8, .7, .5), 4)
         p.solid((0, -1.0, 0), (2.4, 2.06, 20))
+        for s in (-1, 1):  # the ropes hold whoever leans on them
+            p.solid((s * 1.14, .45, 0), (.12, 1.1, 18.4))
     both("sylva_log", 1121, log)
 
     def arch(p):

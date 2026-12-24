@@ -46,12 +46,12 @@ func treasures() -> Array:
 ## Where ships put in: [x, z, turn in degrees; 0 looks north, 90 west], and the
 ## height if it is a pier's and not the ground's.
 func landing() -> Array:
-	return [5.0, 100.6, 90.0]
+	return [13.0, 98.0, 90.0, 0.95]
 
 
 ## Where the post stands that calls a ship.
 func harbor_at() -> Vector3:
-	return Vector3(4.6, 0.0, 102.6)
+	return Vector3(1.6, 0.0, 102.4)
 
 
 ## Puts the traveler where the ship put in.
@@ -135,6 +135,8 @@ func _living(key: String, x: float, z: float, smooth := true) -> float:
 func _keep_from_drowning(player: PlayerController) -> void:
 	var at := player.global_position
 	var over := water_over(at)
+	if player.is_on_floor() and at.y > height(at.x, at.z) + 0.6:
+		over = -INF  # on a bridge or a pier, whatever the river does beside it
 	if over < 0.25:
 		if player.is_on_floor():
 			_dry = at
