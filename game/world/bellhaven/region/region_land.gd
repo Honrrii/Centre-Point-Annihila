@@ -13,6 +13,11 @@ const REACH := [70.0, 160.0, 330.0]
 const FAR_STEP := 8
 const SOLID_REACH := 26.0
 
+## The graphics settings for land (quality.gd): how far its finest shape reaches,
+## and how far any but the coarsest does.
+static var detail := 1.0
+static var distance := 1.0
+
 var bank: RegionBank
 var heights_map: ImageTexture
 var normals_map: ImageTexture
@@ -27,6 +32,8 @@ var _grids := {}
 var _tiles := {}  # Vector2i -> MeshInstance3D
 var _blocks := {}
 var _eye := Vector3.INF
+var _reach := Vector3.ZERO
+var _beyond: ShaderMaterial
 var _core := PackedFloat32Array()
 
 
@@ -80,6 +87,13 @@ func _ground(far: bool) -> ShaderMaterial:
 		m.set_shader_parameter("far_area", Vector4(g.x - half, g.y - half, g.z * g.w + half * 2.0, g.z * g.w + half * 2.0))
 	for key: String in bank.look.get("ground", {}):
 		m.set_shader_parameter(key, bank.look.ground[key])
+	return m
+
+
+## The ground's own paint on rock pieces, which stand in it.
+func look_of_rock() -> ShaderMaterial:
+	var m := _ground(false)
+	m.shader = preload("res://world/bellhaven/region/rock.gdshader")
 	return m
 
 
@@ -193,16 +207,26 @@ static func _gap(eye: Vector3, corner: Vector3, side: float) -> float:
 	return sqrt(dx * dx + dz * dz)
 
 
+static func reaches() -> Vector3:
+	return Vector3(REACH[0] * detail, REACH[1] * maxf(detail, distance), REACH[2] * maxf(distance, detail))
+
+
 ## Picks each tile's detail for a viewer here. Cheap: runs when the eye has moved.
 func look_from(eye: Vector3, force := false) -> void:
-	if not force and eye.distance_squared_to(_eye) < 36.0:
+	var reach := reaches()
+	if reach != _reach:
+		_reach = reach
+		for m: ShaderMaterial in [ground, _beyond]:
+			if m:
+				m.set_shader_parameter("melt", reach)
+	elif not force and eye.distance_squared_to(_eye) < 36.0:
 		return
 	_eye = eye
 	drawn = 0
 	var coarse := {}
 	for key: Vector2i in _blocks:
 		var block: MeshInstance3D = _blocks[key]
-		block.visible = _gap(eye, block.position, TILE * BLOCK) > REACH[2]
+		block.visible = _gap(eye, block.position, TILE * BLOCK) > reach.z
 		coarse[key] = block.visible
 		drawn += int(block.visible)
 	for key: Vector2i in _tiles:
@@ -212,7 +236,7 @@ func look_from(eye: Vector3, force := false) -> void:
 			continue
 		drawn += 1
 		var gap := _gap(eye, tile.position, TILE)
-		var step: int = STEPS[0] if gap < REACH[0] else (STEPS[1] if gap < REACH[1] else STEPS[2])
+		var step: int = STEPS[0] if gap < reach.x else (STEPS[1] if gap < reach.y else STEPS[2])
 		if tile.get_meta("step") != step:
 			tile.set_meta("step", step)
 			tile.mesh = _grids[step]
@@ -298,6 +322,7 @@ func _far() -> void:
 			h[a + n + 1] = (h[a] + h[a + r]) * 0.5
 			h[a + n + 3] = (h[a + 2] + h[a + r + 2]) * 0.5
 	var look := _ground(true)
+	_beyond = look
 	var part := n / 2 / FAR_PARTS
 	for pz in FAR_PARTS:
 		for px in FAR_PARTS:

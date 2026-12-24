@@ -17,7 +17,7 @@ const NORTH_GATE := Vector2(-17.0, -9.0)
 const NORTH_PATH: Array[Vector2] = [Vector2(-15.5, -95), Vector2(-15.8, -106), Vector2(-13.5, -117), Vector2(-12, -126), Vector2(-12, -135)]
 const HAZE := 0.0006
 ## The ferry post on the quay, by the northern pier: x, z, turn in degrees.
-const HARBOR := Vector3(4.6, 102.6, 90.0)
+const HARBOR := Vector3(1.6, 102.4, 90.0)
 
 var people: RegionPeople
 var interiors: RegionInteriors
@@ -52,12 +52,20 @@ func _ready() -> void:
 	growth.name = "Growth"
 	add_child(growth)
 	growth.setup(bank, land)
+	rocks = RegionRocks.new()
+	rocks.name = "Rocks"
+	add_child(rocks)
+	rocks.setup(bank, land)
 	_boats()
 	_join_village()
 	weather = RegionWeather.new()
 	weather.name = "Weather"
 	add_child(weather)
 	weather.setup(hours)
+	mist = RegionMist.new()
+	mist.name = "Air"
+	add_child(mist)
+	mist.setup(self)
 	memory = RegionMemory.new()
 	memory.name = "Memory"
 	add_child(memory)
@@ -96,6 +104,7 @@ func _ready() -> void:
 	hours.haze = HAZE
 	World.arrive(id)
 	add_child(Harbor.new(self, HARBOR))
+	level.hud.add_child(WorldMap.new(self))
 	settle(level.player.global_position)
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	Perf.record_load("Greater Bellhaven built", build_ms)
@@ -112,6 +121,8 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 	interiors.tend(at, true)
 	growth.tend(eye, true)
 	growth.firm(at)
+	rocks.tend(at, true)
+	mist.follow(eye)
 	people.gather(eye, true)
 	hours.roofed = 0.0 if places.inside_of.is_empty() else 1.0
 	_light(eye)
@@ -307,4 +318,5 @@ func _physics_process(_delta: float) -> void:
 		return
 	land.firm(at)
 	growth.firm(at)
+	rocks.tend(at)
 	_keep_from_drowning(player)

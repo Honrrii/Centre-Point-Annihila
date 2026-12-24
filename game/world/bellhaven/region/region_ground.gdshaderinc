@@ -25,7 +25,7 @@ uniform vec2 beach = vec2(-900., -899.);
 /** Metres up where bare stone begins, and where snow does. */
 uniform float bare_from = 56.;
 uniform float snow_from = 104.;
-/** How far paving keeps bare rock off itself where the whole land is bare. */
+/** 1 where the whole land is bare: rock also lies open on level ground, and paving keeps it off itself. */
 uniform float paved = 0.;
 uniform vec3 paving = vec3(1.);
 /** Moss on the ledges of bare rock. */
@@ -50,6 +50,8 @@ uniform bool packed_normals = false;
 uniform bool far_mapped = true;
 
 const float FLAG = 17., FURROW = 22., MOSS = 24., SCREE = 25., MUD = 26., HEATH = 28., CLOVER = 29., NEEDLES = 31.;
+
+#include "turf.gdshaderinc"
 
 #ifndef ROCK_PIECE
 float raised(ivec2 at) {
@@ -128,6 +130,16 @@ void face_of_rock(inout vec3 stone, inout vec3 bump, vec2 q, float k, float near
 	vec2 u = q * vec2(.125, .15);
 	vec3 fine = textureGrad(surface_colour, vec3(u, layer_rock), dFdx(u), dFdy(u)).rgb;
 	vec3 fine_bump = textureGrad(surface_relief, vec3(u, layer_rock), dFdx(u), dFdy(u)).rgb;
+	// Within a few steps, the grain of the stone itself.
+	vec2 grain = abs(dFdx(q)) + abs(dFdy(q));
+	float tight = 1. - smoothstep(.006, .022, max(grain.x, grain.y));
+	if (tight > .01) {
+		vec2 v = mat2(vec2(.8, .6), vec2(-.6, .8)) * q * .61;
+		vec3 speck = textureGrad(surface_colour, vec3(v, layer_rock), dFdx(v), dFdy(v)).rgb;
+		vec3 speck_bump = textureGrad(surface_relief, vec3(v, layer_rock), dFdx(v), dFdy(v)).rgb;
+		fine *= mix(1., .35 + 2.1 * dot(speck, vec3(.33)) / max(dot(fine, vec3(.33)) + .12, .1) * .55, tight * .75);
+		fine_bump = mix(fine_bump, vec3((fine_bump.rg + speck_bump.rg) * .5, fine_bump.b * .5 + speck_bump.b * .5), tight * .8);
+	}
 	stone += k * mix(broad, fine * (.38 + broad * 1.7), near * .8);
 	bump += k * mix(broad_bump, vec3((fine_bump.rg + broad_bump.rg) * .5, fine_bump.b * .6 + broad_bump.b * .4), near);
 }
@@ -155,7 +167,8 @@ void fragment() {
 	vec3 facing = lie.xyz;
 	// A sheer drop spans one metre of the map: there the face itself says how
 	// steep it is, or turf and snow would hang down it in teeth.
-	vec3 face = normalize(cross(dFdy(world), dFdx(world)));
+	vec3 face = cross(dFdy(world), dFdx(world));
+	face = dot(face, face) > 1e-20 ? normalize(face) : facing;  // a sliver has no face, and one such pixel would bloom
 	face *= face.y < 0. ? -1. : 1.;
 	float sheer = far_land ? 0. : smoothstep(.46, .66, 1. - face.y) * (1. - smoothstep(150., 270., away));
 	facing = normalize(mix(facing, face, sheer * .8));
@@ -175,9 +188,7 @@ void fragment() {
 	vec3 relief = texture(surface_relief, vec3(uv, layer_grass)).rgb;
 	vec3 wide = texture(surface_colour, vec3(mat2(vec2(.8, .6), vec2(-.6, .8)) * p * .11, layer_grass)).rgb;
 	colour = mix(wide, colour, .35 + .4 * close);
-	vec3 mood = mix(vec3(.80, .98, .62), vec3(1.42, 1.18, .60), smoothstep(.35, .85, n1 * .7 + n2 * .3));
-	mood = mix(mood, vec3(.62, .84, .60), smoothstep(.62, .3, n2) * .55);
-	mood = mix(mood, mood * mix(vec3(.80, .93, .86), vec3(1.16, 1.06, .82), country), .8 * smoothstep(0., .1, live.r + live.b));
+	vec3 mood = turf_mood(n1, n2, country, live.r + live.b);
 	colour *= mood * (.82 + .36 * n3) * tint_grass;
 
 	colour = mix(colour, turf.rgb * (.35 + 1.6 * dot(colour, vec3(.33))) * (.8 + .4 * n2), turf.a);
@@ -197,7 +208,11 @@ void fragment() {
 	lay(colour, relief, NEEDLES, p * .46, vec3(1.02, .96, .9), map.b * .85 * needles + (n2 - .5) * .5, .22);
 	lay(colour, relief, MOSS, p * .5 + 7., mix(vec3(.95, 1., .8), vec3(1.25, 1.12, .75), n3) * tint_moss, map.b * live.r * 1.5 + (n1 - .5) * .8 + (n3 - .5) * .2, .16);
 
-	lay(colour, relief, layer_soil, p * .36, vec3(1.18, 1.05, .9) * earth, map.g + (n3 - .5) * .28 + (n2 - .5) * .2, .16);
+	// Trodden ground: turf wears thin and pale first, then breaks up into crumbs of soil.
+	float worn = map.g + (n2 - .5) * .34 * smoothstep(.0, .2, map.g) * smoothstep(1., .6, map.g);
+	colour *= mix(vec3(1.), vec3(1.2, 1.02, .74) * (.86 + .24 * n3), smoothstep(.04, .3, worn) * .8);
+	lay(colour, relief, layer_soil, p * .36, vec3(1.18, 1.05, .9) * earth * (.86 + .28 * n1), worn + (n3 - .5) * .42, .22);
+	lay(colour, relief, SCREE, p * .8, vec3(.92, .84, .74) * earth * tint_scree, (smoothstep(.2, .45, worn) - smoothstep(.5, .85, worn)) * smoothstep(.5, .75, n1 * .5 + n2 * .5) * .75 + (n3 - .5) * .5, .2);
 	lay(colour, relief, MUD, p * .3, vec3(1.06, .98, .9) * earth, live.a + (n2 - .5) * .5, .14);
 	// Open shores: sand from the low-water mark to where the first plants hold.
 	lay(colour, relief, layer_sand, p * .3, vec3(.96) * sand, (smoothstep(beach.y, beach.x, world.y + (n1 - .5) * 1.6) - .02) * smoothstep(.34, .16, steep) + (n3 - .5) * .1, .2);
@@ -210,7 +225,7 @@ void fragment() {
 	lay(colour, relief, COBBLE, p * .47, mix(vec3(.62, .57, .52), vec3(.86, .78, .66), n2) * (.9 + .2 * n1) * paving, map.r + (n3 - .5) * .12, .08);
 
 	// Bare rock where it is steep or high, with its own rubble round it.
-	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .12) + smoothstep(bare_from, bare_from + 44., world.y + 40. * (n1 - .5) + 30. * (country - .5)) * smoothstep(.02, .14, steep + (n2 - .5) * .06);
+	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .12) + smoothstep(bare_from, bare_from + 44., world.y + 40. * (n1 - .5) + 30. * (country - .5)) * mix(smoothstep(.02, .14, steep + (n2 - .5) * .06), 1., paved);
 	bare *= 1. - paved * smoothstep(.4, .7, max(max(more.r, map.r), map.g * .8));
 	float loose = max(live.g, smoothstep(.10, .22, steep + (n2 - .5) * .1) * smoothstep(.0, .5, live.g + live.b * .4 + (n1 - .4)) * .8);
 	lay(colour, relief, SCREE, p * .4, mix(vec3(.8, .78, .78), vec3(1.05, .98, .88), n1) * tint_scree, loose * (1. - max(map.r, more.r)) + (n3 - .5) * .35, .2);

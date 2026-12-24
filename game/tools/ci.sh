@@ -61,6 +61,14 @@ run serpent 300 --headless --fixed-fps 60 --script tests/run.gd -- serpent
 for part in residents talk shops weather saving doors south north city water rivers land giant grounded steady; do
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
 done
+# The Living Landscape: solid ground as drawn, rock and wood in their places, the wild
+# paths under feet of every size, and settings that each work alone.
+for part in ground rocks woods air settings; do
+	run "landscape_$part" 400 --headless --fixed-fps 60 --script tests/run.gd -- landscape "$part"
+done
+for body in dwarf strixis lamia bear; do
+	TRAVELER=$body run "landscape_paths_$body" 400 --headless --fixed-fps 60 --script tests/run.gd -- landscape paths
+done
 # Every door and room: the rules, what is remembered, and a walk through each.
 for part in census rules keep handle folk walks_wf walks_aq walks_up walks_fm walks_ov; do
 	run "interiors_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- interiors "$part"
@@ -100,6 +108,11 @@ done
 # What lives in the lands across the sea has ground that suits it.
 for land in aster_quay sylvaris varkhul; do
 	run "land_life_$land" 300 --headless --fixed-fps 60 --script tests/run.gd -- land_life "$land"
+done
+# The lands themselves: the chart, sailing, what is kept, the map, and the player
+# on foot from each landing to every place in it.
+for part in atlas voyage moment map edge stands folk walk_aster walk_sylvaris walk_varkhul; do
+	run "lands_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- lands "$part"
 done
 run assets 600 --headless --script tests/run.gd -- assets
 run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd

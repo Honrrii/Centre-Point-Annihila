@@ -51,7 +51,7 @@ ROADS = [
     ("quarter_to_farms", 1.7, "soil", [(-160, 112), (-170, 144), (-196, 182), (-226, 226), (-262, 270)]),
     ("north_road", 2.6, "soil", [(-12, -134), (-14, -152), (-34, -166), (-62, -176), (-72, -192), (-56, -206), (-28, -212), (-22, -228), (-36, -246), (-40, -276)]),
     ("wilds_east", 1.5, "soil", [(-72, -192), (-94, -190), (-128, -176), (-168, -164), (-214, -160), (-262, -160), (-316, -168)]),
-    ("wilds_ruins", 1.3, "soil", [(-262, -160), (-268, -120), (-282, -84), (-304, -52), (-318, -24)]),
+    ("wilds_ruins", 1.3, "soil", [(-262, -160), (-268, -120), (-282, -84), (-296, -60), (-299, -46), (-308, -36), (-318, -24)]),
     ("giants_path", 1.4, "soil", [(-318, -24), (-352, 10), (-396, 44), (-440, 66)]),
     ("wilds_cave", 1.2, "soil", [(-316, -168), (-366, -178), (-410, -186), (-446, -178), (-470, -158)]),
     ("wilds_south", 1.4, "soil", [(-318, -24), (-292, 16), (-256, 44), (-226, 70), (-208, 88), (-188, 92)]),
@@ -120,8 +120,8 @@ GLADE = (-430, 46, 24, 20)
 # the last lets the ranger's lodge down to the path.
 CLEARINGS = [(-430, 46, 24, 27.0), (-462, 82, 12), (-470, -110, 12), (-330, -40, 12), (-240, 20, 12), (-264, -182, 24, 35.0)]
 
-# Level floors for camps: x, z, radius, flat to about 0.4 m. Those who live there are in game/foes.
-CAMPS = [(-442, -4, 19), (-289, 6, 12), (-414, 70, 11)]
+# Level floors for camps and for constructs that keep a round: x, z, radius, flat to about 0.4 m.
+CAMPS = [(-442, -4, 19), (-289, 6, 12), (-414, 70, 11), (-317, -26, 8), (-258, -15, 9)]
 
 # --- Buildings: (piece, x, z, yaw degrees). Fronts face +z (south) before turning.
 # A piece name ending in _o opens: its door stands open and it has rooms inside.
@@ -206,7 +206,7 @@ PIECES = [
     ("cargo_a", -15, 149.6, 80), ("cargo_b", -23.5, 137, 90), ("rope_spool", -3, 146, 0), ("rope_spool", -9.5, 86, 0), ("cart", -23.6, 99, 5), ("cart", -14, 88, 100),
     ("signpost", -23.8, 69.5, 20), ("signpost", -69.5, 82, 60), ("signpost", -118, 66, 0), ("signpost", -156, 302, 30), ("signpost", -68.5, -189, 0),
     ("signpost", -265.2, -156, 60), ("signpost", -313.2, -21, 100), ("signpost", -46, -272, 0),
-    ("well", -66, 66, 0), ("well", -150, 116, 0), ("well", -224, 284, 0), ("bench_broad", -66, 70.6, 0),
+    ("well", -66, 66, 0), ("well", -150, 116, 0), ("well", -224, 284, 0), ("bench_broad", -69, 74, 0),
     ("bench_broad", 5.6, 111, 90), ("bench_broad", 6.2, 123, 90), ("bench_broad", 5, 130, 90), ("bench_broad", -143, 72, -90), ("bench_broad", -161, 72, 90),
     # Farms
     ("trough", -372, 376, 20), ("trough", -334, 312, 0), ("beehives", -270, 396, 6), ("beehives", -206, 398, 186), ("haystack", -262, 318, 0), ("haystack", -257, 314, 0),

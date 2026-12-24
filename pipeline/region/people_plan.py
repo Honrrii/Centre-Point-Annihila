@@ -99,6 +99,10 @@ def walkable():
         mid = y - lz * math.tan(t)
         near = (abs(lx) < w / 2 + REACH) & (abs(lz) < d / 2 * math.cos(t) + REACH)
         shut[s] |= near & (mid + h / 2 > floor[s] + .5) & (mid - h / 2 < floor[s] + 1.9)
+    for x, z, hw, hd, a in json.load(open(os.path.join(WORK, "places.json"))).get("rock_boxes", []):
+        got = patch(x, z, hw * 2, hd * 2, math.degrees(a), REACH)
+        if got:
+            shut[got[0]] |= (abs(got[1]) < hw + REACH) & (abs(got[2]) < hd + REACH) & ~built[got[0]]
     shut |= ~built & ((slope > .75) | (land < plan.WATER - .02))
     c = plan.CORE                                          # the village keeps to itself
     xs, zs = X0 + (np.arange(W) + .5) * CELL, Z0 + (np.arange(D) + .5) * CELL

@@ -9,7 +9,7 @@ uniform vec4 map_area = vec4(0., 0., 1., 1.);
 uniform float tide = -.35;
 /** Core land is planted by env004: x, z, width, depth. */
 uniform vec4 core = vec4(0.);
-/** 0 short grass, 1 tall grass, 2 clover, 3-5 flowers, 6 ferns, 7 fallen leaves, 8 crops. */
+/** 0 short grass, 1 tall grass, 2 clover, 3-5 flowers, 6 ferns, 7 fallen leaves, 8 crops, 9 the sward itself. */
 uniform int habit = 0;
 
 vec2 land_uv(vec2 p) {
@@ -40,6 +40,7 @@ float thrives(vec2 p, float y) {
 	else if (habit == 1) want = smoothstep(.34, .62, patch * .7 + small * .3) * (1. - .75 * woods);
 	else if (habit == 2) want = smoothstep(.5, .7, patch) * (1. - woods);
 	else if (habit < 6) want = smoothstep(.52, .74, patch * .75 + small * .25) * (1. - .85 * woods);
+	else if (habit == 9) want = (1. - .7 * woods) * (.55 + .45 * smoothstep(.3, .5, patch * .5 + small * .5));
 	else if (habit == 6) want = woods * smoothstep(.35, .7, patch);
 	else want = smoothstep(.3, .8, woods);
 	return step(chance, room * want) * (.75 + .5 * hash(p * 1.9 + 4.));

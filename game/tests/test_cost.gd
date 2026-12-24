@@ -1,4 +1,4 @@
-# godot --headless --fixed-fps 60 --script tests/run.gd -- cost [label]
+# godot --headless --fixed-fps 60 --script tests/run.gd -- cost [land]
 # What a frame costs the processor, without any drawing, at places all over the
 # region. Without --fixed-fps an idle limiter hides everything. For comparing two versions on one computer, one after the other; the
 # numbers mean nothing by themselves. Not a pass/fail test, and no substitute for
@@ -7,17 +7,25 @@ extends Node
 
 const PLACES := {"market": Vector2(0, 8), "waterfront": Vector2(-19, 112), "artisan quarter": Vector2(-150, 72), "farmland": Vector2(-160, 306),
 	"edge of the wilds": Vector2(-226, 70), "far ruin": Vector2(-430, 36), "stag wood": Vector2(-384, -222), "upper bellhaven": Vector2(-60, -470)}
+const FAR := {
+	"aster_quay": {"landing": Vector2(-24, 58), "the square": Vector2(0, -50), "headland": Vector2(236, -14)},
+	"sylvaris": {"landing": Vector2(-6, 206), "the moot": Vector2(-46, 30), "the grown homes": Vector2(110, 84)},
+	"varkhul": {"landing": Vector2(-226, 20), "ring of cinders": Vector2(120, -80), "the court": Vector2(226, 100)},
+}
 const FRAMES := 900
 
 
 func _ready() -> void:
-	var market: Level = load("res://world/bellhaven/market.tscn").instantiate()
+	var args := OS.get_cmdline_user_args()
+	var land := args[1] if args.size() > 1 and FAR.has(args[1]) else ""
+	var places: Dictionary = FAR[land] if land else PLACES
+	var market: Level = load("res://world/lands/%s/%s.tscn" % [land, land] if land else "res://world/bellhaven/market.tscn").instantiate()
 	get_tree().root.add_child(market)
 	get_tree().current_scene = market
 	var region: Node3D = market.get_node("Region")
 	Game.minutes = 11.0 * 60.0
-	for place: String in PLACES:
-		var at: Vector2 = PLACES[place]
+	for place: String in places:
+		var at: Vector2 = places[place]
 		var spot := Vector3(at.x, region.height(at.x, at.y) + 0.1, at.y)
 		region.settle(spot)
 		market.player.global_position = spot
