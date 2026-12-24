@@ -86,6 +86,9 @@ done
 for part in rows senses fight_people fight_dead fight_rest record world defeat; do
 	run "foes_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- foes "$part"
 done
+for part in ground life; do
+	run "camps_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- camps "$part"
+done
 for part in records pack loot trade wield shots panels finds loop; do
 	run "armory_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- armory "$part"
 done
