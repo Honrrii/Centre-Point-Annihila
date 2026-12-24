@@ -9,6 +9,11 @@ const SHOWN := ["decay", "flesh_tint", "socket_light", "undead_course", "marks_o
 var failures := 0
 
 
+## A people approved in name only, as the lamia was until she had a body.
+func unmade() -> void:
+	SpeciesLibrary._known["unmade"] = SpeciesDefinition.new("unmade", {name = "Unmade", status = "approved", models = {}, controls = {}, presets = [], ancestries = [], needs = ["Its own model."]})
+
+
 func check(ok: bool, what: String) -> void:
 	if ok:
 		print("  ok   ", what)
@@ -97,9 +102,10 @@ func record() -> void:
 	a.edits.erase("hair_light")
 	check(a.value("hair_light") == "#f0ece4", "and the ancestry shows again without it")
 	check(before == LookRecipe.from(human).colors, "making a recipe changes nothing")
-	var lamia := SpeciesLibrary.species("lamia")
-	check(not lamia.is_playable() and not lamia.missing().is_empty(), "lamia is registered, unavailable, and says why")
-	check(Traveler.begin(CharacterLook.of("lamia")) == ERR_UNAVAILABLE and Traveler.look == null, "an unavailable people can't be confirmed")
+	unmade()
+	var nobody := SpeciesLibrary.species("unmade")
+	check(not nobody.is_playable() and not nobody.missing().is_empty(), "a people without a body is registered, unavailable, and says why")
+	check(Traveler.begin(CharacterLook.of("unmade")) == ERR_UNAVAILABLE and Traveler.look == null, "an unavailable people can't be confirmed")
 	LookShelf.folder = FOLDER + "looks/"
 	check(LookShelf.keep("My: look/1", human) == OK, "an appearance is saved")
 	var taken := LookShelf.take(LookShelf.titles()[0], notes)
@@ -228,8 +234,9 @@ func screen() -> void:
 				if c._rows.is_empty():
 					lost.append("%s/%s/%s" % [id, page, t.text])
 	check(lost.is_empty(), "every page of every people has something on it %s" % str(lost))
-	c.choose_species("lamia")
-	check(c.look.species != "lamia", "a people without a body can't be chosen")
+	unmade()
+	c.choose_species("unmade")
+	check(c.look.species != "unmade", "a people without a body can't be chosen")
 
 	print("Undo, redo, reset and chance")
 	c.choose_species("human")

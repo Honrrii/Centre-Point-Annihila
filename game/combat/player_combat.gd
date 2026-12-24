@@ -37,6 +37,12 @@ var weapon := "fists"
 ## The very thing in hand, a uid of Belongings; empty for bare hands or a plain
 ## weapon that belongs to nobody (tests, scripted moments).
 var holding := ""
+## A practice weapon from a yard's rack, and a board with it: nobody's, never
+## wears, needs no arrows, and goes back on the way out.
+var lent := &""
+var lent_board := &""
+## Those whose blows a shield has stopped since the last quiet moment.
+var _held_off := {}
 var _unhurt := 0.0
 var _trail_on := false
 
@@ -160,6 +166,9 @@ func reach_for(place: int) -> void:
 func wield(uid: String) -> bool:
 	if fighter.busy() or not player.is_on_floor():
 		return false
+	var was_lent := lent != &""
+	lent = &""
+	lent_board = &""
 	var id := Belongings.id_of(uid)
 	if id == &"":
 		uid = ""
@@ -169,7 +178,7 @@ func wield(uid: String) -> bool:
 	elif Arsenal.refusal(id) != "":
 		Game.say(Arsenal.refusal(id), 5.0)
 		return false
-	var anew := uid != holding
+	var anew := uid != holding or was_lent
 	holding = uid
 	raise(Arsenal.item(id).family if uid else "fists", anew)
 	return true
@@ -177,20 +186,57 @@ func wield(uid: String) -> bool:
 
 ## The shield on the arm, if the weapon leaves a hand for it.
 func shield() -> StringName:
+	if lent:
+		return lent_board if weapon in Moves.ONE_HANDED else &""
 	var id := Belongings.id_of(Belongings.shield)
 	if id == &"" or not weapon in Moves.ONE_HANDED or holding == "" or Belongings.is_broken(Belongings.shield) or Arsenal.refusal(id) != "":
 		return &""
 	return id
 
 
+## What is in the hand, whosever it is.
+func item() -> StringName:
+	return lent if lent else Belongings.id_of(holding)
+
+
+## Takes a practice weapon off a rack. A shield comes with a short sword.
+func borrow(id: StringName) -> bool:
+	if fighter.busy() or not player.is_on_floor() or opponent:
+		return false
+	if id != &"" and not player.avatar.can_hold_weapons():
+		Game.say("This body has no hands for a weapon yet.")
+		return false
+	var board := id if Arsenal.is_shield(id) else &""
+	lent = &"watch_shortsword" if board else id
+	lent_board = board
+	holding = ""
+	raise(Arsenal.item(lent).family, true)
+	return true
+
+
+func give_back() -> bool:
+	if lent == &"" or fighter.busy() or not player.is_on_floor():
+		return false
+	var up := raised()
+	wield("")
+	if not up:
+		lower()
+	return true
+
+
+## Has a shield on the arm stopped a blow of this one's?
+func held_off(who: Node3D) -> bool:
+	return _held_off.has(who.get_instance_id())
+
+
 ## What the thing in hand does to the moves: worked out afresh before each blow,
 ## because the hour matters to some of them.
 func _heft() -> void:
-	var id := Belongings.id_of(holding)
+	var id := item()
 	if id == &"" or Arsenal.item(id).family != weapon:
 		fighter.arm = {}
 		return
-	fighter.arm = Arsenal.arm_of(id, Belongings.wear_of(holding), shield(), Belongings.wear_of(Belongings.shield), Progress.points_in(&"shield"))
+	fighter.arm = Arsenal.arm_of(id, Belongings.wear_of(holding), shield(), 0.0 if lent else Belongings.wear_of(Belongings.shield), Progress.mastery_level(&"shield"))
 	var hour := fmod(Game.minutes / 60.0, 24.0)
 	var day := hour >= 6.0 and hour < 19.0
 	if (fighter.arm.gift == "day" and day) or (fighter.arm.gift == "night" and not day):
@@ -216,7 +262,7 @@ var _let_go := false
 
 func _dress() -> void:
 	_shown_shield = shield()
-	player.avatar.arm(weapon, Belongings.id_of(holding), _shown_shield)
+	player.avatar.arm(weapon, item(), _shown_shield)
 
 
 ## Raises a family of weapons: the one in hand, or the first of that kind on the
@@ -229,7 +275,10 @@ func raise(id := "", anew := false) -> void:
 	if id != "fists" and not player.avatar.can_hold_weapons():
 		Game.say("This body has no hands for a weapon yet.")
 		id = "fists"
-	if id == "fists":
+	if lent and Arsenal.item(lent).family != id:
+		lent = &""
+		lent_board = &""
+	if id == "fists" or lent:
 		holding = ""
 	elif Arsenal.item(Belongings.id_of(holding)).get("family", "") != id:
 		holding = ""
@@ -263,6 +312,9 @@ func lower() -> void:
 ## Ends everything at once, for resets and jumps.
 func calm() -> void:
 	opponent = null
+	lent = &""
+	lent_board = &""
+	_held_off.clear()
 	set_slow(false)
 	fighter.state = Fighter.READY
 	fighter.drive = Vector3.ZERO
@@ -362,7 +414,7 @@ var _settling := 0.0
 func _process(_delta: float) -> void:
 	var swinging := fighter.state == Fighter.STRIKE and fighter.since > float(fighter.move.from) - 0.08 and fighter.since < float(fighter.move.to) + 0.06
 	if swinging:
-		effects.trail(player.avatar.held(), weapon, Belongings.id_of(holding))
+		effects.trail(player.avatar.held(), weapon, item())
 	if weapon == "bow" and raised():
 		player.avatar.arms().bend(fighter)
 	if _let_go and not fighter.busy():
@@ -397,7 +449,7 @@ func _look_for_target() -> void:
 		var off := absf(angle_difference(view, _yaw_to(t.global_position)))
 		if far > (LOOK_FAR if far_look else LOOK) or (far_look and far > LOOK and off > LOOK_FAR_ANGLE):
 			continue
-		var score := far + off * (12.0 if far_look else 1.5) + (9.0 if t.blow_side() == Sides.PREY else 0.0)  # nobody turns to a hare in a fight
+		var score := far + off * (12.0 if far_look else 1.5) + (9.0 if t.blow_side() in [Sides.PREY, Sides.NEUTRAL] else 0.0)  # nobody turns to a hare in a fight
 		if score < best:
 			best = score
 			target = t
@@ -454,9 +506,13 @@ func _on_struck(t: Node3D, result: String, at: Vector3, move: Dictionary) -> voi
 	struck.emit(t, result, move)
 
 
-func _on_hurt(result: String, _by: Node3D, _amount: float) -> void:
+func _on_hurt(result: String, by: Node3D, _amount: float) -> void:
+	if _unhurt > 60.0:
+		_held_off.clear()
 	_unhurt = 0.0
-	if result != "hit":
+	if result != "hit" and shield() and by:
+		_held_off[by.get_instance_id()] = _held_off.get(by.get_instance_id(), 0) + 1
+	if result != "hit" and not lent:
 		Belongings.wear_down(Belongings.shield if shield() else holding, 0.0 if result == "parried" else 1.0)
 		turned_aside.emit(result)
 

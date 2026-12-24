@@ -10,6 +10,8 @@ uniform sampler2DArray surface_relief : filter_linear_mipmap_anisotropic, repeat
 uniform float glow : hint_range(0.0, 1.0) = 0.0;
 /** What a room's windows look out on (kind 5). hours.gd drives it. */
 uniform vec3 outside = vec3(1.);
+/** A land whose loose rock is another colour. */
+uniform vec3 stain = vec3(1.);
 uniform float moss : hint_range(0.0, 1.0) = 0.8;
 /** 0 dry, 1 soaked: set by the weather. Rooms (moss 0) stay dry. */
 global uniform float wet;
@@ -67,7 +69,7 @@ void fragment() {
 	// Walls face sideways, so large variation is read on the wall's own plane.
 	vec2 plane = abs(world_normal.y) > .7 ? world.xz : vec2(world.x + world.z, world.y);
 	float broad = field(plane * .55 + 7.) * .65 + field(plane * 1.9) * .35;
-	colour *= tint.rgb * 1.25;
+	colour *= tint.rgb * stain * 1.25;
 	if (layer == 1 || layer == 4) colour *= wall_wash;
 	else if (layer == 3 || layer == 5 || layer == 19 || layer == 20) colour *= roof_wash;
 	colour *= .84 + .32 * broad;

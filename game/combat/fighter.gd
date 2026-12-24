@@ -42,6 +42,12 @@ var weapon := "fists"
 ## damage, speed, reach, stamina, poise, guard. Anything left out is 1. It may
 ## also bring its own `kind` of harm (see Arsenal.arm_of).
 var arm := {}
+## What the traveler's weapons have done to this one: family -> harm, and the
+## family of the last. Weapon mastery is worked out from it when it falls.
+var taken := {}
+var last_family := ""
+## The traveler, once one of their blows has told.
+var traveler: PlayerController
 ## Moves of a body that does not fight with a weapon from Moves, in the same
 ## shape: {reach, guard, guard_cost, kind, light = [...], heavy = {...}}.
 var moveset := {}
@@ -129,7 +135,31 @@ func tempo() -> float:
 	return pace * float(arm.get("speed", 1.0)) if state == STRIKE else 1.0
 
 
+func harm_done() -> Dictionary:
+	return {"last": last_family, "shares": taken.duplicate()} if last_family else {}
+
+
+## Whether the traveler did at least `share` of the harm this body can take.
+func mostly_travelers(share: float) -> bool:
+	var sum := 0.0
+	for family: String in taken:
+		sum += taken[family]
+	return is_instance_valid(traveler) and sum >= health_most * share
+
+
+## The family is the blow's own, so an arrow still counts as the bow's after the
+## archer has drawn a knife.
+func _note(blow: Dictionary, amount: float) -> void:
+	if amount > 0.0 and blow.get("by") is PlayerController:
+		last_family = blow.weapon
+		traveler = blow.by
+		taken[last_family] = taken.get(last_family, 0.0) + minf(amount, health)
+
+
 func fill() -> void:
+	taken.clear()
+	last_family = ""
+	traveler = null
 	health = health_most
 	stamina = stamina_most
 	poise = poise_most
@@ -411,6 +441,7 @@ func suffer(blow: Dictionary) -> String:
 		_spend(amount * rule.guard_cost * 1.6)
 		amount *= 1.0 - held
 		_push = way * (2.6 if blow.heavy else 1.5)
+		_note(blow, amount)
 		if stamina <= 0.0:
 			_lose(amount, blow.by, way)
 			if state != DOWN:
@@ -423,6 +454,7 @@ func suffer(blow: Dictionary) -> String:
 			_begin(BLOCK, "block", 0.03)
 		hurt.emit("blocked", blow.by, amount)
 		return "blocked"
+	_note(blow, amount)
 	_lose(amount, blow.by, way)
 	_hold = 0.045
 	if state != DOWN:

@@ -15,7 +15,7 @@ func den(shot: String) -> void:
 	if h:
 		await herd(h, far if far > 0.0 else 9.0)
 		return
-	var g := region.colossus.giant(parts[0])
+	var g: WildGiant = region.colossus.giant(parts[0])
 	if g:
 		await giant(g, far if far > 0.0 else 19.0)
 		return
@@ -66,7 +66,7 @@ func giant(g: WildGiant, far: float) -> void:
 		var eye := at + Vector3(sin(turn) * far, 0, cos(turn) * far)
 		eye.y = region.height(eye.x, eye.z) + 1.7
 		region.settle(at, eye)
-		look(eye, at + Vector3.UP * 5.0)
+		look(eye, at + Vector3.UP * minf(5.0, float(CreatureModel.kit(g.row.kind).facts.height) * 0.55))
 		g.tend(camera, 0.05, true)
 		await wait(1.0)
 		await shoot("%s_%d" % [g.row.id, int(turn * 10)])

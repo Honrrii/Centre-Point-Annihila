@@ -55,6 +55,8 @@ run market_fixed_fps 600 --headless --fixed-fps 60 --script tests/run.gd -- mark
 run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd -- interaction
 # Feet stay where they are put down; heads lead a turn.
 run steps 300 --headless --fixed-fps 60 --script tests/run.gd -- steps
+# A people without legs, on the flat, on stairs, beside a wall, and in every garment.
+run serpent 300 --headless --fixed-fps 60 --script tests/run.gd -- serpent
 # Greater Bellhaven in parts, because all of it walks a long way.
 for part in residents talk shops weather saving doors south north city water rivers land giant grounded steady; do
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
@@ -68,7 +70,7 @@ for part in record controls screen haste bodies journey; do
 	run "creator_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- creator "$part"
 done
 run creator_speed 120 --headless --script tests/run.gd -- creator_speed 4
-for who in dwarf strixis; do
+for who in dwarf strixis lamia; do
 	export TRAVELER=$who
 	run "market_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- market
 	run "outskirts_as_$who" 600 --headless --fixed-fps 60 --script tests/run.gd -- outskirts
@@ -76,18 +78,28 @@ for who in dwarf strixis; do
 	unset TRAVELER
 done
 run progress 120 --headless --script tests/run.gd -- progress
+for part in rules kill yard; do
+	run "mastery_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- mastery "$part"
+done
 run horizon 300 --headless --fixed-fps 60 --script tests/run.gd -- horizon
 for part in rules keys bouts; do
 	run "combat_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat "$part"
 done
-for part in rows senses fight_people fight_dead fight_rest record world defeat; do
+for part in rows senses fight_people fight_dead fight_rest boss neutral record world defeat; do
 	run "foes_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- foes "$part"
+done
+for part in ground life; do
+	run "camps_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- camps "$part"
 done
 for part in records pack loot trade wield shots panels finds loop; do
 	run "armory_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- armory "$part"
 done
-for part in homes herds alarm swarms giants count hunt cost; do
+for part in homes herds alarm swarms giants talk ways count hunt cost; do
 	run "wild_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- wild "$part"
+done
+# What lives in the lands across the sea has ground that suits it.
+for land in aster_quay sylvaris varkhul; do
+	run "land_life_$land" 300 --headless --fixed-fps 60 --script tests/run.gd -- land_life "$land"
 done
 run assets 600 --headless --script tests/run.gd -- assets
 run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd

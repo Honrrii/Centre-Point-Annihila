@@ -46,7 +46,7 @@ func setup(of: Land) -> void:
 	for row: Array in places:
 		if not _streams.has(row[0]):
 			var path := NEW % row[0]
-			_streams[row[0]] = load(path if ResourceLoader.exists(path) else Ambience.FOLDER % row[0])
+			_streams[row[0]] = load(_voice(row[0], path))
 	for i in VOICES:
 		var p := AudioStreamPlayer3D.new()
 		p.name = "Voice%d" % i
@@ -194,3 +194,11 @@ func _crowd(at: Vector3) -> float:
 		if not r.hidden and r.at.distance_squared_to(at) < 900.0:
 			n += 1
 	return clampf(n / 16.0, 0.0, 1.0)
+
+
+## A sound of the region's own, the village's, or the opening's.
+static func _voice(id: String, own: String) -> String:
+	for path: String in [own, Ambience.FOLDER % id, "res://assets/first_horizon/audio/%s.ogg" % id]:
+		if ResourceLoader.exists(path):
+			return path
+	return own

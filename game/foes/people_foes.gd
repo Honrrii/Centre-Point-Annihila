@@ -100,11 +100,14 @@ const KINDS := {
 
 const DENS := [
 	{id = "road_ruin", x = -289.0, z = 3.0, roam = 9.0, who = [&"road_thief", &"toll_breaker", &"road_thief"], back = 3.0,
-		props = [["cargo_a", 5.5, 3.5, 20.0, 0.8], ["cargo_b", -5.8, 2.4, -35.0, 0.8]],
+		camp = &"lookout",
 		about = "Thieves watch the south trail from the roofless hall beside it."},
 	{id = "ruin_camp", x = -442.0, z = -11.0, roam = 11.0, who = [&"ruin_captain", &"ridge_spear", &"toll_breaker", &"road_thief", &"ridge_archer"], back = 5.0,
-		props = [["ranger_camp", -9.0, 11.0, 150.0, 1.0], ["ranger_camp", 9.5, 9.0, 215.0, 1.0], ["banner_pole", 0.0, 13.0, 0.0, 1.0], ["cargo_a", 11.0, -4.0, 60.0, 0.9], ["cargo_b", -11.5, -2.0, 10.0, 0.9], ["timber_store", 14.0, 1.5, 90.0, 0.8]],
+		camp = &"stronghold",
 		about = "The band's own camp, in the far ruin. Its captain never returns once beaten."},
+	{id = "hunters_rest", x = -414.0, z = 70.0, roam = 9.0, who = [&"ridge_archer", &"ridge_spear", &"ridge_archer"], back = 3.0,
+		camp = &"hunters",
+		about = "Three who live off the oak wood and shoot whoever might tell of it. They move on when they must."},
 	{id = "west_cairns", x = -499.0, z = -60.0, roam = 8.0, who = [&"cairn_warden", &"bone_walker", &"bone_walker", &"grave_bound", &"bone_walker"], back = 4.0,
 		about = "Old graves under the western cairns. They do not leave their ring."},
 	{id = "old_tower", x = -340.0, z = -64.0, roam = 9.0, who = [&"bone_walker", &"bone_walker"], back = 2.0, hours = [20.5, 5.0],

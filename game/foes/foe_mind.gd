@@ -11,6 +11,10 @@
 ##   HOME     lost it, or followed too far: back, and mend
 ##   GIVEN_UP on its knees, then gone
 ##
+## Temper `neutral`: looks at whoever passes and goes on with its day; only a
+## blow, or a friend's call, makes it fight, and once it is home again it has
+## let it go. A row with `phases` changes as it is worn down: see _next_phase().
+##
 ## Every blow is announced by a glint and a note before it starts.
 class_name FoeMind
 extends RefCounted
@@ -56,6 +60,12 @@ var _steer_in := 0.0
 var _clock := 0.0
 var _was := Vector3.INF
 var _stuck := 0.0
+## How many of the row's `phases` it has gone through.
+var phase := 0
+var attacks: Array = []
+var _provoked := false
+var _hard_left := 0.0
+var _nosy := 2.0  # seconds until it next cares who goes by
 
 
 func _init(of: Foe, dice: int) -> void:
@@ -63,9 +73,16 @@ func _init(of: Foe, dice: int) -> void:
 	rng.seed = hash([dice, "mind"])
 	temper = foe.kind.temper
 	senses = foe.kind.senses
+	attacks = foe.kind.get("attacks", [])
+	_gap = temper.gap
 	_look_in = rng.randf() * EYES
 	_linger = rng.randf_range(0.5, 5.0)
 	_bias = 1.0 if rng.randf() < 0.5 else -1.0
+
+
+## True for one that is neutral and has not been given a reason.
+func minding() -> bool:
+	return temper.get("neutral", false) and not _provoked
 
 
 func fighting() -> bool:
@@ -126,6 +143,10 @@ func think(delta: float) -> void:
 	if mode == GIVEN_UP:
 		_leave(delta)
 		return
+	if _hard_left > 0.0:
+		_hard_left -= delta
+		if _hard_left <= 0.0:
+			_settle_phase()
 	if _look_in <= 0.0:
 		_look_in = EYES
 		_look_round(EYES)
@@ -157,7 +178,7 @@ func _look_round(step: float) -> void:
 	var best: Node3D = null
 	var clearest := 0.0
 	for t: Node3D in foe.get_tree().get_nodes_in_group(Fighter.GROUP):
-		if t == foe or not Sides.hunts(foe.kind.side, t.blow_side()) or not _standing(t):
+		if t == foe or not Sides.hunts(foe.kind.side, t.blow_side()) or (t is Animal and not temper.get("hunts", true)) or not _standing(t):
 			continue
 		var how := sees(t)
 		if t == target:
@@ -165,6 +186,13 @@ func _look_round(step: float) -> void:
 		if how > clearest:
 			clearest = how
 			best = t
+	if best and minding():
+		# It has noticed. That is all.
+		last_seen = best.global_position
+		if mode == REST and _since > _nosy and _far(best) < float(temper.get("curious", 14.0)):
+			_nosy = rng.randf_range(16.0, 40.0)
+			_turn_to(LOOK)
+		return
 	if best:
 		alarm = minf(1.0, alarm + step * (0.35 + 2.6 * clearest))
 		last_seen = best.global_position
@@ -222,7 +250,7 @@ static func daylight() -> float:
 
 ## A noise, or a shout from one of its own.
 func hear(at: Vector3, carries: float) -> void:
-	if mode not in [REST, LOOK, HOME] or foe.down or (mode == HOME and _since < 2.5):
+	if minding() or mode not in [REST, LOOK, HOME] or foe.down or (mode == HOME and _since < 2.5):
 		return
 	if foe.global_position.distance_to(at) > carries * float(senses.get("hearing", 1.0)):
 		return
@@ -234,6 +262,7 @@ func hear(at: Vector3, carries: float) -> void:
 func told(of: Node3D) -> void:
 	if mode in [FIGHT, RUN, GIVEN_UP] or foe.down:
 		return
+	_provoked = true
 	target = of
 	alarm = 1.0
 	last_seen = of.global_position
@@ -243,10 +272,21 @@ func told(of: Node3D) -> void:
 # --- Quiet hours -----------------------------------------------------------------------------------------
 
 func _rest(delta: float) -> void:
+	_mend(delta)
 	var roam: float = foe.den.row.roam if foe.den else 5.0
 	if _goal == Vector3.INF:
 		_linger -= delta
+		if _post and foe.global_position.distance_to(_post.at) < 1.0:
+			foe.yaw = _post.yaw
+			foe.figure.keep_to(_post)
 		if _linger <= 0.0:
+			foe.figure.keep_to({})
+			var next: Variant = foe.den.post_for(foe, rng) if foe.den else null
+			if next:
+				_post = next
+				_goal = _post.at
+				_was = Vector3.INF
+				return
 			var a := rng.randf() * TAU
 			var r := roam * sqrt(rng.randf())
 			_goal = foe.home + Vector3(cos(a) * r, 0, sin(a) * r)
@@ -255,11 +295,24 @@ func _rest(delta: float) -> void:
 	if _go(_goal, foe.kind.walk, delta) or _since > 60.0:
 		_since = 0.0
 		_goal = Vector3.INF
-		_linger = rng.randf_range(4.0, 14.0)
+		_linger = rng.randf_range(4.0, 14.0) * (3.0 if _post else 1.0)
+
+
+## Where they belong now, in a camp: see Camp.posts.
+var _post := {}
+
+func settle_at(post: Dictionary) -> void:
+	_post = post
+	_goal = Vector3.INF
+	_linger = rng.randf_range(12.0, 40.0)
 
 
 func _look() -> void:
 	foe.yaw = _yaw_to(last_seen)
+	if minding():
+		if _since > float(temper.get("looks", 4.0)):
+			_turn_to(REST)
+		return
 	if _since > 2.2:
 		_turn_to(SEEK if alarm > 0.5 else REST)
 
@@ -306,13 +359,19 @@ func _run(delta: float) -> void:
 
 
 func _home(delta: float) -> void:
-	foe.fighter.health = minf(foe.fighter.health_most, foe.fighter.health + foe.fighter.health_most * 0.10 * delta)
+	_mend(delta)
 	if _go(foe.home, lerpf(foe.kind.walk, foe.kind.run, 0.4), delta) or _since > 40.0:
 		target = null
 		alarm = 0.0
 		_broke = false
+		_provoked = false
+		_first_phase()
 		_linger = rng.randf_range(2.0, 6.0)
 		_turn_to(REST)
+
+
+func _mend(delta: float) -> void:
+	foe.fighter.health = minf(foe.fighter.health_most, foe.fighter.health + foe.fighter.health_most * 0.10 * delta)
 
 
 func _leave(delta: float) -> void:
@@ -396,6 +455,8 @@ func _fight(delta: float) -> void:
 	if f.busy():
 		_warned = -1.0
 		return
+	if _next_phase(left):
+		return
 	if _warned >= 0.0:
 		_warned -= delta
 		if skin > _suits(_picked) * 0.9:
@@ -467,7 +528,7 @@ func _choose(skin: float) -> Dictionary:
 		return out if skin < _suits(out) else {}
 	var total := 0.0
 	var fits: Array[Dictionary] = []
-	for m: Dictionary in foe.kind.attacks:
+	for m: Dictionary in attacks:
 		if skin >= float(m.get("near", 0.0)) and skin <= _suits({move = m}) and _cools.get(m.clip, 0.0) <= 0.0:
 			fits.append(m)
 			total += float(m.get("weight", 1.0))
@@ -479,8 +540,55 @@ func _choose(skin: float) -> Dictionary:
 	return {}
 
 
+## Worn down far enough, a great one fights another way. Each entry of `phases`:
+##   below    share of health at which it begins
+##   move     what it does then, like any attack; nothing gets through meanwhile
+##   attacks, resist, pace, gap   used from here on; what is left out stays
+func _next_phase(left: float) -> bool:
+	var pages: Array = foe.kind.get("phases", [])
+	if phase >= pages.size() or left > float(pages[phase].below):
+		return false
+	var page: Dictionary = pages[phase]
+	phase += 1
+	_warned = -1.0
+	_cools.clear()
+	var f := foe.fighter
+	f.poise = f.poise_most
+	f.resist = {cut = HARD, blunt = HARD, pierce = HARD, spark = HARD, fire = HARD, frost = HARD}
+	_hard_left = float(page.move.time) * 0.8
+	f.pace = 1.0
+	f.use(page.move)
+	attacks = page.get("attacks", attacks)
+	_wait = float(page.move.time) + 0.6
+	Foes.turned.emit(foe, phase)
+	return true
+
+const HARD := 0.08
+
+
+func _settle_phase() -> void:
+	var pages: Array = foe.kind.get("phases", [])
+	foe.fighter.resist = foe.kind.get("resist", {})
+	foe.fighter.pace = foe.kind.get("pace", 1.0)
+	_gap = temper.gap
+	for i in phase:
+		foe.fighter.resist = pages[i].get("resist", foe.fighter.resist)
+		foe.fighter.pace = pages[i].get("pace", foe.fighter.pace)
+		_gap = pages[i].get("gap", _gap)
+
+var _gap := Vector2.ONE
+
+
+## Left alone and whole again, it begins from the beginning.
+func _first_phase() -> void:
+	if phase > 0:
+		phase = 0
+		attacks = foe.kind.get("attacks", [])
+		_settle_phase()
+
+
 func _strike() -> void:
-	var gap: Vector2 = temper.gap
+	var gap := _gap
 	var ok: bool
 	if foe.kind.has("weapon"):
 		_follow = 0 if _picked.heavy or _shoots() else (int(rng.randf() < temper.get("follow", 0.0)) + int(rng.randf() < temper.get("follow", 0.0) * 0.6))

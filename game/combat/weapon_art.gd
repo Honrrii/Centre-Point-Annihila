@@ -384,7 +384,7 @@ func _quad(q: Array, pattern: String, colour: Color, metal: float, shade: float)
 static func _sheet() -> float:
 	if _layer < 0:
 		_layer = PeopleKit.shared().layers.find("props")
-	return (_layer + 0.5) / 64.0
+	return (_layer + 0.5) / PeopleKit.LAYERS
 
 static var _layer := -1
 

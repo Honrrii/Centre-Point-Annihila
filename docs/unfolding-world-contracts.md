@@ -30,7 +30,7 @@ The check takes the finished nodes or meshes and names each thing that floats, i
 
 ## Weapon mastery
 
-`Progress.practise(discipline, id, title, amount)` is the only way in. `Foes.defeat` calls it for kills and the training yard for training. Nobody else calls it. New hostile kinds need only their `xp` in the row: mastery is worked out from it. New weapon families need a line in `Arsenal.SKILL`.
+`Progress.practise(discipline, amount)` is the only way in. `Foes.defeat` calls it for kills and the training yard for training. Nobody else calls it. New hostile kinds need only their `xp` in the row: mastery is worked out from it. New weapon families need a line in `Arsenal.SKILL`.
 
 Kinds marked PREY, TOWN or YARD never pay. A boss with phases is one foe with one slot, so it pays once.
 

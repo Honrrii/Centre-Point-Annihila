@@ -10,6 +10,7 @@ const CELL := 32.0
 const CLOSE := 104.0
 const TREES := {"oak": "far_oak", "maple": "far_maple", "pine": "far_pine", "birch": "birch_LOD2", "willow": "willow_LOD1"}
 ## Seen from far off, so they are always planted, in broad batches.
+const ROCKS := ["crag", "boulder_a", "boulder_b", "boulder_c"]
 const LANDMARKS := ["crag", "boulder_c", "bell_tree"]
 const PATCH := 24.0
 ## kind -> [habit, plants per patch, smallest, largest, tint, metres seen]
@@ -60,6 +61,7 @@ func setup(from: RegionBank, on: RegionLand) -> void:
 	_crops()
 
 
+var _rock: ShaderMaterial
 var _by_sector := {}
 
 ## A kind's baked cells joined into sectors.
@@ -103,8 +105,21 @@ func _batch(piece: String, buffer: PackedFloat32Array) -> MultiMeshInstance3D:
 	it.name = "Far" + piece.to_pascal_case()
 	it.multimesh = items
 	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if ROCKS.any(func(kind: String) -> bool: return piece.begins_with(kind)):
+		_stain(it)
 	add_child(it, true)
 	return it
+
+
+## Loose rock takes the land's own colour (RegionBank.look.rocks).
+func _stain(it: GeometryInstance3D) -> void:
+	if not bank.look.has("rocks"):
+		return
+	if _rock == null:
+		var c: Vector3 = bank.look.rocks
+		_rock = Looks.painted().duplicate()
+		_rock.set_shader_parameter("stain", c)
+	it.material_override = _rock
 
 
 # --- Woods ----------------------------------------------------------------------------
@@ -128,12 +143,43 @@ func tend(eye: Vector3, all := false) -> void:
 			continue
 		while budget > 0 and not sector.todo.is_empty():
 			var job: Array = sector.todo.pop_back()
+			var had: int = sector.holder.get_child_count()
 			Flora.plant_buffers(sector.holder, job[0], [job[1]])
+			if job[0] in ROCKS:
+				for it: Node in sector.holder.get_children().slice(had):
+					_stain(it)
 			budget -= 1
 			if sector.todo.is_empty():
 				for far: Node3D in _far.get(key, []):
 					far.hide()
 	_follow_meadow(eye, all)
+
+
+## Bushes, ferns and stumps make way for what people set down: [middle, radius]
+## each. Trees and rocks stay. Asked before anybody is near enough to see it.
+func clear(rounds: Array) -> void:
+	for kind: String in bank.flora:
+		if TREES.has(kind) or kind in ROCKS or kind in LANDMARKS:
+			continue
+		var cells: Dictionary = bank.flora[kind]
+		for round_: Array in rounds:
+			var at: Vector2 = round_[0]
+			var far: float = round_[1]
+			var lo := Vector2i(((at - Vector2.ONE * far) / CELL).floor())
+			var hi := Vector2i(((at + Vector2.ONE * far) / CELL).floor())
+			for z in range(lo.y, hi.y + 1):
+				for x in range(lo.x, hi.x + 1):
+					var had: PackedFloat32Array = cells.get(Vector2i(x, z), PackedFloat32Array())
+					var kept := PackedFloat32Array()
+					for i in range(0, had.size(), 16):
+						if Vector2(had[i + 3], had[i + 11]).distance_to(at) > far:
+							kept.append_array(had.slice(i, i + 16))
+					if kept.size() == had.size():
+						continue
+					if kept.is_empty():
+						cells.erase(Vector2i(x, z))
+					else:
+						cells[Vector2i(x, z)] = kept
 
 
 static func _reach(eye: Vector3, key: Vector2i) -> float:

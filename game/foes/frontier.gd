@@ -5,10 +5,17 @@ extends Node3D
 
 const WAKES := 92.0
 const SLEEPS := 124.0
+## Camps go up piece by piece from this far, before anybody can see them well.
+const PREPARES := 170.0
 const FIND := 12
-## Where the path comes over the rise, short of the first den.
-const EDGE := Vector2(-226, 70)
-const FIRST := Vector2(-289, 3)
+## Short cuts for trying things out: what the button says, where it puts the
+## traveler, and what lies ahead there. In Bellhaven, short of the first den.
+const SHORT_CUTS := {
+	&"bellhaven": ["Go to the edge of the wilds", Vector2(-226, 70), Vector2(-289, 3)],
+	&"varkhul": ["Go to the ring of cinders", Vector2(98, -67), Vector2(150, -90)],
+	&"sylvaris": ["Go to the shepherd's glade", Vector2(-196, 78), Vector2(-226, 66)],
+	&"aster_quay": ["Go to the eastern cove", Vector2(184, 22), Vector2(214, 34)],
+}
 
 var dens: Array[FoeDen] = []
 var level: Level
@@ -21,17 +28,17 @@ func _ready() -> void:
 	add_to_group(&"frontier")
 	level = get_parent()
 	region = level.get_node("Region")
-	for row: Dictionary in Bestiary.dens():
-		if StringName(row.get("land", World.HOME)) != region.id:
-			continue  # it sleeps in another land
+	for row: Dictionary in Bestiary.dens(region.id):
 		var den := FoeDen.new(row, region)
 		add_child(den)
 		dens.append(den)
+		if row.has("camp"):
+			Camp.tread(row.camp, row.x, row.z, region)
 	Foes.noise.connect(_on_noise)
 	Game.reset_requested.connect(clear)
 	region.memory.found.connect(_on_found)
-	if region.id == World.HOME:
-		level.hud.add_pause_button("Go to the edge of the wilds", visit)
+	if region.id in SHORT_CUTS:
+		level.hud.add_pause_button(SHORT_CUTS[region.id][0], visit)
 
 
 ## A short cut for trying things out, like the one to the training yard.
@@ -43,11 +50,13 @@ func visit() -> void:
 	if Foes.hunted() or level.player.combat.opponent or level.player.combat.fighter.is_down():
 		Game.say("Not now.")
 		return
-	var at := Vector3(EDGE.x, region.height(EDGE.x, EDGE.y) + 0.05, EDGE.y)
+	var edge: Vector2 = SHORT_CUTS[region.id][1]
+	var ahead: Vector2 = SHORT_CUTS[region.id][2]
+	var at := Vector3(edge.x, region.height(edge.x, edge.y) + 0.05, edge.y)
 	region.settle(at)
 	level.player.global_position = at
 	level.player.velocity = Vector3.ZERO
-	level.player.face_towards(Vector3(FIRST.x, at.y, FIRST.y))
+	level.player.face_towards(Vector3(ahead.x, at.y, ahead.y))
 	level.camera_rig.snap_behind()
 
 
@@ -70,6 +79,8 @@ func tend(d: FoeDen) -> void:
 	var at := level.player.global_position
 	var off := Vector2(at.x - d.position.x, at.z - d.position.z).length()
 	var here := at.y > -12.0 and d.about(Game.minutes)
+	if off < PREPARES and off > WAKES and d.prepare():
+		return
 	if not d.awake and here and off < WAKES and off > minf(28.0, WAKES):
 		d.wake()
 	elif d.awake and (off > SLEEPS or (not here and off > 40.0)):
