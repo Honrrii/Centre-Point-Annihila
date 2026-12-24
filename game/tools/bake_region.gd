@@ -65,20 +65,14 @@ func _land() -> void:
 	var c: Array = places.core
 	bank.core = Rect2i(c[0], c[2], c[1] - c[0], c[3] - c[2])
 	bank.heights = FileAccess.get_file_as_bytes(work + "/heights.bin").to_float32_array()
-	if FileAccess.file_exists(work + "/normals.bin"):
-		bank.normals = Image.create_from_data(bank.area.size.x + 1, bank.area.size.y + 1, false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes(work + "/normals.bin"))
+	bank.normals = Image.create_from_data(bank.area.size.x + 1, bank.area.size.y + 1, false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes(work + "/normals.bin"))
 	bank.cover_a = Image.load_from_file(work + "/cover_a.png")
 	bank.cover_b = Image.load_from_file(work + "/cover_b.png")
-	else:  # a land shaped before there were finer maps
-		bank.normals = Image.load_from_file(work + "/normals.png")
-	if FileAccess.file_exists(work + "/cover_c.png"):
-		bank.cover_c = Image.load_from_file(work + "/cover_c.png")
-	for map in [bank.normals, bank.cover_a, bank.cover_c].filter(func(m: Image) -> bool: return m != null):
+	bank.cover_c = Image.load_from_file(work + "/cover_c.png")
+	bank.far_normals = Image.load_from_file(work + "/far_normals.png")
+	for map: Image in [bank.normals, bank.cover_a, bank.cover_c, bank.far_normals]:
 		map.generate_mipmaps()
 	bank.far_heights = FileAccess.get_file_as_bytes(work + "/far.bin").to_float32_array()
-	if FileAccess.file_exists(work + "/far_normals.png"):
-		bank.far_normals = Image.load_from_file(work + "/far_normals.png")
-		bank.far_normals.generate_mipmaps()
 	bank.far_grid = Vector4(places.far[0], places.far[1], places.far[2], places.far[3])
 	for b: Dictionary in places.buildings:
 		bank.buildings.append([b.piece, _at(b.at[0], b.at[1], b.at[2], b.yaw, 1.0, 0.0), b.district])

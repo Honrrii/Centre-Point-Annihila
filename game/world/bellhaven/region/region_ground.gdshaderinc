@@ -46,6 +46,7 @@ uniform bool far_mapped = true;
 
 const float FLAG = 17., FURROW = 22., MOSS = 24., SCREE = 25., MUD = 26., HEATH = 28., CLOVER = 29., NEEDLES = 31.;
 
+#ifndef ROCK_PIECE
 float raised(ivec2 at) {
 	return texelFetch(heights, at, 0).r;
 }
@@ -107,6 +108,8 @@ void plough(inout vec3 colour, inout vec3 relief, vec2 p, vec4 more, float n2, f
 	colour = mix(colour, ripe * (.8 + .4 * n2) * mix(1., rows, close), smoothstep(.4, .8, more.g) * mix(.75, .25, close));
 }
 
+#endif
+
 /** One face of the rock: whole buttresses, and near by the breaks on them. */
 void face_of_rock(inout vec3 stone, inout vec3 bump, vec2 q, float k, float near) {
 	vec2 w = q * vec2(.030, .034) + .37;
@@ -132,6 +135,7 @@ vec3 strata(vec3 stone, vec3 at) {
 	return stone * mix(hue, vec3(.9, .9, .96), field(at.xz * .013 + 9.) * .5) * (.86 + .28 * field(vec2(at.x + at.z, at.y * .2) * .12));
 }
 
+#ifndef ROCK_PIECE
 void fragment() {
 	vec2 p = world.xz;
 	float away = length(VERTEX);
@@ -260,3 +264,4 @@ void fragment() {
 	AO = mix(1., .5 + .5 * relief.b, .6 * close);
 	AO_LIGHT_AFFECT = .3;
 }
+#endif
