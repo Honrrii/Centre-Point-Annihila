@@ -43,6 +43,25 @@ static func thread(joints: Dictionary, size: float, facing := Basis.IDENTITY) ->
 	out.append(["bone_ribcage", "spine_03", Transform3D(facing * Basis.from_scale(Vector3(wide, wide * 1.15, wide * 0.60)), neck + Vector3(0, -0.60 * wide, 0.0))])
 	return out
 
+## The long back of somebody without legs: vertebrae to the tip and a pair of ribs at
+## each, as [piece, how many bones down, transform].
+static func serpent(body: Dictionary, size: float) -> Array:
+	var out := []
+	var root: Vector3 = body.root
+	var girth: PackedFloat32Array = body.girth
+	for i in int(body.bones):
+		var at := root - Vector3(0, i * float(body.step), 0)
+		var r := girth[i]
+		var spine := at + Vector3(0, 0, r * 0.34)
+		for k in 2:
+			_disc(out, str(i), spine - Vector3(0, (k * 0.5 - 0.25) * float(body.step), 0), Vector3.UP, clampf(r * 0.24, 0.008, 0.034 * size), Basis.IDENTITY)
+		if r > 0.035 and i > 0:
+			for side: float in [-1.0, 1.0]:
+				var wide := spine + Vector3(side * r * 0.72, -0.02 * size, -r * 0.30)
+				_bone(out, str(i), spine, wide, r * 0.055)
+				_bone(out, str(i), wide, spine + Vector3(side * r * 0.42, -0.035 * size, -r * 0.98), r * 0.045)
+	return out
+
 static func _bone(out: Array, carrier: String, from: Vector3, to: Vector3, radius: float) -> void:
 	var y := to - from
 	var x := y.cross(Vector3.BACK if absf(y.normalized().z) < 0.9 else Vector3.RIGHT).normalized()

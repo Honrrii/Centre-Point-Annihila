@@ -347,6 +347,20 @@ func _pictures(who: String) -> void:
 		_who.position.y = 0.045 * i
 		_who.animate(DELTA, 0.0, true)
 	await _shoot("jump", 1.2, 6.0)
+	_who.position.y = 0.0
+	_go(1.0, 0.0, 0, 0, false)
+	_who.arm("longsword")
+	_who.blow("fall_b", 0.1)
+	_go(0.5, 0.0, 0, 0, false)
+	await _shoot("falling", 0.8, 6.0, 0.35)
+	_go(0.5, 0.0, 0, 0, false)
+	await _shoot("fallen", 0.8, 6.0, 0.5)
+	for stage: float in [0.55, 1.0]:
+		look.set_value("decay", stage)
+		_body(look)
+		_who.position = Vector3(0, 0, 14)
+		_go(3.0, 0.0, 0, 0, false)
+		await _shoot("undead_%d" % (stage * 100), 0.5, 5.0)
 
 
 ## `turn` is how far round from her face, `up` radians above the level.
