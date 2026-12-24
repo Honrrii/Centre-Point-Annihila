@@ -21,8 +21,8 @@ func _ready() -> void:
 	Foes.forget()
 	Progress.forget()
 	Progress.xp = 200000
-	for id: StringName in Progress.SKILLS:
-		Progress.spent[id] = 3
+	for id: StringName in Progress.DISCIPLINES:
+		Progress.mastery[id] = 110
 	Belongings.forget()
 	Belongings.fate = 4
 	Belongings.coins = 312
@@ -122,7 +122,7 @@ func use(what: String) -> void:
 	foe.set_physics_process(false)
 	await wait(0.4)
 	var id: StringName = {"bow": &"yew_longbow", "wand": &"choir_staff", "shield": &"watch_shortsword"}[what]
-	Progress.spent[&"focus"] = 9
+	Progress.mastery[&"focus"] = 1200
 	if Belongings.count(id) == 0:
 		Belongings.add(id)
 	for uid: String in Belongings.gear:

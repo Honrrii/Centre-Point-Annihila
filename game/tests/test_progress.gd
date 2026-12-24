@@ -45,16 +45,17 @@ func _ready() -> void:
 	check(Progress.level_for(59) == 1 and Progress.level_for(60) == 2 and Progress.level_for(149) == 2 and Progress.level_for(150) == 3, "levels turn exactly where they should")
 	# Spending.
 	var had := Progress.points_left()
-	check(not Progress.invest({&"fists": had + 1}), "cannot spend more than there is")
-	check(not Progress.invest({&"fists": -1, &"dagger": 1}), "cannot take points out by the back door")
+	check(not Progress.invest({&"vitality": had + 1}), "cannot spend more than there is")
+	check(not Progress.invest({&"stamina": -1, &"vitality": 1}), "cannot take points out by the back door")
 	check(not Progress.invest({&"flying": 1}), "cannot learn what does not exist")
+	check(not Progress.invest({&"longsword": 1}), "and no point can go into a weapon")
 	check(Progress.points_left() == had, "and a refused plan spends nothing")
-	check(Progress.invest({&"longsword": 2, &"vitality": 1}) and Progress.points_left() == had - 3, "a good plan is spent whole")
-	check(is_equal_approx(Progress.damage_factor(&"longsword"), 1.10) and Progress.damage_factor(&"spear") == 1.0, "and helps only that weapon")
+	check(Progress.invest({&"stamina": 2, &"vitality": 1}) and Progress.points_left() == had - 3, "a good plan is spent whole")
+	check(Progress.damage_factor(&"longsword") == 1.0, "and makes no weapon hit harder")
 	# The record.
 	var kept := JSON.parse_string(JSON.stringify(Progress.to_dict())) as Dictionary
 	fresh()
-	check(Progress.from_dict(kept) and Progress.xp == total and Progress.points_in(&"longsword") == 2 and Progress.award(&"brass_thread") == 0, "survives being kept and read back")
+	check(Progress.from_dict(kept) and Progress.xp == total and Progress.points_in(&"stamina") == 2 and Progress.award(&"brass_thread") == 0, "survives being kept and read back")
 	Progress.save_path = "user://progress_test_only.json"
 	Progress.keep()
 	fresh()
@@ -66,7 +67,7 @@ func _ready() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Progress.save_path))
 	Progress.save_path = ""
 	check(not Progress.from_dict({"version": 99}), "a record from another version is left alone")
-	kept.spent = {"fists": 10, "dagger": 10}
+	kept.spent = {"vitality": 10, "stamina": 10}
 	Progress.from_dict(kept)
 	check(Progress.points_left() >= 0, "more points spent than earned is not believed")
 	Progress.levelled.disconnect(count)

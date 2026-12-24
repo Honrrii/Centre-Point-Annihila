@@ -87,14 +87,24 @@ static func loot() -> Dictionary:
 ## Why this can't be wielded yet, in words; empty if it can.
 static func refusal(id: StringName, points := Callable()) -> String:
 	if points.is_null():
-		points = Progress.points_in
+		points = Progress.standing
 	var lacking: PackedStringArray = []
 	var needs: Dictionary = item(id).get("needs", {})
 	for skill: String in needs:
 		var held := int(points.call(StringName(skill)))
 		if held < int(needs[skill]):
-			lacking.append("%d in %s (you have %d)" % [int(needs[skill]), Progress.SKILLS[StringName(skill)][0], held])
+			lacking.append("%s %d (you have %d)" % ["mastery of " + Progress.title_of(StringName(skill)).to_lower() if Progress.DISCIPLINES.has(StringName(skill)) else Progress.title_of(StringName(skill)), int(needs[skill]), held])
 	return "%s asks for %s." % [title(id), " and ".join(lacking)] if lacking else ""
+
+
+## The next mastery at which some weapon of this discipline can be wielded, or 0.
+static func next_asked(discipline: StringName, held: int) -> int:
+	var best := 0
+	for r: Dictionary in weapons():
+		var ask := int(r.get("needs", {}).get(String(discipline), 0))
+		if ask > held and (best == 0 or ask < best):
+			best = ask
+	return best
 
 
 ## 1 new, 0 broken.

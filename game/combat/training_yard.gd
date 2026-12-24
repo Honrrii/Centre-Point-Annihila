@@ -11,6 +11,7 @@ const PLACE := Vector2(-102.8, 49)
 const RING := 6.0
 const GAP := 2.6
 const LEFT_RING := 7.6
+const KEEPS := 22.0  # metres from the middle that practice weapons may go
 ## label, weapon, grade, species, trade, look, side of the ring, experience
 const PARTNERS := [
 	["Boxer", "fists", 1, "human", "porter", 5, Vector3(-1, 0, 0), &"yard_bout_1"],
@@ -18,6 +19,7 @@ const PARTNERS := [
 	["Sword fighter", "longsword", 3, "lynx", "traveller", 9, Vector3(1, 0, 0), &"yard_bout_3"],
 ]
 const POSTS := [Vector3(-6.2, 0, 8.0), Vector3(-8.6, 0, 6.2), Vector3(-10.4, 0, 3.8)]
+const BOARD := Vector3(-3.9, 0, 9.6)
 const LESSON := {
 	"combo": "land three light blows in a row on a post (left mouse)",
 	"heavy": "land a heavy blow on a post (Q)",
@@ -30,6 +32,9 @@ var partners: Array[SparringPartner] = []
 var posts: Array[TrainingPost] = []
 var learned := {}
 var bout: SparringPartner
+var drill: TrainingDrill
+var rack: PracticeRack
+var board := Interactable.new()
 var level: Level
 var combat: PlayerCombat
 var _count := -1.0  # seconds until the bout begins
@@ -51,6 +56,11 @@ func _ready() -> void:
 	position = Vector3(PLACE.x, region.height(PLACE.x, PLACE.y), PLACE.y)
 	region.land.tread([[PLACE, PLACE, RING + 0.3], [PLACE + Vector2(0, RING), PLACE + Vector2(0, 19.5), 1.1], [PLACE + Vector2(-6.2, 8.0), PLACE + Vector2(-10.4, 3.8), 1.7], [PLACE + Vector2(0, 7.4), PLACE + Vector2(-6, 8.4), 1.0], [PLACE + Vector2(3.2, 8.2), PLACE + Vector2(5.2, 8.2), 1.5]])
 	_build()
+	drill = TrainingDrill.new(self)
+	add_child(drill)
+	rack = PracticeRack.new(level.player)
+	level.hud.add_child(rack)
+	combat.changed.connect(_label)
 	for row: Array in PARTNERS:
 		var p := SparringPartner.new()
 		p.name = (row[0] as String).to_pascal_case()
@@ -96,14 +106,19 @@ func near() -> bool:
 
 func _label() -> void:
 	for p in partners:
-		var worth := "" if Progress.done.has(p.source) else "  ·  %d XP" % Progress.worth(p.source)
+		var worth := "  ·  weapon practice" if Progress.done.has(p.source) else "  ·  %d XP and weapon practice" % Progress.worth(p.source)
 		p.talk.prompt = "Spar with the %s%s" % [p.label.to_lower(), worth]
+
+
+	board.prompt = "Drill at the posts  ·  %s" % Progress.title_of(Progress.discipline_of(combat.weapon)).to_lower()
 
 
 # --- Lesson ------------------------------------------------------------------------------------
 
 ## What is left of the first lesson, for the display; empty when there is none.
 func lesson() -> String:
+	if drill.on:
+		return drill.words()
 	if bout or Progress.done.has(&"yard_lesson") or not near():
 		return ""
 	if not combat.raised():
@@ -141,7 +156,9 @@ func _on_struck(target: Node3D, _result: String, move: Dictionary) -> void:
 func start(with: SparringPartner) -> void:
 	if bout or combat.fighter.is_down() or with.mode != SparringPartner.WAITING:
 		return
+	drill.stop()
 	bout = with
+	combat._held_off.clear()
 	_count = -1.0
 	_after = -1.0
 	_patience = 14.0
@@ -164,6 +181,8 @@ func _from_centre() -> float:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	if combat.lent and _from_centre() > KEEPS and combat.give_back():
+		Game.say("You leave the practice weapon with the yard.")
 	if not _greeted and _from_centre() < 12.0:
 		_greeted = true
 		if not Progress.done.has(&"yard_lesson"):
@@ -208,8 +227,14 @@ func _finish(won: bool) -> void:
 	if won:
 		Game.say("The %s yields. Well fought." % bout.label.to_lower(), 4.0)
 		Progress.award(bout.source)
+		var harm := bout.fighter.harm_done()
+		if harm:
+			Progress.train(Progress.credit(harm), float(Progress.rules().training.bout[bout.grade - 1]))
 	else:
 		Game.say("You yield. Nothing is lost; ask again when you like.", 4.0)
+	var stopped := int(combat._held_off.get(bout.get_instance_id(), 0))
+	if stopped > 0:  # a shield learns from what it stops, won or lost
+		Progress.train(&"shield", float(mini(stopped * int(Progress.rules().training.shield_block), int(Progress.rules().training.shield_most))))
 	bout_over.emit(bout, won)
 
 
@@ -225,6 +250,7 @@ func _close() -> void:
 
 
 func _reset() -> void:
+	drill.stop()
 	bout = null
 	_after = -1.0
 	for p in partners:
@@ -252,10 +278,12 @@ func _build() -> void:
 		add_child(post)
 		posts.append(post)
 	_rack(Vector3(4.2, 0, 8.2), PI)
+	_use(Interactable.new(), Vector3(4.2, 0, 7.4), "Take a practice weapon", func(_by: Node3D) -> void: rack.open())
+	_use(board, BOARD, "", func(_by: Node3D) -> void: drill.start())
 	var kit := StaticBody3D.new()
 	kit.name = "Furniture"
 	add_child(kit)
-	for row: Array in [["bench_broad", Vector3(6.4, 0, 6.4), -2.36], ["bench_broad", Vector3(-6.0, 0, -6.2), 0.77], ["banner_pole", Vector3(-1.9, 0, 6.9), 0.0], ["banner_pole", Vector3(1.9, 0, 6.9), 0.0], ["lamp_quarter", Vector3(2.4, 0, 12.5), 0.0]]:
+	for row: Array in [["bench_broad", Vector3(6.4, 0, 6.4), -2.36], ["bench_broad", Vector3(-6.0, 0, -6.2), 0.77], ["banner_pole", Vector3(-1.9, 0, 6.9), 0.0], ["banner_pole", Vector3(1.9, 0, 6.9), 0.0], ["lamp_quarter", Vector3(2.4, 0, 12.5), 0.0], ["notice_board", BOARD + BOARD.normalized() * 0.5, atan2(-BOARD.x, -BOARD.z)]]:
 		var it := MeshInstance3D.new()
 		it.mesh = load(RegionPlaces.KIT % row[0])
 		it.material_override = Looks.painted()
@@ -265,6 +293,19 @@ func _build() -> void:
 		add_child(it)
 		var broad: bool = row[0] == "bench_broad"
 		_box(kit, row[1] + Vector3.UP * (0.3 if broad else 1.2), Vector3(2.2, 0.6, 0.6) if broad else Vector3(0.2, 2.4, 0.2), row[2])
+
+
+func _use(it: Interactable, at: Vector3, prompt: String, does: Callable) -> void:
+	var reach := CollisionShape3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 1.4
+	reach.shape = ball
+	reach.position.y = 1.0
+	it.add_child(reach)
+	it.position = at
+	it.prompt = prompt
+	it.interacted.connect(does)
+	add_child(it)
 
 
 func _rack(at: Vector3, turn: float) -> void:

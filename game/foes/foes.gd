@@ -53,7 +53,8 @@ func may_return(slot: String, days: float) -> bool:
 
 
 ## Records a defeat and pays for it. Returns false if this one had fallen before.
-func defeat(kind_id: StringName, slot: String, at: Vector3, by: Node3D) -> bool:
+## `harm` is who did what to it (Fighter.harm_done), for weapon mastery.
+func defeat(kind_id: StringName, slot: String, at: Vector3, by: Node3D, harm := {}) -> bool:
 	if is_down(slot):
 		return false
 	var source := source_of(slot)
@@ -63,7 +64,13 @@ func defeat(kind_id: StringName, slot: String, at: Vector3, by: Node3D) -> bool:
 	if by is PlayerController:
 		var kind := Bestiary.kind(kind_id)
 		var worth := float(kind.xp) * (RETURN_SHARE if turn > 0 else 1.0)
-		Progress.pay(StringName(source), kind.title, roundi(worth))
+		# pay() takes each source once, ever, so what follows happens once as well.
+		if Progress.pay(StringName(source), kind.title, roundi(worth)) > 0 and harm:
+			var rules := Progress.rules()
+			var discipline := Progress.credit(harm)
+			Progress.practise(discipline, roundi(worth * float(rules.kill_share)))
+			if harm.get("shield", false):
+				Progress.practise(&"shield", roundi(worth * float(rules.shield_share)))
 	fell.emit(kind_id, source, at, by)
 	return true
 
