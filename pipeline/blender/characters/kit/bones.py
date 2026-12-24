@@ -93,7 +93,7 @@ def human():
 
 # where the nose opens and how wide; how far the cheek is hollowed
 NOSES = {"lynx": ((0, 7.04, 1.22), 0.11), "otter": ((0, 7.10, 1.34), 0.12), "wolf": ((0, 7.09, 1.58), 0.13), "bear": ((0, 7.10, 1.58), 0.13), "deer": ((0, 6.96, 1.58), 0.11),
-         "highland": ((0, 6.92, 1.66), 0.17), "ram": ((0, 6.90, 1.52), 0.13), "strixis": None, "dragonborn": ((0.13, 7.16, 1.78), 0.07), "aquatic": None}
+         "highland": ((0, 6.92, 1.66), 0.17), "ram": ((0, 6.90, 1.52), 0.13), "strixis": None, "dragonborn": ((0.13, 7.16, 1.78), 0.07), "aquatic": None, "pangolin": ((0, 6.96, 1.90), 0.075), "frog": None}
 
 
 def beast(name, h):

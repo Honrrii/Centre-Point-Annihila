@@ -22,7 +22,7 @@ const CLOSE_BUDGET := 40000
 ## Worn under a belt, these need the wider one.
 const BULKY := ["vest", "jerkin", "coat", "robe_top", "skirt_short", "skirt_long", "apron"]
 ## How far a head cocks to one side when something catches its eye, in radians.
-const TILTS := {"strixis": 0.7, "wolf": 0.4, "lynx": 0.3, "otter": 0.35, "deer": 0.25}
+const TILTS := {"strixis": 0.7, "wolf": 0.4, "lynx": 0.3, "otter": 0.35, "deer": 0.25, "pangolin": 0.3, "frog": 0.45}
 const SITTING := ["sit", "sit_talk", "eat", "doze", "sew", "sit_ground"]
 ## Speed each gait was drawn for, and strides per second at that speed.
 const GAITS := {"walk": [1.5, 0.95], "run": [4.2, 1.45], "carry_walk": [1.5, 0.95]}
@@ -93,6 +93,7 @@ var _figure := {}
 var _plain := PackedVector3Array()
 var _next: VillagerRecipe
 ## In place of legs, for peoples who have none; null for everybody else.
+var _heavy: HeavyTail
 var serpent: Serpent
 ## Arms held off a wide body, and how the back is carried.
 var carriage := Carriage.new()
@@ -582,7 +583,9 @@ func _small_motions(delta: float) -> void:
 	var sway := sin(_clock * 1.7) * 0.02 + _speed * 0.03
 	_turn("hair_01", Quaternion(Vector3.RIGHT, -sway))
 	_turn("hair_02", Quaternion(Vector3.RIGHT, -sway * 1.6 - 0.02 * sin(_clock * 6.0) * minf(_speed, 2.0)))
-	if lying > 0.0 and _head.has("tail_pieces") and not _head.tail_pieces.is_empty():
+	if _heavy:
+		_heavy.advance(delta)
+	elif lying > 0.0 and _head.has("tail_pieces") and not _head.tail_pieces.is_empty():
 		_lay_tail(lying)
 
 ## 1 for somebody flat on the ground, or in bed; 0 for anybody upright or seated.
@@ -624,6 +627,8 @@ func _mesh_node(id: String) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.name = id
 	m.custom_aabb = AABB(Vector3(-1.2, -0.1, -1.2), Vector3(2.4, 3.2, 2.4))
+	if _head.has("tail_line"):
+		m.custom_aabb = m.custom_aabb.grow(0.6)
 	if serpent:  # all of it, wherever it lies
 		m.custom_aabb = m.custom_aabb.grow(2.6)
 	skeleton.add_child(m)
@@ -643,7 +648,7 @@ func _make_skeleton() -> void:
 		if i >= at.size():
 			var p := Vector3.ZERO
 			if id.begins_with("tail_"):
-				p = _build.tail + Vector3(0, -0.05, 0.12) * size * (id.to_int() - 1)
+				p = _build.tail + (_vec(_head.tail_line[id.to_int() - 1]) if _head.has("tail_line") else Vector3(0, -0.05, 0.12) * (id.to_int() - 1)) * size
 			else:
 				p = head_at + _head.pivots.get(id, Vector3.ZERO) * hs
 			at.append(p)
@@ -677,6 +682,20 @@ func _pose_rests() -> void:
 	_leg = at[kit.bones.find("thigh_l")].y / 0.93
 	# The hips travel as far as the legs are long.
 	skeleton.motion_scale = float(_build.size) * at[kit.bones.find("thigh_l")].y / _plain[kit.bones.find("thigh_l")].y
+	if _head.has("tail_line"):
+		_weigh_tail()
+
+func _weigh_tail() -> void:
+	var last := PeopleKit.shared().bones.find("tail_05")
+	var stretch: Basis = _figure.stretch[last]
+	var thick := PackedFloat32Array(_head.tail_thick)
+	var girth := 1.0 + 0.35 * clampf(recipe.physique.get("tail_size", 0.0), -1.0, 1.0)
+	for i in thick.size():
+		thick[i] *= float(_build.size) * girth
+	_heavy = HeavyTail.new(skeleton, last - 4, stretch * (_vec(_head.tail_line[5]) - _vec(_head.tail_line[4])) * float(_build.size), thick)
+
+static func _vec(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
 
 func _measure_serpent() -> void:
 	if serpent:
