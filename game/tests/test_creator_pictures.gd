@@ -58,4 +58,4 @@ func _ready() -> void:
 			print(id, " ", view)
 		lens.free()
 		place.free()
-	get_tree().quit()
+	get_tree().leave()

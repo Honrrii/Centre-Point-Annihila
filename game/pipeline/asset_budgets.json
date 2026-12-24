@@ -92,6 +92,16 @@
       "lod_bias": 1.0,
       "notes": "market crowd"
     },
+    "creature": {
+      "max_triangles": 30000,
+      "max_materials": 2,
+      "max_texture_px": 1024,
+      "visibility_end_m": 0,
+      "visibility_margin_m": 0,
+      "lod_bias": 1.0,
+      "status": "proposed",
+      "notes": "A living animal or a construct up to about two metres, met close up and in small numbers. Automatic LODs carry it from there. wildlife/species.gd says from how far each kind is drawn, so nothing is culled here. Proposed by Claude, 23 December 2026; not measured on a graphics card yet."
+    },
     "foliage_small": {
       "max_triangles": 400,
       "max_materials": 1,
@@ -1059,6 +1069,336 @@
         }
       },
       "notes": "The one piece of ground in the character creator, seen from as near as 0.6 m, and the only cliff in view: a landmark, not a building."
+    },
+    "res://assets/constructs/bell_keeper.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "bell_keeper": {
+          "category": "landmark",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/constructs/cairnling.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "cairnling": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/constructs/hollow_grove.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "hollow_grove": {
+          "category": "landmark",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/constructs/ruin_walker.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "ruin_walker": {
+          "category": "landmark",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/constructs/shard_sentinel.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "shard_sentinel": {
+          "category": "landmark",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/constructs/tor_warden.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "tor_warden": {
+          "category": "landmark",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/bellfrog.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "bellfrog": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/boar.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "boar": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/deer_fawn.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "deer_fawn": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/deer_hind.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "deer_hind": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/deer_stag.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "deer_stag": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/dragonfly.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "dragonfly": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/duskowl.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "duskowl": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/emberskink.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "emberskink": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/fernback.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "fernback": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/firefly.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "firefly": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/gloomcrawler.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "gloomcrawler": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/glow_moth.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "glow_moth": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/hare.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "hare": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/hedgehog.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "hedgehog": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/heron.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "heron": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/hollow_stag.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "hollow_stag": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/lampback.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "lampback": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/moss_carp.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "moss_carp": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/mossgrouse.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "mossgrouse": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/rake.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "rake": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/rook.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "rook": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/skyveil.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "skyveil": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/thornback.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "thornback": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
+    },
+    "res://assets/wildlife/trout.glb": {
+      "kind": "library",
+      "notes": "The Living Frontier, built by pipeline/creatures. Not yet reviewed by Petra or Henry",
+      "apply_ranges": false,
+      "groups": {
+        "trout": {
+          "category": "creature",
+          "pieces": "*"
+        }
+      }
     }
   }
 }

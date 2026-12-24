@@ -58,6 +58,8 @@ func _initialize():
 		"dodge": [key(KEY_CTRL), pad_button(JOY_BUTTON_B)],
 		"slow_time": [key(KEY_TAB), axis(JOY_AXIS_TRIGGER_LEFT, 1)],
 		"skills_panel": [key(KEY_K)],
+		"pack": [key(KEY_I)],
+		"trade": [key(KEY_B)],
 		"weapon_next": [pad_button(JOY_BUTTON_DPAD_RIGHT)],
 		"weapon_previous": [pad_button(JOY_BUTTON_DPAD_LEFT)],
 		"weapon_1": [key(KEY_1)],

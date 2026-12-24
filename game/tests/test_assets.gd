@@ -12,16 +12,16 @@ func _ready() -> void:
 	var failed := rows.filter(func(r: Dictionary) -> bool: return not r["problems"].is_empty())
 	if rows.is_empty():
 		print("FAIL assets: nothing found under ", Report.ROOT)
-		get_tree().quit(1)
+		get_tree().leave(1)
 	elif not _manual_lods_switch():
 		print("FAIL assets: authored LOD set and impostor in pipeline_test/lod_test.glb do not switch by distance")
-		get_tree().quit(1)
+		get_tree().leave(1)
 	elif failed.is_empty():
 		print("PASS assets (%d models or kit groups within budget or approved, render policy applied)" % rows.size())
-		get_tree().quit(0)
+		get_tree().leave(0)
 	else:
 		print("FAIL assets: ", ", ".join(failed.map(func(r: Dictionary) -> String: return r["path"])))
-		get_tree().quit(1)
+		get_tree().leave(1)
 
 
 ## pillar_lod0/1/2 and the baked pillar_Impostor (res://assets/impostors/lod_test.*)

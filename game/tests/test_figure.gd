@@ -70,7 +70,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	if what == "village":
 		await village()
-		get_tree().quit()
+		get_tree().leave()
 		return
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -191,4 +191,4 @@ func _ready() -> void:
 			for i in DecayProfile.STAGES.size():
 				avatar.decay = DecayProfile.STAGES[i].decay
 				await shot("%s_%d" % [view[0], i + 1])
-	get_tree().quit()
+	get_tree().leave()

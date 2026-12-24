@@ -80,4 +80,4 @@ func _ready() -> void:
 	check(counts[-1] == counts[1], "object count steady after the first cycle (%d then %d)" % [counts[1], counts[-1]])
 
 	print("PASS leaks" if failures == 0 else "FAILED %d check(s)" % failures)
-	get_tree().quit(1 if failures else 0)
+	get_tree().leave(1 if failures else 0)

@@ -29,6 +29,7 @@ var interiors: RegionInteriors
 var weather: RegionWeather
 var memory: RegionMemory
 var life: RegionLife
+var wildlife: Wildlife
 var colossus: RegionColossus
 var sound: RegionSound
 var build_ms := 0.0
@@ -87,6 +88,10 @@ func _ready() -> void:
 	life.name = "Life"
 	add_child(life)
 	life.setup(self)
+	wildlife = Wildlife.new()
+	wildlife.name = "Wildlife"
+	add_child(wildlife)
+	wildlife.setup(self)
 	colossus = RegionColossus.new()
 	colossus.name = "Colossus"
 	add_child(colossus)
@@ -119,6 +124,12 @@ func settle(at: Vector3, eye := Vector3.INF) -> void:
 
 func height(x: float, z: float) -> float:
 	return land.height(x, z)
+
+
+## Ground lower than this is too deep to walk on here; far below everything where
+## there is no water.
+func wade_line(at: Vector3) -> float:
+	return water_over(Vector3(at.x, 0.0, at.z)) - 0.5
 
 
 ## What a place offers the things that live there. Distances are metres: `fresh`

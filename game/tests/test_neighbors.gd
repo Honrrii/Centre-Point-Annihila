@@ -52,4 +52,4 @@ func _ready():
 	check(n.people.Orren.position==n.MOOR and n.people.Nell.visible,"next day")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(song.save_path))
 	await get_tree().create_timer(.7).timeout
-	get_tree().quit(failures)
+	get_tree().leave(failures)

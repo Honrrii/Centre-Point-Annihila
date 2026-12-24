@@ -153,7 +153,7 @@ func _ready() -> void:
 
 	if failures == 0:
 		print("PASS body types and decay (", Avatar.PLANS.size(), " plans)")
-		get_tree().quit(0)
+		get_tree().leave(0)
 	else:
 		printerr("FAILED ", failures, " check(s)")
-		get_tree().quit(1)
+		get_tree().leave(1)
