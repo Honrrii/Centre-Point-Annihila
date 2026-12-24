@@ -60,6 +60,12 @@ class Rocks:
     def apart(self, x, z, least):
         return all(math.hypot(x - a, z - b) > max(least, c) for a, b, c in self.spots)
 
+    def seated(self, kind, m, x, y, z):
+        """The height, y or lower, at which nothing under the piece hangs."""
+        foot = self.points[kind]
+        foot = foot[foot[:, 1] < foot[:, 1].min() + .6] @ m.T
+        return min(y, float((self.at("h", x + foot[:, 0], z + foot[:, 2]) - foot[:, 1]).min()) + .05)
+
     def put(self, kind, x, y, z, yaw, size, mirror=False, lean=0.0, room=0.0, claim=True):
         c, s = math.cos(yaw), math.sin(yaw)
         turn = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
@@ -67,6 +73,7 @@ class Rocks:
         m = turn @ np.array([[1, 0, 0], [0, k, -w], [0, w, k]]) * size
         if mirror:  # turned half round, not flipped: a flipped mesh shows its inside
             m = m @ np.diag([-1.0, 1.0, -1.0])
+        y = self.seated(kind, m, x, y, z)
         self.rows.setdefault(kind, []).append(np.concatenate([m, [[x], [y], [z]]], 1).reshape(-1))
         self.spots.append((x, z, room))
         if claim:
@@ -160,7 +167,7 @@ class Rocks:
         a -= up * a.dot(up)
         a /= np.linalg.norm(a)
         m = np.stack([a, up, np.cross(a, up)], 1) * size
-        y = float(self.at("h", x, z)) - sink * size
+        y = self.seated(kind, m, x, float(self.at("h", x, z)) - sink * size, z)
         self.rows.setdefault(kind, []).append(np.concatenate([m, [[x], [y], [z]]], 1).reshape(-1))
         self.spots.append((x, z, r))
         d = SIZE[kind]["size"]
