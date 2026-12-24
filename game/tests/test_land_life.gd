@@ -1,4 +1,4 @@
-# godot --path game --headless --fixed-fps 60 --script tests/run.gd -- land_life <land>
+# godot --path game --headless --fixed-fps 60 --script tests/run.gd -- land_life <land> [cost]
 # What lives in a land across the sea: every herd, swarm, giant and den has ground
 # that suits it, wakes there, and stands on the ground; the giants can be reached.
 extends Node
@@ -38,8 +38,11 @@ func _ready() -> void:
 	frontier.set_physics_process(false)
 	herds()
 	giants()
-	await dens(frontier)
-	await short_cut(frontier)
+	if "cost" in args:
+		await cost(frontier)
+	else:
+		await dens(frontier)
+		await short_cut(frontier)
 	for effects: BlowEffects in level.find_children("*", "BlowEffects", true, false):
 		effects.hush()
 	print("PASS" if failures == 0 else "FAIL: %d" % failures)
@@ -121,3 +124,44 @@ func short_cut(frontier: Frontier) -> void:
 	var to: Vector2 = Frontier.SHORT_CUTS[region.id][1]
 	check(Vector2(at.x, at.z).distance_to(to) < 1.5 and level.player.is_on_floor() and not region.habitat(at.x, at.z).water, "the short cut lands on dry ground")
 	check(frontier.dens.all(func(d: FoeDen) -> bool: return d.position.distance_to(at) > 18.0), "and not beside anything dangerous")
+
+
+## Processor time of everything that lives round the short cut and round each
+## herd's home: herds, swarms, giants, and the foes that are awake.
+func cost(frontier: Frontier) -> void:
+	var camera := Camera3D.new()
+	level.add_child(camera)
+	camera.make_current()
+	var places := {"the short cut": Frontier.SHORT_CUTS[region.id][1]}
+	for h in region.wildlife.herds.slice(0, 3):
+		places[h.row.id] = Vector2(h.row.x, h.row.z + 14.0)
+	Game.minutes = 1440.0 + 17.6 * 60.0
+	for place: String in places:
+		var at := Vector3(places[place].x, 0, places[place].y)
+		at.y = region.height(at.x, at.z)
+		region.settle(at)
+		level.player.global_position = at + Vector3.UP * 0.1
+		camera.global_position = at + Vector3.UP * 2.0
+		region.wildlife.tend(camera.global_position, 0.016, true)
+		for g in region.colossus.giants:
+			g.tend(camera, 0.016, true)
+		var foes := 0
+		for d in frontier.dens:
+			if d.position.distance_to(at) < Frontier.WAKES and not d.awake:
+				d.wake()
+			foes += d.alive().size()
+		await ticks(5)
+		var all: Array[int] = []
+		for i in 300:
+			var from := Time.get_ticks_usec()
+			region.wildlife.tend(camera.global_position, 1.0 / 60.0)
+			region.colossus.tend(camera, 1.0 / 60.0)
+			for d in frontier.dens:
+				for f in d.alive():
+					f.mind.think(1.0 / 60.0)
+			all.append(Time.get_ticks_usec() - from)
+			await get_tree().physics_frame
+		all.sort()
+		check(all[150] < 4000, "%s: %d animals, %d foes; %.2f ms a frame, %.2f ms at worst" % [place, region.wildlife.about(), foes, all[150] / 1000.0, all[296] / 1000.0])
+		for d in frontier.dens:
+			d.sleep()

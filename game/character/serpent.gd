@@ -48,6 +48,7 @@ var _weave := 0.0
 var _still := 0.0
 var _side := 1.0
 var _rest_yaw := 0.0
+var _floor := false  # there is ground to be felt here
 var _facing := 0.0
 var _stance := 0.0  # which way from the hips it reaches the ground
 var _pace := 0.0
@@ -392,6 +393,7 @@ func _heights(at: PackedVector3Array, grounded: int, level: float, size: float, 
 	var n := at.size()
 	var near := level
 	var reach := 0.55 * size
+	_floor = _floor and not afresh
 	var want := PackedFloat32Array()
 	want.resize(n)
 	var first := mini(_contact(), grounded)
@@ -402,7 +404,11 @@ func _heights(at: PackedVector3Array, grounded: int, level: float, size: float, 
 			var from := maxf(near, _ground[i] if absf(_ground[i] - near) < reach else near)
 			var ray := PhysicsRayQueryParameters3D.create(Vector3(p.x, from + reach, p.y), Vector3(p.x, near - 1.3 * size, p.y), WORLD)
 			var hit := space.intersect_ray(ray)
-			_ground[i] = hit.position.y if hit and (hit.normal as Vector3).y > 0.4 else near - 0.25 * size
+			if hit and (hit.normal as Vector3).y > 0.4:
+				_ground[i] = hit.position.y
+				_floor = true
+			else:  # over an edge it hangs; where there is nothing at all, she stands on her own level
+				_ground[i] = near - 0.25 * size if _floor else level
 		near = _ground[i]
 		var r := _girth[i] * 0.90 * size * _thick
 		want[i] = _ground[i] + r

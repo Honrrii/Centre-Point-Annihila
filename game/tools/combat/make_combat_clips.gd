@@ -13,6 +13,13 @@ const RATE := 30.0
 const FAMILIES := {"humanoid": "woman", "serpent": "lamia", "compact": "dwarf", "paw": "lean", "hoof": "graceful", "large": "bear"}
 
 
+## Struck from the front a serpent can't go down on her back, for her own coils lie
+## there: she reels, turns aside and falls next to them. Degrees she turns.
+const ASIDE := 60.0
+
+var _coils := false  # the body being drawn lies in coils behind itself
+
+
 func _ready() -> void:
 	var liora := (load("res://assets/characters/liora/liora.glb") as PackedScene).instantiate()
 	var skeleton: Skeleton3D = liora.find_child("Skeleton3D", true, false)
@@ -28,6 +35,7 @@ func _ready() -> void:
 		var who := Villager.new()
 		who.recipe = recipe
 		add_child(who)
+		_coils = who.serpent != null
 		rig = Rig.new()
 		rig.setup(who.skeleton)
 		_save(_library(rig, who.skeleton, "Skeleton", Basis.IDENTITY, true, who.skeleton.motion_scale), PeopleKit.PATH + "combat/%s.res" % family)
@@ -59,13 +67,22 @@ func _clip(rig: Rig, skeleton: Skeleton3D, path: String, turn: Basis, travels: b
 	var places: Array[Vector3] = []
 	missed = 0.0
 	for k in count + 1:
-		var p := Dance.pose(weapon, clip, a.length * k / count, a.length)
+		var t := a.length * k / count
+		var p := Dance.pose(weapon, clip, t, a.length)
+		var aside := Basis.IDENTITY
+		if _coils and clip == "fall_b":
+			p = Dance.between(p, Dance.pose(weapon, "fall_f", t, a.length), smoothstep(0.08, 0.30, t))
+			aside = Basis(Vector3.UP, deg_to_rad(ASIDE * smoothstep(0.10, 0.70, t)))
 		solve(rig, p)
 		var row: Array[Quaternion] = []
 		for i in rig.bones.size():
 			row.append(rig.pose_of(i))
+		if aside != Basis.IDENTITY:
+			var hips: int = rig.id["pelvis"]
+			var over := rig.rest[rig.parents[hips]] if rig.parents[hips] >= 0 else Basis.IDENTITY
+			row[hips] = Quaternion(over.inverse() * aside * over) * row[hips]
 		turns.append(row)
-		places.append(rig.hips)
+		places.append(aside * rig.hips)
 	if missed > 0.02:
 		print("  %s %s: the left hand falls %.2f m short" % [weapon, clip, missed])
 	for i in rig.bones.size():
