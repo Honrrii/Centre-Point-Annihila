@@ -27,8 +27,13 @@ extends Resource
 @export var flora: Dictionary = {}
 ## Roads, stream, rivers, tarns, quay, boats, crops, falls, pond: plain numbers from the plan.
 @export var plan: Dictionary = {}
+## A land's own look: values for the ground shader by name, and `haze`, `sun`, `shade`
+## and the like for LandHours. Empty is Bellhaven's.
+@export var look: Dictionary = {}
 ## What each kit piece carries: solids, spots, lights, smoke (region_kit.json).
 @export var kit: Dictionary = {}
+## Folder of a land's own pieces (kit.json and one mesh each), beside Bellhaven's.
+@export var own_kit := ""
 
 
 func height(x: float, z: float) -> float:

@@ -24,7 +24,7 @@ const PLACES := [
 ]
 const BELL := Vector3(-62, 104, -650)
 
-var region: GreaterBellhaven
+var region: Land
 ## PLACES, and one for each fall and quick reach of the rivers.
 var places: Array = []
 var voices: Array[AudioStreamPlayer3D] = []
@@ -39,9 +39,9 @@ var _wait := 0.0
 var _clock := 0.0
 
 
-func setup(of: GreaterBellhaven) -> void:
+func setup(of: Land) -> void:
 	region = of
-	places = PLACES.duplicate()
+	places = rows()
 	_waters()
 	for row: Array in places:
 		if not _streams.has(row[0]):
@@ -70,6 +70,10 @@ func setup(of: GreaterBellhaven) -> void:
 	bell.max_polyphony = 3
 	add_child(bell)
 	_hour = int(Game.minutes / 60.0)
+
+
+func rows() -> Array:
+	return PLACES.duplicate()
 
 
 func quiet() -> bool:
@@ -186,7 +190,7 @@ func _share(ear: Vector3, elapsed: float) -> void:
 
 func _crowd(at: Vector3) -> float:
 	var n := 0
-	for r in region.people.people:
+	for r in (region as GreaterBellhaven).people.people:
 		if not r.hidden and r.at.distance_squared_to(at) < 900.0:
 			n += 1
 	return clampf(n / 16.0, 0.0, 1.0)

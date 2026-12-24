@@ -7,7 +7,7 @@ extends Node3D
 var giants: Array[WildGiant] = []
 
 
-func setup(from: GreaterBellhaven) -> void:
+func setup(from: Land) -> void:
 	for row: Dictionary in Wildlife.homes_of(from).get("giants", []):
 		CreatureModel.warm(row.kind)
 		var g := WildGiant.new()

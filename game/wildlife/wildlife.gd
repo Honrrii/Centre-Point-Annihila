@@ -1,7 +1,7 @@
 ## All the wild animals of one land (homes/<land>.json). Herds near the traveler are
 ## made and moved; the rest exist only as a count. What is killed stays killed
 ## for some days, by the traveler or by hunters, and the count goes with the
-## journey. Part of GreaterBellhaven.
+## journey. Part of every Land.
 class_name Wildlife
 extends Node3D
 
@@ -11,7 +11,7 @@ const VERSION := 1
 const RETURNS := 2.0   # game days until one lost is replaced
 const MOST := 40       # animals with bones at one time
 
-var region: GreaterBellhaven
+var region: Land
 var herds: Array[Herd] = []
 var swarms: Array[Swarm] = []
 ## Beasts that are about, for the animals to fear.
@@ -24,7 +24,7 @@ var _slow := 0.0
 var _unseen_day := -1
 
 
-func setup(of: GreaterBellhaven) -> void:
+func setup(of: Land) -> void:
 	region = of
 	add_to_group(&"journey")
 	var homes := homes_of(region)
@@ -45,14 +45,9 @@ func setup(of: GreaterBellhaven) -> void:
 
 ## Everything that lives in a land and is not in the bestiary: herds, swarms and
 ## peaceful giants. Empty for a land nobody has written a file for.
-static func homes_of(land: Node) -> Dictionary:
-	var path := HOMES % land_id(land)
+static func homes_of(land: Land) -> Dictionary:
+	var path := HOMES % land.id
 	return (load(path) as JSON).data if ResourceLoader.exists(path) else {}
-
-
-static func land_id(land: Node) -> StringName:
-	var id: Variant = land.get("id")
-	return id if id else &"bellhaven"
 
 
 func _exit_tree() -> void:
@@ -161,7 +156,7 @@ func _pass_time() -> void:
 
 
 func _hunted_ground(h: Herd) -> bool:
-	for d: Dictionary in Bestiary.dens(land_id(region)):
+	for d: Dictionary in Bestiary.dens(region.id):
 		if d.who.any(func(k: StringName) -> bool: return Sides.hunts(Bestiary.kind(k).side, Sides.PREY)):
 			if Vector2(d.x - h.row.x, d.z - h.row.z).length() < float(d.roam) + float(h.row.roam) + 45.0:
 				return true

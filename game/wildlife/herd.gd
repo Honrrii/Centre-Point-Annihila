@@ -8,7 +8,7 @@ const LOOKS := 0.25  # seconds between looks round
 const WALKS_BY := 1.5
 
 var row: Dictionary
-var region: GreaterBellhaven
+var region: Land
 var keeper: Wildlife
 var animals: Array[Animal] = []
 var awake := false
@@ -30,7 +30,7 @@ var _spots: Array[Vector2] = []  # for those tied to the water's edge
 var _alarmed := 0.0
 
 
-func setup(of: Dictionary, in_region: GreaterBellhaven, by: Wildlife) -> void:
+func setup(of: Dictionary, in_region: Land, by: Wildlife) -> void:
 	row = of
 	region = in_region
 	keeper = by

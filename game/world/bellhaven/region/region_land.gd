@@ -66,6 +66,8 @@ func _ground(far: bool) -> ShaderMaterial:
 	m.set_shader_parameter("normals", normals_map)
 	m.set_shader_parameter("map_area", area4())
 	m.set_shader_parameter("far_land", far)
+	for key: String in bank.look.get("ground", {}):
+		m.set_shader_parameter(key, bank.look.ground[key])
 	return m
 
 
@@ -269,6 +271,8 @@ func _far() -> void:
 			normals.append(Vector3(-dx, step * 2.0, -dz).normalized())
 			if x < n and z < n and maxf(maxf(h[i], h[i + 1]), maxf(h[i + n + 1], h[i + n + 2])) > -30.0:
 				ids.append_array([i, i + 1, i + n + 1, i + 1, i + n + 2, i + n + 1])
+	if ids.is_empty():
+		return  # an isle: nothing but sea beyond it
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
@@ -285,6 +289,13 @@ func _far() -> void:
 
 
 func _water() -> void:
+	if not bank.plan.has("lake_end"):  # another land: its sea is LandSea's
+		if not bank.plan.get("rivers", {}).is_empty():
+			var running := RegionWater.new()
+			running.name = "RunningWater"
+			add_child(running)
+			running.setup(bank)
+		return
 	var sheet := PlaneMesh.new()
 	# As far south as the river that drains it.
 	var south := float(bank.plan.lake_end)

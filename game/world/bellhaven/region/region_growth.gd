@@ -76,7 +76,7 @@ func _sectors(kind: String) -> Dictionary:
 ## Woods on the far land, in quarters so that those behind the eye cost nothing.
 func _beyond() -> void:
 	var middle := Vector2(bank.area.get_center())
-	for kind: String in bank.plan.far_woods:
+	for kind: String in bank.plan.get("far_woods", {}):
 		var all: PackedFloat32Array = bank.plan.far_woods[kind]
 		var parts := {}
 		for i in range(0, all.size(), 16):
@@ -196,6 +196,8 @@ func _look(habit: int, end: float) -> ShaderMaterial:
 	var c := bank.core
 	m.set_shader_parameter("core", Vector4(c.position.x, c.position.y, c.size.x, c.size.y))
 	m.set_shader_parameter("habit", habit)
+	for key: String in bank.look.get("meadow", {}):
+		m.set_shader_parameter(key, bank.look.meadow[key])
 	m.set_shader_parameter("fade_end", end)
 	m.set_meta("end", end)
 	return m
@@ -296,7 +298,7 @@ func _fit(it: MultiMeshInstance3D) -> void:
 
 
 func _crops() -> void:
-	for f: Array in bank.plan.crops:
+	for f: Array in bank.plan.get("crops", []):
 		var rule: Array = CROPS[f[0]]
 		var id: String = "crop_" + String(f[0])
 		if not _looks.has(id):

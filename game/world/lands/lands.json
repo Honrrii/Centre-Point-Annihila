@@ -1,0 +1,446 @@
+{
+ "about": "Made by pipeline/lands/chart.py from the atlas. Don't edit.",
+ "size": [
+  1200,
+  800
+ ],
+ "lands": [
+  {
+   "name": "Eldervale",
+   "at": [
+    297,
+    302
+   ],
+   "type": "Heartland",
+   "great": true
+  },
+  {
+   "name": "Frostmere",
+   "at": [
+    601,
+    92
+   ],
+   "type": "Polar continent",
+   "great": true
+  },
+  {
+   "name": "Varkhûl",
+   "at": [
+    968,
+    318
+   ],
+   "type": "Volcanic empire",
+   "great": true
+  },
+  {
+   "name": "Sylvaris",
+   "at": [
+    138,
+    89
+   ],
+   "type": "Great forest",
+   "great": true
+  },
+  {
+   "name": "Sahruun",
+   "at": [
+    1013,
+    76
+   ],
+   "type": "Dune kingdoms",
+   "great": true
+  },
+  {
+   "name": "Vaelora",
+   "at": [
+    157,
+    633
+   ],
+   "type": "Living continent",
+   "great": true
+  },
+  {
+   "name": "High Kareth",
+   "at": [
+    582,
+    635
+   ],
+   "type": "Mountain continent",
+   "great": true
+  },
+  {
+   "name": "Luneth",
+   "at": [
+    1018,
+    602
+   ],
+   "type": "Crystal archipelago",
+   "great": true
+  },
+  {
+   "name": "Gravenholt",
+   "at": [
+    347,
+    107
+   ],
+   "type": "Citadel isle",
+   "great": false
+  },
+  {
+   "name": "Morrowglass",
+   "at": [
+    257,
+    513
+   ],
+   "type": "Research isle",
+   "great": false
+  },
+  {
+   "name": "Aster Quay",
+   "at": [
+    694,
+    467
+   ],
+   "type": "Free port",
+   "great": false
+  },
+  {
+   "name": "Quietreach",
+   "at": [
+    1137,
+    470
+   ],
+   "type": "Refuge",
+   "great": false
+  },
+  {
+   "name": "Oathfall",
+   "at": [
+    355,
+    733
+   ],
+   "type": "Cliff republic",
+   "great": false
+  },
+  {
+   "name": "The Last Choir",
+   "at": [
+    1104,
+    730
+   ],
+   "type": "Basalt waste",
+   "great": false
+  },
+  {
+   "name": "Giltspur",
+   "at": [
+    1149,
+    683
+   ],
+   "type": "Petty kingdom",
+   "great": false
+  },
+  {
+   "name": "Hearthreed",
+   "at": [
+    878,
+    733
+   ],
+   "type": "Pastoral island",
+   "great": false
+  },
+  {
+   "name": "Red Narrows",
+   "at": [
+    1157,
+    170
+   ],
+   "type": "Canyon isle",
+   "great": false
+  },
+  {
+   "name": "Nacre Steps",
+   "at": [
+    830,
+    149
+   ],
+   "type": "Pearl atoll",
+   "great": false
+  },
+  {
+   "name": "Northneedle",
+   "at": [
+    823,
+    37
+   ],
+   "type": "Polar shard",
+   "great": false
+  },
+  {
+   "name": "Lantern Cay",
+   "at": [
+    396,
+    36
+   ],
+   "type": "Tundra isle",
+   "great": false
+  },
+  {
+   "name": "Hushpine",
+   "at": [
+    253,
+    27
+   ],
+   "type": "Sacred grove",
+   "great": false
+  },
+  {
+   "name": "Brindle",
+   "at": [
+    41,
+    183
+   ],
+   "type": "Forest isle",
+   "great": false
+  },
+  {
+   "name": "Saltfinger",
+   "at": [
+    29,
+    491
+   ],
+   "type": "Tidal crag",
+   "great": false
+  },
+  {
+   "name": "Vinehook",
+   "at": [
+    47,
+    745
+   ],
+   "type": "Jungle cape",
+   "great": false
+  },
+  {
+   "name": "Kettleback",
+   "at": [
+    321,
+    569
+   ],
+   "type": "Hot springs",
+   "great": false
+  },
+  {
+   "name": "Saffron Key",
+   "at": [
+    786,
+    575
+   ],
+   "type": "Spice islet",
+   "great": false
+  },
+  {
+   "name": "Ossuary of Ys",
+   "at": [
+    890,
+    556
+   ],
+   "type": "Ossuary reef",
+   "great": false
+  },
+  {
+   "name": "The Split",
+   "at": [
+    899,
+    479
+   ],
+   "type": "Storm spires",
+   "great": false
+  },
+  {
+   "name": "Ochre Crown",
+   "at": [
+    944,
+    20
+   ],
+   "type": "Ruined island",
+   "great": false
+  },
+  {
+   "name": "The Fray",
+   "at": [
+    1163,
+    32
+   ],
+   "type": "Vanishing shore",
+   "great": false
+  },
+  {
+   "name": "Wrenrock",
+   "at": [
+    36,
+    24
+   ],
+   "type": "Wind outpost",
+   "great": false
+  },
+  {
+   "name": "Mothrest",
+   "at": [
+    680,
+    743
+   ],
+   "type": "Distant isle",
+   "great": false
+  }
+ ],
+ "open": {
+  "bellhaven": {
+   "chart": "Eldervale",
+   "scene": "res://world/bellhaven/market.tscn",
+   "part": "Bellhaven",
+   "mark": [
+    430,
+    398
+   ]
+  },
+  "aster_quay": {
+   "chart": "Aster Quay",
+   "scene": "res://world/lands/aster_quay/aster_quay.tscn",
+   "part": "The free port",
+   "mark": [
+    694,
+    467
+   ]
+  },
+  "sylvaris": {
+   "chart": "Sylvaris",
+   "scene": "res://world/lands/sylvaris/sylvaris.tscn",
+   "part": "The south-east shore",
+   "mark": [
+    196,
+    100
+   ]
+  },
+  "varkhul": {
+   "chart": "Varkhûl",
+   "scene": "res://world/lands/varkhul/varkhul.tscn",
+   "part": "The western shore",
+   "mark": [
+    702,
+    346
+   ]
+  }
+ },
+ "routes": [
+  [
+   "bellhaven",
+   "aster_quay",
+   9,
+   [
+    [
+     430,
+     398
+    ],
+    [
+     446,
+     424
+    ],
+    [
+     452,
+     470
+    ],
+    [
+     520,
+     484
+    ],
+    [
+     610,
+     478
+    ],
+    [
+     676,
+     478
+    ]
+   ]
+  ],
+  [
+   "aster_quay",
+   "sylvaris",
+   26,
+   [
+    [
+     676,
+     478
+    ],
+    [
+     600,
+     470
+    ],
+    [
+     540,
+     400
+    ],
+    [
+     548,
+     280
+    ],
+    [
+     500,
+     200
+    ],
+    [
+     400,
+     170
+    ],
+    [
+     300,
+     128
+    ],
+    [
+     256,
+     106
+    ],
+    [
+     200,
+     101
+    ]
+   ]
+  ],
+  [
+   "aster_quay",
+   "varkhul",
+   14,
+   [
+    [
+     710,
+     480
+    ],
+    [
+     748,
+     500
+    ],
+    [
+     790,
+     474
+    ],
+    [
+     780,
+     430
+    ],
+    [
+     720,
+     420
+    ],
+    [
+     684,
+     380
+    ],
+    [
+     694,
+     350
+    ]
+   ]
+  ]
+ ]
+}
