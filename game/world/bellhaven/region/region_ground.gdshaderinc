@@ -8,21 +8,29 @@ uniform sampler2D shore : filter_linear, repeat_disable;
 /** The land beyond the region carries its own shape. */
 uniform bool far_land = false;
 /** r moisture, g loose stone, b dry upland turf, a mud. */
-uniform sampler2D cover_c : filter_linear, repeat_disable;
+uniform sampler2D cover_c : filter_linear, repeat_disable, hint_default_transparent;
 /** Which way the far land faces; b its hollows (over .5) and ridges. */
 uniform sampler2D far_normals : filter_linear_mipmap, repeat_disable;
 uniform vec4 far_area = vec4(0., 0., 1., 1.);
 /** Metres seen before each detail of the land has melted into the next (region_land.gd). */
 uniform vec3 melt = vec3(70., 160., 330.);
+// Another land's own ground (RegionBank.look.ground). As they stand here they are Bellhaven's.
+/** What the turf leans towards, and how far. */
+uniform vec4 turf : source_color = vec4(0.);
+uniform vec3 earth = vec3(1.);
+uniform vec3 sand = vec3(1.);
+uniform vec3 stone_tint = vec3(1.);
+/** Heights between which sand gives way to turf; as they stand, no sand. */
+uniform vec2 beach = vec2(-900., -899.);
+/** Metres up where bare stone begins, and where snow does. */
+uniform float bare_from = 56.;
+uniform float snow_from = 104.;
 
 // What a land is made of. RegionBank.look may give any of these other values.
 group_uniforms look;
 uniform vec3 tint_grass = vec3(1.);
 uniform vec3 tint_heath = vec3(1.);
-uniform vec3 tint_soil = vec3(1.);
-uniform vec3 tint_rock = vec3(1.);
 uniform vec3 tint_scree = vec3(1.);
-uniform vec3 tint_sand = vec3(1.);
 uniform vec3 tint_moss = vec3(1.);
 uniform vec3 snow_colour = vec3(.82, .87, .93);
 uniform float layer_grass = 12.;
@@ -30,12 +38,11 @@ uniform float layer_soil = 13.;
 uniform float layer_rock = 10.;
 uniform float layer_cliff = 30.;
 uniform float layer_sand = 27.;
-/** Metres up where bare stone begins, and where snow does. */
-uniform float bare_line = 78.;
-uniform float snow_line = 116.;
-/** Metres over the water that sand reaches up a shore. */
-uniform float sand_line = 1.1;
 group_uniforms;
+
+/** Banks baked before the land had finer maps: normals packed in bytes, no far map. */
+uniform bool packed_normals = false;
+uniform bool far_mapped = true;
 
 const float FLAG = 17., FURROW = 22., MOSS = 24., SCREE = 25., MUD = 26., HEATH = 28., CLOVER = 29., NEEDLES = 31.;
 
@@ -67,6 +74,7 @@ void vertex() {
 		world.y = y - UV.x;
 		VERTEX.y = world.y - MODEL_MATRIX[3].y;
 		vec2 n = textureLod(normals, (world.xz - map_area.xy + .5) / (map_area.zw + 1.), 0.).rg;
+		if (packed_normals) n = n * 2. - 1.;
 		NORMAL = vec3(n.x, sqrt(max(1. - dot(n, n), .02)), n.y);
 	}
 	world_normal = NORMAL;
@@ -75,11 +83,13 @@ void vertex() {
 /** The land's own direction here, and in w how sheltered it lies (1) or exposed (0). */
 vec4 region_normal(vec2 p, vec2 at) {
 	if (far_land) {
+		if (!far_mapped) return vec4(normalize(world_normal), .5);
 		vec3 t = texture(far_normals, (p - far_area.xy) / far_area.zw).rgb;
 		vec2 n = t.rg * 2. - 1.;
 		return vec4(normalize(vec3(n.x, sqrt(max(1. - dot(n, n), .02)), n.y)), t.b);
 	}
 	vec3 t = texture(normals, at).rgb;
+	if (packed_normals) t = vec3(t.rg * 2. - 1., .5);
 	return vec4(normalize(vec3(t.r, sqrt(max(1. - dot(t.rg, t.rg), .02)), t.g)), t.b);
 }
 
@@ -161,6 +171,8 @@ void fragment() {
 	mood = mix(mood, mood * mix(vec3(.80, .93, .86), vec3(1.16, 1.06, .82), country), .8 * smoothstep(0., .1, live.r + live.b));
 	colour *= mood * (.82 + .36 * n3) * tint_grass;
 
+	colour = mix(colour, turf.rgb * (.35 + 1.6 * dot(colour, vec3(.33))) * (.8 + .4 * n2), turf.a);
+
 	// Lush where water lingers, straw and heather where the wind dries the ground.
 	vec3 heath = mix(vec3(1.), vec3(1.12, .94, .78), n1) * tint_heath;
 	lay(colour, relief, HEATH, p * .31, heath, live.b * 1.05 + (n1 - .5) * .7 + (n3 - .5) * .15, .2);
@@ -176,18 +188,20 @@ void fragment() {
 	lay(colour, relief, NEEDLES, p * .46, vec3(1.02, .96, .9), map.b * .85 * needles + (n2 - .5) * .5, .22);
 	lay(colour, relief, MOSS, p * .5 + 7., mix(vec3(.95, 1., .8), vec3(1.25, 1.12, .75), n3) * tint_moss, map.b * live.r * 1.5 + (n1 - .5) * .8 + (n3 - .5) * .2, .16);
 
-	lay(colour, relief, layer_soil, p * .36, vec3(1.18, 1.05, .9) * tint_soil, map.g + (n3 - .5) * .28 + (n2 - .5) * .2, .16);
-	lay(colour, relief, MUD, p * .3, vec3(1.06, .98, .9) * tint_soil, live.a + (n2 - .5) * .5, .14);
-	// Beaches: sand by the water, shingle where it is rougher.
-	float beach = map.a * smoothstep(sand_line + 1., sand_line - .4, world.y + (n1 - .5) * 1.4);
+	lay(colour, relief, layer_soil, p * .36, vec3(1.18, 1.05, .9) * earth, map.g + (n3 - .5) * .28 + (n2 - .5) * .2, .16);
+	lay(colour, relief, MUD, p * .3, vec3(1.06, .98, .9) * earth, live.a + (n2 - .5) * .5, .14);
+	// Open shores: sand from the low-water mark to where the first plants hold.
+	lay(colour, relief, layer_sand, p * .3, vec3(.96) * sand, (smoothstep(beach.y, beach.x, world.y + (n1 - .5) * 1.6) - .02) * smoothstep(.34, .16, steep) + (n3 - .5) * .1, .2);
+	// Fresh water: sand by it, shingle where it is rougher.
+	float beach = map.a * smoothstep(2.1, .7, world.y + (n1 - .5) * 1.4);
 	lay(colour, relief, SCREE, p * .52, vec3(1.02, .97, .9) * tint_scree, map.a * 1.1 + (n3 - .5) * .3, .16);
-	lay(colour, relief, layer_sand, p * .3, vec3(.96) * tint_sand, beach * smoothstep(.7, .35, n1 * .6 + n2 * .4) * 1.4 + (n3 - .5) * .2, .2);
+	lay(colour, relief, layer_sand, p * .3, vec3(.96) * sand, beach * smoothstep(.7, .35, n1 * .6 + n2 * .4) * 1.4 + (n3 - .5) * .2, .2);
 	plough(colour, relief, p, more, n2, n3, close);
 	lay(colour, relief, FLAG, p * .3, mix(vec3(.98, .92, .82), vec3(1.12, 1.08, 1.), n2), more.r + (n3 - .5) * .1, .07);
 	lay(colour, relief, COBBLE, p * .47, mix(vec3(.62, .57, .52), vec3(.86, .78, .66), n2) * (.9 + .2 * n1), map.r + (n3 - .5) * .12, .08);
 
 	// Bare rock where it is steep or high, with its own rubble round it.
-	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .12) + smoothstep(bare_line - 22., bare_line + 22., world.y + 40. * (n1 - .5) + 30. * (country - .5)) * smoothstep(.02, .14, steep + (n2 - .5) * .06);
+	float bare = smoothstep(.2, .36, steep + (n2 - .5) * .12) + smoothstep(bare_from, bare_from + 44., world.y + 40. * (n1 - .5) + 30. * (country - .5)) * smoothstep(.02, .14, steep + (n2 - .5) * .06);
 	float loose = max(live.g, smoothstep(.10, .22, steep + (n2 - .5) * .1) * smoothstep(.0, .5, live.g + live.b * .4 + (n1 - .4)) * .8);
 	lay(colour, relief, SCREE, p * .4, mix(vec3(.8, .78, .78), vec3(1.05, .98, .88), n1) * tint_scree, loose * (1. - max(map.r, more.r)) + (n3 - .5) * .35, .2);
 	if (bare > .02) {
@@ -198,9 +212,9 @@ void fragment() {
 		if (side.x > .04) face_of_rock(stone, bump, world.zy, side.x, near);
 		if (side.y > .04) face_of_rock(stone, bump, world.xz, side.y, near);
 		if (side.z > .04) face_of_rock(stone, bump, world.xy, side.z, near);
-		stone = strata(stone, world) * tint_rock;
+		stone = strata(stone, world) * stone_tint;
 		// Moss and turf keep a hold where the face leans back.
-		float hold = smoothstep(.62, .86, facing.y + (bump.b - .5) * .3 + (n2 - .5) * .3) * smoothstep(bare_line + 30., bare_line - 30., world.y);
+		float hold = smoothstep(.62, .86, facing.y + (bump.b - .5) * .3 + (n2 - .5) * .3) * smoothstep(bare_from + 50., bare_from - 10., world.y);
 		stone = mix(stone, vec3(.17, .20, .07) * (.6 + .8 * n3) * tint_moss, hold * .55);
 		float k = smoothstep(.3, .7, min(bare, 1.) + (bump.b - relief.b) * .45);
 		colour = mix(colour, stone * vec3(1.05, 1.04, 1.02), k);
@@ -208,7 +222,7 @@ void fragment() {
 	}
 	// Snow lies in the hollows first and slides off what is steep.
 	float cold = world.y + 34. * (n1 - .5) + 44. * (country - .5) + 16. * (n2 - .5) + (lie.w - .5) * 60.;
-	float snow = smoothstep(snow_line - 14., snow_line + 14., cold - (relief.b - .4) * 22.) * smoothstep(.56, .3, steep + (relief.b - .5) * .14);
+	float snow = smoothstep(snow_from, snow_from + 28., cold - (relief.b - .4) * 22.) * smoothstep(.56, .3, steep + (relief.b - .5) * .14);
 	colour = mix(colour, snow_colour * (.9 + .1 * n2), snow);
 
 	// Worn, muddy hollows on the cobbles, and damp ground by the water.

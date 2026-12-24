@@ -37,7 +37,8 @@ func setup(from: RegionBank) -> void:
 	normals_map = ImageTexture.create_from_image(bank.normals)
 	cover_a = ImageTexture.create_from_image(bank.cover_a)
 	cover_b = ImageTexture.create_from_image(bank.cover_b)
-	cover_c = ImageTexture.create_from_image(bank.cover_c)
+	if bank.cover_c:  # a land baked before there was one goes without
+		cover_c = ImageTexture.create_from_image(bank.cover_c)
 	shore = ImageTexture.create_from_image(bank.shore)
 	ground = _ground(false)
 	for s: int in STEPS:
@@ -70,14 +71,21 @@ func _ground(far: bool) -> ShaderMaterial:
 	m.set_shader_parameter("far_land", far)
 	m.set_shader_parameter("cover_c", cover_c)
 	m.set_shader_parameter("melt", Vector3(REACH[0], REACH[1], REACH[2]))
-	if far:
+	m.set_shader_parameter("packed_normals", packed())
+	m.set_shader_parameter("far_mapped", bank.far_normals != null)
+	if far and bank.far_normals:
 		var g := bank.far_grid
 		var half := g.z / float(bank.far_normals.get_width() / int(g.w)) * 0.5
 		m.set_shader_parameter("far_normals", ImageTexture.create_from_image(bank.far_normals))
 		m.set_shader_parameter("far_area", Vector4(g.x - half, g.y - half, g.z * g.w + half * 2.0, g.z * g.w + half * 2.0))
-	for key: String in bank.look:
-		m.set_shader_parameter(key, bank.look[key])
+	for key: String in bank.look.get("ground", {}):
+		m.set_shader_parameter(key, bank.look.ground[key])
 	return m
+
+
+## Whether the bank's normals are the older kind, packed in bytes.
+func packed() -> bool:
+	return bank.normals.get_format() != Image.FORMAT_RGBAH
 
 
 ## Treads the grass off along lines of [from, to, half width], for places added
@@ -302,7 +310,9 @@ func _far() -> void:
 				if not made.has(i):
 					made[i] = points.size()
 					points.append(Vector3(g.x + x * step, h[i], g.y + z * step))
-					normals.append(Vector3.UP)
+					var e := h[i + int(x < n)] - h[i - int(x > 0)]
+					var f := h[i + (n + 1 if z < n else 0)] - h[i - (n + 1 if z > 0 else 0)]
+					normals.append(Vector3(-e, step * 2.0, -f).normalized())
 				return made[i]
 			for cz in range(pz * part, (pz + 1) * part):
 				for cx in range(px * part, (px + 1) * part):
@@ -335,6 +345,13 @@ func _far() -> void:
 
 
 func _water() -> void:
+	if not bank.plan.has("lake_end"):  # another land: its sea is LandSea's
+		if not bank.plan.get("rivers", {}).is_empty():
+			var running := RegionWater.new()
+			running.name = "RunningWater"
+			add_child(running)
+			running.setup(bank)
+		return
 	var sheet := PlaneMesh.new()
 	# As far south as the river that drains it.
 	var south := float(bank.plan.lake_end)

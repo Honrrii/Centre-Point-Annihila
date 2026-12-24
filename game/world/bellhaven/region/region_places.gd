@@ -37,6 +37,8 @@ var inside_look: ShaderMaterial
 ## The home the player stands in, told by RegionInteriors.
 var within: RegionInteriors.Home
 var inside_of := {}  # the open building the player stands in, or empty
+## The pieces that belong to this land alone (bank.own_kit).
+var _own := {}
 var _meshes := {}  # mesh id -> Mesh
 var _asked := {}  # mesh id -> [callables waiting]
 var _lights := {}  # Vector2i of 32 m -> Array of [Vector3, energy, reach, colour, indoor]
@@ -50,6 +52,9 @@ func setup(from: RegionBank) -> void:
 	# The kit's notes are read from its own file, so that rebuilding a building
 	# does not mean baking the land again.
 	bank.kit = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bellhaven/region/region_kit.json"))
+	if bank.own_kit:
+		_own = JSON.parse_string(FileAccess.get_file_as_string(bank.own_kit + "/kit.json"))
+		bank.kit.merge(_own, true)
 	inside_look = Looks.painted().duplicate()
 	inside_look.set_shader_parameter("moss", 0.0)
 	inside_look.set_shader_parameter("kept", 0.85)
@@ -72,11 +77,15 @@ func setup(from: RegionBank) -> void:
 func _exit_tree() -> void:
 	# Never leave a request behind: the engine would report it as a leak.
 	for id: String in _asked:
-		ResourceLoader.load_threaded_get(KIT % id)
+		ResourceLoader.load_threaded_get(_file(id))
 	_asked.clear()
 
 
 # --- Meshes ------------------------------------------------------------------------
+
+func _file(id: String) -> String:
+	return "%s/%s.res" % [bank.own_kit, id] if _own.has(id.get_slice("__", 0)) else KIT % id
+
 
 ## Hands mesh `id` to `use` now, or as soon as it has loaded.
 func fetch(id: String, use: Callable) -> void:
@@ -84,16 +93,16 @@ func fetch(id: String, use: Callable) -> void:
 		use.call(_meshes[id])
 	elif _asked.has(id):
 		_asked[id].append(use)
-	elif ResourceLoader.load_threaded_request(KIT % id, "ArrayMesh", false) == OK:
+	elif ResourceLoader.load_threaded_request(_file(id), "ArrayMesh", false) == OK:
 		_asked[id] = [use]
 
 
 func _collect(most: int) -> void:
 	for id: String in _asked.keys():
-		var state := ResourceLoader.load_threaded_get_status(KIT % id)
+		var state := ResourceLoader.load_threaded_get_status(_file(id))
 		if state == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			continue
-		var mesh: Mesh = ResourceLoader.load_threaded_get(KIT % id)
+		var mesh: Mesh = ResourceLoader.load_threaded_get(_file(id))
 		var waiting: Array = _asked[id]
 		_asked.erase(id)
 		if mesh == null:
@@ -115,7 +124,7 @@ func settled() -> bool:
 
 func mesh_now(id: String) -> Mesh:
 	if not _meshes.has(id):
-		_meshes[id] = load(KIT % id)
+		_meshes[id] = load(_file(id))
 	return _meshes[id]
 
 
@@ -124,7 +133,7 @@ func mesh_now(id: String) -> Mesh:
 func _shape(mesh: Mesh, look: Material, shadows: bool) -> MeshInstance3D:
 	var it := MeshInstance3D.new()
 	it.mesh = mesh
-	it.material_override = look
+	it.material_override = look if mesh.get_surface_count() == 1 else null  # leaves bring their own
 	if not shadows:
 		it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return it
@@ -223,7 +232,7 @@ func _batch(piece: String, cell: Vector2i, places: Array) -> void:
 	var spread := 0.0
 	for t: Transform3D in places:
 		spread = maxf(spread, t.origin.distance_to(middle))
-	var end: float = ENDS.get(piece, 0.0)
+	var end: float = ENDS.get(piece, info.get("end", 0.0))
 	var broad := maxf(info.size[0], maxf(info.size[1], info.size[2]))
 	var near := clampf(broad * 9.0, 34.0, 70.0) + spread
 	var record := {"piece": piece, "places": places, "middle": middle, "spread": spread, "reach": near, "asked": false, "near": null, "end": end}
@@ -244,7 +253,7 @@ func _many(id: String, places: Array, shadows: bool) -> MultiMeshInstance3D:
 	var it := MultiMeshInstance3D.new()
 	it.name = id.to_pascal_case()
 	it.multimesh = items
-	it.material_override = Looks.painted()
+	it.material_override = Looks.painted() if items.mesh.get_surface_count() == 1 else null
 	if not shadows:
 		it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(it, true)

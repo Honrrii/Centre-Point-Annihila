@@ -11,7 +11,7 @@ const VERSION := 1
 const RETURNS := 2.0   # game days until one lost is replaced
 const MOST := 40       # animals with bones at one time
 
-var region: GreaterBellhaven
+var region: Land
 var herds: Array[Herd] = []
 var swarms: Array[Swarm] = []
 ## Beasts that are about, for the animals to fear.
@@ -24,16 +24,19 @@ var _slow := 0.0
 var _unseen_day := -1
 
 
-func setup(of: GreaterBellhaven) -> void:
+func setup(of: Land) -> void:
 	region = of
 	add_to_group(&"journey")
 	var homes: Dictionary = (load(HOMES) as JSON).data
-	for row: Dictionary in homes.herds:
+	var mine := func(row: Dictionary) -> bool: return StringName(row.get("land", World.HOME)) == region.id
+	for row: Dictionary in homes.herds.filter(mine):
 		var h := Herd.new()
 		h.setup(row, region, self)
 		add_child(h)
 		herds.append(h)
 	for i in (homes.swarms as Array).size():
+		if not mine.call(homes.swarms[i]):
+			continue
 		var s := Swarm.new()
 		s.setup(homes.swarms[i], region, i)
 		add_child(s, true)
@@ -70,7 +73,7 @@ func tend(eye: Vector3, delta: float, all := false) -> void:
 	var hour := fmod(Game.minutes / 60.0, 24.0)
 	if eye.y < -10.0:
 		return
-	for i in (herds.size() if all else 1):
+	for i in (herds.size() if all else mini(1, herds.size())):
 		_next = (_next + 1) % herds.size()
 		_wake_or_not(herds[_next], eye, hour, all)
 	for h in herds:
@@ -146,7 +149,7 @@ func _pass_time() -> void:
 
 func _hunted_ground(h: Herd) -> bool:
 	for d: Dictionary in Bestiary.dens():
-		if d.who.any(func(k: StringName) -> bool: return Sides.hunts(Bestiary.kind(k).side, Sides.PREY)):
+		if StringName(d.get("land", World.HOME)) == region.id and d.who.any(func(k: StringName) -> bool: return Sides.hunts(Bestiary.kind(k).side, Sides.PREY)):
 			if Vector2(d.x - h.row.x, d.z - h.row.z).length() < float(d.roam) + float(h.row.roam) + 45.0:
 				return true
 	return false

@@ -113,6 +113,15 @@ func _ready() -> void:
 	Perf.record_load("Bellhaven surroundings built", build_ms)
 
 
+## What hours.gd lights: lamp posts, and rows as in HEARTHS.
+func lamp_posts() -> Array:
+	return LAMPS
+
+
+func hearths() -> Array:
+	return HEARTHS
+
+
 ## Ground height under the village or North Road.
 func ground(x: float, z: float) -> float:
 	if z >= VillageLand.Z0:

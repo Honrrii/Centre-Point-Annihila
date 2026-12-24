@@ -14,6 +14,10 @@ var _spray_look: QuadMesh
 
 
 func setup(bank: RegionBank) -> void:
+	if not bank.plan.has("stream"):  # a land with rivers only
+		for id: String in bank.plan.rivers:
+			_river(id.to_pascal_case(), bank.plan.rivers[id].points, bank.plan.rivers[id].half)
+		return
 	# The stream, white where it drops, and its last fall into the old brook.
 	var run: Array[Vector3] = []
 	for p: Array in bank.plan.stream:

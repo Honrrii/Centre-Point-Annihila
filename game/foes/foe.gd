@@ -15,7 +15,7 @@ var kind: Dictionary
 var slot := ""
 var den: Node3D  # FoeDen, or null
 var home := Vector3.ZERO
-var region: GreaterBellhaven
+var region: Land
 var fighter := Fighter.new()
 var effects := BlowEffects.new()
 var figure: FoeBody

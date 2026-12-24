@@ -15,7 +15,7 @@ const GREETS := 15.0
 enum { ASLEEP, WAKING, UP, SETTLING }
 
 var row: Dictionary
-var region: GreaterBellhaven
+var region: Land
 var model: CreatureModel
 var legs: Array[GiantLeg] = []
 var state := UP
@@ -30,7 +30,7 @@ var _hour := -1
 var _solid := false
 
 
-func setup(of: Dictionary, in_region: GreaterBellhaven) -> void:
+func setup(of: Dictionary, in_region: Land) -> void:
 	row = of
 	region = in_region
 	name = String(row.id).to_pascal_case()
