@@ -15,6 +15,7 @@ var bank: RegionBank
 var land: RegionLand
 var places: RegionPlaces
 var growth: RegionGrowth
+var rocks: RegionRocks
 var weather: RegionWeather
 var memory: RegionMemory
 var wildlife: Wildlife

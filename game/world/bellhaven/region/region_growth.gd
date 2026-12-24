@@ -211,6 +211,7 @@ func _look(habit: int, end: float) -> ShaderMaterial:
 	m.set_shader_parameter("ground_map", land.cover_a)
 	m.set_shader_parameter("cover_b", land.cover_b)
 	m.set_shader_parameter("normals", land.normals_map)
+	m.set_shader_parameter("packed_normals", land.packed())
 	m.set_shader_parameter("map_area", land.area4())
 	var c := bank.core
 	m.set_shader_parameter("core", Vector4(c.position.x, c.position.y, c.size.x, c.size.y))

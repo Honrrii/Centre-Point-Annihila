@@ -14,7 +14,7 @@ import os
 import sys
 
 import numpy as np
-from scipy.ndimage import map_coordinates, maximum_filter
+from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plan import *  # noqa: E402,F403
@@ -357,6 +357,104 @@ for q in props:
     claim(q[0], q[1], q[3], q[4], {"fence_farm": .3, "dry_wall": .2, "terrace_wall": .8, "grand_bridge": 2.0}.get(q[0], .6))
 for piece, x, z, y in STAIRS:  # and the flights stay open at both ends
     TAKEN.append((x, z - 14, 8.5, 21, 0.0))
+
+# --- Rock ----------------------------------------------------------------------------------------------
+# Creatures and camps keep their ground; every den and herd is read from the game itself.
+from rock_places import Rocks  # noqa: E402
+import glob  # noqa: E402
+import re  # noqa: E402
+keep = [(x, z, r) for x, z, r, *_ in CLEARINGS + CAMPS] + [(GLADE[0], GLADE[1], 26)]
+for path in glob.glob(os.path.join(ROOT, "game", "foes", "*.gd")):
+    keep += [(float(a), float(b), max(float(c or 6), 6) + 3) for a, b, c in re.findall(r"x = (-?[\d.]+), z = (-?[\d.]+)(?:, roam = ([\d.]+))?", open(path).read())]
+for herd in json.load(open(os.path.join(ROOT, "game", "wildlife", "homes.json")))["herds"]:
+    keep.append((herd["x"], herd["z"], 7))
+rocks = Rocks(WORK, (X0, Z0), at, clear, keep)
+rocks.slopes(H, 3.0)
+
+
+def seeds(step, seed, ok, share):
+    r = np.random.default_rng(seed)
+    x, z = np.meshgrid(np.arange(X0 + 12, X1 - 12, step), np.arange(Z0 + 12, Z1 - 12, step))
+    x, z = (x + r.uniform(-.5, .5, x.shape) * step).ravel(), (z + r.uniform(-.5, .5, z.shape) * step).ravel()
+    m = ok(x, z) & (r.random(len(x)) < share(x, z))
+    order = r.permutation(int(m.sum()))
+    return x[m][order], z[m][order]
+
+
+# Three spots chosen by hand: an arch over the ruins path, one the lake has cut, and a
+# pair of spires where the gorge opens.
+line = np.array(L["roads"]["wilds_ruins"])[:, [0, 2]]
+best = None
+for i in range(8, len(line) - 8):
+    d = line[i + 4] - line[i - 4]
+    yaw = math.atan2(d[0], d[1])
+    side = np.array([math.cos(yaw), -math.sin(yaw)])
+    legs = np.stack([line[i] + side * o for o in (-8, -5.5, 5.5, 8)])
+    bend = np.abs((line[i - 6:i + 7] - line[i]) @ side).max()
+    level = np.ptp(at("h", legs[:, 0], legs[:, 1]))
+    if at("fresh_d", *line[i]) > 14 and min(math.hypot(line[i][0] - a, line[i][1] - b) - c for a, b, c in keep) > 13 and clear(legs[:, 0], legs[:, 1], 2.5).all():
+        score = level + bend * 1.5 - at("forest", *line[i])
+        if best is None or score < best[0]:
+            best = (score, i, yaw)
+_, i, yaw = best
+rocks.lone("arch_a", line[i][0], line[i][1], 1.0, yaw, sink=.9, must=True)
+taken = rocks.taken.pop()  # its two legs, not the way between them
+for o in (-7.8, 8.0):
+    rocks.taken.append((line[i][0] + o * math.cos(yaw), line[i][1] - o * math.sin(yaw), 3.6, 5.2, yaw))
+print("arch over the ruins path at", line[i].round(1), "score", round(best[0], 2))
+tries = sorted(((abs(at("h", x, z) + 2.2) + .02 * math.hypot(x - 286, z + 64), x, z) for x in np.arange(262, 330, 3.0) for z in np.arange(-100, -30, 3.0)))
+_, x, z = tries[0]
+rocks.lone("arch_a", x, z, 1.25, math.radians(70), sink=.2, wet=True, must=True)
+print("sea arch at", round(x), round(z))
+# Stacks: what is left of each headland, further out and lower each time.
+r = np.random.default_rng(67)
+for a, b, wide in HEADLANDS:
+    out = np.array(b, float) - a
+    out /= np.hypot(*out)
+    for k in range(7):
+        x, z = np.array(b) + out * r.uniform(4, 30 + 9 * k ** .5) + np.array([-out[1], out[0]]) * r.normal(0, wide * .8)
+        if -4.2 < at("h", x, z) < .4:
+            rocks.lone(str(r.choice(["stack_a", "spire_b", "stack_a", "spire_a"])), x, z, r.uniform(.45, 1.05), sink=.1, wet=True, space=9)
+# Spires at the ends of spurs and over the falls, in twos and threes.
+round_ = gaussian_filter(H, 5) - gaussian_filter(H, 16)
+x, z = seeds(15, 71, lambda x, z: (map_coordinates(round_, [z - Z0, x - X0], order=1) > 1.7) & (at("rocky", x, z) > .3) & (at("h", x, z) < 120) & (at("slope", x, z) < 1.3), lambda x, z: .3)
+stood = 0
+for a, b in zip(x, z):
+    if stood < 34 and rocks.lone(str(r.choice(["spire_a", "spire_b", "spire_c", "stack_a"], p=[.35, .3, .2, .15])), a, b, r.uniform(.7, 1.25), space=34, sink=.8):
+        stood += 1
+        for _ in range(int(r.integers(1, 4))):
+            t = r.uniform(0, math.tau)
+            rocks.lone(str(r.choice(["spire_b", "stack_a", "spire_a"])), a + math.cos(t) * r.uniform(6, 10), b + math.sin(t) * r.uniform(6, 10), r.uniform(.4, .75), space=4.5, sink=.7)
+# Cliffs: seeds where the land is steep and stony, first the ones nearest where people walk.
+broad = np.hypot(rocks.gx, rocks.gz)
+steep = lambda x, z: map_coordinates(broad, [z - Z0, x - X0], order=1)
+x, z = seeds(9, 73, lambda x, z: (steep(x, z) > .62) & ((at("rocky", x, z) > .25) | (steep(x, z) > .95)) & (at("h", x, z) < 175), lambda x, z: .16 + .5 * np.exp(-np.maximum(at("road", x, z), 0) / 45))
+walls = rocks.cliffs(x, z)
+# Outcrops low on open hillsides: one bed showing through the turf.
+x, z = seeds(19, 79, lambda x, z: (steep(x, z) > .3) & (steep(x, z) < .62) & (at("inland", x, z) > 8) & (at("forest", x, z) < .7), lambda x, z: .2)
+for a, b in zip(x, z):
+    got = rocks.cliff_at(a, b, ("ledge_b", "ledge_a"))
+    if got is None:
+        gx, gz = rocks.fall(a, b)
+        got = ("ledge_b", r.uniform(.6, .9), float(at("h", a - gx * 3, b - gz * 3)) - .5, math.atan2(-gx, -gz), 0)
+    if rocks.apart(a, b, 16) and rocks.fits(got[0], a, b, got[3], got[1] * .8):
+        rocks.put(got[0], a, got[2] - .5, b, got[3], got[1] * .8, room=8)
+# Slabs on worn hilltops and beside the higher paths.
+x, z = seeds(13, 83, lambda x, z: (at("slope", x, z) < .4) & (map_coordinates(round_, [z - Z0, x - X0], order=1) > .5) & (at("inland", x, z) > 12) & (at("forest", x, z) < .75), lambda x, z: .22)
+for a, b in zip(x, z):
+    if rocks.lying(str(r.choice(["slab_a", "slab_b"])), a, b, r.uniform(.6, 1.2)) and r.random() < .5:
+        t = r.uniform(0, math.tau)
+        rocks.lying("slab_b", a + 6 * math.cos(t), b + 6 * math.sin(t), r.uniform(.4, .8))
+# Stones along the lake and the rivers, crowding below bluffs and thinning over sand.
+x, z = seeds(4.2, 89, lambda x, z: ((np.abs(at("inland", x, z) - .4) < 1.8) | (np.abs(at("fresh_d", x, z) - .4) < 1.1)) & (at("h", x, z) > -2.2), lambda x, z: .06 + .34 * np.clip(steep(x, z) - .1, 0, 1) + .1 * (np.sin(x * .05) + np.sin(z * .043) > .6))
+for a, b in zip(x, z):
+    rocks.lying(str(r.choice(["stones_a", "stones_b"])), a, b, r.uniform(.55, 1.25), wet=True, sink=.18)
+TAKEN += rocks.taken
+L["rocks"] = {k: len(v) for k, v in rocks.rows.items()}
+L["rock_boxes"] = [[round(float(v), 2) for v in t] for t in rocks.taken]
+for k, v in rocks.rows.items():
+    np.array(v, "<f4").tofile(os.path.join(WORK, f"rocks_{k}.bin"))
+print("rocks:", L["rocks"], sum(L["rocks"].values()), "with", walls, "in cliffs")
 
 # --- Plants --------------------------------------------------------------------------------------------
 
