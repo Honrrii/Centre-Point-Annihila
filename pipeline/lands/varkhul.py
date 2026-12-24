@@ -220,8 +220,8 @@ LOOK = {
     "rocks": [.2, .2, .24],
     "meadow": {"wash": [.6, .4, .3], "tide": 900.0},
     "sea": {"shallow": "#3a6a70", "deep": "#0b1c2a", "wave_height": .16},
-    "haze": .0026, "mood": {"sun": "#ff9a58a0", "shade": "#8c7488b0", "air": "#b8604cd8", "strength": 2.2, "fill": .92}, "moss": .02,
-    "air": {"drift": ["#8a8080", "#ff9a50"], "amount": 150, "ash": True, "glow": .8, "rise": -.05, "fireflies": False}, "weather": {"always": [.72, 0, .16]},
+    "haze": .0017, "mood": {"sun": "#ff9a58a0", "shade": "#8c7488b0", "air": "#b8604cd8", "strength": 2.2, "fill": .92}, "moss": .02,
+    "air": {"drift": ["#8a8080", "#ff9a50"], "amount": 150, "ash": True, "glow": .8, "rise": -.05, "fireflies": False}, "weather": {"always": [.72, 0, .03]},
 }
 
 
