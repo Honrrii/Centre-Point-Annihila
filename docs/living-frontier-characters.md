@@ -72,7 +72,7 @@ Main memory after the tour: 544 MB before, 643 MB after. The character files gre
 
 ## Checked
 
-All 88 runs of `game/tools/ci.sh` were made on this version. 87 passed at once. One found that the stubble slider did nothing under a beard; that is mended, and it passes now, as do the runs that touch it.
+All 88 runs of `game/tools/ci.sh` were made on this version. 87 passed at once. One found that the stubble slider did nothing under a beard; that is mended, and it passes now, as do the runs that touch it. After joining the newest shared branch (cff07ba) all 88 were run again, and all 88 passed.
 
 
 - `steps` is new. It walks a human, a dwarf, a bear and a deer at four speeds: a loaded foot used to slide 3 to 17 cm a step and now slides less than half a centimetre. It also checks the turn of the head and the breath.
