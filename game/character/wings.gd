@@ -142,7 +142,7 @@ func advance(delta: float, speed: float, airborne := false, lying := 0.0) -> voi
 		_due = PROBE
 		_room = _feel(maxf(want, open)) if maxf(want, open) > 0.12 else 1.0
 	want = minf(want, _room)
-	open = lerpf(open, want, 1.0 - exp(-(11.0 if want > open else 4.5) * delta))
+	open = lerpf(open, want, 1.0 - exp(-(9.0 if want > open else 4.5) * delta))
 	if absf(open - _shown) > 0.0015:
 		_slide(open)
 	# Down in the air they beat once or twice, and then they are only held.
@@ -154,7 +154,7 @@ func advance(delta: float, speed: float, airborne := false, lying := 0.0) -> voi
 	yaw = lerpf(yaw, 0.02, lying)
 	pitch *= 1.0 - lying
 	var splay := _clearance(delta) * (1.0 - lying)
-	var raise := splay + 0.26 * open * _air + 0.12 * beat
+	var raise := splay + 0.26 * open * smoothstep(0.0, 1.0, _air) + 0.12 * beat
 	for side in 2:
 		var s := 1.0 if side == 0 else -1.0
 		var turn := Basis(Vector3.UP, s * yaw) * Basis(Vector3.RIGHT, -pitch) * Basis(Vector3.BACK, -s * raise)

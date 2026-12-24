@@ -57,4 +57,7 @@ creator ask for it (`Villager.fine`); a resident keeps the two it always had.
 - `folk.py`: pangolin folk and frog folk. Their heads, the hood, limbs and tail of horn scales (`leaf`, `mane`, `shingles`, `along_tail`), finger pads, long webbed feet, wet skin. The layer "folk" holds one scale, one pad and the foot.
 - A head with tail style "shingles" writes `tail_pieces`, `tail_line` and `tail_thick`; the game then gives it a `HeavyTail`.
 - The `serpent` family: the Lamia's builds in `bodies.py` carry `serpent` data (joints, girth, root) that `game/character/serpent.gd` moves.
+- `fox.py`: fox folk. The head, black stockings, and `brush`, a tail in two pieces so that its tip has a colour of its own.
+- `wings.py`: a pair of wings on 2 × 23 bones of their own, folded and open, written with the builds in `WHO`; also the ear and forearm feathers and the two paint layers "plume" and "hair_flame". `game/character/wings.gd` moves them.
+- `hairs.py`: a style named `<style>_hatted` is worn instead of `<style>` under any hat, as `_tucked` is under a scarf.
 - The satchel strap starts outside the neck of each build and is spaced evenly along its length.

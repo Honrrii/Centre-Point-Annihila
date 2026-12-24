@@ -176,7 +176,10 @@ func option(control_id: String, value: String, model := "") -> Dictionary:
 ## of the assets themselves, so a people opens by itself once its parts arrive.
 func missing() -> PackedStringArray:
 	var out := PackedStringArray()
-	if data.get("status", "") != "approved":
+	var status: String = data.get("status", "")
+	if status == "provisional" and not SpeciesLibrary.rules().get("play_provisional_species", false):
+		out.append("It waits for approval.")
+	elif status != "approved" and status != "provisional":
 		out.append("Its design has not been approved.")
 	for reason: String in data.get("needs", []):
 		out.append(reason)

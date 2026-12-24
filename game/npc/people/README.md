@@ -24,7 +24,7 @@ who.socket("hand_r").add_child(hammer)
 - `villager_recipe.gd` holds the choices and can be saved as a `.tres`.
 - `villager_casting.gd` casts varied people. Looks come from the species, clothes from the trade.
 - `npc/recipes/` has the named neighbours. Give one to an `Npc` as `recipe`, or call `wear()`.
-- A serpent's lower body is moved by `character/serpent.gd`, a tail that reaches the ground by `character/heavy_tail.gd`.
+- A serpent's lower body is moved by `character/serpent.gd`, a tail that reaches the ground by `character/heavy_tail.gd`, wings by `character/wings.gd`.
 - Feet follow steps and slopes at detail 0 (`character/foot_plant.gd`), except when seated.
 - `people.gdshader` is the one material. The undead use a second one. Colours travel in the mesh, paint in one texture array.
 - `assets/characters/people/` is generated: see `pipeline/blender/characters/kit/README.md`.

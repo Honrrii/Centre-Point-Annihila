@@ -7,6 +7,7 @@ keeps the broad brow, the deep square muzzle and the short ears set wide.
 import numpy as np
 
 from cloth import noise
+import hairs
 from heads import ss
 
 SOCK = dict(lowerarm=0.18, calf=0.30)  # where on a limb the black begins
@@ -84,11 +85,14 @@ def limbs(b, fig, to_hand, locks):
 
 
 def brush(base, r_at, Hair, tip):
-    """The tufts of the tail: those of the coat, or (tip) the white ones at its end."""
+    """The tufts of the tail: those of the coat, or (tip) the white ones at its end.
+    Seen from near there are half as many again, slimmer and three-sided. They stay whole:
+    as bundles so many would cost twice as much, and thinned out they look chipped."""
     H = Hair(0.1)
+    H.parting = near = hairs.FINE
     rng = np.random.default_rng(61)
-    for row, t in enumerate(np.arange(0.35, 6.3, 0.40)):
-        n = 11 if t < 5 else 8
+    for row, t in enumerate(np.arange(0.35, 6.3, 0.32 if near else 0.40)):
+        n = (11 if t < 5 else 8) + 3 * near
         for q in range(n):
             a = (q + 0.5 * (row % 2) + rng.uniform(-0.2, 0.2)) / n * 2 * np.pi
             white = t + rng.uniform(-0.35, 0.35) > 4.0
@@ -96,5 +100,5 @@ def brush(base, r_at, Hair, tip):
             k, w = rng.uniform(0.85, 1.25), rng.uniform(0.85, 1.2)
             end = 0.62 if t > 5 else 0.95
             if white == tip:
-                H.lock([base(t) + o * r_at(t) * 0.75, base(t + 0.55 * k) + o * r_at(t) * 1.25, base(t + 1.30 * k) + o * r_at(t) * end], 0.047 * w, n=4, seg=4, tip=0.04, cen=base(t) - o)
+                H.lock([base(t) + o * r_at(t) * 0.75, base(t + 0.55 * k) + o * r_at(t) * (1.25 * rng.uniform(0.96, 1.22) if near else 1.25), base(t + 1.30 * k) + o * r_at(t) * end], 0.047 * w * (0.80 if near else 1), n=4, seg=3 if near else 4, tip=0.04, cen=base(t) - o)
     return H.done()

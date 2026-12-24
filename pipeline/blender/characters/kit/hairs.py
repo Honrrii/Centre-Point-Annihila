@@ -598,9 +598,11 @@ def crest():
     return h.done()
 
 
-def feathered(h, long):
+def feathered(h, long, hat=False):
     """Locks like feathers: they lift off the brow, sweep back over one another, and
-    every one turns up at its end. Whole at every distance, so none is ever a bundle."""
+    every one turns up at its end. Whole at every distance, so none is ever a bundle.
+    Under a hat those it covers lie flat."""
+    flat = 0.12 if hat else 1.0
     rng = np.random.default_rng(23)
     h.parting = True
     kw = dict(root=0.5, tip=0.04, peak=0.42, sharp=1.2, seg=5)
@@ -619,16 +621,16 @@ def feathered(h, long):
             az = (az + 180) % 360 - 180
             if e < float(natural(az)) + 4:
                 continue
-            flick(az, e + rng.uniform(-6, 6), (180 - abs(az)) * 0.30 + 4, rng.uniform(24, 40), 0.12 + 0.012 * ring + rng.uniform(-0.03, 0.04), rng.uniform(0.135, 0.185), rng.uniform(-0.04, 0.12), rng.uniform(0.10, 0.24))
+            flick(az, e + rng.uniform(-6, 6), (180 - abs(az)) * 0.30 + 4, rng.uniform(24, 40), (0.12 + 0.012 * ring + rng.uniform(-0.03, 0.04)) * (0.4 if hat and e > 10 else 1), rng.uniform(0.135, 0.185), rng.uniform(-0.04, 0.12) * (flat if e > 10 else 1), rng.uniform(0.10, 0.24) * (flat if e > 10 else 1))
     for row in range(2):  # off the brow and the temples
         for i in range(7):
             t = (i + 0.5 * row) / 6.5
             for s in (1, -1):
                 az, el, _ = root(FRONT * 0.92 * t + 0.01)
-                tall = (0.30 - 0.14 * t) * (1 - 0.25 * row) + rng.uniform(-0.03, 0.05)
+                tall = ((0.30 - 0.14 * t) * (1 - 0.25 * row) + rng.uniform(-0.03, 0.05)) * flat
                 far = 62 + 30 * t + 20 * row
-                h.lock([on(s * az, el + 9 * row, -0.015), on(s * (az + 5 + 5 * t), el + 15 + 9 * row - 6 * t, 0.08 + tall * 0.7), on(s * (az * 0.8 + far * 0.55), 66 - 46 * t, tall), on(s * (az * 0.7 + far), 58 - 52 * t, tall + 0.10 + rng.uniform(0, 0.08)) + [0, rng.uniform(0.02, 0.18), 0]], rng.uniform(0.14, 0.175), 0.058, n=8, **kw)
-    for i, (x, e, k) in enumerate(((0, 62, 1.0), (-9, 74, 0.8), (10, 84, 0.9), (-3, 98, 0.8), (12, 108, 0.7), (-14, 112, 0.7), (0, 122, 0.6))):  # along the middle
+                h.lock([on(s * az, el + 9 * row, -0.015), on(s * (az + 5 + 5 * t), el + 15 + 9 * row - 6 * t, 0.08 * (0.5 if hat else 1) + tall * 0.7), on(s * (az * 0.8 + far * 0.55), 66 - 46 * t, tall), on(s * (az * 0.7 + far), 58 - 52 * t, tall + (0.10 + rng.uniform(0, 0.08)) * flat) + [0, rng.uniform(0.02, 0.18) * flat, 0]], rng.uniform(0.14, 0.175), 0.058, n=8, **kw)
+    for i, (x, e, k) in enumerate(((0, 62, 1.0), (-9, 74, 0.8), (10, 84, 0.9), (-3, 98, 0.8), (12, 108, 0.7), (-14, 112, 0.7), (0, 122, 0.6)) if not hat else ()):  # along the middle
         h.lock([on(x, e, 0.0), on(x * 1.3, e + 16, 0.24 * k), on(x * 1.8, e + 36, 0.27 * k), on(x * 2.0, e + 50, 0.30 * k + 0.05) + [0, rng.uniform(0.04, 0.12), -0.05]], 0.185, 0.065, n=8, **kw)
     if not long:
         return
@@ -662,6 +664,22 @@ def feathers():
     h = Hair()
     h.cap(0.05)
     feathered(h, True)
+    return h.done()
+
+
+@style
+def windswept_hatted():
+    h = Hair()
+    h.cap(0.05)
+    feathered(h, False, hat=True)
+    return h.done()
+
+
+@style
+def feathers_hatted():
+    h = Hair()
+    h.cap(0.05)
+    feathered(h, True, hat=True)
     return h.done()
 
 

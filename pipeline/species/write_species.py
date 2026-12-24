@@ -385,6 +385,8 @@ S["ember"] = person(
     defaults=dict(minerals=0.8),
 )
 S["ember"]["models"]["kit"]["sets"].append("wings")
+# Made on a working assumption, not yet confirmed. rules.play_provisional_species turns them off.
+S["fox"]["status"] = S["ember"]["status"] = "provisional"
 S["ember"]["controls"].update(
     coat_color=dict(name="Feathers", swatches=[c[0] for c in plumes]), coat_light=dict(name="Tips of the feathers", swatches=[c[1] for c in plumes]), coat_mark=dict(name="Roots of the feathers", swatches=[c[2] for c in plumes]),
     horn_color=dict(name="Feathers at the ears", group="Colour", swatches=H("d8892a", "a81e14", "e4dccc", "2e2c34", "2fb8c4", "7a2a5a")), horn_tip=dict(name="Their tips", group="Colour", swatches=H("f4cc70", "f0962c", "2fb8c4", "dc9430", "a8d8dc")),
@@ -439,7 +441,7 @@ for k, amount in [("bear", 0.04), ("highland", 0.05), ("dwarf", 0.08), ("lamia",
 
 INDEX = dict(
     species=list(S),
-    rules=dict(undead=True, show_proposed_ancestries=False, about_undead="The living, the dead and every step between. Undeath is how a body looks, not what it can do."),
+    rules=dict(undead=True, play_provisional_species=True, show_proposed_ancestries=False, about_undead="The living, the dead and every step between. Undeath is how a body looks, not what it can do."),
 )
 
 if __name__ == "__main__":

@@ -21,6 +21,8 @@ const CLOSE := 7.0
 const CLOSE_BUDGET := 40000
 ## Worn under a belt, these need the wider one.
 const BULKY := ["vest", "jerkin", "coat", "robe_top", "skirt_short", "skirt_long", "apron"]
+## What wings rest on when it is worn, and how far that stands off the back, in metres.
+const PADDING := {"vest": 0.014, "jerkin": 0.024, "robe_top": 0.012, "coat": 0.028, "scarf": 0.022}
 ## How far a head cocks to one side when something catches its eye, in radians.
 const TILTS := {"strixis": 0.7, "wolf": 0.4, "lynx": 0.3, "otter": 0.35, "deer": 0.25, "pangolin": 0.3, "frog": 0.45}
 const SITTING := ["sit", "sit_talk", "eat", "doze", "sew", "sit_ground"]
@@ -720,8 +722,16 @@ func _seat_wings() -> void:
 		return
 	var v := recipe.physique
 	var back: int = _bones.spine_03
-	wings.habit = 0.6 * clampf(v.get("wing_open", 0.0), 0.0, 1.0)
-	wings.seat((_figure.stretch[back] as Basis) * (_build.wings - _plain[back]), _build.size, 1.0 + 0.2 * clampf(v.get("wing_size", 0.0), -1.0, 1.0))
+	var held := 0.6 * clampf(v.get("wing_open", 0.0), 0.0, 1.0)
+	# A coat or a wrap is thicker than the back it lies on, and they rest on it.
+	var cloth := 0.0
+	for id in PADDING:
+		if recipe.outfit.has(id):
+			cloth = maxf(cloth, PADDING[id])
+	wings.seat((_figure.stretch[back] as Basis) * (_build.wings - _plain[back]) + Vector3(0, 0, cloth), _build.size, 1.0 + 0.2 * clampf(v.get("wing_size", 0.0), -1.0, 1.0))
+	if held != wings.habit:  # at once, so that the slider answers the hand
+		wings.habit = held
+		wings.settle()
 
 func _skin() -> Skin:
 	var skin := Skin.new()
@@ -849,6 +859,8 @@ func _parts() -> Array:
 	var hair := "hair_" + recipe.hair
 	if (recipe.outfit.has("shawl") or recipe.outfit.has("scarf")) and kit.pieces.has(hair + "_tucked"):
 		hair += "_tucked"
+	if recipe.hat != "" and kit.pieces.has(hair + "_hatted"):
+		hair += "_hatted"
 	for pair in [[hair, "hair"], ["hair_" + recipe.beard, "beard"], ["hat_" + recipe.hat, "hair"]]:
 		if _head.has("fits") and kit.pieces.has(pair[0]):
 			var f: Array = _head.fits[pair[1]]

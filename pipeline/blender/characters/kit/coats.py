@@ -18,6 +18,7 @@ from rast import tris, vnormals
 
 FUR, EAR, HORN = 9, 11, 12
 BUILDS = {"shaggy": ("lithe", "lean", "bear", "ox"), "short": ("sleek", "graceful"), "wool": ("graceful", "ox"), "feather": ("plumed",), "scale": ("scaled",), "fin": ("finned",), "shingle": ("shingled", "shingled_man"), "wet": ("leaper", "leaper_man"), "sock": ("lithe", "lean"), "plume": wings.WHO}
+FINEST = {"sock": 1700}  # triangles in the fine cut of one piece, where it is not 3,000: a fox has six, and a great tail
 COAT = {"lynx": "shaggy", "wolf": "shaggy", "bear": "shaggy", "highland": "shaggy", "otter": "short", "deer": "short", "ram": "wool", "strixis": "feather", "dragonborn": "scale", "aquatic": "fin", "pangolin": "shingle", "frog": "wet", "fox": "sock", "ember": "plume"}
 CLAWED = ("lynx", "wolf", "bear", "otter", "strixis", "dragonborn", "aquatic", "fox")
 
@@ -56,7 +57,7 @@ def locks(fig, bone, rows, n, spread, length, w, lift, seed, thick=0.5, jitter=1
     for si, s in enumerate("lr"):
         rng = np.random.default_rng(seed)
         L = Limb(fig, bone, s)
-        H = hairs.Hair(0.12, wild=False)
+        H = hairs.Hair(0.12 * fig.size, wild=False)  # so that a lock parts into as many strands on every body
         ln = np.linalg.norm(L.b - L.a)
         for i, t in enumerate(rows):
             for j in range(n):
@@ -201,9 +202,11 @@ def write(pk, heads, builds, built):
             lay, rect, slot = own, folk.cell(S, slot), FUR
         else:
             lay, rect = parts, cell[slot]
-        rec = pk.add_piece(name, base, F[0], uv[0], W, "body", lay, rect, slot, lods, two=1 if slot == EAR else 0, organic=organic, ao=ao, fine=(F[1], uv[1], pk.most(F[1], 3000)) if F[1] else None)
+        rec = pk.add_piece(name, base, F[0], uv[0], W, "body", lay, rect, slot, lods, two=1 if slot == EAR else 0, organic=organic, ao=ao, fine=(F[1], uv[1], pk.most(F[1], FINEST.get(name.split("_")[0], 3000))) if F[1] else None)
         for bn in names:
             P = np.concatenate([p[0] for part in both(built[bn][0]) for p in part])
+            if len(P) != len(base):
+                raise ValueError(f"{name}: {len(P)} points on {bn}, {len(base)} on {names[0]}")
             builds[bn]["pieces"][name] = pk.shapes(rec, P, vnormals(P, every))
 
     for name, (coat, _, slot, organic, lods, make) in MAKE.items():
