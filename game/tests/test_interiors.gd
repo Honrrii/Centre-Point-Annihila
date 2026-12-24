@@ -199,6 +199,8 @@ func _handle() -> void:
 				market.hud.advance_dialogue()
 	check(dumb.is_empty(), "all %d things to handle answer %s" % [tried, str(dumb)])
 	check(market.player.input_enabled, "and give the player back")
+	var full := houses.chests().filter(func(c: Dictionary) -> bool: return Belongings.looted.has("chest:" + String(c.id)) or Belongings.piles.has("chest:" + String(c.id)))
+	check(full.size() == houses.chests().size(), "%d of %d chests give what they hold" % [full.size(), houses.chests().size()])
 	houses.forget()
 	for h in houses.homes:
 		houses._drop_room(h)
