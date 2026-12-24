@@ -17,6 +17,7 @@ var harbor: Harbor
 var build_ms := 0.0
 var _clock := 0.0
 var _said := 0.0
+var _moss: Variant
 @onready var air: LandAir = $"../Surroundings"
 @onready var hours: Node3D = $"../GoldenHours"
 
@@ -53,6 +54,7 @@ func _ready() -> void:
 	add_child(weather)
 	weather.law = look.get("weather", {})
 	weather.setup(hours)
+	weather.call_up("", true)  # the sky is as it should be from the first frame
 	memory = LandMemory.new()
 	memory.name = "Memory"
 	add_child(memory)
@@ -70,6 +72,8 @@ func _ready() -> void:
 	sound.name = "Sound"
 	add_child(sound)
 	sound.setup(self)
+	_moss = Looks.painted().get_shader_parameter("moss")
+	Looks.painted().set_shader_parameter("moss", look.get("moss", _moss))
 	hours.haze = look.get("haze", 0.0008)
 	hours.mood = look.get("mood", {})
 	air.breathe(self)
@@ -191,4 +195,5 @@ func _keep_to_the_chart(player: PlayerController) -> void:
 
 
 func _exit_tree() -> void:
+	Looks.painted().set_shader_parameter("moss", _moss)
 	RenderingServer.global_shader_parameter_set("wet", 0.0)

@@ -16,6 +16,11 @@ uniform vec3 stone_tint = vec3(1.);
 /** Heights between which sand gives way to turf; as they stand, no sand. */
 uniform vec2 beach = vec2(-900., -899.);
 uniform float bare_from = 52.;
+/** How far paving keeps bare rock off itself where the whole land is bare. */
+uniform float paved = 0.;
+uniform vec3 paving = vec3(1.);
+/** Moss on the ledges of bare rock. */
+uniform float mossy = 1.;
 uniform float snow_from = 104.;
 
 const float FLAG = 17., FURROW = 22.;
@@ -61,5 +66,5 @@ vec3 strata(vec3 stone, vec3 at, float n2) {
 	float part = smoothstep(.0, .1, within) * smoothstep(1., .82, within);
 	float grime = field(vec2(at.x + at.z, at.y * .16) * .32);
 	stone *= hue * mix(.8, 1.04, part) * (.78 + .44 * grime);
-	return mix(stone, vec3(.16, .2, .06), smoothstep(.62, .9, grime * .6 + (1. - part) * .5) * .5);
+	return mix(stone, vec3(.16, .2, .06), smoothstep(.62, .9, grime * .6 + (1. - part) * .5) * .5 * mossy);
 }
