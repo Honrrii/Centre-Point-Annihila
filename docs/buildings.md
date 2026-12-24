@@ -2,6 +2,12 @@
 
 Every house in Bellhaven that a person could reach now has a door that opens and a furnished room behind it. Doors keep hours, homes are private, and residents go in and out of them. The one building still shut is the watchtower on its islet.
 
+| | |
+| --- | --- |
+| ![Mina's cottage at dusk](images/interiors/mina-cottage-dusk.jpg) | ![A waterfront home at dusk](images/interiors/waterfront-home-dusk.jpg) |
+| ![The same home inside](images/interiors/waterfront-home-inside.jpg) | ![The upper tavern](images/interiors/upper-tavern.jpg) |
+| ![The pawn shop](images/interiors/pawn-shop.jpg) | ![The watermill](images/interiors/watermill-inside.jpg) |
+
 <!-- counts -->
 | Area | Buildings | Can be entered | Structures without an inside |
 | --- | --- | --- | --- |
@@ -57,13 +63,13 @@ What the player changes is kept in `homes.json` beside the rest of the journey: 
 
 ## Finished, and not yet
 
-**Works and is tested:** doors, hours, knocking, the key, lamps, rooms, walking in and out of every one, saving, residents entering, sleeping and leaving.
+**Works and is tested:** doors, hours, knocking, the key, lamps, rooms, walking in and out of every one, saving, residents entering, sleeping and leaving, and all 74 chests, which hold things fit for the house they stand in.
 
 **Temporary, or missing:**
 
 - Upstairs floors are shut. Where a full house needs more beds than its room holds, a ladder leads to a bolted hatch, and those residents are out of sight at night.
 - Sleepers lie still under a quilt. There is no sleeping animation yet.
-- Chests only open and close until the items work is joined. Then they become its chests.
+- Taking what is in somebody's chest has no consequence yet. The chest says whose it is, and nobody minds.
 - Knocking is answered by a line of text. Nobody walks to the door.
 - The four neighbors of the old village (Mina, Iva, Nell, Jo) have homes, but their schedules don't bring them indoors yet.
 - The taproom in the old village has no keeper. A coin box stands in for one.

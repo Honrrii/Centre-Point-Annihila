@@ -763,6 +763,8 @@ func _key(h: Home, key: String) -> void:
 # --- Sounds ----------------------------------------------------------------------------------------------
 
 func _sound(what: String, at: Vector3) -> void:
+	if at.distance_to(region.level.player.global_position) > _voice.max_distance:
+		return
 	if not _sounds.has(what):
 		match what:
 			"knock": _sounds[what] = Synth.taps([0.0, 0.17, 0.34], 150.0, 0.6)
