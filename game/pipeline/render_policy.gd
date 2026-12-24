@@ -73,6 +73,11 @@ static func category_for(root: Node) -> String:
 static func apply_asset(root: Node, chosen := "auto") -> int:
 	var changed := 0
 	var entry := asset_entry(root.name)
+	if entry.is_empty():
+		# A mesh named like its file has taken the name, and the root got a number.
+		var plain := String(root.name).rstrip("0123456789")
+		if root.has_node(plain) or root.find_child(plain, true, false):
+			entry = asset_entry(plain)
 	if chosen not in ["", "auto", "<null>"]:
 		changed = apply(root, chosen)
 	elif entry.has("groups"):

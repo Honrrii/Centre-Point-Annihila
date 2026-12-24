@@ -10,8 +10,9 @@ var look: CharacterLook
 var villager: Villager
 var motion: BodyMotion
 var materials: Array[ShaderMaterial] = []
-var _held: MeshInstance3D
+var _arms := HeldArms.new()
 var _back: Node3D
+var poise := Poise.new()
 var _lean := 0.0
 var _last_yaw := 0.0
 
@@ -24,9 +25,13 @@ func _ready() -> void:
 	villager = Villager.new()
 	villager.name = "Body"
 	villager.recipe = LookRecipe.from(look)
+	villager.fine = true
 	villager.built.connect(func() -> void: shown.emit())
 	add_child(villager)
 	villager.set_process(true)
+	poise.name = "Poise"
+	villager.skeleton.add_child(poise)
+	villager.skeleton.move_child(poise, villager.carriage.get_index() + 1)
 	var family: String = PeopleKit.shared().builds[villager.recipe.build].family
 	var moves := SpeciesDefinition.fight_library(family)
 	motion = BodyMotion.new(villager.animation, villager.skeleton, "Skeleton", load(moves) if ResourceLoader.exists(moves) else null)
@@ -115,17 +120,18 @@ func reach() -> void:
 	motion.reach()
 
 
-func arm(weapon: String) -> void:
-	motion.arm(weapon)
-	if _held == null:
-		_held = MeshInstance3D.new()
-		villager.socket("hand_r").add_child(_held)
-		_held.transform = WeaponArt.grip(villager.skeleton, "r")
-	_held.mesh = null if weapon in ["", "fists"] else WeaponArt.mesh(weapon)
+## `item` and `shield` name things in the Armory; without one, the plain weapon of its family.
+func arm(weapon: String, item := &"", shield := &"") -> void:
+	motion.arm(weapon, shield != &"")
+	_arms.show_on(villager.skeleton, Basis.IDENTITY, weapon, item, shield)
 
 
 func held() -> MeshInstance3D:
-	return _held if _held and _held.mesh else null
+	return _arms.weapon()
+
+
+func arms() -> HeldArms:
+	return _arms
 
 
 func blow(clip: String, fade: float) -> void:
@@ -145,12 +151,15 @@ func animate(delta: float, speed: float, airborne: bool) -> void:
 	villager._clock += delta
 	villager._speed = speed
 	villager._small_motions(delta)
+	villager.feet.pace = motion.pace()
 	villager.feet.grip = motion.grounded() * (1.0 - (motion.busy_with() if motion.activity() in Villager.SITTING else 0.0))
 	if villager._tool.visible:
 		villager._place_tool()
 	var yaw := global_rotation.y
 	var turn := wrapf(yaw - _last_yaw, -PI, PI) / maxf(delta, 0.001)
 	_last_yaw = yaw
+	poise.amount = 1.0 - 0.8 * motion.fighting()
+	poise.advance(delta, speed, turn)
 	_lean = lerpf(_lean, clampf(turn * speed * 0.0065, -0.22, 0.22), 1.0 - exp(-8.0 * delta))
 	rotation.z = _lean
 

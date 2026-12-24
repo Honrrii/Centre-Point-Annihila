@@ -53,9 +53,15 @@ done
 # by the wall clock instead of game time (the old interaction cooldown).
 run market_fixed_fps 600 --headless --fixed-fps 60 --script tests/run.gd -- market
 run interaction_fixed_fps 300 --headless --fixed-fps 60 --script tests/run.gd -- interaction
+# Feet stay where they are put down; heads lead a turn.
+run steps 300 --headless --fixed-fps 60 --script tests/run.gd -- steps
 # Greater Bellhaven in parts, because all of it walks a long way.
-for part in residents talk shops weather saving doors south north city water giant grounded steady; do
+for part in residents talk shops weather saving doors south north city water rivers land giant grounded steady; do
 	run "greater_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- greater "$part"
+done
+# Every door and room: the rules, what is remembered, and a walk through each.
+for part in census rules keep handle folk walks_wf walks_aq walks_up walks_fm walks_ov; do
+	run "interiors_$part" 600 --headless --fixed-fps 60 --script tests/run.gd -- interiors "$part"
 done
 # The character creator, and the town again as somebody made in it.
 for part in record controls screen haste bodies journey; do
@@ -73,6 +79,15 @@ run progress 120 --headless --script tests/run.gd -- progress
 run horizon 300 --headless --fixed-fps 60 --script tests/run.gd -- horizon
 for part in rules keys bouts; do
 	run "combat_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- combat "$part"
+done
+for part in rows senses fight_people fight_dead fight_rest record world defeat; do
+	run "foes_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- foes "$part"
+done
+for part in records pack loot trade wield shots panels finds loop; do
+	run "armory_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- armory "$part"
+done
+for part in homes herds alarm swarms giants count hunt cost; do
+	run "wild_$part" 300 --headless --fixed-fps 60 --script tests/run.gd -- wild "$part"
 done
 run assets 600 --headless --script tests/run.gd -- assets
 run legacy_first_steps 300 --headless --script legacy/first_steps/check.gd

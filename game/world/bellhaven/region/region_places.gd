@@ -33,6 +33,9 @@ var lamps: Array[OmniLight3D] = []
 var smoke: Array[GPUParticles3D] = []
 ## 0 by day, 1 when lamps are lit. region.gd passes it on from hours.gd.
 var lit := 0.0
+var inside_look: ShaderMaterial
+## The home the player stands in, told by RegionInteriors.
+var within: RegionInteriors.Home
 var inside_of := {}  # the open building the player stands in, or empty
 var _meshes := {}  # mesh id -> Mesh
 var _asked := {}  # mesh id -> [callables waiting]
@@ -40,14 +43,17 @@ var _lights := {}  # Vector2i of 32 m -> Array of [Vector3, energy, reach, colou
 var _vents: Array[Vector3] = []
 var _bodies := {}
 var _sails: Array[MeshInstance3D] = []
-var _inside_look: ShaderMaterial
 
 
 func setup(from: RegionBank) -> void:
 	bank = from
-	_inside_look = Looks.painted().duplicate()
-	_inside_look.set_shader_parameter("moss", 0.0)
-	_inside_look.set_shader_parameter("glow", 1.0)
+	# The kit's notes are read from its own file, so that rebuilding a building
+	# does not mean baking the land again.
+	bank.kit = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bellhaven/region/region_kit.json"))
+	inside_look = Looks.painted().duplicate()
+	inside_look.set_shader_parameter("moss", 0.0)
+	inside_look.set_shader_parameter("kept", 0.85)
+	inside_look.set_shader_parameter("glow", 1.0)
 	for row: Array in bank.buildings:
 		_building(row[0], row[1], row[2])
 	for piece: String in bank.props:
@@ -73,7 +79,7 @@ func _exit_tree() -> void:
 # --- Meshes ------------------------------------------------------------------------
 
 ## Hands mesh `id` to `use` now, or as soon as it has loaded.
-func _fetch(id: String, use: Callable) -> void:
+func fetch(id: String, use: Callable) -> void:
 	if _meshes.has(id):
 		use.call(_meshes[id])
 	elif _asked.has(id):
@@ -107,7 +113,7 @@ func settled() -> bool:
 	return _asked.is_empty()
 
 
-func _now(id: String) -> Mesh:
+func mesh_now(id: String) -> Mesh:
 	if not _meshes.has(id):
 		_meshes[id] = load(KIT % id)
 	return _meshes[id]
@@ -135,7 +141,7 @@ func _building(piece: String, at: Transform3D, district: String) -> void:
 	holder.name = piece.to_pascal_case()
 	holder.transform = at
 	add_child(holder, true)
-	var far := _shape(_now(piece + "__far"), Looks.painted(), piece not in SHADOWLESS)
+	var far := _shape(mesh_now(piece + "__far"), Looks.painted(), piece not in SHADOWLESS)
 	far.name = "Far"
 	holder.add_child(far)
 	var record := {"piece": piece, "at": at, "district": district, "holder": holder, "far": far, "near": null, "inside": null, "reach": reach, "asked": false,
@@ -147,12 +153,12 @@ func _building(piece: String, at: Transform3D, district: String) -> void:
 			_wash(far, record.wash)
 	buildings.append(record)
 	_note_lights(info.get("lights", []), at, false)
-	_note_lights(info.get("in_lights", []), at, true)
+	_note_lights(info.get("in_lights", []), at, true, record)
 	for top: Array in info.get("smoke", []):
 		_vents.append(at * Vector3(top[0], top[1], top[2]))
 	if info.has("sails"):
 		var s: Array = info.sails
-		var wheel := _shape(_now("mill_sails"), Looks.painted(), true)
+		var wheel := _shape(mesh_now("mill_sails"), Looks.painted(), true)
 		wheel.name = "Sails"
 		wheel.position = Vector3(s[0], s[1], s[2])
 		holder.add_child(wheel)
@@ -166,7 +172,7 @@ static func _wash(it: MeshInstance3D, wash: Array) -> void:
 
 func _bring(b: Dictionary) -> void:
 	b.asked = true
-	_fetch(b.piece, func(mesh: Mesh) -> void:
+	fetch(b.piece, func(mesh: Mesh) -> void:
 		if b.near == null and is_instance_valid(b.holder):
 			var near := _shape(mesh, Looks.painted(), true)
 			near.name = "Near"
@@ -176,9 +182,9 @@ func _bring(b: Dictionary) -> void:
 			b.near = near
 			_range(b))
 	if b.open:
-		_fetch(b.piece + "__in", func(mesh: Mesh) -> void:
+		fetch(b.piece + "__in", func(mesh: Mesh) -> void:
 			if b.inside == null and is_instance_valid(b.holder):
-				var inner := _shape(mesh, _inside_look, false)
+				var inner := _shape(mesh, inside_look, false)
 				inner.name = "Inside"
 				b.holder.add_child(inner)
 				b.inside = inner
@@ -231,7 +237,7 @@ func _batch(piece: String, cell: Vector2i, places: Array) -> void:
 func _many(id: String, places: Array, shadows: bool) -> MultiMeshInstance3D:
 	var items := MultiMesh.new()
 	items.transform_format = MultiMesh.TRANSFORM_3D
-	items.mesh = _now(id)
+	items.mesh = mesh_now(id)
 	items.instance_count = places.size()
 	for i in places.size():
 		items.set_instance_transform(i, places[i])
@@ -247,7 +253,7 @@ func _many(id: String, places: Array, shadows: bool) -> MultiMeshInstance3D:
 
 func _bring_batch(b: Dictionary) -> void:
 	b.asked = true
-	_fetch(b.piece, func(_mesh: Mesh) -> void:
+	fetch(b.piece, func(_mesh: Mesh) -> void:
 		if b.near == null and is_inside_tree():
 			b.near = _many(b.piece, b.places, b.piece not in SHADOWLESS)
 			b.near.visibility_range_end = b.reach * Flora.reach
@@ -273,7 +279,7 @@ func tend(eye: Vector3, walker: Vector3, all := false) -> void:
 				_bring(b)
 			elif b.asked and d > b.reach * Flora.reach + 80.0:
 				_drop(b)
-			_solids("b%d" % _turn, b.middle.distance_to(walker) - b.radius, [b.at], b.piece)
+			_solids("b%d" % _turn, b.middle.distance_to(walker) - b.radius, [b.at], b.piece, b.get("extra", []))
 		else:
 			var b := batches[_turn - buildings.size()]
 			var d: float = b.middle.distance_to(eye) - b.spread
@@ -287,6 +293,12 @@ func tend(eye: Vector3, walker: Vector3, all := false) -> void:
 			_solids("p%d" % (_turn - buildings.size()), b.middle.distance_to(walker) - b.spread, b.places, b.piece)
 	inside_of = {}
 	for b in buildings:
+		if b.has("home"):
+			var h: RegionInteriors.Home = b.home
+			if h.info.has("bounds"):
+				if h.distance < 20.0 and h == within:
+					inside_of = b
+				continue
 		if b.open and b.middle.distance_squared_to(walker) < 900.0:
 			var p: Vector3 = b.at.affine_inverse() * walker
 			var size: Array = bank.kit[b.piece].size
@@ -308,25 +320,19 @@ func _roofed(b: Dictionary, p: Vector3) -> bool:
 	return p.x > lo.x and p.x < hi.x and p.z > lo.y and p.z < hi.y
 
 
-func _solids(key: String, gap: float, places: Array, piece: String) -> void:
+func _solids(key: String, gap: float, places: Array, piece: String, extra := []) -> void:
 	if gap < SOLID_REACH:
 		if _bodies.has(key):
 			return
 		var info: Dictionary = bank.kit[piece]
-		var boxes: Array = info.get("solids", []) + info.get("in_solids", [])
+		var boxes: Array = info.get("solids", []) + info.get("in_solids", []) + extra
 		if boxes.is_empty():
 			return
 		var body := StaticBody3D.new()
 		body.name = piece.to_pascal_case() + "Solid"
 		for at: Transform3D in places:
 			for s: Array in boxes:
-				var holder := CollisionShape3D.new()
-				var box := BoxShape3D.new()
-				box.size = Vector3(s[3], s[4], s[5]) * at.basis.get_scale()
-				holder.shape = box
-				var turned := Basis(Vector3.UP, deg_to_rad(s[6])) * Basis(Vector3.RIGHT, deg_to_rad(s[7]))
-				holder.transform = Transform3D(at.basis.orthonormalized() * turned, at * Vector3(s[0], s[1], s[2]))
-				body.add_child(holder)
+				body.add_child(solid_box(s, at))
 		add_child(body, true)
 		_bodies[key] = body
 	elif gap > SOLID_REACH + 30.0 and _bodies.has(key):
@@ -334,14 +340,31 @@ func _solids(key: String, gap: float, places: Array, piece: String) -> void:
 		_bodies.erase(key)
 
 
+## A kit note [centre, size, yaw, pitch] as a collision box of a piece standing at `at`.
+static func solid_box(s: Array, at: Transform3D) -> CollisionShape3D:
+	var holder := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(s[3], s[4], s[5]) * at.basis.get_scale()
+	holder.shape = box
+	var turned := Basis(Vector3.UP, deg_to_rad(s[6])) * Basis(Vector3.RIGHT, deg_to_rad(s[7]))
+	holder.transform = Transform3D(at.basis.orthonormalized() * turned, at * Vector3(s[0], s[1], s[2]))
+	return holder
+
+
 # --- Light and smoke, lent to whatever is nearest --------------------------------------------------
 
-func _note_lights(rows: Array, at: Transform3D, indoor: bool) -> void:
+## Lamps of one address's room.
+func note_lights(rows: Array, at: Transform3D, of: RegionInteriors.Home) -> void:
+	_note_lights(rows, at, true, {"home": of})
+
+
+## `of` holds the building's record: a room nobody can see into borrows no lamp.
+func _note_lights(rows: Array, at: Transform3D, indoor: bool, of := {}) -> void:
 	for l: Array in rows:
 		var p := at * Vector3(l[0], l[1], l[2])
 		var key := Vector2i(floori(p.x / 32.0), floori(p.z / 32.0))
 		var hue := {"fire": Color("ff8436"), "glow": Color("6fd8d0")}.get(l[5], Color("ffad5c")) as Color
-		_lights.get_or_add(key, []).append([p, l[3], l[4], hue, indoor or l[5] == "glow"])
+		_lights.get_or_add(key, []).append([p, l[3], l[4], hue, indoor or l[5] == "glow", of])
 
 
 func share_light(eye: Vector3) -> void:
@@ -351,6 +374,9 @@ func share_light(eye: Vector3) -> void:
 		for x in range(-2, 3):
 			for l: Array in _lights.get(here + Vector2i(x, z), []):
 				var strength: float = 1.0 if l[4] else lit
+				var h: RegionInteriors.Home = l[5].get("home")
+				if h and (not h.shown or h.kept_dark):
+					continue
 				if strength > 0.02:
 					var d: float = l[0].distance_to(eye)
 					# Rooms the player isn't in or near keep their lamps to themselves.
@@ -390,7 +416,7 @@ func share_smoke(eye: Vector3, source: Surroundings) -> void:
 
 
 func set_outside(sky: Color) -> void:
-	_inside_look.set_shader_parameter("outside", Vector3(sky.r, sky.g, sky.b))
+	inside_look.set_shader_parameter("outside", Vector3(sky.r, sky.g, sky.b))
 
 
 func _process(delta: float) -> void:

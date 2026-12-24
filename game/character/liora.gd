@@ -25,12 +25,13 @@ var feet: FootPlant
 var undead: DecayProfile
 ## Fighting: how far she is in her stance, and what she holds. See combat/.
 var weapon := ""
+var shielded := false
 var _armed := 0.0
 var _guard := 0.0
 var _afoot := 0.0
 var _steps := Vector2.ZERO
 var _turn_of := 0  # which of the two blow slots plays now
-var _held: MeshInstance3D
+var _arms := HeldArms.new()
 var _fighting := {}  # node name -> clip, for the clips that change with the weapon
 var _bones: MeshInstance3D
 ## Her own rests and skin binds, before anybody's proportions. See set_physique().
@@ -38,6 +39,7 @@ var _rests: Array[Transform3D] = []
 var _skins := {}
 var _figure := {}
 var carriage := Carriage.new()
+var poise := Poise.new()
 var _face: MeshInstance3D
 var _shaped: Array[MeshInstance3D] = []
 var _blink_in := 2.0
@@ -69,6 +71,8 @@ func _ready() -> void:
 	carriage.name = "Carriage"
 	carriage.active = false
 	skeleton.add_child(carriage)
+	poise.name = "Poise"
+	skeleton.add_child(poise)
 	feet = FootPlant.new()
 	feet.name = "Feet"
 	skeleton.add_child(feet)
@@ -294,24 +298,20 @@ func _add_blows(graph: AnimationNodeBlendTree) -> void:
 		below = "blow_" + slot
 
 ## Takes a weapon in hand; "" puts it away and leaves the stance.
-func arm(id: String) -> void:
+func arm(id: String, item := &"", shield := &"") -> void:
 	weapon = id
-	if _held == null:
-		var hand := BoneAttachment3D.new()
-		hand.name = "Weapon"
-		hand.bone_name = "hand_r"
-		skeleton.add_child(hand)
-		_held = MeshInstance3D.new()
-		hand.add_child(_held)
-		_held.transform = WeaponArt.grip(skeleton, "r", Basis(Vector3.UP, PI))
-	_held.mesh = null if id in ["", "fists"] else WeaponArt.mesh(id)
+	shielded = shield != &""
+	_arms.show_on(skeleton, Basis(Vector3.UP, PI), id, item, shield)
 	if id != "":
 		for clip in ["stance", "guard", "step_f", "step_b", "step_l", "step_r"]:
-			_fighting[clip].animation = "fight/%s_%s" % [id, clip]
+			_fighting[clip].animation = "fight/" + Moves.clip_name(id, clip, shielded)
 
 ## The held weapon, for trails; null with bare hands.
 func held() -> MeshInstance3D:
-	return _held if _held and _held.mesh else null
+	return _arms.weapon()
+
+func arms() -> HeldArms:
+	return _arms
 
 ## One fighting move from its start.
 func blow(clip: String, fade: float) -> void:
@@ -322,7 +322,7 @@ func blow(clip: String, fade: float) -> void:
 	(graph.get_node(last) as AnimationNodeOneShot).fadeout_time = fade
 	(graph.get_node("blow_" + slot) as AnimationNodeOneShot).fadein_time = fade
 	(graph.get_node("blow_" + slot) as AnimationNodeOneShot).fadeout_time = 0.14
-	_fighting["blow_" + slot].animation = "fight/%s_%s" % [weapon, clip]
+	_fighting["blow_" + slot].animation = "fight/" + Moves.clip_name(weapon if weapon else "fists", clip, shielded)
 	tree["parameters/%s/request" % last] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
 	tree["parameters/tempo_%s/scale" % slot] = 1.0
 	tree["parameters/blow_%s/request" % slot] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE
@@ -413,12 +413,15 @@ func animate(delta: float, speed: float, airborne: bool) -> void:
 	_air = move_toward(_air, 1.0 if flying else 0.0, delta * (11.0 if flying else 9.0))
 	tree["parameters/air/blend_amount"] = _air
 	feet.grip = 1.0 - _air
+	feet.pace = _speed
 	if speed > 1.0 and tree["parameters/reach/active"]:
 		tree["parameters/reach/request"] = AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT
 	# Lean into turns, more at speed.
 	var yaw := global_rotation.y
 	var turn := wrapf(yaw - _last_yaw, -PI, PI) / maxf(delta, 0.001)
 	_last_yaw = yaw
+	poise.amount = 1.0 - 0.8 * _armed
+	poise.advance(delta, speed, turn)
 	_lean = lerpf(_lean, clampf(turn * _speed * 0.0065, -0.22, 0.22), 1.0 - exp(-8.0 * delta))
 	rotation.z = _lean
 

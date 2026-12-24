@@ -117,16 +117,21 @@ def motif(kind, s, d):
     return 0 * d
 
 
-def cloth(b, folds=1.0, hem=0.036, sew=None, weave=1.0, gradient=(0.0, 1.0), worn=0.4, seed=0):
+def cloth(b, folds=1.0, hem=0.036, sew=None, weave=1.0, gradient=(0.0, 1.0), worn=0.4, seed=0, pleats=9):
     P, d, s = b["pos"], b["d"], b["s"]
     stroke = 0.6 * noise(P, 26, seed + 1, (1, 0.35, 1)) + 0.4 * noise(P, 60, seed + 2, (1, 0.3, 1))
     fold = noise(P, 9, seed + 3, (1.3, 0.35, 1.3)) + 0.55 * noise(P, 19, seed + 4, (1.3, 0.4, 1.3))
     ridge = 1 - 2 * np.abs(noise(P, 7, seed + 5, (1.2, 0.5, 1.2))) * 2
     val = 0.50 + folds * (0.30 * fold + 0.10 * (ridge - 0.5)) + 0.05 * b["nr"][..., 1]
-    val += np.clip(9 * b["cav"], -0.16, 0.12)
+    if "crease" in b:  # folds with a reason, see folds.py: lit where they turn up, deep in the valley
+        turn, deep = b["crease"][..., 0], b["crease"][..., 1]
+        val = 0.50 + folds * (0.13 * fold + 0.05 * (ridge - 0.5)) + 0.05 * b["nr"][..., 1] + 0.17 * turn + 0.07 * deep - 0.08 * ss(-0.4, -0.95, deep)
+    val += np.clip(pleats * b["cav"], -0.18, 0.14)
     g = ss(gradient[1], gradient[0], P[..., 1])
     val -= 0.13 * g
     val = steps(val, stroke) + 0.05 * stroke
+    if "crease" in b:
+        val += sewn(b)
     val += weave * 0.030 * (np.sin(P[..., 1] * 1900) * np.sin((P[..., 0] + P[..., 2]) * 1900) > 0)
     trim, acc = np.zeros_like(val), np.zeros_like(val)
     if hem:
@@ -144,11 +149,39 @@ def cloth(b, folds=1.0, hem=0.036, sew=None, weave=1.0, gradient=(0.0, 1.0), wor
     return val, trim, acc
 
 
+def sewn(b):
+    """A seam: pulled in along the line, puckered beside it, one row of stitches."""
+    q, P = b["crease"][..., 2], b["pos"]
+    run = P[..., 1] + 0.6 * (np.abs(P[..., 0]) + P[..., 2])
+    pucker = np.sin(run * 420 + 3 * noise(P, 30, 77)) * np.exp(-(((q - 0.006) / 0.005) ** 2))
+    return 0.05 * pucker - 0.20 * np.exp(-((q / 0.0016) ** 2)) + 0.07 * np.exp(-(((q - 0.0045) / 0.0013) ** 2)) * ((run / 0.0085) % 1 < 0.6)
+
+
+def placket(b, fig, painted):
+    """A slit at the throat of a shirt, laced across."""
+    val, trim, acc = painted
+    P, top = b["pos"], fig.neck[1] - 0.055 * fig.size
+    x, y = P[..., 0], top - P[..., 1]  # y down from the collar
+    front = (P[..., 2] > 0.02) & (y > -0.02) & (y < 0.135)
+    slit = np.exp(-((x / 0.0022) ** 2)) * front
+    band = ss(0.0150, 0.0138, np.abs(x)) * front
+    val = val * (1 - 0.5 * band) + 0.5 * band * 0.56 - 0.14 * np.exp(-(((np.abs(x) - 0.0150) / 0.0014) ** 2)) * front - 0.34 * slit
+    t = (y / 0.026) % 1
+    cross = np.minimum(np.abs(x - (t - 0.5) * 0.021), np.abs(x + (t - 0.5) * 0.021))
+    on = (np.abs(x) < 0.0105) & front & (y < 0.122) & (y > 0.0)
+    cord = ss(0.0022, 0.0012, cross) * on
+    eye = ss(0.0030, 0.0018, np.hypot(np.abs(x) - 0.0105, (np.minimum(t, 1 - t)) * 0.026)) * front * (y > 0) * (y < 0.125)
+    val = val * (1 - cord) + 0.80 * cord - 0.12 * ss(0.0040, 0.0022, cross) * on * (1 - cord) - 0.30 * eye * (1 - cord)
+    return val, trim * (1 - band), acc
+
+
 def leather(b, edge=0.007, seed=20, shine=1.0):
     P, d, s = b["pos"], b["d"], b["s"]
     cloud = 0.6 * noise(P, 12, seed) + 0.4 * noise(P, 34, seed + 1)
     crack = np.abs(noise(P, 44, seed + 2, (1, 1.8, 1)))
     val = 0.46 + 0.34 * cloud + np.clip(12 * b["cav"], -0.18, 0.20) + 0.05 * b["nr"][..., 1]
+    if "crease" in b:
+        val = val - 0.12 * cloud + 0.15 * b["crease"][..., 0] - 0.10 * ss(-0.4, -0.95, b["crease"][..., 1])
     val = steps(val, cloud, 7)
     val -= 0.12 * ss(0.035, 0.0, crack) * ss(0.0, 0.25, cloud + 0.1)
     scuff = ss(0.18, 0.34, noise(P, 70, seed + 3, (0.4, 1.6, 0.4))) * ss(-0.05, 0.25, noise(P, 9, seed + 4))
@@ -198,26 +231,27 @@ def metal(b, seed=80):
 
 
 def hair_strips(S):
-    """Eight painted strands side by side, root at the top."""
+    """Eight painted locks side by side, root at the top: single hairs, darker where
+    they grow and between them. The bands of light are the shader's."""
     rng = np.random.default_rng(5)
     out = np.zeros((S, S, 3), "f4")
     cw = S // 8
     for c in range(8):
         U, V = np.meshgrid((np.arange(cw) + 0.5) / cw, (np.arange(S) + 0.5) / S)
         st = np.zeros((S, cw))
-        for s, a in ((0.07 * cw, 0.55), (0.035 * cw, 0.35), (0.013 * cw, 0.15)):
-            r = cv2.GaussianBlur(rng.standard_normal((S, cw)).astype("f4"), (0, 0), sigmaX=max(s, 0.6), sigmaY=S / 8)
+        for s, a in ((0.07 * cw, 0.45), (0.028 * cw, 0.45), (0.010 * cw, 0.35)):
+            r = cv2.GaussianBlur(rng.standard_normal((S, cw)).astype("f4"), (0, 0), sigmaX=max(s, 0.6), sigmaY=S / 6)
             st += a * r / r.std()
         gap = np.exp(-(((U - rng.uniform(0.35, 0.65) - 0.05 * np.sin(V * 5 + c)) / 0.03) ** 2)) * np.sin(V * np.pi)
         ed = 1 - np.abs(2 * U - 1) ** 2.4
         jag = 0.05 * rng.standard_normal((1, cw)) * np.ones((S, 1))
         hi = np.exp(-(((V - 0.36 + jag) / 0.12) ** 2)) + 0.5 * np.exp(-(((V - 0.70 + jag) / 0.07) ** 2))
-        val = 0.27 + 0.20 * ed + 0.085 * st + 0.30 * hi * ed - 0.24 * gap - 0.12 * ss(0.10, 0, V)
+        val = 0.30 + 0.17 * ed + 0.105 * st + 0.09 * hi * ed - 0.24 * gap - 0.16 * ss(0.22, 0, V) + 0.05 * ss(0.4, 1.0, V)
         if c >= 6:
             val = 0.30 + 0.10 * st
-        val = 0.45 * val + 0.55 * (np.floor(val * 6 + 0.25 * st) + ss(0.35, 0.65, (val * 6 + 0.25 * st) % 1)) / 6
+        val = 0.70 * val + 0.30 * (np.floor(val * 6 + 0.25 * st) + ss(0.35, 0.65, (val * 6 + 0.25 * st) % 1)) / 6
         out[:, c * cw : (c + 1) * cw, 0] = val
-        out[:, c * cw : (c + 1) * cw, 1] = 0.45 * hi * ed * ss(0.2, 1.2, st)  # sunlit strands take the second colour
+        out[:, c * cw : (c + 1) * cw, 1] = 0.40 * (0.35 + 0.65 * ss(0.3, 1.0, V)) * ed * ss(0.3, 1.5, st)  # sunlit strands take the second colour
     return out[::-1]
 
 
@@ -228,14 +262,14 @@ def eyes(S):
     yy, xx = np.mgrid[0:w, 0:w].astype("f4")
     dx, dy = (xx + 0.5) / w - 0.5, 0.5 - (yy + 0.5) / w
     r, an = np.hypot(dx, dy), np.arctan2(dy, dx)
-    for i, (R0, slit, white) in enumerate(((0.215, 0, 1), (0.36, 1, 0), (0.36, 0, 0), (0.30, 2, 0))):
+    for i, (R0, slit, white) in enumerate(((0.215, 0, 1), (0.42, 1, 0), (0.42, 0, 0), (0.37, 2, 0))):
         x, y = (i % 2) * w, (i // 2) * w
-        val = (0.44 if white else 0.62) - 0.20 * ss(0.0, 0.24, dy) - 0.25 * ss(0.22, 0.40, r)
+        val = (0.44 if white else 0.36) - 0.20 * ss(0.0, 0.24, dy) - 0.25 * ss(0.22, 0.40, r)
         iris = ss(R0 * 1.03, R0 * 0.97, r)
         sp = 0.6 * (0.5 + 0.5 * np.sin(an * 23 + 3 * np.sin(an * 5))) + 0.4 * (0.5 + 0.5 * np.sin(an * 41 + 1))
         t = r / R0
         iv = 0.40 + 0.24 * sp + 0.24 * ss(0.05, -0.16, dy) - 0.22 * ss(0, 0.14, dy) - 0.40 * ss(0.78, 1.0, t)
-        iv = iv - 0.16 * white
+        iv = iv - 0.16 * white - 0.34 * (1 - white) * ss(-0.06, 0.22, dy)  # the upper lid's shadow
         val = val * (1 - iris) + iv * iris
         if slit == 1:
             p = ss(1.1, 0.9, (dx / 0.055) ** 2 + (dy / 0.27) ** 2)

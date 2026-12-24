@@ -8,6 +8,8 @@ Bellhaven is now the old heart of a region of 1.46 km² (1,088 by 1,344 m). Of t
 
 More pictures are [below](#pictures). All are from the running game, on a software renderer.
 
+The land and rivers were reshaped later: see [The Living Frontier: land and water](living-frontier-land-and-water.md).
+
 ## Round two
 
 Honri played commit `35294e8`, the version before this round, and saw over 100 FPS with dips into the 90s. Check that commit out to get it back. This round answers their notes:
@@ -41,6 +43,8 @@ F5 still sets graphics quality. Start with `-- --no-region` to get the village a
 **Expect:** residents open shops, eat, stroll and go home by the clock. Press **F2** to step the light and **F12** to advance the village schedule. Talk to people with **E**; keepers also tell you what is on the counter.
 
 ## What is there
+
+The counts of enterable buildings below are from Operation Golden Horizon. [buildings.md](buildings.md) has today's.
 
 | District | Structures | Can be entered | Notes |
 | --- | --- | --- | --- |
@@ -137,7 +141,7 @@ The region takes about 0.3 to 0.5 s to build at start. A close resident has at m
 5. **Talk is short:** two personal lines each, then lines about the day, their ties and interests.
 6. **Weather doesn't change schedules.** Residents stay out in the rain.
 7. **No quests** in the new districts, and boats don't sail.
-8. **Upper houses, granaries and shore homes** are shut unless marked on the map.
+8. ~~Upper houses, granaries and shore homes are shut.~~ Since The Living Frontier every building can be entered: see [buildings.md](buildings.md).
 
 ## For Honri to decide
 

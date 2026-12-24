@@ -61,4 +61,4 @@ func _ready() -> void:
 				var name_ := "%s_%s%s.png" % [id, view, "_%03d" % frame if count > 1 else ""]
 				get_viewport().get_texture().get_image().save_png(out.path_join(name_))
 				print(name_)
-	get_tree().quit()
+	get_tree().leave()

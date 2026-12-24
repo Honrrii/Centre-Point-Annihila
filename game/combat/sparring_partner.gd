@@ -73,7 +73,7 @@ func _ready() -> void:
 	villager.socket("hand_r").add_child(_held)
 	var g: Dictionary = GRADES[grade]
 	fighter.body = self
-	fighter.side = 1
+	fighter.side = Sides.YARD
 	fighter.facing = func() -> Vector3: return -_model.global_basis.z
 	fighter.weapon = weapon
 	fighter.raised = true
@@ -99,14 +99,14 @@ func _ready() -> void:
 	home = global_position
 	yaw = _yaw_to(centre)
 	_model.rotation.y = yaw
-	_play("fight/%s_stance" % weapon, 0.0)
+	_play("fight/" + Moves.clip_name(weapon, "stance"), 0.0)
 
 
 # --- For blows --------------------------------------------------------------------------------
 
 ## Outside a bout partners stand on the player's side: nothing touches them.
 func blow_side() -> int:
-	return 1 if mode == SPARRING else 0
+	return Sides.YARD if mode == SPARRING else Sides.PLAYER
 
 
 func blow_radius() -> float:
@@ -160,7 +160,7 @@ func go_home_now() -> void:
 	fighter.guard(false)
 	fighter.fill()
 	talk.enabled = true
-	_play("fight/%s_stance" % weapon, 0.0)
+	_play("fight/" + Moves.clip_name(weapon, "stance"), 0.0)
 
 
 # --- Each tick ------------------------------------------------------------------------------------
@@ -223,7 +223,7 @@ func _idle(delta: float) -> void:
 	var m := Moves.light(weapon, _practice_step)
 	_practice_step += 1
 	_practice = m.next / 0.8 + 0.05
-	_play("fight/%s_%s" % [weapon, m.clip], 0.12)
+	_play("fight/" + Moves.clip_name(weapon, m.clip), 0.12)
 	_alone = m.time / 0.8
 
 var _alone := 0.0
@@ -344,7 +344,7 @@ var _cover := false
 # --- Showing it --------------------------------------------------------------------------------------
 
 func _on_moved(clip: String, fade: float) -> void:
-	_play("fight/%s_%s" % [weapon, clip], fade)
+	_play("fight/" + Moves.clip_name(weapon, clip), fade)
 	if fighter.state == Fighter.STRIKE:
 		effects.sound("swing_heavy" if clip == "heavy" else "swing", global_position + Vector3.UP * 1.2, 0.92)
 
@@ -380,7 +380,7 @@ func _show(delta: float) -> void:
 			var r := velocity.dot(ahead.cross(Vector3.UP))
 			want = "step_" + (("f" if f > 0.0 else "b") if absf(f) >= absf(r) else ("r" if r > 0.0 else "l"))
 			rate = clampf(speed / WALK, 0.5, 1.6)
-		want = "fight/%s_%s" % [weapon, want]
+		want = "fight/" + Moves.clip_name(weapon, want)
 		if _clip != want:
 			_play(want, 0.16)
 	if fighter.holding():
@@ -391,7 +391,7 @@ func _show(delta: float) -> void:
 	villager.feet.grip = 0.4 if fighter.state == Fighter.DODGE else 1.0
 	villager.animation.speed_scale = rate
 	villager.animation.advance(_saved)
-	if villager.detail == 0:
+	if villager.detail <= 0:
 		villager.look_toward(foe.global_position + Vector3.UP * 1.5 if foe else null)
 		villager._small_motions(_saved)
 	_saved = 0.0

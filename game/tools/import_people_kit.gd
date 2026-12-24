@@ -37,7 +37,7 @@ func _init() -> void:
 			if key == "shape":
 				q[key] = _shapes(p[key])
 			elif key != "lods":
-				q[key] = int(p[key]) if p[key] is float and key in ["layer", "slot", "two"] else p[key]
+				q[key] = int(p[key]) if p[key] is float and key in ["layer", "slot", "two", "fine"] else p[key]
 		q.lods = []
 		for l: Dictionary in p.lods:
 			var ao := _f(l.ao)
@@ -88,7 +88,8 @@ func _init() -> void:
 	for family: String in src.clips:
 		kit.clips[family] = _library(src, family)
 	_check(ResourceSaver.save(kit, OUT + "kit.res", ResourceSaver.FLAG_COMPRESS))
-	_sheet(from, src.layers.size())
+	_sheet(from, "layer", src.layers.size(), GRID, "people_paint.png")
+	_sheet(from, "skin", 6, 2, "people_skin.webp")
 	print("people kit: %d pieces, %d builds, %d heads" % [kit.pieces.size(), kit.builds.size(), kit.heads.size()])
 	quit()
 
@@ -135,19 +136,20 @@ func _library(src: Dictionary, family: String) -> AnimationLibrary:
 		lib.add_animation(id, a)
 	return lib
 
-func _sheet(from: String, count: int) -> void:
+func _sheet(from: String, what: String, count: int, wide: int, to: String) -> void:
 	var sheet: Image
 	var side := 0
 	for i in count:
-		var im := Image.load_from_file(from.path_join("layer_%02d.png" % i))
+		var im := Image.load_from_file(from.path_join("%s_%02d.png" % [what, i]))
 		im.convert(Image.FORMAT_RGB8)
 		if sheet == null:
 			side = im.get_width()
-			sheet = Image.create_empty(side * GRID, side * int(ceilf(count / float(GRID))), false, Image.FORMAT_RGB8)
+			sheet = Image.create_empty(side * wide, side * int(ceilf(count / float(wide))), false, Image.FORMAT_RGB8)
 			sheet.fill(Color(0.5, 0, 0))
-		sheet.blit_rect(im, Rect2i(0, 0, side, side), Vector2i(i % GRID, i / GRID) * side)
-	_check(sheet.save_png(ProjectSettings.globalize_path(OUT + "people_paint.png")))
-	var rows := int(ceilf(count / float(GRID)))
+		sheet.blit_rect(im, Rect2i(0, 0, side, side), Vector2i(i % wide, i / wide) * side)
+	var path := ProjectSettings.globalize_path(OUT + to)
+	_check(sheet.save_png(path) if to.ends_with("png") else sheet.save_webp(path, true, 0.93))
+	var rows := int(ceilf(count / float(wide)))
 	print("paint: ", count, " layers of ", side, " px, sheet rows ", rows)
 
 func _check(err: Error) -> void:

@@ -25,7 +25,7 @@ func _ready() -> void:
 		print(part.capitalize())
 		await call(part)
 	print("%d failure(s)" % failures)
-	get_tree().quit(1 if failures else 0)
+	get_tree().leave(1 if failures else 0)
 
 
 func frames(n: int) -> void:

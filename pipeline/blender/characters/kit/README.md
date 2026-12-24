@@ -1,7 +1,7 @@
 # People kit: how it is made
 
 ```
-python pack.py OUT                                                        # about 5 minutes
+python pack.py OUT                                                        # about 8 minutes
 godot --headless --script tools/import_people_kit.gd -- OUT               # from game/
 godot --headless --editor --import
 ```
@@ -30,12 +30,24 @@ it in `garments.py`, give it a cell in `CELL` and paint in `PAINT` in `pack.py`.
 ## Added in round two
 
 - `form.py`: the muscle table, how it raises the mesh, and the light it hands to the painter.
-- `coats.py`: fur, wool, feathers, spines, fins, stone plates and claws, and the painted pelt.
+- `coats.py`: fur, wool, feathers, spines, fins and claws, and the painted pelt.
 - `clips_life.py`: the everyday activities. Clips are cached by the contents of `clips.py` and `clips_life.py`, so do not edit them during a build.
 
 ## Added in round three
 
 - `shapes.py`: what each face slider moves, as sparse offsets per people. Add a slider there; one that moves less than `SEEN` is dropped.
-- `marks.py`: masks for freckles, scars, ink, years and lineage marks. Three to a layer; the sheet has room for 64 layers and 60 are used.
+- `marks.py`: masks for freckles, scars, ink, years and lineage marks. Three to a layer; the sheet has room for 64 layers and 61 are used.
 - `beasts._tuck` and `beasts._over`: a second neck and ruff for each animal head, for wear under a collar and under a scarf or shawl, shaped to the bodies in `WEARERS`. A new animal people needs a line there. In the game `villager.gd` `_parts()` picks them.
 - `bones.fit_people`: the human skull drawn into each face, under its skin.
+
+## Added for The Living Frontier
+
+- `skins.py`: the people's faces painted once more at twice the size, with pores, veins and brushwork, for the ramp in `people.gdshaderinc`.
+- `lashes.py`: upper and lower lashes, laid on the lid edge of each face.
+- `hairs.py`: `lock` can lay a bundle of strands instead of one tube. `fine(fn)` draws any style again that way, on points of its own, for the finest level.
+- `pelts.py`: the coat of each animal head. `COATS` holds the length, width and lift of its tufts; `paint` lays them down like shingles from the nose back, and `blades` stands a second, real layer over the paint.
+- `folds.py`: where cloth creases, from the build's own joints. It moves the points and hands the same height to `cloth.py` as light, so paint and shape agree. `CLOTH` holds how much each garment gives.
+- `stone.py`: the bodies of constructs, one block at a time. A block is a line in `blocks()`: its bone, where it lies, and its size.
+
+`add_piece(fine=...)` gives a piece a third level. Only the player's own body and the
+creator ask for it (`Villager.fine`); a resident keeps the two it always had.

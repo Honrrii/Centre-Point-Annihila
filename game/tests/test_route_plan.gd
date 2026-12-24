@@ -58,4 +58,4 @@ func _ready() -> void:
 	check(not text.contains("hours.gd. Compare"), "report makes no claim about the lighting update")
 	check(rows[0]["over_target"] == 0, "no frame over 16.67 ms in the made-up baseline")
 	print("PASS route plan" if failures == 0 else "FAILED %d check(s)" % failures)
-	get_tree().quit(1 if failures else 0)
+	get_tree().leave(1 if failures else 0)

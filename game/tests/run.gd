@@ -2,8 +2,9 @@
 # Loads a test node after the autoloads (Game, Perf) exist, so test scripts
 # can use typed game classes. Test names: market, characters, regions,
 # outskirts, env004, hours, assets, route_plan, interaction, scenes, leaks,
-# villagers, greater [part], progress, horizon, combat [part], creator [part],
-# creator_speed; and with a renderer tour, fight_pictures, fight_scene,
+# villagers, steps, greater [part], interiors [part], wild [part], armory [part], progress, horizon, combat [part],
+# foes [part], creator [part],
+# creator_speed; and with a renderer tour, fight_pictures, fight_scene, wild_pictures,
 # horizon_pictures and creator_pictures.
 extends SceneTree
 
@@ -28,3 +29,23 @@ func _initialize() -> void:
 		root.get_node("Traveler").look = who
 		print("Played as ", who.species)
 	root.add_child.call_deferred(test)
+
+
+var _leaving := false
+
+## How every test ends, instead of quit(). A sound cut off by the program's end
+## counts as a leak, and by now almost anything may be making one: chimes, doors,
+## frogs. So the world is stopped, then hushed, then given a moment to let go.
+func leave(code := 0) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	Engine.time_scale = 1.0
+	paused = true
+	for kind: String in ["AudioStreamPlayer", "AudioStreamPlayer2D", "AudioStreamPlayer3D"]:
+		for player in root.find_children("*", kind, true, false):
+			player.stop()
+	var until := Time.get_ticks_msec() + 400
+	while Time.get_ticks_msec() < until:
+		await process_frame
+	quit(code)

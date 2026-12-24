@@ -14,6 +14,8 @@ var tree := AnimationTree.new()
 ## Leg length against the figure the clips were drawn for.
 var leg := 1.0
 var weapon := ""
+## A shield is on the other arm.
+var shielded := false
 var can_fight := false
 var _player: AnimationPlayer
 var _speed := 0.0
@@ -149,7 +151,7 @@ func advance(delta: float, speed: float, airborne: bool) -> void:
 	_moving = move_toward(_moving, 1.0 if speed > 0.25 else 0.0, delta * 6.0)
 	tree["parameters/moving/blend_amount"] = smoothstep(0.0, 1.0, _moving)
 	tree["parameters/gait/blend_position"] = _speed
-	tree["parameters/cadence/scale"] = LioraBody.cadence(_speed) * pow(1.0 / leg, 0.62)
+	tree["parameters/cadence/scale"] = LioraBody.cadence(_speed) / leg
 	_air_time = _air_time + delta if airborne else 0.0
 	var flying := airborne and _air_time > 0.05  # a short drop off a kerb is no jump
 	if flying and not _was_airborne:
@@ -166,8 +168,18 @@ func advance(delta: float, speed: float, airborne: bool) -> void:
 	tree.advance(delta)
 
 
+## Metres a second the gait is drawn at.
+func pace() -> float:
+	return _speed
+
+
 func grounded() -> float:
 	return 1.0 - _air
+
+
+## How much of what is seen is a fighting stance, 0 to 1.
+func fighting() -> float:
+	return _armed
 
 
 ## How much of what is seen is the activity, 0 to 1.
@@ -202,11 +214,12 @@ func _stop(id: String) -> void:
 
 # --- Fighting -------------------------------------------------------------------------------
 
-func arm(id: String) -> void:
+func arm(id: String, with_shield := false) -> void:
 	weapon = id
+	shielded = with_shield
 	if id != "" and can_fight:
 		for clip: String in ["stance", "guard", "step_f", "step_b", "step_l", "step_r"]:
-			_fighting[clip].animation = "fight/%s_%s" % [id, clip]
+			_fighting[clip].animation = "fight/" + Moves.clip_name(id, clip, shielded)
 
 
 ## Two slots take turns, so one blow melts into the next.
@@ -221,7 +234,7 @@ func blow(clip: String, fade: float) -> void:
 	var next := graph.get_node("blow_" + slot) as AnimationNodeOneShot
 	next.fadein_time = fade
 	next.fadeout_time = 0.14
-	_fighting["blow_" + slot].animation = "fight/%s_%s" % [weapon, clip]
+	_fighting["blow_" + slot].animation = "fight/" + Moves.clip_name(weapon if weapon else "fists", clip, shielded)
 	_stop(last)
 	tree["parameters/tempo_%s/scale" % slot] = 1.0
 	_fire("blow_" + slot)

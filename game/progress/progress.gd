@@ -34,11 +34,19 @@ const SOURCES := {
 
 ## What points can go into: the fighting families, then what the body can bear.
 const SKILLS := {
-	&"fists": ["Bare hands", "Harder, less tiring blows with no weapon"],
+	&"fists": ["Bare hands", "Harder, less tiring blows with fists and fist weapons"],
 	&"dagger": ["Dagger", "Harder, less tiring blows with a dagger"],
-	&"longsword": ["Longsword", "Harder, less tiring blows with a longsword"],
+	&"longsword": ["Straight swords", "Harder, less tiring blows with shortsword, longsword and rapier"],
 	&"spear": ["Spear", "Harder, less tiring blows with a spear"],
 	&"staff": ["Staff", "Harder, less tiring blows with a staff"],
+	&"curved": ["Curved swords", "Harder, less tiring blows with sabres and scimitars"],
+	&"greatsword": ["Greatsword", "Harder, less tiring blows with a greatsword"],
+	&"axe": ["Axes", "Harder, less tiring blows with axes and greataxes"],
+	&"hammer": ["Hammers and maces", "Harder, less tiring blows with anything blunt"],
+	&"polearm": ["Polearms", "Harder, less tiring blows with halberds, glaives and scythes"],
+	&"bow": ["Bows", "Harder, less tiring shots with bows and crossbows"],
+	&"focus": ["Focus", "Stronger, less tiring casts with wands and magic staffs"],
+	&"shield": ["Shield", "A shield stops more"],
 	&"vitality": ["Vitality", "More health"],
 	&"stamina": ["Stamina", "More breath for blows, guards and dodges"],
 	&"fortitude": ["Fortitude", "Harder to stagger"],
@@ -104,11 +112,19 @@ func award(source: StringName) -> int:
 		return 0
 	if done.has(source):
 		return 0
-	done[source] = true
+	return pay(source, SOURCES[source].title, worth(source))
+
+
+## Pays for something that is not on the list above, such as one hostile foe.
+## `id` names that very thing and pays once, ever. The ways to earn that are
+## meant to come (exploring, training, crafting, discoveries, meetings) pay here.
+func pay(id: StringName, title: String, amount: int) -> int:
+	if done.has(id) or amount <= 0:
+		return 0
+	done[id] = true
 	var before := level()
-	var amount := worth(source)
 	xp += amount
-	gained.emit(SOURCES[source].title, amount)
+	gained.emit(title, amount)
 	if level() > before:
 		levelled.emit(level(), points_left())
 	changed.emit()
@@ -152,11 +168,11 @@ func invest(plan: Dictionary) -> bool:
 
 
 func damage_factor(weapon: StringName) -> float:
-	return 1.0 + DAMAGE_PER_POINT * points_in(weapon)
+	return 1.0 + DAMAGE_PER_POINT * points_in(Arsenal.SKILL.get(String(weapon), weapon))
 
 
 func effort_factor(weapon: StringName) -> float:
-	return 1.0 - EASE_PER_POINT * points_in(weapon)
+	return 1.0 - EASE_PER_POINT * points_in(Arsenal.SKILL.get(String(weapon), weapon))
 
 
 # --- Keeping it ----------------------------------------------------------------------------

@@ -48,6 +48,8 @@ var by_name := {}
 var level: Level
 var shops: RegionShops
 var memory: RegionMemory
+## Set once the houses are up; null in tests that only want people.
+var interiors: RegionInteriors
 var _places: Array
 var _walks: Array
 var _lengths := {}
@@ -96,6 +98,8 @@ func _along(i: int, far: float) -> Vector3:
 	var run: PackedFloat32Array = w[1]
 	if i < 0:
 		far = run[-1] - far
+	if points.size() < 2:  # from one spot to the next beside it
+		return points[0]
 	far = clampf(far, 0.0, run[-1])
 	var j := clampi(run.bsearch(far), 1, points.size() - 1)
 	return points[j - 1].lerp(points[j], (far - run[j - 1]) / maxf(run[j] - run[j - 1], 0.001))
@@ -130,7 +134,7 @@ func locate(r: Resident, minute: float) -> void:
 	r.yaw = deg_to_rad(p[3]) + PI
 	r.act = p[4]
 	r.seat = p[1] - r.at.y if r.act == "sit" else 0.0
-	r.hidden = r.place == int(r.data.bed)
+	r.hidden = r.act == "home"  # upstairs, or in a house nobody has furnished
 	if r.hidden:
 		r.act = "idle"
 
@@ -142,13 +146,20 @@ func look_up() -> void:
 		locate(r, maxf(0.0, minute - r.lag))
 
 
+## The address someone is at home in right now, or "".
+func home_of(r: Resident) -> String:
+	if r.act == "walk":
+		return ""
+	return r.data.home if r.hidden or _places[r.place][5] == r.data.home else ""
+
+
 ## A few words on where someone can be found, for others to pass on.
 func whereabouts(who: String) -> String:
 	var r: Resident = by_name.get(who)
 	if r == null:
 		return "over in the old village"
 	var minute := fmod(Game.minutes, 1440.0)
-	if r.hidden:
+	if home_of(r) != "":
 		return "at home by now" if minute > 1000.0 else "still at home"
 	if r.act == "walk":
 		return "on the road somewhere"
@@ -210,7 +221,7 @@ func _embody(r: Resident, at_once := false) -> void:
 	r.solid = solid
 	r.talk = Interactable.new()
 	r.talk.name = "Talk"
-	r.talk.prompt = "Talk to %s  •  %s" % [r.data.name, r.data.job]
+	r.talk.prompt = _prompt(r)
 	r.talk.rank = -1
 	r.talk.add_child(_capsule(0.75, 2.0))
 	r.talk.interacted.connect(_talk.bind(r))
@@ -219,6 +230,34 @@ func _embody(r: Resident, at_once := false) -> void:
 	r.settled = -1
 	if at_once:
 		r.body.finish()
+
+
+func _prompt(r: Resident) -> String:
+	var out := "Talk to %s  •  %s" % [r.data.name, r.data.job]
+	return out + "    [B]  Trade" if Shop.serves(r.data.name) and shops.open(r.data.name) else out
+
+
+## B trades with whoever is in front, while they are at work.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("trade") or event.is_echo() or not level.player.input_enabled or level.hud.in_dialogue() or level.hud.is_paused():
+		return
+	for r in people:
+		if r.talk and r.talk == level.player.sensor.focus and Shop.serves(r.data.name):
+			get_viewport().set_input_as_handled()
+			trade(r.data.name)
+			return
+
+
+## Opens one keeper's trade. Returns false, and says why, if they are not at work.
+func trade(who: String) -> bool:
+	var r: Resident = by_name[who]
+	if not shops.open(who):
+		Game.say("%s trades at work, from %d until %d." % [who, int(r.data.hours[0] / 60), int(r.data.hours[1] / 60)])
+		return false
+	if r.body:
+		level.player.face_towards(r.body.global_position)
+	(level.hud.get_node("TradePanel") as TradePanel).open(Shop.new(who, shops))
+	return true
 
 
 static func _capsule(radius: float, height: float) -> CollisionShape3D:
@@ -250,23 +289,30 @@ func gather(eye: Vector3, all := false) -> void:
 	var seen: Array[Resident] = []
 	for r in people:
 		r.distance = r.at.distance_to(eye)
-		if not r.hidden and r.distance < NEAR * clampf(Flora.reach, 0.6, 1.2):
+		if not r.hidden and _in_sight(r) and r.distance < NEAR * clampf(Flora.reach, 0.6, 1.2):
 			seen.append(r)
 	seen.sort_custom(func(a: Resident, b: Resident) -> bool: return a.distance < b.distance)
 	var chosen := {}
 	for r in seen.slice(0, most):
 		chosen[r] = true
 	for r in people:
-		if r.body and not chosen.has(r) and (r.hidden or r.distance > NEAR * 0.5 or seen.size() > most + 4):
+		if r.body and not chosen.has(r) and (r.hidden or not _in_sight(r) or r.distance > NEAR * 0.5 or seen.size() > most + 4):
 			if not (r.hidden and _watched(r)):
 				_disembody(r)
 	_made = 0
 	for r: Resident in chosen:
+		if r.talk:
+			r.talk.prompt = _prompt(r)
 		if r.body == null and (all or _made < 1):
 			_embody(r, all)
 			_made += 1
 	if all:
 		_move(0.3)
+
+
+## People behind a shut door, in a house the player is not in, need no body.
+func _in_sight(r: Resident) -> bool:
+	return interiors == null or r.act == "walk" or interiors.in_view(_places[r.place][5])
 
 
 ## Nobody vanishes in the room you are standing in.
@@ -332,6 +378,11 @@ func _move(delta: float) -> void:
 			life.step(delta, company, r == _speaking or near < NOTICE)
 		var right := Vector3(cos(r.yaw), 0, -sin(r.yaw)) * r.side
 		var body := r.body
+		if r.act == "sleep" and r != _speaking:
+			_lie_down(r, delta)
+			continue
+		if body.has_meta(&"covers"):
+			_get_up(body)
 		body.global_position = r.at + life.offset + right + Vector3.UP * _lift(r)
 		var facing := life.yaw if r.settled >= 0 else r.yaw
 		if held or r == _speaking:
@@ -379,6 +430,48 @@ func _lift(r: Resident) -> float:
 	if hips < 0 or r.body.animation.current_animation not in VillagerRoutine.SEATED:
 		return 0.0
 	return clampf(r.seat - (skeleton.get_bone_global_pose(hips).origin.y * r.body.scale.y - 0.1), -0.1, 0.6)
+
+
+## In bed: on their back with the head on the pillow, under a quilt of their own
+## size. There is no sleeping clip yet, so the body rests in its idle pose.
+func _lie_down(r: Resident, delta: float) -> void:
+	var body := r.body
+	if body.activity != "idle":
+		body.play("idle")
+	var p: Array = _places[r.place]
+	var foot := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(p[3]))
+	var tall: float = 1.68 * body.stature()
+	body.global_transform = Transform3D(Basis(Vector3.DOWN.cross(-foot) * -1.0, -foot, Vector3.DOWN).orthonormalized().scaled(Vector3.ONE * body.scale.x),
+		Vector3(p[0], p[1] + 0.02, p[2]) + foot * (tall - 0.98))
+	body.look_toward(null)
+	body.talking = false
+	body.set_detail(maxi(1, Villager.detail_for(r.distance)))
+	body.animate(delta, 0.0)
+	r.talk.enabled = false
+	if not body.has_meta(&"covers"):
+		body.set_meta(&"covers", true)
+		var quilt := MeshInstance3D.new()
+		quilt.name = "Covers"
+		add_child(quilt)
+		quilt.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(p[3])).scaled(Vector3(1.0 + 0.35 * float(WIDE.has(r.data.species)), 1.0, tall / 1.68)), Vector3(p[0], p[1] - 0.12, p[2]) + foot * 0.12)
+		quilt.material_override = Looks.painted()
+		if interiors:
+			interiors.region.places.fetch("covers", func(mesh: Mesh) -> void:
+				if is_instance_valid(quilt):
+					quilt.mesh = mesh)
+		body.tree_exiting.connect(quilt.queue_free)
+		body.set_meta(&"quilt", quilt)
+
+
+func _get_up(body: Villager) -> void:
+	body.remove_meta(&"covers")
+	var quilt: Node = body.get_meta(&"quilt")
+	body.tree_exiting.disconnect(quilt.queue_free)
+	quilt.queue_free()
+	body.rotation = Vector3(0, body.rotation.y, 0)
+	for r in people:
+		if r.body == body:
+			r.talk.enabled = true
 
 
 # --- Talking -----------------------------------------------------------------------------------

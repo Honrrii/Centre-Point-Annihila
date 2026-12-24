@@ -5,6 +5,13 @@
 // mesh: CUSTOM0 main, CUSTOM1 trim, CUSTOM2 accent. COLOR = living tissue,
 // metal, baked occlusion, layer / 64.
 uniform sampler2DArray paint : filter_linear_mipmap, repeat_enable;
+// Bare faces, painted in full colour at twice the size: for each of three faces its
+// colour as a share of the skin's own, then masks for lips, hair and gloss. See
+// pipeline/blender/characters/kit/skins.py.
+uniform sampler2DArray skin : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float skin_first = -10.0; // layer of the first of those faces
+uniform float limbs_layer = -10.0; // bare arms and legs of the same people
+uniform float hair_layer = -10.0;
 uniform vec3 shade_tint = vec3(0.42, 0.27, 0.40);
 uniform vec3 turn_color : source_color = vec3(0.52, 0.12, 0.10);
 // What a face carries over its own paint. marks_on: layer of this head, first
@@ -37,6 +44,9 @@ varying flat float layer;
 varying float brush;
 varying float metal;
 varying float even;
+varying float gloss; // wet lips, lids and the shine on a nose
+varying float strands; // 1 where the surface is hair or fur, lit along its strands
+varying vec3 along;
 #ifdef UNDEAD
 varying flat int kind;
 #endif
@@ -103,6 +113,23 @@ vec3 marked(vec3 col, inout vec3 tex, vec2 uv, vec3 dark_color) {
 	return col;
 }
 
+// Skin of value v as a multiple of its own colour: shade turns to blood and plum,
+// light to warm ivory. The same numbers as RAMP in skins.py.
+vec3 skin_ramp(float v) {
+	const float at[7] = { 0.0, 0.16, 0.32, 0.46, 0.60, 0.78, 1.0 };
+	const vec3 to[7] = { vec3(0.10, 0.030, 0.055), vec3(0.27, 0.10, 0.115), vec3(0.56, 0.34, 0.33), vec3(0.86, 0.74, 0.70), vec3(1.02, 1.00, 0.96), vec3(1.18, 1.23, 1.20), vec3(1.40, 1.60, 1.64) };
+	vec3 c = to[0];
+	for (int i = 0; i < 6; i++) {
+		c = mix(c, to[i + 1], clamp((v - at[i]) / (at[i + 1] - at[i]), 0.0, 1.0));
+	}
+	return c;
+}
+
+// The deeper the skin, the less its shade can darken before the features are lost.
+vec3 on_skin(vec3 share, vec3 own) {
+	return pow(share, vec3(mix(1.18, 0.78, smoothstep(0.34, 0.05, dot(own, vec3(0.30, 0.55, 0.15))))));
+}
+
 vec3 to_linear(vec3 c) {
 	return pow(c, vec3(2.2));
 }
@@ -135,19 +162,38 @@ void fragment() {
 	if (ring_color.a > 0.5) {
 		// Four eyes share the layer: round, slit, beast and level pupils, each its own size of iris.
 		vec2 cell = floor(UV * 2.0);
-		float edge = cell.x + cell.y < 0.5 ? 0.215 : (cell.x + cell.y > 1.5 ? 0.30 : 0.36);
+		float edge = cell.x + cell.y < 0.5 ? 0.215 : (cell.x + cell.y > 1.5 ? 0.37 : 0.42);
 		iris = mix(iris, ring_color.rgb, smoothstep(0.62, 0.80, length(fract(UV * 2.0) - 0.5) / edge));
 	}
+	float face = floor(layer - skin_first + 0.5);
+	bool bare_face = face > -0.5 && face < 2.5;
+	bool bare_limb = abs(layer - limbs_layer) < 0.5;
+	vec3 share = vec3(1.0);
 	vec3 col = mix(mix(main_color, iris, tex.g), accent_color, tex.b);
+	gloss = 0.0;
+	if (bare_face) {
+		share = texture(skin, vec3(UV, face * 2.0)).rgb;
+		share *= share * 2.5;
+		vec3 mask = texture(skin, vec3(UV, face * 2.0 + 1.0)).rgb;
+		col = mix(mix(main_color, trim_color, mask.r), accent_color, mask.g);
+		gloss = mask.b;
+	}
+	float value = tex.r;
 	if (marks_on.z > 0.0 && abs(layer - marks_on.x) < 0.5) {
 		col = marked(col, tex, UV, accent_color);
 	}
-	col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 0.72);
-	// Shade leans to plum, light to warm: one value ramp for every colour.
-	float dark = clamp(1.0 - tex.r * 2.0, 0.0, 1.0);
-	float light_up = clamp(tex.r * 2.0 - 1.0, 0.0, 1.0);
-	col *= mix(vec3(1.0), shade_tint * 0.42, dark);
-	col = mix(col, col * 1.25 + vec3(0.040, 0.030, 0.018), light_up);
+	if (bare_face || bare_limb) {
+		// what the marks did to the value they do to the painted colour too
+		share = bare_face ? share * skin_ramp(tex.r) / skin_ramp(value) : skin_ramp(tex.r);
+		col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 0.86) * on_skin(share, main_color);
+	} else {
+		col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 0.78);
+		// Shade leans to plum, light to warm: one value ramp for every colour.
+		float dark = clamp(1.0 - tex.r * 2.0, 0.0, 1.0);
+		float light_up = clamp(tex.r * 2.0 - 1.0, 0.0, 1.0);
+		col *= mix(vec3(1.0), shade_tint * 0.42, dark);
+		col = mix(col, col * 1.25 + vec3(0.040, 0.030, 0.018), light_up);
+	}
 	if (!FRONT_FACING) {
 		col *= 0.45;
 		NORMAL = -NORMAL;
@@ -201,7 +247,7 @@ void fragment() {
 #endif
 	brush = value_noise(UV * vec2(60.0, 40.0)) * 0.7 + value_noise(UV * vec2(160.0, 110.0)) * 0.3;
 	metal = COLOR.g;
-	even = organic > 0.975 || organic < 0.6 ? organic * 0.45 : 0.10;  // faces are lit evenly, bodies are not
+	even = organic > 0.975 || organic < 0.6 ? organic * (bare_face ? 0.16 : 0.45) : 0.10;  // faces are lit evenly, bodies are not
 
 	// Relief from the painted value, faded with distance.
 	vec2 du = dFdx(UV);
@@ -210,6 +256,10 @@ void fragment() {
 	float hy = texture(paint, vec3(UV + dv, layer)).r - tex.r;
 	vec3 px = dFdx(VERTEX);
 	vec3 py = dFdy(VERTEX);
+	// Strands run up the painted strip: which way that is on the surface.
+	strands = abs(layer - hair_layer) < 0.5 ? 1.0 : 0.0;
+	vec3 grain = (py * du.x - px * dv.x) * sign(du.x * dv.y - dv.x * du.y);
+	along = dot(grain, grain) > 1e-16 ? normalize(grain) : vec3(0.0, 1.0, 0.0);
 	vec3 r1 = cross(py, NORMAL);
 	vec3 r2 = cross(NORMAL, px);
 	float det = dot(px, r1);
@@ -233,8 +283,20 @@ void light() {
 	DIFFUSE_LIGHT += power * (vec3(lit) + turn_color * turn * 0.24);
 	vec3 h = normalize(LIGHT + VIEW);
 	float shine = max(metal, 0.10);
-	float s = pow(max(dot(NORMAL, h), 0.0), mix(10.0, 46.0, shine));
+	float facing = max(dot(NORMAL, h), 0.0);
+	float s = pow(facing, mix(10.0, 46.0, shine));
 	s = smoothstep(0.30, 0.62, s + (brush - 0.5) * 0.22) * shine;
+	if (gloss > 0.01) {
+		SPECULAR_LIGHT += power * gloss * (pow(facing, 22.0) * 0.30 + pow(facing, 90.0) * 0.55) * smoothstep(-0.05, 0.25, ndl);
+	}
+	if (strands > 0.5) {
+		// Light on hair lies across the strands in two bands, the second in its own colour.
+		float loose = (ALBEDO.g - brush * 0.12) * 0.25;
+		float t1 = dot(normalize(along + NORMAL * (0.10 + loose)), h);
+		float t2 = dot(normalize(along - NORMAL * (0.16 - loose)), h);
+		float seen = smoothstep(-0.15, 0.35, ndl);
+		SPECULAR_LIGHT += power * seen * (pow(sqrt(max(1.0 - t1 * t1, 0.0)), 70.0) * 0.10 * mix(vec3(1.0), ALBEDO * 3.0, 0.5) + pow(sqrt(max(1.0 - t2 * t2, 0.0)), 18.0) * 0.55 * ALBEDO);
+	}
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.2);
 	float rim = smoothstep(0.30, 0.62, fres + (brush - 0.5) * 0.12) * smoothstep(-0.35, 0.35, ndl) * 0.32;
 	SPECULAR_LIGHT += power * (s * 0.55 + rim * 0.55) * mix(vec3(1.0), ALBEDO * 2.2, 0.65);
